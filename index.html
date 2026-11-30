@@ -110,7 +110,7 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
 
 <script>
 const UPDATED = "2026-11-30";
-let MARKET = {"date":"2026-11-30","last":26977.25,"high":27165,"low":26768.25,"prevHigh":26868.75,"prevLow":25997.5,"prevClose":26765,"atr14":1018,"qqq":656.49,"ratio":41.093};
+let MARKET = {"date":"2026-11-27","last":26765,"high":26868.75,"low":25997.5,"prevHigh":26350.75,"prevLow":25027.5,"prevClose":26100.25,"atr14":1088,"qqq":650.99,"ratio":41.114,"source":"Yahoo Finance · serie diaria NQ=F/QQQ existente","priceType":"daily_close","realtime":false};
 /* ============ LECCIONES · pisos 0 a 2 ============
    Campos: t título · s "en simple" · h cuerpo · err error típico · haz ejercicio */
 const LEVELS = [
@@ -1548,10 +1548,14 @@ console.assert(conditions(new Date("2026-12-01T15:00:00Z"), { events: [] }, { ga
 const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
 
 function streamsHtml() {
-  const list = (LIVE.videos && LIVE.videos.length ? LIVE.videos.map(v => [v.id, v.t, v.members ? 1 : 0, v.live]) : STREAM_SEEDS.map(s => [...s, true])).filter(v => /^[\w-]{11}$/.test(v[0]));
-  const nq = v => /NQ|NDX|Nasdaq/i.test(v[1]);
-  return `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th></th></tr>${[...list.filter(v => v[3] && nq(v)), ...list.filter(v => v[3] && !nq(v)), ...list.filter(v => !v[3] && nq(v)).slice(0, 3)].map(v => `<tr><td>${v[3] ? '<b class="up">EN VIVO</b>' : '<span class="dim">terminado</span>'}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${esc(v[1])}</a></td><td>${v[2] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
-  <p class="dim">${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}Si un enlace ya terminó, los nuevos están en <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a>.</p>`;
+  const checked = Date.parse(LIVE.updatedAt || "");
+  const recent = Number.isFinite(checked) && Date.now() - checked >= 0 && Date.now() - checked < 2 * 3600e3;
+  const list = (Array.isArray(LIVE.videos) ? LIVE.videos : STREAM_SEEDS.map(s => ({ id: s[0], t: s[1], members: !!s[2] }))).filter(v => /^[\w-]{11}$/.test(v.id));
+  const nq = v => /NQ|NDX|Nasdaq/i.test(v.t);
+  const rows = [...list.filter(v => v.live && nq(v)), ...list.filter(v => v.live && !nq(v)), ...list.filter(v => v.upcoming), ...list.filter(v => !v.live && !v.upcoming && nq(v)).slice(0, 3)];
+  const state = v => !recent ? '<span class="dim">sin verificar</span>' : v.live ? '<b class="up">EN VIVO</b>' : v.upcoming ? '<span class="dim">programado</span>' : '<span class="dim">terminado</span>';
+  return `${rows.length ? `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th>Acceso</th></tr>${rows.map(v => `<tr><td>${state(v)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td><td>${v.members === true ? '<span class="tag lock">miembros</span>' : v.members === false ? '<span class="tag">abierto</span>' : '<span class="dim">consultar en YouTube</span>'}</td></tr>`).join("")}</table></div>` : '<p class="dim">No hay directos en la última consulta.</p>'}
+  <p class="dim">Fuente: YouTube. ${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}${recent ? "" : "El estado en vivo necesita una nueva consulta. "}Consulta <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a> para verificar el acceso y el estado actual.</p>`;
 }
 
 function directo() {
@@ -1827,7 +1831,7 @@ function tpsl() {
 
 function biblioteca() {
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
-  const news = FEED.videos.filter(v => /^[w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
+  const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   $("#app").innerHTML = `<h1>Biblioteca</h1>
   <h2>Novedades · se actualiza sola</h2>
   ${news.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Fuente</th><th>Video</th></tr>${news.map(v => `<tr><td>${esc(v.d)}</td><td>${esc(v.src)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td></tr>`).join("")}</table></div>` : `<p class="dim">Aquí aparecen los videos nuevos de tus canales y listas. Se revisan cada día hábil en el sitio de GitHub Pages.</p>`}

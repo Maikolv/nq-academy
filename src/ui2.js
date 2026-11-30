@@ -2,10 +2,14 @@
 const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
 
 function streamsHtml() {
-  const list = (LIVE.videos && LIVE.videos.length ? LIVE.videos.map(v => [v.id, v.t, v.members ? 1 : 0, v.live]) : STREAM_SEEDS.map(s => [...s, true])).filter(v => /^[\w-]{11}$/.test(v[0]));
-  const nq = v => /NQ|NDX|Nasdaq/i.test(v[1]);
-  return `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th></th></tr>${[...list.filter(v => v[3] && nq(v)), ...list.filter(v => v[3] && !nq(v)), ...list.filter(v => !v[3] && nq(v)).slice(0, 3)].map(v => `<tr><td>${v[3] ? '<b class="up">EN VIVO</b>' : '<span class="dim">terminado</span>'}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${esc(v[1])}</a></td><td>${v[2] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
-  <p class="dim">${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}Si un enlace ya terminó, los nuevos están en <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a>.</p>`;
+  const checked = Date.parse(LIVE.updatedAt || "");
+  const recent = Number.isFinite(checked) && Date.now() - checked >= 0 && Date.now() - checked < 2 * 3600e3;
+  const list = (Array.isArray(LIVE.videos) ? LIVE.videos : STREAM_SEEDS.map(s => ({ id: s[0], t: s[1], members: !!s[2] }))).filter(v => /^[\w-]{11}$/.test(v.id));
+  const nq = v => /NQ|NDX|Nasdaq/i.test(v.t);
+  const rows = [...list.filter(v => v.live && nq(v)), ...list.filter(v => v.live && !nq(v)), ...list.filter(v => v.upcoming), ...list.filter(v => !v.live && !v.upcoming && nq(v)).slice(0, 3)];
+  const state = v => !recent ? '<span class="dim">sin verificar</span>' : v.live ? '<b class="up">EN VIVO</b>' : v.upcoming ? '<span class="dim">programado</span>' : '<span class="dim">terminado</span>';
+  return `${rows.length ? `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th>Acceso</th></tr>${rows.map(v => `<tr><td>${state(v)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td><td>${v.members === true ? '<span class="tag lock">miembros</span>' : v.members === false ? '<span class="tag">abierto</span>' : '<span class="dim">consultar en YouTube</span>'}</td></tr>`).join("")}</table></div>` : '<p class="dim">No hay directos en la última consulta.</p>'}
+  <p class="dim">Fuente: YouTube. ${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}${recent ? "" : "El estado en vivo necesita una nueva consulta. "}Consulta <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a> para verificar el acceso y el estado actual.</p>`;
 }
 
 function directo() {

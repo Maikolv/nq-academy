@@ -1,78 +1,251 @@
-// Actualización automática (GitHub Actions, días hábiles). Sin dependencias.
-// 1) Videos nuevos de los canales/listas vía RSS de YouTube.  2) Datos diarios de NQ y QQQ (Yahoo) para la calculadora y los exámenes.
+// Solo Node/Actions: las credenciales nunca se escriben en data/ ni en el HTML.
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DATA = fileURLToPath(new URL('../data/', import.meta.url));
+const FOREX = 'Forex Trading';
 const FEEDS = [
-  ['Forex Trading', 'channel_id=UCVMenfD6c0BbTZCQ0AcRiGg'],
   ['Bookmap · Order Flow Education', 'playlist_id=PLzaGy-3oukoRG8hEJGHdQ8pOUqFmmcqlO'],
   ['Matt Owen · Start Trading with Orderflow', 'playlist_id=PLCjIftChEW1SbuUGTSrMOCB2hFkWcnSB1'],
   ['cbrackn · Order Flow Bootcamp', 'playlist_id=PLNHEB-HFS9xziAOkhH4wsNKKKSQVT2vNa'],
   ['Andrea Cimi · Orderflow Course', 'playlist_id=PLBVwIU37953qr7DBLMJVXqcaVrJAaQy3D'],
   ['Jigsaw Trading · Order Flow', 'playlist_id=PL8VjC6IBQ3896_-Rc-o1thwFBgnaxpu06'],
 ];
-const UA = { 'user-agent': 'Mozilla/5.0 (study-guide-updater)' };
-const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-const un = s => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const NEWS_FEEDS = [
+  'https://www.federalreserve.gov/feeds/press_monetary.xml',
+  'https://www.federalreserve.gov/feeds/speeches_and_testimony.xml',
+];
+const UA = { 'user-agent': 'nq-flow-academy/1.0 (educational data updater)' };
+const videoId = s => typeof s === 'string' && /^[\w-]{11}$/.test(s);
+const dateOK = s => typeof s === 'string' && Number.isFinite(Date.parse(s));
+const un = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&(?:amp|quot|apos|lt|gt|#39);/g, e => ({ '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&#39;': "'" })[e]);
+const tag = (s, name) => un((s.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`)) || [])[1] || '').trim();
 
-async function feeds() {
-  const old = read('data/feed.json', { videos: [] });
-  const seen = new Map(old.videos.map(v => [v.id, v]));
-  for (const [src, q] of FEEDS) {
+// Formato explícito: no se deduce el lado a partir del precio o del volumen.
+export function parseAlert(text, unixTime) {
+  if (typeof text !== 'string' || text.length > 4096 || !/\bNQ\b/i.test(text)) return null;
+  const field = key => (text.match(new RegExp(`\\b(?:${key})\\s*[:=]\\s*([^\\s;]+)`, 'i')) || [])[1];
+  const number = s => typeof s === 'string' && /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s) ? Number(s.replace(/,/g, '')) : NaN;
+  const price = number(field('price|precio')), volume = number(field('volume|volumen'));
+  const side = (field('side|lado') || '').toLowerCase(), suppliedTime = field('time|hora');
+  if (suppliedTime && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(suppliedTime)) return null;
+  const time = suppliedTime ? Date.parse(suppliedTime) : unixTime * 1000;
+  if (!(price > 0 && Number.isFinite(price) && Number.isSafeInteger(volume) && volume >= 0 &&
+    ['bid', 'ask', 'buy', 'sell'].includes(side) && Number.isFinite(time) && time > 0)) return null;
+  return { price, side, volume, time: new Date(time).toISOString() };
+}
+
+// Inyección para probar fallos y cuotas sin consumir APIs ni modificar data real.
+export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, env = process.env, now = () => new Date(), log = console.log } = {}) {
+  const read = (name, fallback) => {
+    try { return JSON.parse(fs.readFileSync(path.join(dataDir, name), 'utf8')); }
+    catch (e) { if (e.code === 'ENOENT') return fallback; throw new Error(`Archivo inválido: ${name}`); }
+  };
+  const write = (name, value) => {
+    const target = path.join(dataDir, name), tmp = target + '.tmp', json = JSON.stringify(value, null, 1) + '\n';
+    if (fs.existsSync(target) && fs.readFileSync(target, 'utf8') === json) return;
     try {
-      const xml = await (await fetch('https://www.youtube.com/feeds/videos.xml?' + q, { headers: UA })).text();
-      for (const e of xml.split('<entry>').slice(1)) {
-        const id = (e.match(/<yt:videoId>([\w-]{11})</) || [])[1], t = (e.match(/<title>([^<]*)</) || [])[1], d = (e.match(/<published>([^<]*)</) || [])[1];
-        if (id && t && !seen.has(id)) seen.set(id, { id, t: un(t), d: d.slice(0, 10), src });
+      fs.writeFileSync(tmp, json);
+      fs.renameSync(tmp, target); // reemplazo atómico, sin JSON a medias
+    } finally {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    }
+  };
+  const fresh = (iso, ms) => dateOK(iso) && now().getTime() - Date.parse(iso) >= 0 && now().getTime() - Date.parse(iso) < ms;
+  const request = async (url, options = {}) => {
+    // Nunca registrar URL, cuerpo de error ni error.message: pueden incluir tokens.
+    const r = await fetchImpl(url, { ...options, headers: { ...UA, ...options.headers }, signal: AbortSignal.timeout(20000), redirect: 'error' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r;
+  };
+  const keep = name => log(`${name}: falló; se conserva el archivo anterior (sin registrar credenciales).`);
+  const api = async (resource, params) => {
+    const url = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
+    url.search = new URLSearchParams({ ...params, key: env.YOUTUBE_API_KEY });
+    const j = await (await request(url)).json();
+    if (j.error || !Array.isArray(j.items)) throw new Error('Respuesta de YouTube inválida');
+    return j;
+  };
+
+  async function youtube() {
+    if (!env.YOUTUBE_API_KEY) { log('YouTube: falta YOUTUBE_API_KEY; se conserva el anterior.'); return null; }
+    try {
+      const old = read('streams.json', { videos: [] });
+      if (old.source === 'YouTube Data API v3' && fresh(old.updatedAt, 25 * 60000)) return null;
+      const channels = await api('channels', { part: 'contentDetails', forHandle: '@ForexTrading-2023' });
+      const channel = channels.items[0], uploads = channel?.contentDetails?.relatedPlaylists?.uploads;
+      if (!channel?.id || !uploads) throw new Error('Canal no encontrado');
+      const list = await api('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: '50' });
+      const ids = new Set(list.items.map(v => v.contentDetails?.videoId).filter(videoId));
+      // Descubrir emisiones antiguas todavía vivas y las programadas.
+      for (const eventType of ['live', 'upcoming']) {
+        const search = await api('search', { part: 'snippet', channelId: channel.id, type: 'video', eventType, maxResults: '50' });
+        // No consumir páginas ilimitadas ni afirmar una lista completa truncada.
+        if (search.nextPageToken) throw new Error('Más de 50 directos por estado');
+        for (const v of search.items) if (videoId(v.id?.videoId)) ids.add(v.id.videoId);
       }
-    } catch (e) { console.log('feed falló', src, e.message); }
+      for (const v of (old.videos || []).slice(0, 24)) if (videoId(v.id)) ids.add(v.id);
+      const details = [], allIds = [...ids];
+      for (let i = 0; i < allIds.length; i += 50) {
+        const batch = await api('videos', { part: 'snippet,liveStreamingDetails', id: allIds.slice(i, i + 50).join(',') });
+        details.push(...batch.items);
+      }
+      for (const v of details) {
+        if (!videoId(v.id) || v.snippet?.channelId !== channel.id || typeof v.snippet.title !== 'string' || !dateOK(v.snippet.publishedAt)) throw new Error('Video inválido');
+      }
+      const timestamp = now().toISOString();
+      const videos = details.filter(v => v.liveStreamingDetails || ['live', 'upcoming'].includes(v.snippet.liveBroadcastContent)).map(v => {
+        const live = v.snippet.liveBroadcastContent === 'live' && !v.liveStreamingDetails?.actualEndTime;
+        const upcoming = v.snippet.liveBroadcastContent === 'upcoming';
+        return { id: v.id, t: v.snippet.title.slice(0, 160), live, upcoming, members: null,
+          status: live ? 'live' : upcoming ? 'upcoming' : 'completed',
+          scheduledStartTime: v.liveStreamingDetails?.scheduledStartTime || null, publishedAt: v.snippet.publishedAt };
+      }).sort((a, b) => Number(b.live) - Number(a.live) || Number(b.upcoming) - Number(a.upcoming) || b.publishedAt.localeCompare(a.publishedAt));
+      // Omitidos por videos.list (privados/eliminados) no se vuelven a publicar.
+      write('streams.json', { source: 'YouTube Data API v3', updatedAt: timestamp,
+        date: timestamp.slice(0, 16).replace('T', ' ') + ' UTC', videos });
+      log(`YouTube: ${details.length} videos consultados; ${videos.filter(v => v.live).length} en vivo.`);
+      return details.map(v => ({ id: v.id, t: v.snippet.title, d: v.snippet.publishedAt.slice(0, 10), src: FOREX }));
+    } catch { keep('YouTube'); return null; }
   }
-  const videos = [...seen.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 400);
-  fs.writeFileSync('data/feed.json', JSON.stringify({ videos }, null, 1));
-  console.log('videos', videos.length);
+
+  async function feeds(forexVideos) {
+    try {
+      const old = read('feed.json', { videos: [] });
+      const seen = new Map(old.videos.filter(v => !forexVideos || v.src !== FOREX).map(v => [v.id, v]));
+      let changed = forexVideos !== null;
+      for (const v of forexVideos || []) seen.set(v.id, v);
+      for (const [src, q] of FEEDS) {
+        try {
+          const xml = await (await request('https://www.youtube.com/feeds/videos.xml?' + q)).text();
+          if (!xml.includes('<feed') || !xml.includes('</feed>')) throw new Error('RSS inválido');
+          const entries = [];
+          for (const e of xml.split('<entry>').slice(1)) {
+            const id = tag(e, 'yt:videoId'), t = tag(e, 'title'), d = tag(e, 'published');
+            if (!videoId(id) || !t || !dateOK(d)) throw new Error('Entrada inválida');
+            entries.push({ id, t, d: d.slice(0, 10), src });
+          }
+          for (const v of entries) seen.set(v.id, v);
+          changed = true;
+        } catch { keep(`RSS ${src}`); }
+      }
+      if (changed) write('feed.json', { videos: [...seen.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 400) });
+    } catch { keep('feed'); }
+  }
+
+  async function telegram() {
+    if (!env.TELEGRAM_BOT_TOKEN) { log('Telegram: falta TELEGRAM_BOT_TOKEN; se conserva el anterior.'); return; }
+    const allowed = new Set((env.TELEGRAM_ALLOWED_CHAT_IDS || '').split(',').map(s => s.trim()).filter(s => /^-?\d+$/.test(s)));
+    if (!allowed.size) { log('Telegram: falta TELEGRAM_ALLOWED_CHAT_IDS; no se publican chats sin autorización.'); return; }
+    const call = async (method, body) => {
+      const j = await (await request(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      })).json();
+      if (j.ok !== true) throw new Error('Respuesta de Telegram inválida');
+      return j.result;
+    };
+    try {
+      const old = read('alerts.json', { alerts: [], nextUpdateId: null, offsetUpdatedAt: null });
+      const hook = await call('getWebhookInfo', {});
+      if (!hook || typeof hook.url !== 'string') throw new Error('Webhook inválido');
+      if (hook.url) { log('Telegram: hay un webhook activo; no se modifica. Usa un bot dedicado a getUpdates.'); return; }
+      // Una sola página: solo confirma el cursor que YA está guardado en Git.
+      // No pedir otra página antes del commit/push del workflow.
+      const body = { limit: 100, timeout: 0, allowed_updates: ['message', 'channel_post'] };
+      if (Number.isSafeInteger(old.nextUpdateId) && fresh(old.offsetUpdatedAt, 7 * 86400000)) body.offset = old.nextUpdateId;
+      const updates = await call('getUpdates', body);
+      if (!Array.isArray(updates) || updates.length > 100 || updates.some(u => !Number.isSafeInteger(u.update_id) || u.update_id < 0)) throw new Error('Updates inválidos');
+      if (!updates.length) { log('Telegram: sin mensajes nuevos.'); return; }
+      const alerts = new Map(old.alerts.map(a => [a.id, a]));
+      let accepted = 0;
+      for (const u of updates) {
+        const m = u.message || u.channel_post;
+        if (!m || !allowed.has(String(m.chat?.id))) continue;
+        const parsed = parseAlert(m.text || m.caption, m.date);
+        if (parsed) { alerts.set(u.update_id, { id: u.update_id, ...parsed }); accepted++; }
+      }
+      const timestamp = now().toISOString();
+      write('alerts.json', { source: 'Telegram Bot API', updatedAt: timestamp,
+        nextUpdateId: Math.max(...updates.map(u => u.update_id)) + 1, offsetUpdatedAt: timestamp,
+        alerts: [...alerts.values()].sort((a, b) => b.time.localeCompare(a.time) || b.id - a.id).slice(0, 500) });
+      log(`Telegram: ${accepted} alertas válidas; ${updates.length} updates procesados (máximo 100 por ejecución).`);
+    } catch { keep('Telegram'); }
+  }
+
+  async function news() {
+    try {
+      const old = read('news.json', {});
+      if (fresh(old.updatedAt, 60 * 60000)) return;
+      const articles = new Map();
+      // Si falla un RSS, conservar íntegro el snapshot anterior.
+      for (const url of NEWS_FEEDS) {
+        const xml = await (await request(url)).text();
+        if (!xml.includes('<rss') || !xml.includes('</rss>')) throw new Error('RSS inválido');
+        const items = xml.split(/<item(?:\s[^>]*)?>/).slice(1);
+        if (!items.length) throw new Error('RSS vacío inesperado');
+        for (const item of items) {
+          const title = tag(item, 'title'), link = tag(item, 'link'), published = tag(item, 'pubDate'), target = new URL(link);
+          if (!title || !dateOK(published) || target.protocol !== 'https:' || target.hostname !== 'www.federalreserve.gov') throw new Error('Noticia inválida');
+          articles.set(link, { title: title.slice(0, 300), url: link, publishedAt: new Date(published).toISOString(), source: 'Federal Reserve Board' });
+        }
+      }
+      write('news.json', { source: 'Federal Reserve Board · RSS oficiales', updatedAt: now().toISOString(),
+        coverage: 'Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.',
+        articles: [...articles.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 40) });
+      log(`Noticias: ${Math.min(articles.size, 40)} titulares oficiales.`);
+    } catch { keep('Noticias'); }
+  }
+
+  async function daily(sym) {
+    const j = await (await request(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=2mo&interval=1d`)).json();
+    const r = j.chart?.result?.[0], q = r?.indicators?.quote?.[0];
+    if (j.chart?.error || !Array.isArray(r?.timestamp) || !q) throw new Error('Serie inválida');
+    // La vela de hoy todavía no es un cierre; margen conservador hasta 18:00 NY.
+    const ny = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(now()).map(p => [p.type, p.value]));
+    const todayNY = `${ny.year}-${ny.month}-${ny.day}`;
+    return r.timestamp.map((t, i) => ({ d: new Date(t * 1000).toISOString().slice(0, 10), o: q.open?.[i], h: q.high?.[i], l: q.low?.[i], c: q.close?.[i] }))
+      .filter(b => [b.o, b.h, b.l, b.c].every(Number.isFinite) && b.h >= b.l && (b.d < todayNY || (b.d === todayNY && +ny.hour >= 18)));
+  }
+
+  async function market() {
+    try {
+      const nqAll = await daily('NQ=F'), qqqAll = await daily('QQQ');
+      const common = new Set(qqqAll.map(b => b.d)), nq = nqAll.filter(b => common.has(b.d));
+      if (nq.length < 15) throw new Error('Historial insuficiente');
+      const last = nq.at(-1), prev = nq.at(-2), qqq = qqqAll.find(b => b.d === last.d), r2 = x => Math.round(x * 4) / 4;
+      const tail = nq.slice(-15), tr = tail.slice(1).map((b, i) => Math.max(b.h - b.l, Math.abs(b.h - tail[i].c), Math.abs(b.l - tail[i].c)));
+      const out = { date: last.d, last: r2(last.c), high: r2(last.h), low: r2(last.l), prevHigh: r2(prev.h), prevLow: r2(prev.l), prevClose: r2(prev.c),
+        atr14: Math.round(tr.reduce((a, b) => a + b, 0) / tr.length), qqq: +qqq.c.toFixed(2), ratio: +(last.c / qqq.c).toFixed(3),
+        source: 'Yahoo Finance · serie diaria NQ=F/QQQ existente', priceType: 'daily_close', realtime: false };
+      if (!(out.last > 1000 && out.qqq > 0 && out.atr14 > 0 && Number.isFinite(out.ratio))) throw new Error('Datos fuera de rango');
+      write('market.json', out);
+      log(`Mercado: cierre diario ${out.date}; no es tiempo real.`);
+    } catch { keep('Mercado'); }
+  }
+
+  async function calendar() {
+    try {
+      const all = await (await request('https://nfs.faireconomy.media/ff_calendar_thisweek.json')).json();
+      if (!Array.isArray(all) || all.some(e => !e || !dateOK(e.date) || typeof e.title !== 'string')) throw new Error('Calendario inválido');
+      const events = all.filter(e => e.country === 'USD' && e.impact === 'High').map(e => ({ d: e.date, t: e.title.slice(0, 80), f: String(e.forecast || '').slice(0, 12), p: String(e.previous || '').slice(0, 12) }));
+      const old = read('calendar.json', { events: [] });
+      if (!fs.existsSync(path.join(dataDir, 'calendar.json')) || JSON.stringify(old.events) !== JSON.stringify(events)) write('calendar.json', { date: now().toISOString().slice(0, 10), events });
+      log(`Calendario: ${events.length} eventos USD de alto impacto.`);
+    } catch { keep('Calendario'); }
+  }
+
+  async function run() {
+    fs.mkdirSync(dataDir, { recursive: true });
+    const forexVideos = await youtube();
+    await feeds(forexVideos);
+    await telegram();
+    await news();
+    await market();
+    await calendar();
+  }
+  return { run, youtube, feeds, telegram, news, market, calendar };
 }
 
-async function daily(sym) {
-  const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=2mo&interval=1d`, { headers: UA })).json();
-  const r = j.chart.result[0], q = r.indicators.quote[0];
-  return r.timestamp.map((t, i) => ({ d: new Date(t * 1000).toISOString().slice(0, 10), o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] })).filter(b => b.c != null);
-}
-async function market() {
-  try {
-    const nq = await daily('NQ=F'), qqq = await daily('QQQ');
-    const last = nq.at(-1), prev = nq.at(-2), r2 = x => Math.round(x * 4) / 4;
-    const tr = nq.slice(-15).map((b, i, a) => i ? Math.max(b.h - b.l, Math.abs(b.h - a[i - 1].c), Math.abs(b.l - a[i - 1].c)) : null).filter(Boolean);
-    const out = { date: last.d, last: r2(last.c), high: r2(last.h), low: r2(last.l), prevHigh: r2(prev.h), prevLow: r2(prev.l), prevClose: r2(prev.c),
-      atr14: Math.round(tr.reduce((a, b) => a + b, 0) / tr.length), qqq: +qqq.at(-1).c.toFixed(2), ratio: +(last.c / qqq.at(-1).c).toFixed(3) };
-    if (!(out.last > 1000 && out.atr14 > 0)) throw new Error('datos fuera de rango');
-    fs.writeFileSync('data/market.json', JSON.stringify(out, null, 1));
-    console.log('market', out);
-  } catch (e) { console.log('market falló, se conserva el archivo anterior:', e.message); }
-}
-// Directos del canal: se leen de la pestaña de directos; si YouTube no la sirve, se conserva la lista anterior.
-async function streams() {
-  try {
-    const html = await (await fetch('https://www.youtube.com/@ForexTrading-2023/streams?hl=en', { headers: { ...UA, 'accept-language': 'en', cookie: 'CONSENT=YES+1' } })).text();
-    const videos = [];
-    for (const c of html.split('"lockupViewModel":{').slice(1, 25)) {
-      const id = (c.match(/\/vi\/([\w-]{11})\//) || [])[1], t = (c.match(/"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)*)"/) || [])[1];
-      if (!id || !t) continue;
-      const head = c.slice(0, c.indexOf('"lockupMetadataViewModel"') + 4000);
-      videos.push({ id, t: JSON.parse('"' + t + '"').slice(0, 110), live: /BADGE_STYLE_LIVE/.test(head), members: /MEMBERS_ONLY|Members only/.test(head) });
-    }
-    if (videos.length < 3) throw new Error('página sin videos');
-    const sig = v => v.map(x => x.id + (x.live ? 1 : 0)).join(); if (sig(read('data/streams.json', { videos: [] }).videos) === sig(videos)) return console.log('streams sin cambios');
-    fs.writeFileSync('data/streams.json', JSON.stringify({ date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', videos }, null, 1));
-    console.log('streams', videos.length, 'en vivo', videos.filter(v => v.live).length);
-  } catch (e) { console.log('streams falló, se conserva la lista anterior:', e.message); }
-}
-// Calendario económico: solo noticias de alto impacto en dólares de la semana.
-async function calendar() {
-  try {
-    const all = await (await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', { headers: UA })).json();
-    const events = all.filter(e => e.country === 'USD' && e.impact === 'High').map(e => ({ d: e.date, t: String(e.title).slice(0, 80), f: String(e.forecast || '').slice(0, 12), p: String(e.previous || '').slice(0, 12) }));
-    const old = read('data/calendar.json', { events: [] });
-    if (JSON.stringify(old.events) === JSON.stringify(events)) return console.log('calendar sin cambios');
-    fs.writeFileSync('data/calendar.json', JSON.stringify({ date: new Date().toISOString().slice(0, 10), events }, null, 1));
-    console.log('calendar', events.length);
-  } catch (e) { console.log('calendar falló, se conserva el anterior:', e.message); }
-}
-await feeds(); await market(); await streams(); await calendar();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await createUpdater().run();

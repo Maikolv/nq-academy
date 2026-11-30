@@ -171,7 +171,7 @@ function tpsl() {
 
 function biblioteca() {
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
-  const news = FEED.videos.filter(v => /^[w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
+  const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   $("#app").innerHTML = `<h1>Biblioteca</h1>
   <h2>Novedades · se actualiza sola</h2>
   ${news.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Fuente</th><th>Video</th></tr>${news.map(v => `<tr><td>${esc(v.d)}</td><td>${esc(v.src)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td></tr>`).join("")}</table></div>` : `<p class="dim">Aquí aparecen los videos nuevos de tus canales y listas. Se revisan cada día hábil en el sitio de GitHub Pages.</p>`}

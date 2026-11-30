@@ -1,0 +1,11 @@
+{
+ "status": "unavailable",
+ "estimated": true,
+ "updatedAt": null,
+ "zeroGamma": null,
+ "majorCall": null,
+ "majorPut": null,
+ "reason": "CBOE prohíbe la extracción automatizada de sus cadenas retrasadas. No se ha identificado una fuente gratuita con permiso de automatización y publicación para este sitio.",
+ "alternative": "Modelo educativo con datos hipotéticos; no representa GEX observado ni en vivo.",
+ "documentation": "docs/DATA_SOURCES.md"
+}
