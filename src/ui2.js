@@ -12,6 +12,7 @@ function directo() {
   $("#app").innerHTML = `<h1>Leer un directo de Bookmap de NQ</h1>
   <p class="dim">Abre el directo en otra ventana y usa esta página al lado. Aquí no hay señales: tú describes lo que ves y la página te dice si eso cumple algún setup del playbook y dónde irían el stop y el objetivo según las reglas. Luego calculas los contratos en F4.</p>
   <h2>Directos del canal · la lista se actualiza sola</h2><div id="streams">${streamsHtml()}</div>
+  <h2>Noticias de alto impacto · antes de mirar el directo</h2><div id="cal">${calHtml(4)}</div>
   <h2>Qué es cada panel de la pantalla</h2>
   <div class="tw"><table><tr><th>Panel</th><th>Qué muestra</th><th>La pregunta que le haces</th></tr>${SCREEN.map(r => `<tr><td class="am" style="font-family:var(--mono)">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>
   <h2>Orden de lectura · 60 segundos</h2>
@@ -84,3 +85,20 @@ function mnemoHtml() {
   return `<h2>Nemotecnias · una por lección</h2>${LEVELS.map(l => `<h3>${l.name}</h3><div class="tw"><table>${l.lessons.filter(x => MNEMO[x.id]).map(x => `<tr><td style="white-space:nowrap"><button class="btn ghost" style="padding:2px 8px" data-lesson="${x.id}">${x.t}</button></td><td>${MNEMO[x.id]}</td></tr>`).join("")}</table></div>`).join("")}`;
 }
 fetch("data/streams.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.videos) { LIVE = j; const el = $("#streams"); if (el) el.innerHTML = streamsHtml(); } }).catch(() => {});
+
+/* Calendario de noticias de alto impacto (USD). Se actualiza solo; la hora se muestra en horario de Nueva York. */
+function calHtml(max) {
+  const now = Date.now(), ev = (CAL.events || []).filter(e => new Date(e.d).getTime() > now - 3600e3).slice(0, max || 8);
+  if (!ev.length) return `<p class="dim">Sin noticias de alto impacto en dólares pendientes esta semana${CAL.date ? " (revisado el " + esc(CAL.date) + ")" : ""}.</p>`;
+  const f = d => new Date(d).toLocaleString("es-MX", { timeZone: "America/New_York", weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const soon = ev.find(e => { const t = new Date(e.d).getTime() - now; return t > -900e3 && t < 3600e3; });
+  return `${soon ? `<div class="verdict no"><b>Noticia fuerte en menos de una hora:</b> ${esc(soon.t)}. Regla del piso 4: no abrir operaciones nuevas hasta que pase y el libro vuelva a llenarse.</div>` : ""}
+  <div class="tw"><table><tr><th>Hora de Nueva York</th><th>Noticia</th><th>Previsto</th><th>Anterior</th></tr>${ev.map(e => `<tr><td style="white-space:nowrap;font-family:var(--mono)">${esc(f(e.d))}</td><td>${esc(e.t)}</td><td>${esc(e.f || "—")}</td><td>${esc(e.p || "—")}</td></tr>`).join("")}</table></div>`;
+}
+/* Resúmenes de las clases de Chart Academy */
+function academyHtml() {
+  return ACADEMY_NOTES.map(c => `<details class="box" style="margin-bottom:8px"><summary style="cursor:pointer"><b class="am">${esc(c.t)}</b> · ${esc(c.who)} <span class="tag">${lvName(c.lv).split(" ·")[0]}</span></summary>
+   <h3>El método, en corto</h3><ul>${c.resumen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+   <h3>Lección por lección</h3>${c.lecciones.map(l => `<p style="margin:8px 0 2px"><a href="https://app.chartacademy.com/masterclasses/${c.id}/video/${l.id}" target="_blank" rel="noopener">Lección ${l.n}</a></p><ul style="margin:0">${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</details>`).join("");
+}
+fetch("data/calendar.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.events) { CAL = j; const el = $("#cal"); if (el) el.innerHTML = calHtml(); } }).catch(() => {});

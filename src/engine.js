@@ -31,6 +31,7 @@ function inicio() {
   ${LEVELS.map((l, i) => `<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}
     <small>${l.goal}</small><div class="bar" style="margin-top:6px"><i style="width:${pct(l)}%"></i></div>
     <small>${pct(l)}% leído · ${st(l)}</small></div></button>`).join("")}
+  <h2>Noticias de alto impacto · esta semana</h2><div id="cal">${calHtml(6)}</div>
   <h2>Las tres preguntas de siempre</h2>
   <div class="grid"><div class="box"><h3>1 · ¿Quién ataca?</h3><span class="sans">¿De qué lado vienen las órdenes a mercado?</span></div>
   <div class="box"><h3>2 · ¿Quién defiende?</h3><span class="sans">¿Hay liquidez real frenando el movimiento?</span></div>
@@ -182,6 +183,7 @@ function biblioteca() {
   <h2>Apuntes de cada video de las listas</h2><p class="dim">Lo esencial de cada video, para decidir cuál ver. Escribe para filtrar.</p><input id="nf" placeholder="Filtrar apuntes…" aria-label="Filtrar apuntes" style="max-width:420px;margin:0 0 10px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;width:100%"><div id="notes"></div>
   <h2>Chart Academy · clases que encajan con cada piso</h2>
   <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY.map(a => `<tr><td>${lv(a[3])}</td><td><a href="https://app.chartacademy.com/masterclasses/${a[0]}" target="_blank" rel="noopener">${a[1]}</a></td><td>${a[2]}</td><td>${a[4]}</td></tr>`).join("")}</table></div>
+  <h2>Chart Academy · lo esencial de cada clase</h2><p class="dim">Resumen propio de las cuatro clases clave, hecho a partir de sus lecciones. Abre cada una para ver el método y los puntos por lección.</p>${academyHtml()}
   <h2>Tu Telegram</h2>
   <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };

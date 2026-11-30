@@ -1,0 +1,401 @@
+[
+ {
+  "id": 651,
+  "t": "Fundamentos del trading de futuros",
+  "who": "Carmine Rosato",
+  "lv": "n0",
+  "resumen": [
+   "Un contrato de futuros es un acuerdo que obliga a comprador y vendedor a negociar un activo a un precio fijado hoy en una fecha futura; nació para dar certeza de precio a productores y consumidores.",
+   "Hoy casi todos los contratos se liquidan en efectivo, sin entrega física, y los más usados por minoristas son los índices S&P 500 (ES) y Nasdaq (NQ), mercados centralizados y muy líquidos.",
+   "Participantes según el instructor: coberturistas (10-15% del volumen) que se protegen de cambios de precio, instituciones (60-70%), especuladores minoristas (20-30%) y creadores de mercado (5-10%) que ganan con el diferencial entre compra y venta.",
+   "Ventajas que menciona: mercado abierto casi 24 horas, seis días a la semana, y mucho apalancamiento con poco capital, aunque el apalancamiento también aumenta el riesgo y exige usar stop.",
+   "Específico de Estados Unidos: en futuros no aplica la regla pattern day trader, que exige 25.000 dólares de saldo mínimo, y las ganancias tributan 60% como largo plazo y 40% como corto plazo.",
+   "Los futuros cotizan en puntos, no en dólares. En ES y NQ el tick es 0,25 y un punto son cuatro ticks: ES vale 12,50 dólares por tick y 50 por punto; NQ, 5 por tick y 20 por punto.",
+   "Los micros valen la décima parte: MES 1,25 dólares por tick y 5 por punto; MNQ 0,50 por tick y 2 por punto. Recomienda empezar con uno o dos micros para aprender perdiendo poco.",
+   "El margen intradía lo fija el bróker, unos 400-500 dólares por e-mini y 40-50 por micro; mantener la posición de noche exige un margen mayor. Solo sugiere subir a e-minis tras uno a tres meses de consistencia.",
+   "El símbolo se lee como una matrícula: raíz (ES, NQ, YM, RTY), letra del mes y año. Los índices vencen trimestralmente, el tercer viernes: H marzo, M junio, U septiembre, Z diciembre; por ejemplo ESU26.",
+   "El horario regular (RTH) va de 9:30 a 16:15 hora del Este y el electrónico (ETH) reabre hacia las 18:00. Prefiere las dos primeras horas, 9:30 a 11:30, por tener el mayor volumen, volatilidad y actividad institucional.",
+   "Órdenes: la de mercado se ejecuta ya al mejor precio; la límite espera tu precio y puede no ejecutarse; buy stop y sell stop se activan en rupturas. Por duración: día, GTC hasta cancelar y GTD hasta una fecha.",
+   "Una vela verde cierra por encima de su apertura y una roja por debajo; doji indica indecisión, martillo y estrella fugaz rechazo, y envolvente agresión. Soporte es zona de demanda y resistencia zona de oferta.",
+   "Absorción: entra mucho volumen agresivo en un nivel pero el precio no avanza porque órdenes pasivas lo frenan; ahí suele girar el mercado. Para él, un nivel importa por el volumen negociado, no por la temporalidad.",
+   "Estrategia y riesgo: ES y NQ tienden a volver a la media. Solo sale por stop u objetivo, busca al menos 2 a 1, arriesga un porcentaje fijo (1-5%) y mueve el stop a entrada tras 7-10 puntos a favor."
+  ],
+  "lecciones": [
+   {
+    "n": 1,
+    "id": 764,
+    "p": [
+     "Un futuro obliga a ambas partes a cumplir al vencimiento, a diferencia de las opciones; surgió con productos agrícolas y la Chicago Board of Trade abrió en 1848.",
+     "Los futuros financieros llegaron entre 1970 y 1980 y la negociación electrónica en los noventa; según el instructor, el 99% de los contratos se liquida en efectivo.",
+     "Volumen diario por participante: coberturistas 10-15%, instituciones 60-70%, especuladores 20-30% y creadores de mercado 5-10%.",
+     "Cuatro ventajas: sin regla pattern day trader (Estados Unidos), mercado 24 horas seis días, apalancamiento y tributación 60/40 (Estados Unidos)."
+    ]
+   },
+   {
+    "n": 2,
+    "id": 765,
+    "p": [
+     "Los futuros se miden en puntos y ticks de 0,25: ES vale 12,50 dólares por tick y 50 por punto; NQ vale 5 por tick y 20 por punto.",
+     "Ejemplo: comprar ES en 6415 y vender en 6431 da 16 puntos, 800 dólares; con stop a 5 puntos se arriesgan 250, relación superior a 3 a 1.",
+     "Los micros valen una décima parte (MES 5 dólares por punto, MNQ 2) y requieren margen intradía de unos 40-50 dólares; los recomienda a todo principiante.",
+     "Mantener el mismo riesgo en dólares en cada operación; regla orientativa de 1% a 5% de la cuenta, con 3% como término medio."
+    ]
+   },
+   {
+    "n": 3,
+    "id": 766,
+    "p": [
+     "El símbolo combina raíz, letra de mes y año: ESZ25 es el S&P de diciembre de 2025 y ESH26 el de marzo de 2026. VIX o petróleo vencen cada mes.",
+     "RTH va de 9:30 a 16:15 hora del Este; ETH cubre la noche y el premercado desde las 18:00, con menos volumen y volatilidad.",
+     "Volumen son las transacciones completadas; interés abierto son las posiciones aún abiertas. En ES y NQ ambos son altos, con diferenciales estrechos.",
+     "ES y NQ no siempre se mueven a la par; si el índice más fuerte empieza a caer, puede arrastrar con más fuerza al más débil."
+    ]
+   },
+   {
+    "n": 4,
+    "id": 767,
+    "p": [
+     "Velas, soporte y resistencia, líneas de tendencia y patrones como bandera y hombro-cabeza-hombro; la psicología y el volumen son iguales en cualquier temporalidad.",
+     "Ante noticias programadas (CPI, empleo, FOMC) evita abrir operaciones minutos antes y prefiere operar cuando el mercado se calma tras la reacción inicial.",
+     "Bid es lo máximo que paga el comprador y ask lo mínimo que acepta el vendedor; las órdenes límite aportan liquidez y las de mercado la consumen.",
+     "El perfil de volumen muestra el volumen por precio: nodos de alto y bajo volumen y área de valor con el 70%. En la cinta filtra desde 40 contratos."
+    ]
+   },
+   {
+    "n": 5,
+    "id": 768,
+    "p": [
+     "Tres marcos: seguir la tendencia comprando retrocesos, reversión a la media en mercados equilibrados, y continuación tras romper una consolidación con volumen, directamente o en el retesteo.",
+     "Solo dos salidas válidas: stop u objetivo. El stop va donde la idea queda invalidada y es fijo; el objetivo puede ampliarse si la tendencia es fuerte.",
+     "Riesgo fijo, tamaño variable: con 25.000 dólares y 2% de riesgo (500), un stop de 10 puntos en ES permite un contrato y uno de 5 puntos, dos.",
+     "Plan de inicio: uno o dos meses en simulador, luego micros arriesgando 20-40 dólares por operación, una sola estrategia y un bróker con buenas comisiones, márgenes y soporte."
+    ]
+   }
+  ]
+ },
+ {
+  "id": 433,
+  "t": "Auction Market Theory y seguimiento de tendencia",
+  "who": "Rajan Dhall",
+  "lv": "n1",
+  "resumen": [
+   "El mercado es una subasta que busca el valor justo: el precio donde compradores y vendedores aceptan negociar. No hay más compradores que vendedores; lo que cambia es la presión de cada lado.",
+   "Primera analogía: en la subasta de una casa o un coche que arranca en 1.000 dólares hay muchas pujas y un solo vendedor; el precio sube hasta que queda el último comprador dispuesto a pagar.",
+   "Segunda analogía: un cómic de Spider-Man a 100 dólares en eBay no recibe pujas y baja hasta 50, donde aparece interés. Si se estrena una película, esa noticia lo dispara a 200 o 300.",
+   "El perfil de volumen dibuja una campana junto al gráfico. Los nodos de alto volumen y el VPOC marcan el valor justo; los nodos de bajo volumen muestran poco interés. Ambos actúan como soporte y resistencia.",
+   "Opera dos ideas: la extensión desde el valor justo hacia una zona nueva (su favorita) o el regreso hacia una zona de valor como objetivo. Entra tras una ruptura de estructura, con stop ajustado y objetivo 2:1.",
+   "En TradingView usa el perfil de volumen por sesión con unas 500 filas y ancho del 15%, marca los nodos con rectángulos y hace solo una o dos operaciones al día, con un límite de riesgo diario.",
+   "El CVD (delta de volumen acumulado) solo confirma si la presión acompaña; no lo usa solo. Avisa de que en divisas al contado no hay volumen real y de que los números redondos distorsionan el volumen.",
+   "Estrategia de tendencia: media simple de 21 en tres marcos separados por dos niveles (diario, 1 hora y 5 minutos; o semanal, 4 horas y 15 minutos). Los tres deben coincidir; si el diario va lateral, no opera.",
+   "Entrada en 5 minutos: el precio retrocede hasta la media y vuelve a romper a favor de la tendencia. Stop en el último mínimo (o máximo si es venta), objetivo 2:1 y un acierto esperado cercano al 50%.",
+   "Matemáticas: con 1:1 hay que ganar más del 50% (llega a pedir más del 70% para una ventaja clara); con 2:1 basta superar el 33%; con 3:1, el 25%. Mover el stop a punto de equilibrio cambia esas probabilidades.",
+   "Con 50% de acierto, perder 6 seguidas en 50 operaciones tiene probabilidad del 50%, y en 300 pueden caer de 7 a 14 seguidas. Por eso arriesga 0,5% al día, desaconseja pasar del 1% y revisa todo al caer 20%.",
+   "Antes de la sesión americana lee el sentimiento: comentarios de la Fed (duros apuntan a subir tipos, suaves a bajarlos; pesan más los miembros con voto), gobiernos, sesión anterior, premercado y si el día es de riesgo o de refugio.",
+   "El VIX mide el miedo: por encima de 20 es alto y por debajo de 15 o 16 acompaña un mercado alcista. Si suben oro, bonos, franco suizo y yen, el dinero está buscando refugio.",
+   "Reparte el éxito en tres tercios: psicología, sistema y gestión de capital; la psicología es la más difícil. Pide plan escrito, diario, puntuarse cada día y conocer la propia personalidad (tipos D, I, S y C)."
+  ],
+  "lecciones": [
+   {
+    "n": 1,
+    "id": 484,
+    "p": [
+     "El mercado busca valor justo como una subasta: ejemplos de la casa desde 1.000 dólares y del cómic de Spider-Man que baja de 100 a 50 y luego se dispara.",
+     "Nodos de alto volumen y VPOC son valor justo; los de bajo volumen son poco interés. Opera extensiones o regresos al valor, con stop en el último swing y 2:1.",
+     "El CVD es solo confirmación. En divisas al contado el volumen es de ticks; los futuros son apenas 10 a 20% del total. Los números redondos distorsionan el volumen.",
+     "Configuración: perfil de volumen por sesión, unas 500 filas, ancho 15%, sin línea de POC. Una o dos operaciones al día en la sesión americana y límite de riesgo diario."
+    ]
+   },
+   {
+    "n": 2,
+    "id": 485,
+    "p": [
+     "Media simple de 21 en tres marcos separados dos niveles: diario, 1 hora y 5 minutos; swing, semanal, 4 horas y 15 minutos. No vale 4 horas con 1 hora.",
+     "Entrada en 5 minutos cuando el precio vuelve a la media y rompe a favor; stop en el último mínimo o máximo, objetivo 2:1, acierto esperado cercano al 50%.",
+     "Si el diario va lateral no opera. Dato propio en Bitcoin: bajo la media de 21 y con día previo bajista, 64% de probabilidad de otro día negativo.",
+     "Mover stops u objetivos cambia las probabilidades. Recomienda fotografiar cada operación y no suponer que una tendencia ya subió demasiado."
+    ]
+   },
+   {
+    "n": 3,
+    "id": 486,
+    "p": [
+     "Acierto mínimo: 1:1 exige más del 50% (menciona 70% para una ventaja clara); 2:1 exige más del 33%; 3:1 exige más del 25%. Él opera siempre 2:1.",
+     "Con 50% de acierto, en 50 operaciones: 3 pérdidas seguidas 99,8%, 4 seguidas 95,2%, 5 seguidas 76%, 6 seguidas 50%. En 300 operaciones, de 7 a 14 seguidas.",
+     "Arriesga 0,5% al día, empezando con 0,25%; no recomienda más de 1% con dinero real. Reevalúa al perder 20% de la cuenta y usa siempre stop.",
+     "Mover a punto de equilibrio crea otra estrategia con otras probabilidades. Revisa estadísticas cada mes si haces intradía (unas 40 operaciones) y cada trimestre en swing."
+    ]
+   },
+   {
+    "n": 4,
+    "id": 487,
+    "p": [
+     "Lista previa a la sesión: comentarios de la Fed y de gobiernos, sesión anterior, VIX, activos refugio, premercado y balance riesgo o refugio. Dice que todos pesan igual.",
+     "Fed: duros (hawkish) apuntan a subir tipos, suaves (dovish) a recortarlos. Importan más los miembros con voto. Herramientas: CME FedWatch, gráfico de puntos y mercados de predicción.",
+     "VIX sobre 20 es alto; bajo 15 o 16 favorece al mercado alcista. Refugios: oro, bonos del Tesoro, franco suizo, yen y los fondos TLT y SHY.",
+     "Analogía del mar: el minorista es un pez pequeño que sigue a las ballenas. Consejos: actuar como profesional, objetivos de proceso, plan escrito, puntuarse cada día y perseverar."
+    ]
+   },
+   {
+    "n": 5,
+    "id": 488,
+    "p": [
+     "Repasa las operaciones en vivo: la venta del S&P 500 con la media de 21 llegó a su objetivo 2:1 en unos 15 minutos.",
+     "En petróleo, su entrada preferida fue el reingreso y nuevo rebote desde el área de valor, no la primera ruptura. En el DAX esperó máximos y mínimos decrecientes para vender.",
+     "Sin indicador también se ve el valor: basta marcar con rectángulos donde el precio pasó más tiempo. Para objetivos usa extensiones de Fibonacci de 127 y 161,8.",
+     "Antes de abrir marca el mínimo de ayer, soportes en una hora y el número redondo cercano; si el mercado rompe al otro lado, sigue esa ruptura."
+    ]
+   },
+   {
+    "n": 6,
+    "id": 489,
+    "p": [
+     "Perfil D: agresivo e impaciente, tiende a operar de más y con tamaño excesivo. Solución usada: comparar una cuenta libre contra otra de una sola operación diaria.",
+     "Perfil I: optimista pero cambia de estrategia sin notarlo; necesita rutina. Perfil S: paciente, apto para swing, le cuesta entrar; necesita una lista de comprobación.",
+     "Perfil C: analítico y perfeccionista, junta datos pero no ejecuta; se le hace operar con una suma pequeña que no le duela perder.",
+     "Se puede ser mezcla de tipos (Rajan se define D e I). La aceptación de uno mismo distingue a los mejores operadores que conoce."
+    ]
+   },
+   {
+    "n": 7,
+    "id": 490,
+    "p": [
+     "Empezó convirtiendo 200 dólares en 2.000 y luego en 4.000; al llevar la misma idea a 5 y 1 minuto perdió la mitad.",
+     "Revisó un año de informes de analistas de bancos: cerca del 50% acertaba y algunos fallaban 70 u 80%. Trabajar en un banco no garantiza saber más.",
+     "Sus estrategias eran de tendencia aplicadas al mercado equivocado; al pasar de divisas a acciones su acierto subió mucho. No existe el santo grial."
+    ]
+   }
+  ]
+ },
+ {
+  "id": 331,
+  "t": "Estrategia de order flow",
+  "who": "Carmine Rosato",
+  "lv": "n2",
+  "resumen": [
+   "El mercado es una subasta: anuncia precios para ver si generan operaciones. Sube mientras haya compradores dispuestos a pagar más y baja hasta que vende el último vendedor.",
+   "Analogía del embudo: da igual por qué opere cada trader (indicadores, ICT, algoritmos); al final del embudo siempre sale una orden de compra o de venta, y el order flow lee justo esas órdenes.",
+   "Una orden límite es pasiva y añade liquidez: el comprador pasivo espera en el bid y el vendedor pasivo en el ask. Una orden a mercado es agresiva y quita liquidez: compra en el ask o vende en el bid.",
+   "El nivel 2 o libro de órdenes muestra las órdenes pasivas pendientes en cada precio. Para subir un tick, los compradores agresivos deben consumir todo lo ofrecido: si hay 56 contratos en el ask, hacen falta 57 compras.",
+   "El heatmap dibuja ese libro y deja ver muros de órdenes pasivas. Las burbujas verdes son compras agresivas y las rojas ventas agresivas; si mucha compra choca con un muro vendedor y no lo rompe, el precio suele girar abajo.",
+   "El footprint muestra dentro de cada vela las ventas agresivas a la izquierda y las compras agresivas a la derecha. El delta es volumen en el ask menos volumen en el bid: 51 menos 1 da más 50.",
+   "Compradores o vendedores atrapados: mucha agresión sin continuación significa absorción por un pasivo. La forma b es venta absorbida en el mínimo y luego subida; la forma P es compra absorbida en el máximo y luego caída.",
+   "La regla CLC exige tres cosas antes de operar: contexto (quién controla y qué pasó antes), ubicación (el precio está en un nivel de interés) y confirmación (una señal de order flow en ese nivel).",
+   "Se aplica con su ecuación dónde más por qué igual a operación: el dónde es el nivel y el por qué es la reacción. Confirman: agresión sin continuación, muro pasivo que frena, agresivos contrarios después o un máximo más bajo.",
+   "Analogía del pescador: los grandes participantes son pescadores y el minorista es el cebo. Sus stops y entradas obvias dan liquidez al grande, que compra cuando el minorista vende; la idea es operar junto al pescador.",
+   "Nodo de bajo volumen en cuatro pasos: rebote en oferta o demanda (opcional), volumen fuerte como un delta atípico o absorción, hueco de poco volumen en el perfil, y entrar cuando el precio vuelve al hueco y este aguanta.",
+   "El stop va donde el análisis queda invalidado, normalmente tras el máximo o mínimo formado en el nivel, y el objetivo es fijo. Solo cierra por dos razones: se alcanza el objetivo o salta el stop; lo demás es ruido.",
+   "Filosofía de riesgo: importa más la relación riesgo beneficio que acertar. Mínimo 2 a 1, o sea dos pasos adelante y como máximo uno atrás; con 3 a 1 y solo 30 por ciento de aciertos sigue en positivo.",
+   "Riesgo constante: la misma cantidad de dólares en cada operación, por ejemplo 50 en una cuenta de 1000. Lo que cambia es el tamaño: con stop de 5 caben 10 contratos y con stop de 2 caben 25.",
+   "Racha real: en enero de 2025 perdió 18 operaciones seguidas en dos semanas y aun así cerró el mes con 75000 dólares de ganancia, 25 por ciento de aciertos, ganancia media de 22000 y pérdida media de 4000.",
+   "Retesteo de ruptura: la ruptura no es la entrada, solo demuestra quién tiene fuerza. Se espera la vuelta al nivel roto y se entra allí si el order flow muestra defensa; stop tras ese extremo, objetivo en el siguiente nivel."
+  ],
+  "lecciones": [
+   {
+    "n": 1,
+    "id": 331,
+    "p": [
+     "El mercado funciona como cualquier subasta (casas, coches): anuncia precios para facilitar operaciones y pasa de valor justo a injusto, de equilibrio a desequilibrio.",
+     "Orden límite es pasiva y añade liquidez; orden a mercado es agresiva y la quita. Cada operación completa une una pasiva con una agresiva.",
+     "Analogía del embudo: indicadores, ICT o algoritmos acaban todos en una orden de compra o venta; leer esas órdenes es la ventaja del order flow."
+    ]
+   },
+   {
+    "n": 2,
+    "id": 332,
+    "p": [
+     "El libro de órdenes muestra compradores pasivos en el bid y vendedores pasivos en el ask; el precio solo se mueve cuando órdenes agresivas consumen esas órdenes pasivas.",
+     "Time and sales muestra las operaciones completadas y quién fue el agresor; en rojo aparece un vendedor agresivo golpeando el bid.",
+     "El heatmap enseña muros de liquidez pasiva y las burbujas enseñan la agresión: verde compra, roja venta. Si el muro aguanta la agresión, el precio suele girar.",
+     "Entrar cuando los agresivos quedan atrapados contra un muro permite entradas en el extremo; su ejemplo en zona de oferta dio 5 a 1."
+    ]
+   },
+   {
+    "n": 3,
+    "id": 333,
+    "p": [
+     "El footprint desglosa cada vela: ventas agresivas a la izquierda, compras agresivas a la derecha. Delta es ask menos bid e indica quién gana la batalla en cada precio.",
+     "Su footprint tiene tres columnas: volumen total, delta y perfil de volumen; debajo va el delta acumulado de la barra.",
+     "Mucha agresión sin avance revela un pasivo absorbiendo. Forma b: ventas absorbidas abajo y subida. Forma P: compras absorbidas arriba y caída.",
+     "Una cola de volumen muestra que la agresión se secó. En el máximo de su ejemplo hubo 105 contratos y delta 105: se sube hasta que compra el último comprador."
+    ]
+   },
+   {
+    "n": 4,
+    "id": 334,
+    "p": [
+     "El order flow mejora la relación riesgo beneficio: entrar en el extremo redujo el riesgo de unos 20 puntos a 5 o 6 en su ejemplo del S&P 500.",
+     "Permite saber quién controla y reaccionar a hechos en vez de predecir; una rotura del mínimo con cola de volumen y recuperación del rango fue una trampa bajista.",
+     "Los giros nacen de la iliquidez sobre máximos o bajo mínimos; donde hay mucha liquidez hay valor justo y equilibrio.",
+     "Solo se pulsa el botón ante un patrón repetible de su playbook, filtrado por la regla CLC: contexto, ubicación y confirmación. Usa un footprint de rango de 20 ticks."
+    ]
+   },
+   {
+    "n": 5,
+    "id": 335,
+    "p": [
+     "Si la gran mayoría de minoristas pierde, hay que evitar lo obvio: comprar rupturas evidentes o vender caídas suele ser dar liquidez a participantes grandes.",
+     "Analogía del pescador: el minorista es el cebo y sus stops son liquidez para que los grandes llenen sus posiciones.",
+     "Pensar como al comprar un coche rebajado: el dinero grande compra a precio mayorista en las caídas y vende a precio de mercado en las subidas.",
+     "El order flow lo valida: rotura de un mínimo con mucha venta, sin continuación, precio recuperando el nivel y compra agresiva después."
+    ]
+   },
+   {
+    "n": 6,
+    "id": 336,
+    "p": [
+     "Nodo de bajo volumen en cuatro pasos: reacción en oferta o demanda (opcional), volumen fuerte, nodo en el perfil y entrada en el retesteo si el nodo sigue intacto.",
+     "Proceso diario: crear niveles de interés, medir la reacción con order flow, armar el plan sobre la marcha y gestionar el riesgo. Dónde más por qué igual a operación.",
+     "Cuatro confirmaciones: agresión sin continuación, muro o suelo pasivo, agresivos entrando después en sentido contrario, y máximo más bajo o ruptura fallida. No hacen falta las cuatro.",
+     "Stop donde el análisis queda invalidado, objetivo fijo, y solo se cierra por objetivo o por stop. Dudar demasiado es señal de que no hay operación."
+    ]
+   },
+   {
+    "n": 7,
+    "id": 337,
+    "p": [
+     "El riesgo beneficio pesa más que la tasa de acierto: con 3 a 1 basta acertar 3 de 10; con 1 a 1 y mitad de aciertos solo se empata.",
+     "Riesgo fijo en dólares por operación y tamaño de posición variable según la distancia del stop; como referencia, entre 1 y 5 por ciento de la cuenta.",
+     "Mínimo dos pasos arriba y máximo uno abajo: solo operaciones de 2 a 1 o mejor, para que varias pérdidas seguidas no borren las ganancias.",
+     "Enero de 2025: 18 pérdidas seguidas, 25 por ciento de aciertos y aun así 75000 dólares de ganancia. Subir el riesgo por exceso de confianza destruye la curva."
+    ]
+   },
+   {
+    "n": 8,
+    "id": 338,
+    "p": [
+     "Zero print: precio donde un lado negoció cero contratos. Actúa como imán que casi siempre se rellena, por eso lo usa como objetivo y no como punto de entrada.",
+     "Mucho volumen en un máximo o mínimo sugiere que ese extremo aún no es definitivo; prefiere esperar a que se rompa dejando cola de volumen y entonces operar el giro.",
+     "Mercado en equilibrio: vender arriba y comprar abajo del rango. Si rompe el rango con iniciativa, vender los rebotes hacia el borde roto; si lo recupera, es alcista.",
+     "Continuación por retesteo: dejar que el nivel rompa con fuerza y entrar en la vuelta a ese nivel cuando el order flow confirma que lo defienden."
+    ]
+   }
+  ]
+ },
+ {
+  "id": 648,
+  "t": "Dominando los niveles GEX",
+  "who": "Fredy Sarmiento",
+  "lv": "n3",
+  "resumen": [
+   "La superficie de volatilidad es un gráfico de todas las opciones del mercado (strikes, vencimientos y volatilidad implícita); el instructor busca en ella el pico de gamma, donde se concentran las posiciones institucionales.",
+   "Las instituciones cubren sus carteras con opciones de SPX, SPY, NDX y QQQ; el creador de mercado toma el lado contrario, cobra el spread y debe mantenerse delta neutral.",
+   "Para dejar su delta en cero compra o vende futuros ES o NQ, y gamma le indica cuánto ajustar cuando el precio se mueve; según el instructor, esa cobertura es lo que mueve el precio.",
+   "Los niveles se leen en GEXBot sobre SPX: gamma positiva son barras verdes de calls arriba y gamma negativa barras rojas de puts abajo; no son órdenes límite, son posiciones ya abiertas en opciones.",
+   "El instructor resume gamma como imán y rechazo: el precio es atraído al pico de gamma y al tocarlo suele girar, porque las instituciones cierran sus opciones 0DTE y el creador de mercado deshace su cobertura.",
+   "Corto de 4 estrellas: el precio llega al pico de gamma positiva, los puntos de lookback muestran acumulación sostenida, es por la tarde (después de la 1:00 o 1:30 pm ET) y no hay gamma relevante por encima.",
+   "Además, el panel de cambio máximo de GEX debe pasar de verde a rojo (entran puts) y no debe haber datos económicos relevantes; se vende ES o NQ, o se compran puts o call credit spreads.",
+   "Entrada: si el precio llega despacio, se entra cuando toca el nivel y rechaza; si llega con fuerza, se espera a que lo cruce y regrese, y el stop va al otro lado de ese extremo.",
+   "Largo de 4 estrellas: lo mismo al revés en el pico de gamma negativa (puts), evitando operar antes de las 11 am; el cambio de GEX debe pasar de negativo a positivo y el stop va debajo.",
+   "Regla que el instructor no flexibiliza en el largo: si debajo del nivel hay otra barra de gamma mayor al 50% de la barra pico, se descarta la operación porque jalará el precio más abajo.",
+   "El setup de 3 estrellas es igual al de 4 pero se toma por la mañana (9:45, 10 u 11 am), cuando theta presiona menos; por eso pide stop muy ajustado y, en futuros, mirar el footprint.",
+   "El de 5 estrellas exige que el nivel 0DTE coincida con el call wall (corto) o put wall (largo) de las opciones a 90 días en GEXBot Research; el instructor afirma más de 80% de acierto.",
+   "No da un objetivo fijo de ganancia: opera NQ con uno a tres contratos, toma ganancia rápida en dos y deja uno corriendo; el instructor afirma 75% de acierto en los otros setups.",
+   "Advertencias: aparece solo dos o tres veces por semana, puede exigir horas de espera, falla 20 a 25% de las veces por gamma squeeze, hay que aceptar el stop y no operarlo con noticias económicas."
+  ],
+  "lecciones": [
+   {
+    "n": 1,
+    "id": 827,
+    "p": [
+     "El instructor fue creador de mercado institucional en Londres y dice que movía el mercado spot solo por cubrir su delta, no por cazar stops de minoristas.",
+     "Presenta una estrategia basada en niveles de gamma y superficie de volatilidad en SPX, NDX, QQQ y SPY; el instructor afirma 75% de acierto."
+    ]
+   },
+   {
+    "n": 2,
+    "id": 828,
+    "p": [
+     "Las instituciones cubren su exposición con opciones; el creador de mercado gana el spread y se cubre con futuros: NQ para NDX y QQQ, ES para SPX y SPY.",
+     "El instructor cita unos 3.3 billones de dólares diarios en opciones de esos cuatro índices y dice que 60% son 0DTE, que nacen 9:30 am y vencen 4:00 pm.",
+     "Ejemplo: vender un call de SPX con delta 0.5 y nocional de un millón obliga a comprar medio millón en futuros para quedar delta neutral.",
+     "Analogía: delta es la velocidad del auto y gamma mide cuánto cambia esa velocidad; por eso gamma marca cada cuánto debe recubrirse el creador de mercado."
+    ]
+   },
+   {
+    "n": 3,
+    "id": 829,
+    "p": [
+     "La superficie de volatilidad grafica strikes, vencimientos y volatilidad implícita; la realizada mira el pasado y la implícita el futuro. Su pico es el pico de gamma o call wall.",
+     "Gamma actúa como imán y rechazo: el precio sube hasta el call wall y ahí es rechazado, mientras el creador de mercado comprime la volatilidad comprando abajo y vendiendo arriba.",
+     "El rechazo ocurre porque las instituciones cierran sus calls 0DTE con ganancia, el creador de mercado vende futuros y otros fondos empiezan a comprar puts."
+    ]
+   },
+   {
+    "n": 4,
+    "id": 830,
+    "p": [
+     "Corto de 4 estrellas en GEXBot Classic sobre SPX: esperar que el precio llegue al pico de gamma positiva con puntos de lookback mostrando acumulación sostenida.",
+     "Regla suave de horario: mejor después de la 1:00 o 1:30 pm ET, cuando el theta decay obliga a cerrar opciones 0DTE. Pendiente fuerte: esperar cruce y regreso del nivel.",
+     "No debe haber gamma positiva relevante por encima del pico, porque atraería el precio y causaría gamma squeeze en vez de rechazo.",
+     "El cambio máximo de GEX debe pasar de verde a rojo (puts entrando) y no se opera si hay datos económicos relevantes; el instructor lo llama apostar."
+    ]
+   },
+   {
+    "n": 5,
+    "id": 831,
+    "p": [
+     "El corto de 3 estrellas tiene las mismas condiciones que el de 4, pero se puede tomar por la mañana (9:45, 10:30 u 11 am).",
+     "Como temprano el theta decay no obliga a las instituciones a cerrar, exige stop muy ajustado y, en futuros, revisar el footprint de la vela.",
+     "Si salta el stop se acepta: el instructor admite que falla 20 a 25% de las veces, cuando las instituciones siguen posicionándose más arriba."
+    ]
+   },
+   {
+    "n": 6,
+    "id": 832,
+    "p": [
+     "Corto de 5 estrellas: el pico de gamma positiva 0DTE coincide con el call wall a 90 días de GEXBot Research; el instructor afirma más de 80% de acierto.",
+     "También vale si el call wall coincide con un nivel 0DTE importante aunque no sea el pico; ejemplo: call wall SPX 7000, pico 0DTE en 7040 y giro en 7000.",
+     "Los niveles de Research se revisan entre 30 y 60 minutos antes de la apertura. Nunca entrar antes de que el precio toque el nivel, y siempre usar stop."
+    ]
+   },
+   {
+    "n": 7,
+    "id": 833,
+    "p": [
+     "Largo de 4 estrellas: comprar en el pico de gamma negativa (peak put gamma) con acumulación en los puntos de lookback, evitando operar antes de las 11 am.",
+     "Si el precio cae con fuerza, esperar que cruce el nivel de arriba hacia abajo y regrese, o confirmar el rechazo en el footprint; el stop queda debajo.",
+     "Regla no flexible: si debajo hay una barra de gamma mayor al 50% de la barra pico, se descarta la operación porque atraerá el precio más abajo.",
+     "El cambio máximo de GEX debe pasar de negativo a positivo, con calls construyéndose arriba; evitar días con noticias económicas relevantes."
+    ]
+   },
+   {
+    "n": 8,
+    "id": 834,
+    "p": [
+     "El largo de 3 estrellas es igual al de 4, pero se puede tomar a cualquier hora, incluso 9:45, 10 u 11 am.",
+     "Por la tarde hay más probabilidad porque el theta decay obliga a la institución a cerrar su posición cuando el precio llega a su nivel.",
+     "Esperar que el precio cruce de arriba hacia abajo para tener un stop estructural y respetarlo siempre; el instructor afirma recuperar unas 10 veces la pérdida al ganar."
+    ]
+   },
+   {
+    "n": 9,
+    "id": 835,
+    "p": [
+     "Largo de 5 estrellas: el pico de gamma negativa 0DTE coincide con el put wall a 90 días; también basta una gamma put grande en 0DTE sobre ese put wall.",
+     "En este setup la hora del día no importa, porque se apoya en el posicionamiento de todo el mercado y no solo en las 0DTE.",
+     "Ejemplo: put wall en SPX 6800 y pico 0DTE en 6750; el precio cruzó 6800 de arriba hacia abajo y se recuperó, con stop debajo.",
+     "Gestión del instructor: opera NQ con uno a tres contratos, toma ganancia rápido en dos y deja uno corriendo."
+    ]
+   },
+   {
+    "n": 10,
+    "id": 836,
+    "p": [
+     "GEXBot permite crear alertas para avisar cuando el precio toca el nivel, así no hay que mirar la pantalla todo el tiempo.",
+     "Ejemplo en 7,740: el precio toca, rebota, vuelve al nivel como imán y es rechazado otra vez; tomar ganancias rápidas, dejar corredores y poner el stop debajo.",
+     "Hace falta paciencia: pueden pasar dos o tres horas sin operar. El instructor la usa con contratos máximos en evaluaciones de prop firms y admite que a veces las pierde."
+    ]
+   },
+   {
+    "n": 11,
+    "id": 837,
+    "p": [
+     "El comprador del call paga una prima limitada; el creador de mercado que lo vende tiene riesgo ilimitado y compra futuros ES para quedar delta neutral, comprando más mientras sube.",
+     "El perfil de gamma es una campana con máximo en delta 50; pasado ese punto la opción pierde convexidad y se mueve uno a uno con el subyacente.",
+     "En ese máximo, y con theta acelerando después de la 1:00 pm, el cliente cierra su opción 0DTE; el creador de mercado queda largo en futuros y los vende.",
+     "Otros fondos conocen el nivel y compran puts, lo que obliga al creador de mercado a vender aún más futuros y refuerza el giro."
+    ]
+   }
+  ]
+ }
+]

@@ -64,4 +64,15 @@ async function streams() {
     console.log('streams', videos.length, 'en vivo', videos.filter(v => v.live).length);
   } catch (e) { console.log('streams falló, se conserva la lista anterior:', e.message); }
 }
-await feeds(); await market(); await streams();
+// Calendario económico: solo noticias de alto impacto en dólares de la semana.
+async function calendar() {
+  try {
+    const all = await (await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', { headers: UA })).json();
+    const events = all.filter(e => e.country === 'USD' && e.impact === 'High').map(e => ({ d: e.date, t: String(e.title).slice(0, 80), f: String(e.forecast || '').slice(0, 12), p: String(e.previous || '').slice(0, 12) }));
+    const old = read('data/calendar.json', { events: [] });
+    if (JSON.stringify(old.events) === JSON.stringify(events)) return console.log('calendar sin cambios');
+    fs.writeFileSync('data/calendar.json', JSON.stringify({ date: new Date().toISOString().slice(0, 10), events }, null, 1));
+    console.log('calendar', events.length);
+  } catch (e) { console.log('calendar falló, se conserva el anterior:', e.message); }
+}
+await feeds(); await market(); await streams(); await calendar();

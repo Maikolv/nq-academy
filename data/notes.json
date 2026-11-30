@@ -503,6 +503,175 @@
     "Si se rompe la liquidez del bid y los mismos operadores pasan a la oferta en ese precio, espera continuación bajista y un rebote que pruebe esa oferta.",
     "El origen de la subida fuerte de la apertura es zona clave: si al volver hay liquidez alta y compradores, el precio rebota hacia donde empezó la caída."
    ]
+  },
+  {
+   "id": "11J8jHCpAEQ",
+   "t": "Order Flow Bootcamp Day 4: The \"Sniper Scopes\" (DOM, Heatmap, and Footprint)",
+   "src": "cbrackn",
+   "p": [
+    "En el DOM, bid y ask son órdenes límite en reposo; las columnas centrales muestran lo ejecutado y el delta es compras agresivas menos ventas agresivas por precio.",
+    "En el heatmap las líneas son liquidez pasiva y las burbujas son ejecuciones; las órdenes pasivas pueden retirarse o estar ocultas, así que pesa más lo ya ejecutado.",
+    "Busca esfuerzo sin recompensa en un nivel clave: por ejemplo, unos 1.700 contratos de delta negativo en una demanda sin que el precio baje, con el CVD cayendo.",
+    "El giro tiene dos pasos: absorción o agotamiento y luego el lado contrario tomando control; entra en el retroceso con stop bajo el nivel absorbido o bajo el mínimo."
+   ]
+  },
+  {
+   "id": "7mgItws2zCk",
+   "t": "Order Flow Bootcamp Day 14: Patience is KEY",
+   "src": "cbrackn",
+   "p": [
+    "El autor atribuye cerca del 90% de sus pérdidas a la impaciencia, sobre todo a reentrar la misma idea a los 30 segundos de que salte el stop.",
+    "Perderse un setup es mejor que perder dinero en uno; si la operación no está clarísima, con nivel de interés y confirmación, no se toma.",
+    "Lleva un diario y suma las pérdidas por tipo de error para ver cuál te cuesta más dinero.",
+    "No mires el móvil ni redes al despertar ni antes de la sesión: aumenta la búsqueda de gratificación inmediata; leer 30 a 60 minutos diarios entrena la atención."
+   ]
+  },
+  {
+   "id": "H0Jucq4N7oU",
+   "t": "Order Flow Bootcamp Day 2: Auction Market Theory",
+   "src": "cbrackn",
+   "p": [
+    "El mercado es una subasta que busca facilitar negociación y encontrar valor justo; el área de valor reúne cerca del 68% del volumen, una desviación estándar.",
+    "El mercado está en balance cerca del 80% del tiempo; por eso dentro de un rango se espera actividad responsiva y se opera contra los extremos.",
+    "Para continuar fuera del valor hace falta aceptación: volumen y tiempo en los nuevos precios; eso es actividad iniciativa y lleva a buscar nuevo valor.",
+    "Si rompe y no hay aceptación es una subasta fallida: el precio vuelve al valor y a menudo recorre hasta el extremo opuesto, que sirve de objetivo."
+   ]
+  },
+  {
+   "id": "HfKDhIbfqJU",
+   "t": "Order Flow Bootcamp Day 3: Volume Profile Basics",
+   "src": "cbrackn",
+   "p": [
+    "El perfil muestra volumen por precio: el POC es el precio con más volumen, VAH y VAL limitan el área de valor, y hay nodos de alto y bajo volumen.",
+    "Formas: D es balance; P es subida y consolidación arriba, con sesgo alcista; b es lo contrario; la doble distribución son dos zonas de valor separadas por un LVN.",
+    "Tras un día en forma de D, marca su máximo y mínimo: espera rechazo responsivo en ellos y continuación solo si se construye volumen más allá.",
+    "Un LVN nocturno sirve de punto de decisión: si lo aceptan, largo hacia el siguiente valor; si lo rechazan, corto. El autor busca 10 a 15 puntos en ES."
+   ]
+  },
+  {
+   "id": "JDNy4LVCAro",
+   "t": "Order Flow Bootcamp Day 6: Key Levels Tutorial",
+   "src": "cbrackn",
+   "p": [
+    "Regla CLC: cada buen trade necesita contexto de la temporalidad mayor, localización en un nivel de interés y confirmación con order flow.",
+    "Oferta y demanda son zonas de consolidación previas a un movimiento impulsivo; márcalas desde el diario hasta 30 minutos, y las de mayor temporalidad pesan más.",
+    "Para scalping importan los niveles recientes y cercanos; suele bastar la última semana. Sin oferta o demanda cerca, usa LVN, bordes de valor y máximos y mínimos previos.",
+    "Dentro de un rango de balance no vendas en el suelo ni compres en el techo salvo ruptura con aceptación; tampoco entres en un nivel sin confirmación."
+   ]
+  },
+  {
+   "id": "QxfIYCQ71TQ",
+   "t": "Order Flow Bootcamp Day 8: You MUST Do These 3 Things",
+   "src": "cbrackn",
+   "p": [
+    "Toma solo operaciones con contexto, localización y confirmación; el autor estima que entre 80% y 90% de sus ganadoras tenían las tres.",
+    "Los setups contra el contexto o fuera de un nivel de interés suelen durar poco: evítalos o toma beneficios antes.",
+    "Llevar diario es obligatorio; revisa las perdedoras para registrar el error y dedica más tiempo a las ganadoras para ver qué tienen en común.",
+    "Una vez sabes operar, la psicología es 60% a 70% de la batalla: identifica en el diario tus peores conductas, como sobreoperar o vengarte, y elimínalas."
+   ]
+  },
+  {
+   "id": "Y8sBRNkxkIc",
+   "t": "Order Flow Bootcamp Day 7: How to Create a Plan",
+   "src": "cbrackn",
+   "p": [
+    "El plan premercado son frases si-entonces sobre niveles clave, alineadas con el contexto de la temporalidad mayor; no es un sesgo diario fijo.",
+    "Si el objetivo queda demasiado cerca, por ejemplo 8 a 11 puntos hasta una zona de oferta, la operación no merece la pena: mejor esperar.",
+    "En un rango de balance, apunta primero al POC y después al extremo opuesto del rango.",
+    "Revisa el calendario económico: evita entrar cinco minutos antes de un dato; antes de eventos grandes espera sesiones balanceadas, pero preséntate igual."
+   ]
+  },
+  {
+   "id": "YOd6Ueo0Gp0",
+   "t": "Order Flow Bootcamp Day 9: Spotting Absorption",
+   "src": "cbrackn",
+   "p": [
+    "Absorción es mucha agresión que no mueve el precio porque participantes pasivos la absorben; se ve en el delta acumulado por precio y en un CVD que diverge del precio.",
+    "Los atrapados deben cerrar en contra al quedar en pérdida y eso alimenta el giro; se busca en demanda, oferta o en el máximo y mínimo del día previo.",
+    "Hay dos entradas: nada más ver la absorción, con mejor precio y más riesgo, o tras la agresión contraria en un retroceso, con más probabilidad.",
+    "Ejemplo corto: absorción en el máximo previo, vendedores llenando bids, entrada en el retroceso y stop sobre el máximo, unos 3 puntos. El delta por sí solo no implica giro."
+   ]
+  },
+  {
+   "id": "ktuJceNp4EQ",
+   "t": "Order Flow Boot Camp",
+   "src": "Jigsaw",
+   "p": [
+    "El precio se mueve por pasos consumiendo liquidez: las órdenes a mercado deben comerse las órdenes límite del nivel; más liquidez significa menos volatilidad.",
+    "Tras una subida rápida queda un vacío de liquidez debajo y el precio retrocede con facilidad; una subida lenta deja tiempo para que se reconstruyan los bids.",
+    "En el DOM busca valores atípicos claros, como 320 contratos en un precio frente a 45 a 87 en los anteriores: es absorción. Stop unos ticks más allá.",
+    "Juega al riesgo-beneficio, no al porcentaje de aciertos: causa pequeña y efecto de 3 a 10 veces. Opera retrocesos a favor de tendencia y evita sobreoperar."
+   ]
+  },
+  {
+   "id": "nhCgV6ZqCW8",
+   "t": "Order Flow Bootcamp Day 16: How to Tell When Conditions Will Be \"Bad\"",
+   "src": "cbrackn",
+   "p": [
+    "Usa el calendario económico para anticipar condiciones: los días previos a un evento grande suelen ser lentos y balanceados porque los grandes participantes esperan.",
+    "En días de rango estrecho, como 18 puntos en ES, un objetivo de 15 puntos rara vez llega: usa objetivos razonables en un nivel y no dejes runners.",
+    "Si el martes abre dentro del rango de un lunes balanceado, vigila falsas rupturas del máximo y del mínimo del lunes con giro hacia el otro extremo.",
+    "Preséntate a cada sesión aunque no haya noticias, pero opera solo si ves algo que valga la pena; en los días de chop se queman más cuentas."
+   ]
+  },
+  {
+   "id": "o-w5Gxss6T0",
+   "t": "3 Order-flow Trading Tricks Exposed!",
+   "src": "Andrea Cimi",
+   "p": [
+    "El gráfico de order flow muestra delta y volumen total por vela; mucha agresión compradora que no rompe un nivel indica absorción por parte de vendedores.",
+    "Para ubicar el vacío real de un impulso, usa un perfil de rango fijo: busca el precio con menos volumen dentro del área de valor del 70%: ahí suele rechazar.",
+    "Compara CVD con precio: si el CVD hace un mínimo más bajo y el precio no baja, compradores pasivos absorben; eso confirma una subasta fallida y da dirección.",
+    "En tendencia alcista, una vela vendedora cuya presión no logra un nuevo mínimo es absorción de vendedores y permite sumarse a la tendencia."
+   ]
+  },
+  {
+   "id": "Vinyl5fKDW8",
+   "t": "Complete Guide on Futures Contracts (Orderflow Full Course Beginner to Advanced EP.1)",
+   "src": "Andrea Cimi",
+   "p": [
+    "El order flow real exige un mercado centralizado, como futuros o acciones. En forex spot y CFD no hay volumen único y el bróker suele ser tu contraparte.",
+    "En el ES el precio se mueve en ticks de 0,25 puntos: 4 ticks son 1 punto y cada tick vale 12,50 dólares. Con poco capital, usa contratos micro.",
+    "En un mismo contrato las posiciones se promedian y se netean: comprar 1 y luego otro da +2 al precio medio; vender 1 deja +1. No hay cobertura.",
+    "Estando largo, el objetivo es una sell limit por encima y el stop una sell stop por debajo. Usa una plantilla OCO para que una cancele la otra."
+   ]
+  },
+  {
+   "id": "R5L890juvRw",
+   "t": "The Indicator Banks ACTUALLY Use - Full Guide to VWAP",
+   "src": "Andrea Cimi",
+   "p": [
+    "El VWAP es el precio medio ponderado por volumen de la sesión y se reinicia en cada sesión. Por debajo hay descuento; por encima, prima.",
+    "Las instituciones lo usan para ejecutar órdenes grandes troceadas: si van largas intentan cargar por debajo del VWAP; si van cortas, por encima.",
+    "Cuanto más se aleja el precio hacia la segunda o tercera banda de desviación, más probable es un rebote. En reversiones, el VWAP central sirve de objetivo.",
+    "No operes solo por el VWAP: con tendencia fuerte el precio sigue en prima. Para largos, espera la primera o segunda desviación y entra tras romper y testear el VWAP."
+   ]
+  },
+  {
+   "id": "KwQyEX2q1FI",
+   "t": "Order Flow First Steps - Follow Up",
+   "src": "Jigsaw",
+   "p": [
+    "El precio solo avanza cuando las órdenes a mercado consumen las limitadas de ese nivel o estas se retiran. El volumen negociado en cada precio muestra la liquidez real.",
+    "Busca anomalías grandes y evidentes, de velocidad o de tamaño. Si no ves al instante qué lado pesa más, es irrelevante: espera a la jugada clara.",
+    "Mucho volumen en pocos precios significa muchas posiciones. Opera la salida de esa zona con el stop justo al otro lado: riesgo pequeño y posible movimiento explosivo.",
+    "No te pongas delante de una orden grande del libro solo por su tamaño: pueden retirarla y suele estar para engañar. Tampoco operes un iceberg como regla única.",
+    "Sal si el precio va en contra con mucho volumen, si no supera un precio donde ya se negoció tamaño, o si sube 4 ticks y vuelve varias veces.",
+    "Progresión: simulador con alguien a quien rendir cuentas, luego combine, luego micros y después minis, con reglas escritas para subir o bajar de nivel. Nunca real el primer día."
+   ]
+  },
+  {
+   "id": "EHg7zc2ohRg",
+   "t": "20/20 Market Vision - Staying on the right side of the market",
+   "src": "Jigsaw",
+   "p": [
+    "La mayoría del trading de alta frecuencia es creación de mercado o arbitraje, no direccional: busca un tick con riesgo mínimo. No intentes vencerlo; opera un nivel por encima.",
+    "Da más peso a las ejecuciones que a la profundidad del libro: la profundidad es intención y puede ser falsa; lo ejecutado muestra dónde hay posiciones.",
+    "Secuencia de giro: profundidad arriba, se negocia sin retirarse, aparece volumen excepcional de compradores agresivos y el mercado empieza a bajar. Entrar antes da mejor precio y más riesgo.",
+    "Mucho volumen en un precio sin profundidad visible indica un iceberg. Esa zona de atrapados sirve de entrada y de stop ajustado: si el precio la cruza, sal.",
+    "La entrada más fácil de gestionar: retroceso débil, sin tamaño ni impulso, hacia una zona donde antes se negoció mucho volumen, siempre con contexto a favor.",
+    "En una subida normal hay entre 1,5 y 2 veces más compradores agresivos y el precio avanza. Si hay desequilibrio y el precio no avanza, es un aviso."
+   ]
   }
  ],
  "facts": [
@@ -727,6 +896,373 @@
    "lv": "n4",
    "f": "Un scalper siempre busca ganar un tick y salir en pocos minutos.",
    "fix": "Según el contexto puede mantener una operación 40 minutos o más para buscar varios ticks."
+  },
+  {
+   "lv": "n0",
+   "v": "Cada transacción ocurre cuando una orden agresiva a mercado toma liquidez de una orden límite pasiva: los compradores agresivos golpean el ask y los vendedores agresivos el bid."
+  },
+  {
+   "lv": "n0",
+   "f": "Más liquidez en el libro significa más volatilidad, porque hay más órdenes empujando el precio.",
+   "fix": "Es al revés: más liquidez implica menos volatilidad; el precio se mueve cuando las órdenes a mercado consumen esa liquidez."
+  },
+  {
+   "lv": "n0",
+   "f": "Las órdenes límite visibles en el libro están obligadas a ejecutarse cuando el precio llega a ellas.",
+   "fix": "Pueden retirarse en cualquier momento sin ejecutarse; por eso pesan más las transacciones ya completadas."
+  },
+  {
+   "lv": "n1",
+   "v": "En un mercado en balance se espera actividad responsiva: vendedores en la parte alta del rango y compradores en la parte baja, hasta que haya aceptación fuera."
+  },
+  {
+   "lv": "n1",
+   "v": "La aceptación fuera del valor se reconoce por volumen negociado y tiempo pasado en los nuevos precios; sin eso hay subasta fallida y el precio vuelve al valor."
+  },
+  {
+   "lv": "n1",
+   "v": "Tras una sesión muy balanceada, el máximo y el mínimo de esa sesión son niveles clave para buscar rechazo o aceptación al día siguiente."
+  },
+  {
+   "lv": "n1",
+   "f": "Un perfil diario en forma de P indica que los vendedores aceptaron precios más bajos y sugiere continuación bajista.",
+   "fix": "La P es subida seguida de consolidación arriba: compradores aceptando precios más altos; la forma bajista es la b."
+  },
+  {
+   "lv": "n1",
+   "f": "El punto de control (POC) es el precio donde menos volumen se negoció en el perfil.",
+   "fix": "El POC es el precio con más volumen; las zonas de poco volumen son nodos de bajo volumen (LVN)."
+  },
+  {
+   "lv": "n2",
+   "v": "El delta mide la diferencia entre compras y ventas agresivas ejecutadas en un precio; no informa sobre las órdenes pasivas que siguen en el libro."
+  },
+  {
+   "lv": "n2",
+   "v": "Si el CVD marca un mínimo más bajo mientras el precio sostiene el mismo mínimo, hay ventas agresivas que están siendo absorbidas por compradores pasivos."
+  },
+  {
+   "lv": "n2",
+   "f": "Mucho delta negativo acumulado en una zona de demanda confirma que el precio va a romper hacia abajo.",
+   "fix": "Si esa venta agresiva no mueve el precio es absorción: los vendedores quedan atrapados y puede venir un giro alcista."
+  },
+  {
+   "lv": "n2",
+   "f": "En el heatmap, las burbujas representan órdenes límite que esperan en el libro.",
+   "fix": "Las burbujas son transacciones ejecutadas a mercado; las órdenes límite en reposo son las líneas del heatmap."
+  },
+  {
+   "lv": "n4",
+   "v": "Un buen trade reúne tres cosas: contexto de la temporalidad mayor, localización en un nivel de interés y confirmación con el order flow."
+  },
+  {
+   "lv": "n4",
+   "v": "Los días previos a un evento grande, como la decisión de tipos de la Fed, suelen tener rango estrecho; conviene usar objetivos razonables y no dejar runners."
+  },
+  {
+   "lv": "n4",
+   "f": "Si salta el stop y la idea sigue pareciendo válida, lo mejor es reentrar en segundos para no perderse el movimiento.",
+   "fix": "Reentrar de inmediato suele duplicar la pérdida; es mejor esperar un buen precio y confirmación, aunque se pierda el setup."
+  },
+  {
+   "lv": "n4",
+   "f": "En el diario de trading basta con revisar las operaciones perdedoras.",
+   "fix": "También hay que revisar las ganadoras, incluso con más tiempo, para saber qué condiciones se repiten cuando ganas."
+  },
+  {
+   "lv": "n0",
+   "v": "En el e-mini S&P 500 (ES) un tick mide 0,25 puntos y vale 12,50 dólares, por lo que un punto completo equivale a 50 dólares por contrato."
+  },
+  {
+   "lv": "n0",
+   "f": "En el e-mini Nasdaq (NQ) cada punto vale 50 dólares por contrato, igual que en el e-mini S&P 500.",
+   "fix": "Un punto de NQ vale 20 dólares (5 por tick); los 50 dólares por punto corresponden al ES."
+  },
+  {
+   "lv": "n0",
+   "v": "Los contratos micro valen una décima parte de los e-mini: el micro S&P (MES) vale 5 dólares por punto y el micro Nasdaq (MNQ) 2 dólares por punto."
+  },
+  {
+   "lv": "n0",
+   "f": "En el símbolo ESH26 la letra H indica que el contrato del S&P 500 vence en diciembre de 2026.",
+   "fix": "La H corresponde a marzo; diciembre se indica con Z, junio con M y septiembre con U."
+  },
+  {
+   "lv": "n0",
+   "f": "Una orden límite de compra se ejecuta de inmediato al mejor precio disponible, sin importar el precio que se pague.",
+   "fix": "Eso describe una orden de mercado; la límite fija un precio máximo y puede no ejecutarse si el mercado no llega."
+  },
+  {
+   "lv": "n0",
+   "v": "El instructor prefiere operar las dos primeras horas de la sesión regular, de 9:30 a 11:30 hora del Este, porque concentran el mayor volumen y volatilidad."
+  },
+  {
+   "lv": "n1",
+   "v": "En el perfil de volumen, el área de valor es la zona de precios donde se negoció aproximadamente el 70% del volumen, y suele indicar el valor justo."
+  },
+  {
+   "lv": "n1",
+   "f": "Un nodo de bajo volumen en el perfil indica que el mercado pasó mucho tiempo en equilibrio en ese precio.",
+   "fix": "Un nodo de bajo volumen indica un paso rápido y agresivo con poco tiempo y volumen; el equilibrio corresponde a los nodos de alto volumen."
+  },
+  {
+   "lv": "n4",
+   "v": "El instructor cierra una operación solo por dos motivos: porque salta el stop o porque se alcanza el objetivo; el resto lo considera ruido."
+  },
+  {
+   "lv": "n4",
+   "f": "El instructor recomienda buscar una relación riesgo-beneficio mínima de 1 a 1, con objetivo igual al tamaño del stop.",
+   "fix": "Recomienda al menos 2 a 1: si el stop medio es de 10 puntos, el objetivo medio debe ser de 20 o más."
+  },
+  {
+   "lv": "n4",
+   "v": "Con riesgo fijo de 500 dólares en ES, un stop de 10 puntos permite un contrato y un stop de 5 puntos permite dos contratos."
+  },
+  {
+   "lv": "n4",
+   "v": "El instructor describe ES y NQ como mercados propensos a la reversión a la media: cuanto más se alejan del valor justo, mayor puede ser el regreso."
+  },
+  {
+   "lv": "n4",
+   "f": "Si una noticia programada está a punto de salir, el instructor abre la posición justo antes para anticipar la reacción del mercado.",
+   "fix": "Evita abrir minutos antes y espera a que el mercado se calme para operar después de la noticia."
+  },
+  {
+   "lv": "n1",
+   "v": "En la teoría de subasta, un nodo de alto volumen marca una zona donde compradores y vendedores aceptan el precio, es decir, un área de valor justo."
+  },
+  {
+   "lv": "n1",
+   "f": "Los nodos de bajo volumen son las zonas donde el precio pasó más tiempo y donde más compradores y vendedores negociaron.",
+   "fix": "Eso describe los nodos de alto volumen; los de bajo volumen son zonas de poco interés."
+  },
+  {
+   "lv": "n1",
+   "v": "Rajan usa el CVD solo como confirmación de la presión compradora o vendedora y prefiere apoyarse en el perfil de volumen para decidir."
+  },
+  {
+   "lv": "n1",
+   "v": "Según la clase, el volumen que muestran los brókers en divisas al contado suele ser volumen de ticks y no sirve para construir un perfil de volumen."
+  },
+  {
+   "lv": "n4",
+   "v": "En la estrategia de la media de 21, los tres marcos temporales deben estar separados por dos niveles, por ejemplo diario, una hora y cinco minutos."
+  },
+  {
+   "lv": "n4",
+   "f": "En la estrategia de tendencia conviene combinar el gráfico de 4 horas con el de 1 hora porque aportan información distinta.",
+   "fix": "No: están demasiado cerca y confirman la misma señal; deben estar separados por dos marcos."
+  },
+  {
+   "lv": "n4",
+   "v": "Con una relación de 2 a 1 basta acertar más del 33% de las operaciones para ser rentable, según las cuentas de la clase."
+  },
+  {
+   "lv": "n4",
+   "f": "Con una relación de 3 a 1 hace falta acertar más del 40% de las operaciones para ganar dinero.",
+   "fix": "Basta superar el 25%; con 30 a 40% de acierto ya hay una ventaja sólida."
+  },
+  {
+   "lv": "n4",
+   "f": "Mover el stop a punto de equilibrio al llegar a 1 a 1 no altera las probabilidades de la estrategia; solo reduce el riesgo.",
+   "fix": "Sí las altera: pasa a ser otra estrategia y hay que volver a medir su ventaja."
+  },
+  {
+   "lv": "n0",
+   "v": "Los comentarios duros (hawkish) de la Fed apuntan a tipos de interés más altos; los suaves (dovish) apuntan a recortes."
+  },
+  {
+   "lv": "n0",
+   "f": "Un VIX por encima de 20 indica un mercado alcista tranquilo, y por debajo de 15 indica miedo máximo.",
+   "fix": "Es al revés: sobre 20 es alto (miedo) y bajo 15 o 16 favorece al mercado alcista."
+  },
+  {
+   "lv": "n2",
+   "v": "En el método de Rosato, una orden límite es pasiva y añade liquidez al mercado, mientras que una orden a mercado es agresiva y la retira."
+  },
+  {
+   "lv": "n2",
+   "f": "En una subasta de futuros, el comprador pasivo compra en el ask y el vendedor agresivo también vende en el ask.",
+   "fix": "El comprador pasivo espera en el bid y el vendedor agresivo vende golpeando ese bid."
+  },
+  {
+   "lv": "n2",
+   "v": "El delta de un precio en el footprint se calcula restando el volumen negociado en el bid al volumen negociado en el ask."
+  },
+  {
+   "lv": "n2",
+   "f": "El delta de un precio en el footprint es la suma del volumen negociado en el ask y en el bid.",
+   "fix": "Esa suma es el volumen total; el delta es volumen en el ask menos volumen en el bid."
+  },
+  {
+   "lv": "n2",
+   "v": "En el heatmap que usa Rosato, las burbujas verdes representan compras agresivas a mercado y las burbujas rojas ventas agresivas a mercado."
+  },
+  {
+   "lv": "n2",
+   "f": "La forma b en el footprint indica compras agresivas absorbidas en el máximo de la barra, seguidas de una caída del precio.",
+   "fix": "Eso describe la forma P; la forma b muestra ventas absorbidas cerca del mínimo antes de una subida."
+  },
+  {
+   "lv": "n2",
+   "v": "Una cola de volumen por encima de un máximo indica iliquidez: pocos compradores quisieron negociar a esos precios, lo que favorece un giro a la baja."
+  },
+  {
+   "lv": "n2",
+   "v": "Un zero print es un precio donde un lado del mercado negoció cero contratos; Rosato lo usa como objetivo porque esos huecos suelen rellenarse."
+  },
+  {
+   "lv": "n4",
+   "v": "Según su regla de salida, Rosato solo cierra una operación por dos motivos: el precio alcanza su objetivo o salta su stop loss."
+  },
+  {
+   "lv": "n4",
+   "f": "Las siglas de la regla CLC de Rosato significan contexto, liquidez y cierre de la vela.",
+   "fix": "CLC significa contexto, ubicación (location) y confirmación."
+  },
+  {
+   "lv": "n4",
+   "v": "Con riesgo fijo de 50 dólares, un stop a 5 de distancia permite 10 contratos y un stop a 2 de distancia permite 25 contratos."
+  },
+  {
+   "lv": "n4",
+   "f": "Rosato mantiene fijo el número de contratos en cada operación y deja que el riesgo en dólares cambie según la distancia del stop.",
+   "fix": "Hace lo contrario: el riesgo en dólares es fijo y el tamaño de la posición se ajusta al stop."
+  },
+  {
+   "lv": "n4",
+   "f": "En el setup de retesteo de ruptura, Rosato entra en el mismo momento en que el precio rompe el soporte o la resistencia.",
+   "fix": "La ruptura solo demuestra fuerza; entra cuando el precio vuelve al nivel roto y el order flow confirma su defensa."
+  },
+  {
+   "lv": "n4",
+   "v": "Con una relación riesgo beneficio de 3 a 1, un trader puede acertar solo 3 de cada 10 operaciones y seguir en positivo."
+  },
+  {
+   "lv": "n4",
+   "f": "Con una relación riesgo beneficio de 1 a 1 y la mitad de operaciones ganadoras, la cuenta crece de forma constante.",
+   "fix": "Con 1 a 1 y mitad de aciertos el resultado es quedar en tablas, sin ganancia."
+  },
+  {
+   "lv": "n3",
+   "v": "Según la clase, el creador de mercado mueve el precio spot al cubrir su delta con futuros, no por cazar stops de minoristas."
+  },
+  {
+   "lv": "n3",
+   "f": "Las barras de gamma de GEXBot representan órdenes límite pendientes en el libro de futuros.",
+   "fix": "Son posiciones en opciones ya negociadas con el creador de mercado, no órdenes límite."
+  },
+  {
+   "lv": "n3",
+   "v": "En el ejemplo de la clase, vender un call de SPX con delta 0.5 y nocional de un millón obliga a comprar medio millón en futuros."
+  },
+  {
+   "lv": "n3",
+   "f": "Para cubrir opciones de NDX y QQQ, el creador de mercado usa futuros ES.",
+   "fix": "Usa futuros NQ; los ES cubren las opciones de SPX y SPY."
+  },
+  {
+   "lv": "n3",
+   "v": "El instructor prefiere el setup de 4 estrellas después de la 1:00 o 1:30 pm ET, porque el theta decay empuja a cerrar las opciones 0DTE."
+  },
+  {
+   "lv": "n3",
+   "f": "El setup de 3 estrellas se distingue del de 4 estrellas porque usa un nivel de gamma diferente.",
+   "fix": "Usa el mismo nivel y las mismas reglas; solo cambia que se toma por la mañana."
+  },
+  {
+   "lv": "n3",
+   "v": "En el corto de 4 estrellas no debe haber gamma positiva relevante por encima del pico, porque atraería el precio y causaría un gamma squeeze."
+  },
+  {
+   "lv": "n3",
+   "f": "Para entrar largo en el pico de gamma negativa conviene que haya mucha gamma negativa por debajo, como soporte adicional.",
+   "fix": "Al contrario: si abajo hay gamma mayor al 50% de la barra pico, la operación se descarta."
+  },
+  {
+   "lv": "n3",
+   "v": "El setup de 5 estrellas pide que el nivel de gamma 0DTE coincida con el call wall o put wall de las opciones a 90 días."
+  },
+  {
+   "lv": "n3",
+   "f": "En el corto, la señal buscada es que el cambio máximo de GEX pase de rojo a verde al tocar el pico de gamma positiva.",
+   "fix": "Debe pasar de verde a rojo, lo que muestra que están entrando posiciones en puts."
+  },
+  {
+   "lv": "n3",
+   "v": "Si el precio llega al nivel con mucha fuerza, el instructor espera a que lo cruce y regrese antes de entrar, para tener un stop estructural."
+  },
+  {
+   "lv": "n4",
+   "v": "El instructor pide aceptar el stop cuando salta, porque admite que la estrategia falla entre 20 y 25% de las veces."
+  },
+  {
+   "lv": "n4",
+   "f": "El instructor recomienda operar estos niveles durante publicaciones económicas relevantes, porque la volatilidad ayuda al rechazo.",
+   "fix": "Lo prohíbe: con noticias la volatilidad cruza los niveles con fuerza y lo considera apostar."
+  },
+  {
+   "lv": "n0",
+   "v": "En futuros la posición en un mismo contrato es neta: si estás largo 2 y vendes 1, quedas largo 1; no puedes tener posiciones opuestas a la vez."
+  },
+  {
+   "lv": "n0",
+   "v": "Los futuros tienen vencimiento; en el ES es trimestral (marzo, junio, septiembre y diciembre) y para mantener la posición hay que pasar al contrato siguiente, el rollover."
+  },
+  {
+   "lv": "n1",
+   "v": "El VWAP de sesión se reinicia al empezar cada sesión y a menudo actúa como soporte o resistencia por ser una referencia institucional."
+  },
+  {
+   "lv": "n1",
+   "v": "En el perfil de volumen, el área de valor equivale aproximadamente a una desviación estándar (68 %), que los traders redondean al 70 %."
+  },
+  {
+   "lv": "n2",
+   "v": "El delta acumulado solo indica qué tipo de orden se usó: es la diferencia entre compras a mercado y ventas a mercado."
+  },
+  {
+   "lv": "n2",
+   "v": "Un iceberg se reconoce cuando se negocia mucho volumen en un precio sin que el libro mostrara allí una profundidad grande."
+  },
+  {
+   "lv": "n4",
+   "v": "Al pasar de simulador a combine, de ahí a micros y luego a contratos grandes, es normal que el rendimiento baje un tiempo con cada aumento de riesgo."
+  },
+  {
+   "lv": "n0",
+   "f": "En futuros, estando largo, el stop de protección es una orden sell limit colocada por debajo del precio.",
+   "fix": "El stop es una sell stop por debajo; la sell limit va por encima del precio y sirve de objetivo."
+  },
+  {
+   "lv": "n0",
+   "f": "Con los CFD de divisas se puede ver el order flow real porque todo el volumen pasa por una bolsa central.",
+   "fix": "Los CFD se negocian en una red descentralizada; el order flow real requiere una bolsa centralizada, como en los futuros."
+  },
+  {
+   "lv": "n1",
+   "f": "Si el precio toca la segunda banda de desviación del VWAP, la reversión está asegurada y basta eso para entrar.",
+   "fix": "Solo aumenta la probabilidad de rebote; con tendencia fuerte el precio sigue, y siempre hace falta contexto."
+  },
+  {
+   "lv": "n2",
+   "f": "Una orden limitada muy grande en el libro garantiza un rebote, así que conviene colocar tu orden justo delante de ella.",
+   "fix": "Esa orden puede retirarse o ser un engaño; ponerse delante solo por su tamaño es una estrategia perdedora."
+  },
+  {
+   "lv": "n2",
+   "f": "Los algoritmos de alta frecuencia ganan sobre todo empujando el precio decenas de ticks para saltar los stops de los minoristas.",
+   "fix": "Hacen sobre todo creación de mercado y arbitraje no direccional, buscando un tick con riesgo mínimo."
+  },
+  {
+   "lv": "n2",
+   "f": "Elegir el marco temporal exacto del footprint es lo que más cambia los resultados de un trader intradía.",
+   "fix": "Apenas cambia los resultados; basta un marco corto, de 1 a 10 minutos, porque la información es la misma."
+  },
+  {
+   "lv": "n4",
+   "f": "Para aprovechar el order flow lo mejor es descartar todo tu método anterior y empezar de cero.",
+   "fix": "Conviene integrarlo en lo que ya te funciona; volver a empezar una y otra vez es la causa principal de fracaso."
   }
  ]
 }
