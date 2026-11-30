@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Terminal NQ Order Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: barra de terminal fija arriba, teclas de función como navegación, panel de lectura a la derecha de un índice. Un solo tema oscuro, a propósito. */
+:root{
+  color-scheme:dark;
+  --bg:#000; --panel:#0b0b09; --panel2:#14130f; --line:#2c2a22;
+  --fg:#e9e6da; --dim:#8d8a7a; --amber:#ff9e1b; --amber-dim:#7a4c0c;
+  --up:#35e06f; --down:#ff4b45; --info:#58b4ff;
+  --mono:"IBM Plex Mono",Consolas,"Courier New",monospace;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto}
+a{color:var(--info)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--amber-dim)}
+.top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding-block:8px 4px}
+.brand{color:var(--amber);font-weight:700;letter-spacing:.08em}
+.tick{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.tick b{color:var(--fg);font-weight:500}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px 8px}
+nav button{background:var(--panel2);border:1px solid var(--line);padding:5px 10px;cursor:pointer;font-size:12px;letter-spacing:.04em}
+nav button i{font-style:normal;color:var(--amber);margin-right:6px}
+nav button[aria-current="true"]{background:var(--amber);color:#000;border-color:var(--amber)}
+nav button[aria-current="true"] i{color:#000}
+main{padding-block:16px 60px}
+h1{font-size:20px;color:var(--amber);margin:0 0 4px;letter-spacing:.03em;text-wrap:balance}
+h2{font-size:13px;color:var(--amber);margin:22px 0 8px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:4px}
+h3{font-size:14px;color:var(--fg);margin:16px 0 6px}
+p,li{font-family:var(--sans);font-size:15px;max-width:68ch}
+.dim{color:var(--dim)} .up{color:var(--up)} .down{color:var(--down)} .am{color:var(--amber)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.box{background:var(--panel);border:1px solid var(--line);padding:12px;min-width:0}
+.box h3{margin-top:0;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.floor{display:grid;grid-template-columns:70px 1fr;gap:0;border:1px solid var(--line);margin-bottom:4px;background:var(--panel);cursor:pointer;text-align:left;width:100%;padding:0}
+.floor span{padding:10px;border-right:1px solid var(--line);color:var(--amber);font-weight:700}
+.floor div{padding:10px;min-width:0}
+.floor small{display:block;color:var(--dim);font-family:var(--sans);font-size:13px}
+.bar{height:6px;background:var(--panel2);border:1px solid var(--line)} .bar i{display:block;height:100%;background:var(--amber)}
+.study{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px}
+.idx{border:1px solid var(--line);background:var(--panel);align-self:start;max-height:78vh;overflow:auto}
+.idx h4{margin:0;padding:6px 10px;background:var(--panel2);color:var(--amber);font-size:11px;letter-spacing:.1em;border-bottom:1px solid var(--line)}
+.idx button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 10px;cursor:pointer;font-size:12.5px}
+.idx button:hover{background:var(--panel2)}
+.idx button[aria-current="true"]{background:var(--amber);color:#000}
+.idx .ok{color:var(--up)} .idx button[aria-current="true"] .ok{color:#000}
+.read{min-width:0}
+.simple{border-left:3px solid var(--amber);background:var(--panel);padding:10px 12px;margin:10px 0}
+.simple b{color:var(--amber);font-size:11px;letter-spacing:.1em;display:block}
+.simple p{margin:4px 0 0}
+pre{background:var(--panel);border:1px solid var(--line);padding:10px;overflow-x:auto;font-size:12.5px;line-height:1.45;color:#d7d3c2}
+.tw{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--amber);font-weight:500;border-bottom:1px solid var(--amber-dim);padding:5px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top;font-family:var(--sans)}
+.btn{background:var(--amber);color:#000;border:0;padding:8px 14px;cursor:pointer;font-weight:700;letter-spacing:.05em}
+.btn.ghost{background:none;color:var(--amber);border:1px solid var(--amber-dim)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.q{border:1px solid var(--line);background:var(--panel);padding:14px;margin:10px 0}
+.q p{margin:0 0 10px;font-weight:600}
+.q label{display:block;border:1px solid var(--line);padding:8px 10px;margin:5px 0;cursor:pointer;font-family:var(--sans)}
+.q label:hover{border-color:var(--amber-dim)}
+.q label.good{border-color:var(--up);color:var(--up)} .q label.bad{border-color:var(--down);color:var(--down)}
+.q .ex{color:var(--dim);font-family:var(--sans);margin-top:8px}
+form.calc{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+form.calc label{display:grid;gap:3px;font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+form.calc input,form.calc select,#cmd{background:var(--bg);border:1px solid var(--line);padding:7px 8px;width:100%;font-variant-numeric:tabular-nums}
+form.calc input:focus,#cmd:focus{border-color:var(--amber)}
+.out{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:12px}
+.out div{border:1px solid var(--line);background:var(--panel);padding:8px 10px}
+.out small{display:block;color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.out b{font-size:18px;font-variant-numeric:tabular-nums}
+.ladder{font-size:13px}
+.verdict{margin-top:10px;padding:10px 12px;border:1px solid var(--line);font-family:var(--sans)}
+.verdict.go{border-color:var(--up)} .verdict.no{border-color:var(--down)}
+.tag{display:inline-block;font-size:10.5px;border:1px solid var(--line);padding:0 6px;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+.tag.lock{color:var(--amber);border-color:var(--amber-dim)}
+.check label{display:block;font-family:var(--sans);padding:4px 0;cursor:pointer}
+footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-block:12px 24px;font-family:var(--sans)}
+@media(max-width:820px){.study{grid-template-columns:1fr}.idx{max-height:34vh}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+
+<header><div class="wrap">
+  <div class="top">
+    <span class="brand">NQ ORDER FLOW &lt;GO&gt;</span>
+    <span class="tick">NQ <b>$20/pt</b> · tick 0.25 = <b>$5</b></span>
+    <span class="tick">MNQ <b>$2/pt</b> · tick 0.25 = <b>$0.50</b></span>
+    <span class="tick">RTH <b>09:30–16:00 ET</b></span>
+    <span class="tick" id="prog"></span>
+  </div>
+  <nav id="nav"></nav>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap">Material educativo armado a partir de tu manual de 14 días, los videos del canal Forex Trading, los temarios de Chart Academy y las alertas de tu bot de NQ. No es asesoría de inversión: operar futuros puede hacerte perder más de lo que depositas. Practica en simulador antes de arriesgar dinero.</footer>
+
+<script>
+/* ============ CONTENIDO (para actualizar la guía, edita solo este bloque) ============ */
+const UPDATED = "2026-11-30";
+const LEVELS = [
+{id:"n0", name:"Nivel 0 · Fundamentos", lessons:[
+{id:"futuro", t:"Qué es un futuro (y por qué no un CFD)", s:"Un futuro es un contrato estándar que se negocia en una bolsa real (CME). Todos ven el mismo precio y el mismo volumen. Un CFD es una apuesta contra tu bróker: el precio lo pone él.",
+h:`<p>El order flow solo existe donde hay un libro de órdenes central. Por eso se estudia en futuros: cada compra y cada venta pasa por la bolsa y queda registrada.</p>
+<div class="tw"><table><tr><th></th><th>Futuro (NQ)</th><th>CFD (NAS100)</th></tr>
+<tr><td>Dónde se negocia</td><td>Bolsa regulada (CME)</td><td>Con tu bróker</td></tr>
+<tr><td>Volumen</td><td>Real y único</td><td>Solo el del bróker, o ninguno</td></tr>
+<tr><td>Vencimiento</td><td>Sí, trimestral</td><td>No</td></tr>
+<tr><td>Spread y comisiones</td><td>Spread de 1 tick, comisión fija</td><td>Spread más ancho, se abre en noticias</td></tr></table></div>
+<p>Si operas CFD, mira igualmente el futuro: el CFD copia su precio. La lectura de volumen, delta y liquidez se hace en el futuro y se ejecuta donde tengas cuenta.</p>`},
+{id:"contrato", t:"El contrato NQ y su versión micro", s:"NQ es el futuro del Nasdaq-100. Cada punto vale $20. El MNQ es idéntico pero diez veces más pequeño: $2 por punto. Un novato empieza en MNQ o en simulador.",
+h:`<div class="tw"><table><tr><th>Dato</th><th>NQ (E-mini)</th><th>MNQ (Micro)</th></tr>
+<tr><td>Valor por punto</td><td>$20</td><td>$2</td></tr>
+<tr><td>Tick mínimo</td><td>0.25 pt = $5</td><td>0.25 pt = $0.50</td></tr>
+<tr><td>Un movimiento de 50 puntos</td><td>$1,000</td><td>$100</td></tr>
+<tr><td>Meses</td><td colspan="2">H (mar) · M (jun) · U (sep) · Z (dic). Vence el tercer viernes.</td></tr>
+<tr><td>Horario</td><td colspan="2">Domingo 18:00 a viernes 17:00 ET, con pausa diaria de 17:00 a 18:00</td></tr></table></div>
+<p>El símbolo <b>NQZ6</b> que ves en las alertas de tu bot significa: NQ, vencimiento diciembre (Z) de 2026 (6). Una semana antes del vencimiento el volumen se muda al siguiente contrato: ese cambio se llama <i>rollover</i>.</p>
+<h3>Sesiones</h3>
+<ul><li><b>Globex (nocturna):</b> Asia y Londres. Menos volumen, movimientos más engañosos.</li>
+<li><b>RTH (09:30–16:00 ET):</b> la sesión de Nueva York. Aquí está el volumen que importa.</li>
+<li>Los primeros 5–15 minutos son ruidosos y con barridos. El mediodía suele ser lento. La última hora concentra cierres de posición.</li></ul>`},
+{id:"esnq", t:"ES vs NQ: por qué el NQ se mueve más", s:"El ES (S&P 500) tiene un libro grueso y estable. El NQ tiene menos contratos en cada precio, así que la misma orden lo mueve más lejos. Más recorrido, más mechas, más riesgo.",
+h:`<ul><li>En el heatmap, el ES muestra capas de órdenes parejas en muchos niveles. En el NQ son más delgadas y se cancelan más rápido.</li>
+<li>Un muro grande en NQ no es soporte garantizado: muchas veces desaparece antes de que el precio llegue.</li>
+<li>El NQ barre máximos y mínimos con mechas profundas y luego revierte, o rompe de verdad si hay impulso.</li>
+<li>Aunque el tick del NQ vale menos que el del ES, recorre muchos más puntos. Con el mismo número de contratos arriesgas más.</li></ul>
+<p><b>Consecuencia práctica:</b> en NQ el stop necesita más aire, el tamaño debe ser menor y nunca se entra solo porque se ve un muro.</p>`},
+{id:"ordenes", t:"Órdenes agresivas y pasivas", s:"Hay dos tipos de órdenes. La pasiva (límite) espera en el libro y da liquidez. La agresiva (a mercado) llega y la consume. El precio solo se mueve cuando los agresivos se comen todo lo que hay en un nivel.",
+h:`<pre>
+            VENDEDORES PASIVOS (ask / offer)
+27,071.00   ████████  42
+27,070.75   █████     25      ← mejor ask: aquí compra quien entra a mercado
+───────────── precio ─────────────
+27,070.50   ██████    31      ← mejor bid: aquí vende quien entra a mercado
+27,070.25   █████████ 47
+            COMPRADORES PASIVOS (bid)
+</pre>
+<ul><li><b>Compra agresiva</b> = alguien paga el ask. En el footprint aparece en la columna ASK; en Bookmap, burbuja verde.</li>
+<li><b>Venta agresiva</b> = alguien golpea el bid. Columna BID; burbuja roja.</li>
+<li><b>DOM</b> (profundidad de mercado) es esta misma escalera en vivo. Muestra intención, no compromiso: una orden límite se puede cancelar en cualquier momento.</li></ul>
+<p>Toda la lectura de order flow se resume en una pregunta: ¿quién ataca, quién defiende y quién está ganando?</p>`},
+{id:"pisos", t:"El mapa completo: cuatro pisos", s:"Cada herramienta responde una pregunta distinta. Se aprenden y se usan en orden, de lo general a lo fino. Tener todas instaladas sin orden es lo mismo que adivinar.",
+h:`<div class="tw"><table><tr><th>Piso</th><th>Herramienta</th><th>Pregunta</th><th>Horizonte</th></tr>
+<tr><td>1 · Subasta</td><td>Auction Market Theory</td><td>¿El mercado está en equilibrio o buscando precio nuevo?</td><td>Días</td></tr>
+<tr><td>2 · Valor</td><td>Perfil de volumen, VWAP</td><td>¿Qué precios importan hoy?</td><td>Sesión</td></tr>
+<tr><td>3 · Entorno del día</td><td>GEX, vanna, flujo de opciones</td><td>¿Día de rango o de tendencia? ¿Dónde están los límites?</td><td>Día</td></tr>
+<tr><td>4 · Herramientas</td><td>Heatmap, DOM, big trades, footprint</td><td>¿Quién está ganando ahora mismo en este nivel?</td><td>Segundos</td></tr></table></div>
+<p>El orden de trabajo es siempre el mismo: contexto → niveles → señal → entrada → invalidación. Los niveles 1 a 4 de esta guía siguen ese recorrido.</p>`}
+]},
+{id:"n1", name:"Nivel 1 · Subasta y valor", lessons:[
+{id:"amt", t:"El mercado es una subasta", s:"El precio sube hasta que ya nadie quiere comprar y baja hasta que ya nadie quiere vender. Entre medias encuentra una zona donde ambos aceptan negociar: eso es el valor.",
+h:`<p>El mercado hace dos cosas todo el tiempo: busca liquidez y busca acuerdo. Donde hay acuerdo pasa mucho tiempo y negocia mucho volumen. Donde no lo hay, se va rápido.</p>
+<div class="tw"><table><tr><th>Estado</th><th>Qué se ve</th><th>Cómo se opera</th></tr>
+<tr><td><b>Balance</b></td><td>Rango, el precio rota alrededor de un centro</td><td>Reversión: vender arriba, comprar abajo, objetivo el centro</td></tr>
+<tr><td><b>Desbalance</b></td><td>El precio sale del rango y no vuelve</td><td>Continuación: seguir la salida, no pelearla</td></tr></table></div>
+<p>Señal de que la subasta <b>continúa</b>: agresión fuerte y el precio avanza. Señal de que <b>falla</b>: agresión fuerte y el precio no avanza. Esa segunda frase es la base de todo el Nivel 2.</p>
+<p>La pregunta de cada mañana: ¿el mercado está buscando valor o está saliendo de él?</p>`},
+{id:"vp", t:"Perfil de volumen: POC, área de valor, nodos", s:"El perfil gira el volumen 90 grados: en vez de decir cuándo se negoció, dice a qué precio. Los precios con mucho volumen atraen. Los precios con poco volumen se cruzan rápido.",
+h:`<pre>
+27,140 ▏▏                 LVN  se cruza rápido
+27,120 ▏▏▏▏▏▏▏            VAH  borde superior del valor
+27,100 ▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏▏   POC  el precio más negociado: imán
+27,080 ▏▏▏▏▏▏▏▏▏▏▏
+27,060 ▏▏▏▏▏▏             VAL  borde inferior del valor
+27,040 ▏                  LVN  vacío: riesgo de aceleración
+</pre>
+<ul><li><b>POC:</b> precio con más volumen. El mercado tiende a volver a él.</li>
+<li><b>Área de valor (VAH–VAL):</b> donde se negoció cerca del 70% del volumen.</li>
+<li><b>HVN:</b> nodo de alto volumen. Zona de rotación; aquí la absorción es frecuente.</li>
+<li><b>LVN:</b> nodo de bajo volumen. Zona de rechazo o de tránsito rápido.</li>
+<li><b>Naked POC:</b> POC de un día anterior que no se ha vuelto a tocar. Buen objetivo.</li></ul>
+<p>Tres perfiles útiles: el de la sesión, el de rango fijo (lo dibujas sobre un movimiento concreto) y el compuesto (varios días). Marca POC diario, semanal y mensual: cuando coinciden, el nivel pesa más.</p>`},
+{id:"acepta", t:"Aceptación, rechazo y forma del perfil", s:"Si el precio sale del valor y se queda negociando afuera, el mercado aceptó el precio nuevo. Si sale y vuelve rápido, lo rechazó. La forma del perfil cuenta quién tuvo el control.",
+h:`<div class="tw"><table><tr><th>Forma</th><th>Dibujo</th><th>Lectura</th></tr>
+<tr><td><b>D</b></td><td>Panza al centro</td><td>Día de balance. Operar los bordes hacia el POC.</td></tr>
+<tr><td><b>P</b></td><td>Panza arriba, cola abajo</td><td>Subida por cierre de cortos. Valor desplazado arriba.</td></tr>
+<tr><td><b>b</b></td><td>Panza abajo, cola arriba</td><td>Caída por liquidación de largos. Valor desplazado abajo.</td></tr>
+<tr><td><b>Doble distribución</b></td><td>Dos panzas separadas por un LVN</td><td>Día de tendencia: el valor migró. El LVN del medio es la frontera.</td></tr></table></div>
+<h3>La regla de los bordes</h3>
+<ul><li>Toca VAH o VAL, hay absorción y rechazo → operar de vuelta hacia el valor.</li>
+<li>Rompe VAH o VAL con iniciativa y se sostiene afuera → cambio de fase, operar a favor.</li></ul>
+<p>Nunca asumas cuál de las dos pasará. Espera a verlo en el order flow.</p>`},
+{id:"vwap", t:"VWAP, bandas y VWAP anclado", s:"El VWAP es el precio promedio de la sesión pesando por volumen: el precio justo del día. Encima mandan los compradores, debajo los vendedores. Las bandas dicen qué tan estirado está el precio.",
+h:`<p>Las instituciones miden su ejecución contra el VWAP: comprar por debajo es comprar barato. Por eso tanta gente reacciona ahí.</p>
+<div class="tw"><table><tr><th>Zona</th><th>Significado</th></tr>
+<tr><td>VWAP</td><td>Equilibrio de la sesión</td></tr>
+<tr><td>±1 desviación</td><td>Zona normal de negociación</td></tr>
+<tr><td>±2</td><td>Extensión importante: vigilar reacción</td></tr>
+<tr><td>±3</td><td>Extremo: no perseguir el precio</td></tr></table></div>
+<ul><li><b>Día lateral:</b> ±2 funciona como borde; objetivo el VWAP.</li>
+<li><b>Día de tendencia:</b> el precio camina pegado a ±1 o ±2. Los retrocesos al VWAP o a ±1 son entradas a favor; vender porque tocó +2 es el error clásico.</li>
+<li><b>VWAP anclado:</b> se calcula desde un evento (un máximo, un mínimo, una noticia, el inicio de la semana). Si coincide con el VWAP de sesión y con un nivel del perfil, la zona es más fiable.</li></ul>
+<p>Cuidados: en los primeros 5–15 minutos tiene pocos datos. En noticias fuertes (CPI, FOMC) las bandas no sirven para cazar techos y suelos. En futuros, decide si usas VWAP de RTH o de la sesión completa y no lo cambies.</p>
+<p><b>Fórmula práctica:</b> VWAP da la zona, el heatmap confirma el flujo, la estructura da el gatillo, el stop marca dónde estás equivocado y las bandas dan el objetivo.</p>`},
+{id:"incompleta", t:"Subastas incompletas y extremos débiles", s:"Cuando un máximo o un mínimo queda mal terminado, el mercado suele volver a terminarlo. Esos extremos débiles son imanes y, a la vez, donde están los stops de todos.",
+h:`<pre>
+SUBASTA TERMINADA            SUBASTA INCOMPLETA
+27,125.00    0 x 120         27,125.00  180 x 240   ← volumen en ambos lados
+27,124.75   85 x  95         27,124.75  120 x 150
+Un solo lado en el extremo:  Ambos lados en el extremo:
+se agotó ahí.                probable nuevo testeo.
+</pre>
+<ul><li><b>Poor high / poor low:</b> varias velas con el mismo extremo exacto, sin mecha de rechazo. Suele ser barrido después.</li>
+<li><b>Single prints:</b> tramo recorrido tan rápido que casi no hubo negociación. Tiende a rellenarse.</li>
+<li>Los stops colocados justo encima de un poor high son el combustible del barrido. No pongas el tuyo ahí.</li></ul>`}
+]},
+{id:"n2", name:"Nivel 2 · Order flow", lessons:[
+{id:"footprint", t:"Footprint: la vela por dentro", s:"El footprint abre cada vela y muestra, precio por precio, cuánto se vendió a mercado (izquierda) y cuánto se compró a mercado (derecha). Pasas de ver qué pasó a ver quién lo hizo.",
+h:`<pre>
+NIVEL        BID x ASK    LECTURA
+27,070.00     45 x 310    compra agresiva fuerte
+27,069.75    120 x 135    equilibrio
+27,069.50    380 x  60    venta agresiva fuerte
+</pre>
+<p><b>Idea clave:</b> mucho volumen en el ask no significa que el precio vaya a subir. Significa que alguien pagó. Si pagó y el precio no subió, hay alguien más grande vendiéndole.</p>
+<h3>Tres tipos de concentración de volumen</h3>
+<ul><li><b>Iniciación:</b> mucho volumen y el precio se aleja rápido. Entrada direccional.</li>
+<li><b>Absorción:</b> mucho volumen y el precio se queda quieto. Un pasivo grande defiende.</li>
+<li><b>Clímax:</b> volumen extremo en el extremo del rango. Posible fin del movimiento.</li></ul>
+<p>Tipos de vista: Bid×Ask (la más detallada), Delta (una sola columna con el neto) y Volumen (total por nivel).</p>`},
+{id:"delta", t:"Delta y CVD", s:"Delta es compras agresivas menos ventas agresivas. El CVD es la suma del delta durante la sesión. Si precio y CVD van juntos, el movimiento es sano. Si se separan, alguien está absorbiendo.",
+h:`<pre>
+PRECIO   CVD      LECTURA
+  ↑       ↑       tendencia sana
+  ↓       ↓       tendencia sana
+  ↑      ↓ o →    subida sin compradores reales
+  ↓      ↑ o →    caída sin vendedores reales (absorción)
+</pre>
+<ul><li><b>Delta máximo y mínimo</b> de la vela: muestran si hubo un pico de agresión que se dio la vuelta.</li>
+<li><b>Ejemplo en NQ:</b> nuevo máximo de sesión, pero el CVD queda 300 contratos por debajo de su pico anterior. El segundo máximo lo hizo la falta de vendedores, no la demanda.</li>
+<li><b>Alerta V-DELTA de tu bot:</b> avisa de un delta inusual en un precio (por ejemplo, lado ASK, delta 277 en 27,092.50). Es una pista de agresión concentrada. Sola no es señal: mira si el precio avanzó después o no.</li></ul>
+<p>El CVD se reinicia según lo configures. Elige RTH o sesión completa y sé constante.</p>`},
+{id:"imbalance", t:"Imbalance apilado", s:"Un imbalance es un precio donde un lado superó al otro por mucho (3 a 1 o más). Uno solo es ruido. Tres o más seguidos en la misma dirección marcan una zona que suele defenderse.",
+h:`<p>Se compara en diagonal: el ASK de un nivel contra el BID del nivel de abajo, porque esas son las órdenes que compiten.</p>
+<pre>
+           BID x ASK
+27,071.00   40 x 360   ← ASK 360
+27,070.75  100 x 180   ← BID 100      360 / 100 = 360% → imbalance comprador
+</pre>
+<h3>Filtros obligatorios</h3>
+<ul><li>Ratio de 300% a 400%.</li><li>Volumen mínimo por celda, para evitar un 3 contra 1 que no significa nada.</li>
+<li>Hora: en el almuerzo o fuera de RTH vale mucho menos.</li>
+<li>Ubicación: en medio del rango vale poco; en VAH, VAL o VWAP ±2 vale mucho.</li></ul>
+<p><b>Uso:</b> un imbalance apilado comprador en el mínimo de una vela, sobre el VAL, se vuelve zona de soporte. Entrada en el retroceso a esa zona, stop bajo el mínimo de esa vela.</p>`},
+{id:"esfuerzo", t:"Esfuerzo contra resultado", s:"El volumen es el esfuerzo. El movimiento del precio es el resultado. Compáralos y tendrás el único modelo de volumen que hace falta.",
+h:`<div class="tw"><table><tr><th>Esfuerzo</th><th>Resultado</th><th>Qué es</th><th>Qué hacer</th></tr>
+<tr><td>Alto</td><td>Grande</td><td>Movimiento real</td><td>Continuación</td></tr>
+<tr><td>Alto</td><td>Pequeño</td><td><b>Absorción</b>: alguien grande recibe todo</td><td>Preparar la reversión</td></tr>
+<tr><td>Bajo</td><td>Grande</td><td>El lado contrario desapareció (suele pasar cruzando un LVN)</td><td>Continuación fuerte; no ponerse en contra</td></tr></table></div>
+<p>Confirmaciones del caso 2: aparece un iceberg, el CVD sube pero el precio no, no se recupera el VWAP y ocurre en un HVN.</p>`},
+{id:"absorcion", t:"Absorción y agotamiento", s:"Absorción: golpean un precio con todo y no cede. Agotamiento: el precio sigue avanzando pero cada vela trae menos fuerza. Las dos anuncian que el movimiento se acaba.",
+h:`<pre>
+ABSORCIÓN (en un nivel)              AGOTAMIENTO (en varias velas)
+27,112.00  180 x 620  no rompe       Vela 1  delta +820  vol 2,400
+27,111.75  210 x 340                 Vela 2  delta +610  vol 1,900
+→ alguien vende pasivo 600+          Vela 3  delta +410  vol 1,500
+→ sesgo bajista                      Vela 4  delta +180  vol 1,050
+                                     Vela 5  delta  +40  vol   700
+</pre>
+<ul><li><b>Absorción:</b> volumen alto y constante, precio rechazado. La reversión suele ser inmediata.</li>
+<li><b>Agotamiento:</b> volumen decreciente mientras el precio aún avanza. La reversión es gradual.</li>
+<li>Con poca liquidez (antes de abrir, mediodía) una vela de alto volumen sin avance puede ser ruido. Revisa volumen relativo y hora.</li></ul>`},
+{id:"heatmap", t:"Heatmap: la liquidez que espera", s:"El footprint muestra lo que ya se ejecutó. El heatmap (Bookmap) muestra las órdenes límite que esperan. Color brillante es mucha liquidez; oscuro es vacío. Las burbujas son operaciones reales.",
+h:`<ul><li><b>Stack:</b> el muro crece cuando el precio se acerca. Defensa activa.</li>
+<li><b>Pull:</b> el muro desaparece antes del contacto. Era señuelo o miedo; el nivel suele ceder y el movimiento se acelera.</li>
+<li><b>Absorb:</b> las burbujas golpean el muro, el muro aguanta. Es el único caso que confirma el nivel.</li></ul>
+<h3>Cuatro escenarios</h3>
+<div class="tw"><table><tr><th>Agresivos</th><th>Pasivos</th><th>Lectura</th></tr>
+<tr><td>Compras fuertes, el precio no sube</td><td>Muro vendedor aguanta</td><td>Distribución: aviso bajista</td></tr>
+<tr><td>Ventas fuertes, el precio no baja</td><td>Muro comprador aguanta</td><td>Acumulación: aviso alcista</td></tr>
+<tr><td>Compras fuertes, el precio sube</td><td>Los muros se retiran o se consumen</td><td>Ruptura real</td></tr>
+<tr><td>Poca agresión</td><td>El muro desaparece</td><td>Muro falso: no operar contra él</td></tr></table></div>
+<p>Un muro vale por lo que aguanta cuando lo tocan, no por su tamaño. Cuanto más tiempo lleva en el libro, más creíble es.</p>`},
+{id:"iceberg", t:"Icebergs, spoofing y las alertas del bot", s:"Un iceberg es una orden grande que solo enseña un pedacito y se repone cada vez que se ejecuta. Es real. El spoofing es lo contrario: una orden grande que se quita antes de que la toquen.",
+h:`<div class="tw"><table><tr><th>Señal</th><th>Iceberg (real)</th><th>Spoof (falso)</th></tr>
+<tr><td>Al contacto</td><td>Se consume y se repone</td><td>Desaparece</td></tr>
+<tr><td>Volumen ejecutado en el nivel</td><td>Muy alto</td><td>Casi cero</td></tr>
+<tr><td>Duración</td><td>Aguanta el testeo</td><td>Corta</td></tr></table></div>
+<h3>Cómo leer una alerta HIDDEN ORDER</h3>
+<pre>
+TTW HIDDEN ORDER · NQZ6.CME · Side: ASK
+Tranche Size: 10   Volume: 59   Active: 2   Passive: 57   Price: 27,052
+</pre>
+<ul><li><b>Side ASK:</b> la orden oculta está vendiendo en 27,052.</li>
+<li><b>Tranche 10:</b> enseña 10 contratos cada vez.</li>
+<li><b>Volume 59, Passive 57:</b> ya se ejecutaron 59 contra un nivel que mostraba 10. Casi todo lo recibió de forma pasiva: es un vendedor que deja que le compren.</li></ul>
+<p>Qué hacer con ella: anota el precio como posible resistencia y mira la reacción. Si los compradores siguen golpeando y el precio no pasa, tienes absorción. Si el iceberg se rompe (el precio lo cruza y se sostiene), quien lo puso quedó atrapado y el movimiento suele acelerar en esa dirección.</p>`},
+{id:"bigtrades", t:"Big trades, barridos y cacerías de stops", s:"Una operación grande solo importa por lo que pasa después. Si compran mucho y el precio no sube, esos compradores quedaron atrapados y el mercado suele girar contra ellos.",
+h:`<h3>Tres preguntas ante cada burbuja grande</h3>
+<ol><li>¿Quién es el agresivo, comprador o vendedor?</li>
+<li>¿Esa agresión movió el precio? Si no, están atrapados.</li>
+<li>¿Dónde ocurrió? La ubicación es el 70% de la señal: máximos, mínimos, VWAP, POC.</li></ol>
+<ul><li><b>Sweep (barrido):</b> una orden grande que se come varios niveles de golpe. Muestra urgencia.</li>
+<li><b>Stop run:</b> el precio cruza un máximo o mínimo obvio, dispara los stops y gira. Se reconoce por un pico de volumen a mercado en el extremo y una vuelta rápida con mecha larga.</li>
+<li><b>Market volume stop:</b> pico de volumen a mercado justo después de romper un nivel, y el precio se frena. Arriba de una onda indica compradores agotados; abajo, vendedores agotados. Si además aparece un iceberg en contra, la trampa queda confirmada.</li>
+<li><b>Ruptura verdadera:</b> burbujas grandes repetidas a favor y el precio sigue avanzando.</li></ul>
+<p>Después de un barrido hay dos salidas: rechazo (vuelve dentro del rango → reversión) o sostén (se queda afuera → continuación). Espera a ver cuál.</p>`}
+]},
+{id:"n3", name:"Nivel 3 · Opciones y entorno del día", lessons:[
+{id:"opciones", t:"Opciones en cinco minutos", s:"Una call gana si el precio sube; una put gana si baja. Quien te la vende (el dealer) no quiere apostar, así que compra o vende futuros para cubrirse. Esa cobertura mueve al NQ.",
+h:`<div class="tw"><table><tr><th>Griega</th><th>En simple</th></tr>
+<tr><td><b>Delta</b></td><td>Cuánto cambia el precio de la opción si el subyacente se mueve 1 punto. También es cuánta cobertura necesita el dealer.</td></tr>
+<tr><td><b>Gamma</b></td><td>Qué tan rápido cambia el delta. Es máxima cerca del precio actual y cerca del vencimiento.</td></tr>
+<tr><td><b>Vega</b></td><td>Cuánto cambia la opción si cambia la volatilidad implícita.</td></tr>
+<tr><td><b>Theta</b></td><td>Lo que pierde la opción cada día que pasa.</td></tr>
+<tr><td><b>Vanna</b></td><td>Cuánto cambia el delta si cambia la volatilidad.</td></tr>
+<tr><td><b>Charm</b></td><td>Cuánto cambia el delta solo por el paso del tiempo.</td></tr></table></div>
+<p>Para el NQ se miran las opciones del <b>NDX</b> y del <b>QQQ</b>. Para pasar un nivel de QQQ a NQ, multiplica por la razón del día: precio del NQ dividido entre precio del QQQ.</p>
+<p><b>0DTE</b> son opciones que vencen hoy. Tienen muchísima gamma, así que la cobertura de los dealers cambia rápido durante el día.</p>`},
+{id:"gex", t:"GEX: qué tipo de día es", s:"El GEX mide cuántos futuros tienen que comprar o vender los dealers cuando el precio se mueve. Con gamma positiva frenan al mercado. Con gamma negativa lo empujan.",
+h:`<div class="tw"><table><tr><th></th><th>Gamma positiva</th><th>Gamma negativa</th></tr>
+<tr><td>Si el precio sube, los dealers</td><td>venden</td><td>compran</td></tr>
+<tr><td>Si el precio baja, los dealers</td><td>compran</td><td>venden</td></tr>
+<tr><td>Efecto</td><td>Amortigua</td><td>Amplifica</td></tr>
+<tr><td>Día típico</td><td>Rango, volatilidad baja</td><td>Tendencia, volatilidad alta</td></tr>
+<tr><td>Qué funciona</td><td>Reversión en los extremos</td><td>Momentum y rupturas</td></tr>
+<tr><td>Stop y tamaño</td><td>Stop ajustado, tamaño normal</td><td>Stop amplio, tamaño reducido</td></tr></table></div>
+<p>El GEX se calcula con el interés abierto, que se publica una vez al día, y con supuestos sobre quién está comprado y quién vendido. Es contexto, nunca señal de entrada.</p>
+<p>El mismo imbalance apilado en el VAH es una buena venta con gamma positiva y una trampa con gamma negativa. Por eso el GEX se revisa antes de abrir el gráfico.</p>`},
+{id:"walls", t:"Call wall, put wall y gamma flip", s:"El call wall es el techo probable del día. El put wall es el piso probable. El gamma flip es la frontera: por encima el mercado se calma, por debajo se acelera.",
+h:`<pre>
+strike   GEX
+ 660   ████████████████████   CALL WALL  resistencia: los dealers venden al acercarse
+ 656   ████████
+ 652   ▒                      precio actual
+ 648   ── ── ── ── ── ── ──   GAMMA FLIP (zero gamma)
+ 644   ██████
+ 640   ████████████████       PUT WALL   soporte: los dealers compran al acercarse
+</pre>
+<ul><li>Entre los dos muros el precio tiende a quedarse "clavado".</li>
+<li><b>El momento más peligroso:</b> el precio cruza el flip hacia abajo durante la sesión. Los soportes que aguantaron toda la mañana empiezan a ceder uno tras otro. Deja de comprar caídas.</li>
+<li><b>Gamma squeeze:</b> el precio rompe el call wall con compras fuertes de calls. Los dealers tienen que comprar más cuanto más sube.</li></ul>
+<p>Rutina: anota cada mañana flip, call wall y put wall, conviértelos a precio de NQ y márcalos en el gráfico.</p>`},
+{id:"vanna", t:"Vanna y charm", s:"Vanna: cuando baja el miedo (la volatilidad implícita), los dealers recompran futuros y el mercado sube suave. Cuando el miedo sube de golpe, venden y la caída se acelera. Charm es lo mismo, pero causado por el paso del tiempo.",
+h:`<h3>Vanna, paso a paso</h3>
+<ol><li>Los inversores compran puts para protegerse. Los dealers se las venden.</li>
+<li>Para cubrirse, los dealers venden futuros.</li>
+<li>Si la volatilidad implícita <b>baja</b>, el delta de esas puts se encoge. Los dealers necesitan menos cobertura y <b>recompran futuros</b>. Viento a favor.</li>
+<li>Si la volatilidad implícita <b>sube</b>, el delta crece. Los dealers <b>venden más futuros</b>. La caída se alimenta sola.</li></ol>
+<div class="tw"><table><tr><th>Lo que ves</th><th>Flujo de vanna</th><th>Efecto habitual en NQ</th></tr>
+<tr><td>VIX/VXN bajando, mercado tranquilo</td><td>Compra de futuros</td><td>Subida lenta y constante, caídas que se compran</td></tr>
+<tr><td>VIX/VXN subiendo rápido</td><td>Venta de futuros</td><td>Caídas más rápidas de lo normal</td></tr></table></div>
+<h3>Charm</h3>
+<p>Cada día que pasa, las opciones fuera del dinero pierden delta. Los dealers van deshaciendo cobertura aunque el precio no se mueva. Se nota sobre todo en la semana de vencimiento mensual (OPEX) y en la tarde de los días con mucho 0DTE.</p>
+<p><b>Cómo usarlo:</b> como sesgo de fondo. Vanna y charm explican por qué un día "no quiere bajar" o por qué una caída se vuelve violenta. La entrada sigue saliendo del order flow en un nivel.</p>
+<p class="dim">Esta explicación asume el posicionamiento más común (dealers vendidos en puts de protección). Si el posicionamiento es otro, el signo del flujo cambia; por eso se trata como contexto.</p>`},
+{id:"flow", t:"Flujo de opciones", s:"El GEX es el mapa de las posiciones que ya existen. El flujo es lo que se está comprando ahora. Juntos dan contexto y momento.",
+h:`<div class="tw"><table><tr><th>Señal</th><th>Qué es</th><th>Lectura</th></tr>
+<tr><td>Actividad inusual</td><td>Volumen mucho mayor que el interés abierto del strike</td><td>Posición nueva</td></tr>
+<tr><td>Sweep</td><td>Orden agresiva repartida en varias bolsas</td><td>Urgencia</td></tr>
+<tr><td>Block</td><td>Operación grande negociada en bloque</td><td>Institucional, a menudo cobertura</td></tr></table></div>
+<pre>
+GEX (mapa)             FLUJO (motor)           LECTURA
+Call wall en 660   +   sweeps de calls 660  =  presión al muro; si rompe, squeeze
+Put wall en 640    +   sweeps de puts 636   =  riesgo de perder el soporte y el flip
+GEX positivo alto  +   flujo pequeño        =  día de rango
+GEX negativo       +   sweeps direccionales =  día de tendencia
+</pre>
+<p>Gran parte del volumen de opciones es cobertura. Un bloque enorme de puts puede ser el seguro de una cartera comprada. El flujo nunca se lee solo.</p>`},
+{id:"cot", t:"COT: el posicionamiento de largo plazo", s:"El informe COT lo publica la CFTC cada semana y dice cuántos contratos tiene cada tipo de participante. Sirve para el sesgo de semanas, no para la entrada de hoy.",
+h:`<ul><li><b>Comerciales o hedgers:</b> se cubren. Suelen ir contra la tendencia.</li>
+<li><b>Dealers:</b> bancos que intermedian.</li>
+<li><b>Managed money / fondos apalancados:</b> especuladores grandes. Suelen seguir la tendencia y son quienes más mueven el precio.</li>
+<li><b>No reportables:</b> minoristas. Suelen llegar tarde.</li></ul>
+<p>Lo útil es el cambio semanal y los extremos: cuando los especuladores están en un máximo histórico de compras, queda poca gente por comprar. Para índices, el informe correcto es el de futuros financieros (TFF).</p>`}
+]},
+{id:"n4", name:"Nivel 4 · Estrategia y ejecución", lessons:[
+{id:"framework", t:"El proceso de cinco pasos", s:"Primero el contexto, luego el nivel, luego la liquidez, luego la confirmación y al final la orden. Si las herramientas se contradicen, no hay operación.",
+h:`<pre>
+1. CONTEXTO   GEX: régimen, flip, muros · sesgo de vanna · calendario
+2. ZONA       perfil: POC, VAH, VAL, naked POC · VWAP y bandas · extremos débiles
+              ¿El precio está en un nivel de la lista? Si no → esperar.
+3. LIQUIDEZ   heatmap: ¿muro real? ¿stack, pull, iceberg?
+4. CONFIRMA   footprint: absorción, imbalance apilado, divergencia de CVD, agotamiento
+5. EJECUTA    entrada en el nivel · stop al otro lado de la estructura · objetivo el siguiente nivel
+</pre>
+<p>Antes de cada operación escribe tres frases: quién es agresivo, quién absorbe y en qué precio exacto estoy equivocado.</p>
+<p>La lista de confluencia está en la pestaña TP/SL: marca al menos 3 de 5 antes de calcular la orden.</p>`},
+{id:"playbook", t:"Seis setups del playbook", s:"Un setup es una receta con condiciones exactas. Si falta una, no es el setup. Empieza con uno solo y repítelo 20 veces antes de cambiar nada.",
+h:`<div class="tw"><table><tr><th>Setup</th><th>Régimen</th><th>Condiciones</th><th>Stop</th><th>Objetivo</th></tr>
+<tr><td><b>A · Rechazo en el borde</b></td><td>Balance, gamma positiva</td><td>Precio en VAH/VAL o VWAP ±2 + absorción + CVD divergente</td><td>Detrás del extremo de la vela de absorción</td><td>VWAP o POC</td></tr>
+<tr><td><b>B · Vuelta al POC</b></td><td>Balance</td><td>Precio lejos del POC sin iniciativa, falla en avanzar</td><td>Detrás del último extremo</td><td>POC</td></tr>
+<tr><td><b>C · Ruptura y aceptación</b></td><td>Gamma negativa o salida de balance</td><td>Sale del valor con burbujas a favor, vuelve a tocar el borde y aguanta</td><td>Dentro del valor, tras el borde</td><td>Siguiente HVN o banda</td></tr>
+<tr><td><b>D · Travesía de LVN</b></td><td>Tendencia</td><td>Entra en un LVN con poco esfuerzo y mucho resultado</td><td>Al inicio del LVN</td><td>El HVN del otro lado</td></tr>
+<tr><td><b>E · Reversión de stop run</b></td><td>Cualquiera, mejor en balance</td><td>Barre un extremo débil + pico de volumen + vuelve dentro + iceberg en contra</td><td>Detrás de la mecha</td><td>Centro del rango</td></tr>
+<tr><td><b>F · Retroceso a VWAP en tendencia</b></td><td>Tendencia</td><td>Precio sobre VWAP con pendiente, retrocede a VWAP o +1, ventas absorbidas</td><td>Debajo del VWAP</td><td>+2 o máximo previo</td></tr></table></div>
+<h3>Cómo se forma un suelo institucional</h3>
+<p>No es una sola señal, es una secuencia: agotamiento con absorción → nuevo testeo → trampa a los vendedores → cambio de estructura → entrada. Solo se busca en balance o al final de un movimiento extendido, en buena ubicación (VWAP −2/−3, VAL, HVN). En medio de una tendencia fuerte, buscar suelo es apostar.</p>`},
+{id:"sltp", t:"Dónde poner el stop y el objetivo", s:"El stop va donde tu idea deja de ser cierta, no donde te duele menos. El objetivo va en el siguiente nivel del mapa, no en un número redondo de dólares.",
+h:`<h3>Stop loss</h3>
+<ul><li>Al otro lado de la estructura que te hizo entrar: el extremo de la vela de absorción, del imbalance apilado o de la mecha del barrido.</li>
+<li>Más un colchón, porque el NQ barre. En gamma positiva basta con poco; en gamma negativa necesita el doble.</li>
+<li>En una zona de <b>poca</b> liquidez del heatmap. Los stops pegados a un muro o a un extremo obvio son los que se cazan.</li>
+<li><b>Invalidación anticipada:</b> si el muro se rompe o el iceberg deja de reponerse, sal antes de que toque el stop.</li></ul>
+<h3>Take profit</h3>
+<ul><li>TP1 en el primer imán: VWAP, POC o el HVN más cercano. Aquí se cierra parte y se quita el riesgo.</li>
+<li>TP2 en el siguiente nivel: el borde opuesto del valor, un naked POC, el call wall o el put wall.</li>
+<li>Coloca la orden un poco <b>antes</b> del nivel, no encima: todos quieren salir ahí.</li>
+<li>Si el TP1 queda a menos de 1.5 veces el riesgo, la operación no compensa. No se fuerza moviendo el stop.</li></ul>
+<p>La pestaña <b>F4 · TP/SL</b> hace estas cuentas con los precios reales que tú le des.</p>`},
+{id:"riesgo", t:"Riesgo y tamaño de posición", s:"El tamaño no se decide por lo seguro que te sientes. Sale de una cuenta: lo que aceptas perder dividido entre lo que cuesta el stop.",
+h:`<pre>
+contratos = (cuenta × % de riesgo) ÷ (puntos de stop × valor del punto)
+
+Cuenta $50,000 · riesgo 0.5% = $250
+Stop de 12 puntos en MNQ = 12 × $2 = $24 por contrato
+$250 ÷ $24 = 10 contratos MNQ   (o 1 NQ, que serían $240)
+</pre>
+<ul><li>Riesgo por operación: 0.25% a 1% de la cuenta.</li>
+<li>Pérdida máxima diaria: 2 o 3 veces el riesgo por operación. Al tocarla, se apaga la pantalla.</li>
+<li>Número máximo de operaciones al día, decidido antes de abrir.</li>
+<li>Gamma negativa o noticia fuerte: mitad de tamaño.</li>
+<li>En cuentas de fondeo manda el drawdown máximo de la cuenta, no su tamaño nominal. Calcula el riesgo sobre ese margen.</li></ul>
+<p>Con 40% de aciertos y ganancias de 2R se gana dinero. Con 60% de aciertos y pérdidas sin control se pierde la cuenta.</p>`},
+{id:"mente", t:"Plan, diario y cabeza", s:"Estrategia, riesgo y psicología son las tres patas. La mayoría falla en las dos últimas. El order flow no sube tu porcentaje de aciertos: te dice rápido cuándo te equivocaste, y solo sirve si lo respetas.",
+h:`<h3>El plan escrito</h3>
+<ul><li>Mercado y horario, y las horas que no operas.</li>
+<li>Rutina previa: GEX, flip, muros, niveles del perfil, VWAP, extremos débiles, calendario.</li>
+<li>Setups con condiciones exactas.</li><li>Reglas de riesgo y de parada.</li></ul>
+<h3>Diario: campos mínimos</h3>
+<pre>
+Fecha · contrato · setup
+Régimen de gamma · nivel operado · confluencias (x de 5)
+Señal de footprint · lectura del heatmap
+Entrada · stop · objetivo · resultado en R
+¿Seguí el plan? · error (entrada anticipada, sin confluencia, stop movido, FOMO)
+</pre>
+<h3>Métricas</h3>
+<ul><li>Porcentaje de operaciones dentro del plan: la más importante al empezar.</li>
+<li>Aciertos y R promedio por setup, y por régimen de gamma.</li><li>Drawdown máximo.</li></ul>
+<p><b>Regla de las 20:</b> no cambies un setup hasta ejecutarlo 20 veces al pie de la letra. Tres pérdidas seguidas son normales incluso con ventaja real.</p>
+<p>Los grandes saben que el miedo y la euforia hacen reaccionar al minorista, y provocan barridos para aprovecharlo. Si sientes urgencia por entrar, lo más probable es que seas la liquidez de otro.</p>`}
+]}
+];
+
+/* a = índice de la opción correcta */
+const QUIZ = {
+n0:[
+{q:"¿Cuánto vale un movimiento de 10 puntos en un contrato MNQ?",o:["$20","$200","$5","$50"],a:0,e:"MNQ vale $2 por punto: 10 × $2 = $20. En NQ serían $200."},
+{q:"¿Qué es una orden agresiva?",o:["Una orden a mercado que consume liquidez","Una orden límite que espera en el libro","Una orden muy grande","Una orden con stop"],a:0,e:"Agresiva = a mercado. Pasiva = límite."},
+{q:"En el símbolo NQZ6, ¿qué indica la Z?",o:["Vencimiento de diciembre","Contrato micro","Sesión nocturna","Bolsa CME"],a:0,e:"H marzo, M junio, U septiembre, Z diciembre."},
+{q:"¿Por qué el order flow se estudia en futuros y no en CFD?",o:["Porque el futuro tiene un libro y un volumen centralizados y reales","Porque el CFD no tiene apalancamiento","Porque el futuro no vence","Porque el CFD solo permite comprar"],a:0,e:"El CFD se negocia contra el bróker; su volumen no es el del mercado."},
+{q:"Comparado con el ES, el libro del NQ suele ser…",o:["Más delgado y más sensible a órdenes a mercado","Más grueso y estable","Idéntico","Inexistente fuera de RTH"],a:0,e:"Por eso el NQ recorre más puntos y hace mechas más profundas."},
+{q:"El precio se mueve a un nivel nuevo cuando…",o:["Los agresivos consumen toda la liquidez pasiva de un nivel","Aparece un muro grande","El DOM cambia de color","Baja el volumen"],a:0,e:"Sin órdenes agresivas el precio no se mueve."},
+{q:"¿Cuál es el orden correcto de trabajo?",o:["Contexto → niveles → señal → entrada → invalidación","Señal → entrada → contexto","Entrada → stop → contexto","Footprint → GEX → perfil"],a:0,e:"De lo general a lo fino."},
+{q:"¿Qué muestra el DOM?",o:["Las órdenes límite que esperan en cada precio","Las operaciones ya ejecutadas","El interés abierto de opciones","El VWAP"],a:0,e:"Muestra intención: esas órdenes se pueden cancelar."}],
+n1:[
+{q:"¿Qué es el POC?",o:["El precio con más volumen negociado","El máximo del día","El precio de apertura","El borde del área de valor"],a:0,e:"Point of Control: actúa como imán."},
+{q:"El área de valor contiene aproximadamente…",o:["El 70% del volumen","El 50% del tiempo","El 100% del rango","El 30% del volumen"],a:0,e:"Sus bordes son VAH y VAL."},
+{q:"¿Cómo se comporta el precio en un LVN?",o:["Lo cruza rápido o lo rechaza","Se queda rotando","Siempre revierte","No puede entrar"],a:0,e:"Poco volumen = poco acuerdo = tránsito rápido."},
+{q:"El precio rompe el VAH, se queda arriba y sigue negociando ahí. Eso es…",o:["Aceptación: posible cambio de fase","Rechazo","Un poor high","Agotamiento seguro"],a:0,e:"Aceptación fuera del valor → operar a favor."},
+{q:"En un día de tendencia alcista, el precio toca VWAP +2. ¿Qué haces?",o:["No vender solo por eso; buscar retrocesos para entrar a favor","Vender de inmediato","Vender con el doble de tamaño","Ignorar el VWAP para siempre"],a:0,e:"En tendencia el precio camina por las bandas."},
+{q:"Un perfil con forma de P indica…",o:["Valor desplazado arriba, a menudo por cierre de cortos","Liquidación de largos","Día de balance perfecto","Dos zonas de valor"],a:0,e:"La b es lo contrario; la D es balance."},
+{q:"¿Qué es un poor high?",o:["Un máximo repetido por varias velas, sin mecha de rechazo","Un máximo con poco volumen total","El máximo de la semana","Un máximo fuera de RTH"],a:0,e:"Extremo débil: suele ser barrido después."},
+{q:"¿Para qué sirve un VWAP anclado?",o:["Para medir el precio promedio desde un evento concreto","Para reemplazar al perfil","Para calcular el GEX","Para contar ticks"],a:0,e:"Se ancla a un máximo, un mínimo, una noticia o el inicio de semana."}],
+n2:[
+{q:"En el footprint, mucho volumen en el ASK y el precio no sube. ¿Qué pasa?",o:["Un vendedor pasivo grande está absorbiendo","Los compradores ganaron","No hay liquidez","El dato es erróneo"],a:0,e:"Esfuerzo alto, resultado pequeño = absorción."},
+{q:"El precio hace un nuevo máximo y el CVD queda por debajo de su pico anterior. Es…",o:["Divergencia bajista","Confirmación alcista","Imbalance apilado","Gamma squeeze"],a:0,e:"La subida no tiene compradores agresivos detrás."},
+{q:"¿Cuándo es operable un imbalance?",o:["Tres o más niveles seguidos, con volumen, en un nivel clave","Uno solo en medio del rango","Cualquiera con ratio 150%","Solo en el almuerzo"],a:0,e:"Apilado + filtro de volumen + ubicación."},
+{q:"El muro del heatmap desaparece justo antes de que llegue el precio. Eso es…",o:["Pull: el nivel probablemente cede","Stack","Absorción","Iceberg"],a:0,e:"Liquidez retirada: era señuelo o miedo."},
+{q:"¿Cómo distingues un iceberg de un spoof?",o:["El iceberg se ejecuta y se repone; el spoof se retira antes del contacto","El iceberg es más grande","El spoof dura más","No se pueden distinguir"],a:0,e:"El volumen ejecutado en el nivel es la prueba."},
+{q:"Alerta: HIDDEN ORDER, Side ASK, Tranche 10, Volume 59, Passive 57. ¿Qué dice?",o:["Un vendedor oculto recibió 59 contratos mostrando solo 10","Un comprador agresivo de 59 contratos","Un stop de 10 contratos","Un error del libro"],a:0,e:"Lado ASK = vende; casi todo pasivo = deja que le compren."},
+{q:"El precio rompe un máximo, hay un pico de compras a mercado y vuelve dentro del rango. Es…",o:["Un stop run o ruptura falsa","Una ruptura confirmada","Aceptación","Un LVN"],a:0,e:"Pico de volumen sin continuación = trampa."},
+{q:"El precio sube cinco velas y el delta cae de +820 a +40. Es…",o:["Agotamiento","Absorción en un nivel","Iniciación","Spoofing"],a:0,e:"Avanza con cada vez menos agresión."}],
+n3:[
+{q:"Con gamma positiva, si el precio sube los dealers…",o:["Venden, y frenan el movimiento","Compran, y lo aceleran","No hacen nada","Cierran el mercado"],a:0,e:"Gamma positiva amortigua; negativa amplifica."},
+{q:"¿Qué es el gamma flip?",o:["El precio donde el GEX neto pasa de positivo a negativo","El strike con más calls","El vencimiento mensual","El VWAP de opciones"],a:0,e:"Frontera entre régimen estable e inestable."},
+{q:"El call wall suele actuar como…",o:["Resistencia y techo probable del día","Soporte","Objetivo de stops","Nivel sin importancia"],a:0,e:"El put wall es el piso probable."},
+{q:"La volatilidad implícita baja en un día tranquilo. El flujo de vanna más común es…",o:["Dealers recomprando futuros: viento a favor","Dealers vendiendo futuros","Ninguno","Cierre de todas las opciones"],a:0,e:"Menos volatilidad → menos delta en las puts → menos cobertura corta."},
+{q:"¿Qué mide charm?",o:["El cambio del delta por el paso del tiempo","El cambio del precio por la volatilidad","El interés abierto","El volumen de calls"],a:0,e:"Pesa más cerca del vencimiento."},
+{q:"El precio cruza el gamma flip hacia abajo durante la sesión. ¿Qué cambia?",o:["Dejar de comprar caídas: los soportes empiezan a fallar","Comprar más fuerte","Nada","Operar solo con VWAP"],a:0,e:"La cobertura pasa de amortiguar a amplificar."},
+{q:"¿Por qué no se sigue a ciegas un bloque grande de puts?",o:["Porque puede ser cobertura de una cartera comprada","Porque los bloques son ilegales","Porque las puts no mueven el mercado","Porque siempre es alcista"],a:0,e:"Mucho flujo de opciones es protección, no apuesta."},
+{q:"¿De dónde salen los niveles GEX que se usan en NQ?",o:["De las opciones de NDX y QQQ, convertidos a precio de NQ","Del footprint del NQ","Del informe COT","Del DOM"],a:0,e:"Se convierten con la razón NQ/QQQ del día."}],
+n4:[
+{q:"¿Dónde va el stop con lógica de order flow?",o:["Al otro lado de la estructura que justificó la entrada, con colchón","A 10 puntos siempre","En el número redondo más cercano","Donde la pérdida sea de $100"],a:0,e:"Si el precio llega ahí, la lectura era incorrecta."},
+{q:"Cuenta de $20,000, riesgo 0.5%, stop de 10 puntos en MNQ. ¿Cuántos contratos?",o:["5","50","1","10"],a:0,e:"$100 ÷ (10 × $2) = 5."},
+{q:"El TP1 queda a 0.8 veces el riesgo. ¿Qué haces?",o:["No tomar la operación","Acercar el stop para que cuadre","Doblar el tamaño","Quitar el stop"],a:0,e:"Mover el stop para forzar la cuenta rompe la lógica de la entrada."},
+{q:"Las herramientas se contradicen. ¿Qué significa?",o:["Que no hay operación","Que hay que entrar con menos tamaño","Que manda el footprint","Que manda el GEX"],a:0,e:"La falta de confluencia es señal de no operar."},
+{q:"En gamma negativa, respecto a un día normal…",o:["Stop más amplio y tamaño menor","Stop más corto y tamaño mayor","Todo igual","Sin stop"],a:0,e:"La volatilidad se expande."},
+{q:"El iceberg que te hizo entrar deja de reponerse y el precio lo cruza. ¿Qué haces?",o:["Salir antes de que toque el stop","Añadir a la posición","Mover el stop más lejos","Esperar al cierre"],a:0,e:"Invalidación anticipada."},
+{q:"¿Cuál es la métrica más importante al empezar?",o:["Porcentaje de operaciones dentro del plan","Ganancia en dólares del día","Número de operaciones","Porcentaje de aciertos global"],a:0,e:"Mide disciplina, no suerte."},
+{q:"Tu setup pierde tres veces seguidas. Según la regla de las 20…",o:["Sigues ejecutándolo igual hasta completar 20","Lo cambias ya","Subes el tamaño para recuperar","Dejas el trading"],a:0,e:"Tres pérdidas seguidas son normales incluso con ventaja."}]
+};
+
+const VIDEOS = [
+["B6__6Ai2vos","Cómo usar Bookmap: introducción y eventos del heatmap","n2"],
+["q73k2FFQp4o","Fundamentos: órdenes agresivas y pasivas en Bookmap","n0"],
+["DM5V_IpzjdM","Aprende Bookmap de la forma correcta (mapa general)","n2"],
+["vLemqMjUbIo","Puntos de entrada efectivos con Bookmap","n2"],
+["oCYsX6VATWk","Icebergs, sell sweep y lift ask","n2"],
+["RvDAquoPpy4","Big trades en NinjaTrader","n2"],
+["IOJBkqrXCrk","Cómo operar gráficos footprint","n2"],
+["QszREuilmu4","Esfuerzo contra resultado","n2"],
+["wiEaEVS-Fvw","Market volume stop: la señal de smart money","n2"],
+["33uit-wAKSE","Estrategia de perfil de volumen para principiantes","n1"],
+["G0-Ob1gL1FI","VWAP: el valor justo institucional","n1"],
+["2zf5BkkLkb0","P1 · Bandas de VWAP ±1, ±2, ±3","n1"],
+["6HL7cZFNLDk","P2 · VWAP + Bookmap: absorción e icebergs","n1"],
+["grPcr-0imVg","Layout completo: del DOM a los strikes","n4"],
+["IBrKhc5YYA4","Cómo identifican los suelos las instituciones","n4"],
+["x9xczQCZDfg","ES vs NQ: liquidez","n0"],
+["F6I_j5MlmFs","CFD vs futuros","n0"],
+["yvAMi1radTg","El informe COT","n3"],
+["udOhj7TVmLc","Primero la gestión de riesgo","n4"],
+["YFWgYF-ZlVs","Mentalidad de trading","n4"],
+["kR3nyyRnDvc","P1 · ¿Qué mide realmente el estado? (GEX)","n3",1],
+["NPVizG1P5d4","P2 · Tres gráficos GEX: rango, tendencia y presión","n3",1],
+["8owwOsrOOHk","P3 · Leer los gráficos GEX en el orden correcto","n3",1],
+["ybG8GMQjq1Y","P3-1 · Cómo leer Bookmap, guía completa","n2",1],
+["XdpNgOm42Xo","P3-2 · Cómo leer Bookmap, guía completa","n2",1],
+["vOoXs2kKaSg","P3-3 · Cómo leer Bookmap, guía completa","n2",1],
+["DL76YYZiIL8","Auction Market Theory en Bookmap","n1",1],
+["idWYvZh1wxs","Qué es un sweep","n2",1],
+["UmUqGM-YWtY","P1 · Breaking ice: cuando el dinero grande se equivoca","n2",1],
+["zBTooSzsGCc","P2 · Icebergs y stop runs","n2",1],
+["lhR9ZjEFnXs","P3 · Por qué los stop runs atrapan al minorista","n2",1],
+["z4Ep1QXyLXg","P4 · Stop and hold","n2",1],
+["RUJMScEerpM","P5 · El setup Titanic: liquidez oculta","n2",1],
+["A7x4fwOGuxE","Bookmap: setups reales · P1","n4",1],
+["sLZXQHPpq1Q","Zonas de compra y venta según el flujo institucional","n4",1]
+];
+const PLAYLISTS = [
+["Bookmap · Order Flow Education (34 videos)","Bookmap Order Flow Education playlist"],
+["Bookmap Education Course Part 1 · Basic Market Mechanics","Bookmap Education Course Part 1 Trading Order Flow DOM Market Depth"],
+["Matt Owen · Start Trading with Orderflow (6 videos)","Matt Owen Start Trading with Orderflow playlist"],
+["cbrackn · Order Flow Bootcamp (17 videos)","cbrackn Order Flow Bootcamp"],
+["Andrea Cimi · Complete Orderflow Trading Course For Beginners (22 videos)","Andrea Cimi Complete Orderflow Trading Course For Beginners"],
+["Jigsaw Trading · Order Flow (9 videos)","Jigsaw Trading Order Flow First Steps"]
+];
+const ACADEMY = [
+[651,"Fundamentos del trading de futuros","Carmine Rosato","n0","Contratos y micros, símbolos y horarios, velas y tipos de orden, riesgo"],
+[433,"Auction Market Theory y seguimiento de tendencia","Rajan Dhall","n1","AMT, perfil de volumen, configuración del gráfico, tamaño de posición"],
+[331,"Estrategia de order flow","Carmine Rosato","n2","Nivel 2 y muros, footprint, regla CLC, prueba de ruptura"],
+[648,"Dominando los niveles GEX","Fredy Sarmiento","n3","Superficie de volatilidad y precio spot, setups cortos y largos de 3 y 5 estrellas"],
+[430,"Masterclass de opciones","Usman Ashraf","n3","Bases, griegas y volatilidad implícita, 0DTE, riesgo"],
+[432,"Sistema intradía de opciones y futuros","Gala Trades","n3",""],
+[301,"El sistema de trading de liquidez","Marco Accettone","n2",""],
+[364,"Masterclass de psicología","Rande Howell","n4",""],
+[609,"El juego mental del trading","Jared Tendler","n4",""]
+];
+const GLOSS = [
+["Absorción","Mucho volumen agresivo contra un precio que no cede. Hay un pasivo grande al otro lado."],
+["Agotamiento","El precio avanza con cada vez menos volumen agresivo."],
+["AMT","Auction Market Theory. Lee el mercado como una subasta que busca valor."],
+["Área de valor","Rango de precios con cerca del 70% del volumen. Bordes: VAH y VAL."],
+["Ask","Mejor precio de venta pasiva. Ahí compra quien entra a mercado."],
+["Bid","Mejor precio de compra pasiva. Ahí vende quien entra a mercado."],
+["Big trade","Operación a mercado de tamaño inusual."],
+["Call wall","Strike con más gamma de calls. Techo probable."],
+["Charm","Cambio del delta de una opción por el paso del tiempo."],
+["COT","Informe semanal de posiciones por tipo de participante (CFTC)."],
+["CVD","Delta acumulado de la sesión."],
+["Dealer","Creador de mercado que vende o compra opciones y se cubre con el subyacente."],
+["Delta (order flow)","Compras agresivas menos ventas agresivas."],
+["DOM","Escalera de precios con las órdenes límite pendientes."],
+["Footprint","Vela desglosada por precio en volumen al bid y al ask."],
+["Gamma flip","Precio donde el GEX neto cambia de signo."],
+["GEX","Exposición gamma de los dealers. Define si el día amortigua o amplifica."],
+["Heatmap","Mapa histórico de la liquidez del libro (Bookmap)."],
+["HVN / LVN","Nodo de alto / bajo volumen en el perfil."],
+["Iceberg","Orden grande que muestra solo una parte y se repone al ejecutarse."],
+["Imbalance","Desproporción de 3 a 1 o más entre agresión compradora y vendedora, medida en diagonal."],
+["MNQ","Micro Nasdaq-100. $2 por punto."],
+["Naked POC","POC de un día previo aún no revisitado."],
+["NQ","E-mini Nasdaq-100. $20 por punto."],
+["POC","Precio con más volumen del perfil."],
+["Poor high / low","Extremo sin rechazo claro. Suele ser barrido."],
+["Pull / Stack","Retirar / añadir liquidez a un nivel del libro."],
+["Put wall","Strike con más gamma de puts. Piso probable."],
+["R","Unidad de riesgo. Una operación de 2R gana el doble de lo arriesgado."],
+["RTH","Sesión regular de Nueva York, 09:30 a 16:00 ET."],
+["Spoofing","Órdenes grandes sin intención de ejecutarse. Ilegal."],
+["Stop run","Barrido de un extremo para ejecutar los stops que hay detrás."],
+["Sweep","Orden agresiva que consume varios niveles de una vez."],
+["Tick","Movimiento mínimo. En NQ y MNQ: 0.25 puntos."],
+["Vanna","Cambio del delta de una opción cuando cambia la volatilidad implícita."],
+["VWAP","Precio promedio ponderado por volumen de la sesión."],
+["0DTE","Opciones que vencen el mismo día."]
+];
+
+/* ============ MOTOR ============ */
+const $ = (s,r=document)=>r.querySelector(s);
+const store = { get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+let done = store.get("nq.done",{}), scores = store.get("nq.scores",{});
+const ALL = LEVELS.flatMap(l=>l.lessons.map(x=>({...x,lv:l.id})));
+const VIEWS = [["inicio","F1","RUTA"],["lecciones","F2","LECCIONES"],["examen","F3","EXÁMENES"],["tpsl","F4","TP/SL"],["biblioteca","F5","BIBLIOTECA"],["glosario","F6","GLOSARIO"]];
+let cur = {lesson: store.get("nq.last", ALL[0].id), quiz:null};
+
+function nav(){
+  const v = view();
+  $("#nav").innerHTML = VIEWS.map(([id,k,n])=>`<button data-go="${id}" aria-current="${v===id}"><i>${k}</i>${n}</button>`).join("");
+  const n = ALL.filter(x=>done[x.id]).length;
+  $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b> · ACT. <b>${UPDATED}</b>`;
+}
+const view = ()=> (VIEWS.find(v=>"#"+v[0]===location.hash)||VIEWS[0])[0];
+const go = id => { if(location.hash==="#"+id) render(); else location.hash = id; };
+
+function render(){
+  nav();
+  ({inicio, lecciones, examen, tpsl, biblioteca, glosario})[view()]();
+  window.scrollTo(0,0);
+}
+
+function inicio(){
+  const pct = l => Math.round(100*l.lessons.filter(x=>done[x.id]).length/l.lessons.length);
+  $("#app").innerHTML = `<h1>De cero a leer el flujo del Nasdaq</h1>
+  <p class="dim">Cinco niveles, ${ALL.length} lecciones, un examen por nivel y un examen final. Cada lección abre con la idea en una frase simple. Aprueba cada examen con 80% antes de subir de piso.</p>
+  <h2>Ruta de estudio</h2>
+  ${LEVELS.map((l,i)=>`<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}
+    <small>${l.lessons.map(x=>x.t).join(" · ")}</small>
+    <div class="bar" style="margin-top:6px"><i style="width:${pct(l)}%"></i></div>
+    <small>${pct(l)}% leído · examen: ${scores[l.id]!=null? scores[l.id]+"%":"pendiente"}</small></div></button>`).join("")}
+  <h2>Para qué sirve cada herramienta</h2>
+  <div class="grid">
+   ${[["Subasta","Dice si el mercado está en equilibrio o buscando precio."],["Perfil y VWAP","Dicen qué precios importan hoy."],["GEX y vanna","Dicen qué tipo de día esperar y dónde están el techo y el piso."],["Heatmap","Muestra dónde espera la liquidez y si es real."],["Big trades","Muestran quién atacó y si quedó atrapado."],["Footprint","Muestra quién gana en este precio, ahora."]].map(x=>`<div class="box"><h3>${x[0]}</h3><span style="font-family:var(--sans)">${x[1]}</span></div>`).join("")}
+  </div>
+  <div class="row"><button class="btn" data-go="lecciones">Continuar donde lo dejé</button><button class="btn ghost" data-go="tpsl">Calcular TP y SL</button></div>`;
+}
+
+function lecciones(){
+  const L = ALL.find(x=>x.id===cur.lesson)||ALL[0], i = ALL.indexOf(L);
+  store.set("nq.last",L.id);
+  $("#app").innerHTML = `<div class="study"><div class="idx">${LEVELS.map(l=>`<h4>${l.name.toUpperCase()}</h4>`+l.lessons.map(x=>`<button data-lesson="${x.id}" aria-current="${x.id===L.id}"><span class="ok">${done[x.id]?"■":"□"}</span>${x.t}</button>`).join("")).join("")}</div>
+  <article class="read"><span class="tag">${LEVELS.find(l=>l.id===L.lv).name}</span>
+   <h1 style="margin-top:8px">${L.t}</h1>
+   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${L.h}
+   ${vids(L.lv)}
+   <div class="row">
+    ${i>0?`<button class="btn ghost" data-lesson="${ALL[i-1].id}">← Anterior</button>`:""}
+    <button class="btn" data-done="${L.id}">${done[L.id]?"Leída ■":"Marcar como leída"}</button>
+    ${i<ALL.length-1?`<button class="btn ghost" data-lesson="${ALL[i+1].id}">Siguiente →</button>`:`<button class="btn ghost" data-go="examen">Ir a exámenes →</button>`}
+   </div></article></div>`;
+}
+const yt = id => "https://www.youtube.com/watch?v="+id;
+const vids = lv => `<h2>Videos de este nivel</h2><ul>${VIDEOS.filter(v=>v[2]===lv).map(v=>`<li><a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a> ${v[3]?'<span class="tag lock">miembros</span>':""}</li>`).join("")}</ul>`;
+
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function examen(){
+  if(cur.quiz) return quizView();
+  $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Las opciones se barajan en cada intento. Se aprueba con 80%. Se guarda tu mejor nota en este navegador.</p>
+  <div class="grid">${LEVELS.map(l=>`<div class="box"><h3>${l.name}</h3><p>${QUIZ[l.id].length} preguntas<br>Mejor nota: <b class="${(scores[l.id]||0)>=80?"up":"am"}">${scores[l.id]!=null?scores[l.id]+"%":"—"}</b></p><button class="btn" data-quiz="${l.id}">Empezar</button></div>`).join("")}
+  <div class="box"><h3>Examen final</h3><p>25 preguntas al azar de todos los niveles<br>Mejor nota: <b class="${(scores.final||0)>=80?"up":"am"}">${scores.final!=null?scores.final+"%":"—"}</b></p><button class="btn" data-quiz="final">Empezar</button></div></div>`;
+}
+function startQuiz(id){
+  const pool = id==="final" ? shuffle(Object.values(QUIZ).flat()).slice(0,25) : shuffle(QUIZ[id]);
+  cur.quiz = {id, i:0, ok:0, picked:null, qs: pool.map(q=>({q:q.q, e:q.e, o:shuffle(q.o.map((t,k)=>({t, good:k===q.a})))}))};
+  render();
+}
+function quizView(){
+  const z = cur.quiz;
+  if(z.i>=z.qs.length){
+    const p = Math.round(100*z.ok/z.qs.length); scores[z.id] = Math.max(scores[z.id]||0,p); store.set("nq.scores",scores); cur.quiz=null;
+    $("#app").innerHTML = `<h1>Resultado: ${z.ok}/${z.qs.length} · ${p}%</h1><div class="verdict ${p>=80?"go":"no"}">${p>=80?"Aprobado. Puedes subir al siguiente piso.":"Aún no. Repasa las lecciones de este nivel y vuelve a intentarlo: las preguntas salen en otro orden."}</div>
+    <div class="row"><button class="btn" data-quiz="${z.id}">Reintentar</button><button class="btn ghost" data-go="examen">Volver a exámenes</button></div>`; nav(); return;
+  }
+  const q = z.qs[z.i], sel = z.picked;
+  $("#app").innerHTML = `<span class="tag">PREGUNTA ${z.i+1} DE ${z.qs.length} · ACIERTOS ${z.ok}</span>
+  <div class="q"><p>${q.q}</p>${q.o.map((o,k)=>`<label class="${sel==null?"":o.good?"good":k===sel?"bad":""}" data-pick="${k}">${"ABCD"[k]} · ${o.t}</label>`).join("")}
+  ${sel!=null?`<div class="ex">${q.o[sel].good?"Correcto. ":"Incorrecto. "}${q.e}</div>`:""}</div>
+  ${sel!=null?`<button class="btn" data-next="1">${z.i+1<z.qs.length?"Siguiente →":"Ver resultado"}</button>`:""}`;
+}
+
+/* Cálculo puro de la orden. shortcut: no usa ATR ni datos en vivo; los precios los escribe el usuario. Conectar un feed si se quiere automático. */
+function calc(o){
+  const pv = o.c==="NQ"?20:2, dir = o.dir==="long"?1:-1, T=0.25;
+  const round = x => Math.round(x/T)*T;
+  const sl = round(o.inv - dir*o.buf*T);
+  const riskPts = dir*(o.entry - sl);
+  if(!(riskPts>0)) return {err: dir>0 ? "En un largo, la invalidación debe estar por debajo de la entrada." : "En un corto, la invalidación debe estar por encima de la entrada."};
+  const perC = riskPts*pv, budget = o.acct*o.riskPct/100*(o.gamma==="neg"?0.5:1);
+  const n = Math.floor(budget/perC);
+  const tps = [o.tp1,o.tp2].filter(x=>x>0).map(p=>({p, pts:dir*(p-o.entry), r:dir*(p-o.entry)/riskPts}));
+  if(tps.some(t=>t.pts<=0)) return {err:"El objetivo debe estar a favor de la operación."};
+  return {sl, riskPts, perC, budget, n, tps, be: round(o.entry + dir*riskPts)};
+}
+console.assert((r=>r.sl===27059.5&&r.riskPts===10.5&&r.n===11&&r.tps[0].r===2)(calc({c:"MNQ",dir:"long",entry:27070,inv:27061.5,buf:8,tp1:27091,tp2:0,acct:50000,riskPct:0.5,gamma:"pos"})),"calc self-check");
+
+const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, muro de opciones)","El régimen de gamma favorece la dirección","El heatmap muestra liquidez real (stack o absorción, no pull)","El footprint confirma: absorción, imbalance apilado o agotamiento","El CVD diverge del precio a favor de la operación"];
+function tpsl(){
+  const f = store.get("nq.calc",{c:"MNQ",dir:"long",entry:27070,inv:27061.5,buf:8,tp1:27091,tp2:27112,acct:50000,riskPct:0.5,gamma:"pos"});
+  const inp=(id,l,step)=>`<label>${l}<input id="c-${id}" type="number" step="${step}" value="${f[id]}"></label>`;
+  const sel=(id,l,opts)=>`<label>${l}<select id="c-${id}">${opts.map(([v,t])=>`<option value="${v}" ${f[id]===v?"selected":""}>${t}</option>`).join("")}</select></label>`;
+  $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
+  <p class="dim">Escribe los precios que ves en tu gráfico real de NQ. La calculadora coloca el stop detrás de la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. Los valores iniciales son un ejemplo.</p>
+  <h2>1 · Confluencia (mínimo 3 de 5)</h2>
+  <div class="check box">${CHECKS.map((c,i)=>`<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
+  <h2>2 · La operación</h2>
+  <form class="calc" id="calc">
+   ${sel("c","Contrato",[["MNQ","MNQ · $2/pt"],["NQ","NQ · $20/pt"]])}
+   ${sel("dir","Dirección",[["long","Largo (compra)"],["short","Corto (venta)"]])}
+   ${inp("entry","Precio de entrada",0.25)}
+   ${inp("inv","Extremo de la estructura (invalidación)",0.25)}
+   ${inp("buf","Colchón en ticks",1)}
+   ${sel("gamma","Régimen de gamma",[["pos","Positivo (rango)"],["neg","Negativo (tendencia)"]])}
+   ${inp("tp1","Objetivo 1: primer imán (VWAP, POC)",0.25)}
+   ${inp("tp2","Objetivo 2: siguiente nivel (0 = ninguno)",0.25)}
+   ${inp("acct","Cuenta o margen de drawdown, en $",100)}
+   ${inp("riskPct","Riesgo por operación, en %",0.05)}
+  </form>
+  <div id="res"></div>
+  <h2>Reglas que aplica</h2>
+  <ul><li>Stop = extremo de la estructura más el colchón. En gamma negativa usa al menos 16 ticks y la mitad del riesgo.</li>
+  <li>Objetivos en niveles del mapa. Si el objetivo 1 da menos de 1.5R, la operación no compensa.</li>
+  <li>Al llegar al objetivo 1: cerrar parte y subir el stop a la entrada.</li>
+  <li>Si la razón de la entrada desaparece (muro roto, iceberg sin reponer), salir sin esperar al stop.</li></ul>`;
+  const upd = ()=>{
+    const o={}; for(const k of Object.keys(f)){const el=$("#c-"+k); o[k]= el.type==="number"? parseFloat(el.value)||0 : el.value;}
+    store.set("nq.calc",o);
+    const r = calc(o), k = CHECKS.filter((_,i)=>$("#k-"+i).checked).length, m = v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(r.err){$("#res").innerHTML=`<div class="verdict no">${r.err}</div>`;return}
+    const lines=[]; let cls="go";
+    if(k<3){lines.push(`Solo ${k} de 5 confluencias marcadas. Con menos de 3 no hay operación.`);cls="no"}
+    if(r.tps[0] && r.tps[0].r<1.5){lines.push(`El objetivo 1 queda a ${r.tps[0].r.toFixed(2)}R. Por debajo de 1.5R no compensa.`);cls="no"}
+    if(!r.tps.length){lines.push("Falta al menos un objetivo.");cls="no"}
+    if(r.n<1){lines.push(o.c==="NQ"?"El stop no cabe en tu riesgo con NQ. Prueba MNQ.":"El stop no cabe en tu riesgo ni con 1 MNQ. No es tu operación.");cls="no"}
+    if(o.gamma==="neg"&&o.buf<16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
+    if(cls==="go") lines.unshift("La operación cumple las reglas. Coloca las tres órdenes antes de entrar.");
+    $("#res").innerHTML = `<div class="out">
+      <div><small>Stop loss</small><b class="down">${m(r.sl)}</b></div>
+      <div><small>Riesgo</small><b>${r.riskPts.toFixed(2)} pts</b></div>
+      <div><small>Riesgo por contrato</small><b>$${m(r.perC)}</b></div>
+      <div><small>Contratos ${o.c}</small><b class="am">${r.n}</b></div>
+      <div><small>Riesgo total</small><b>$${m(r.n*r.perC)}</b></div>
+      ${r.tps.map((t,i)=>`<div><small>TP${i+1} · ${m(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m(t.pts*(o.c==="NQ"?20:2)*r.n)}</b></div>`).join("")}
+      <div><small>Stop a entrada tras TP1</small><b>${m(o.entry)}</b></div>
+    </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
+  };
+  $("#calc").addEventListener("input",upd); $(".check").addEventListener("input",upd); upd();
+}
+
+function biblioteca(){
+  const lv = id => LEVELS.find(l=>l.id===id).name.split(" ·")[0];
+  $("#app").innerHTML = `<h1>Biblioteca</h1>
+  <h2>Tus videos (canal Forex Trading)</h2>
+  <p class="dim">20 abiertos, resumidos dentro de las lecciones. 15 son solo para miembros del canal: van enlazados para que los veas con tu cuenta.</p>
+  <div class="tw"><table><tr><th>Piso</th><th>Video</th><th></th></tr>${VIDEOS.map(v=>`<tr><td>${lv(v[2])}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a></td><td>${v[3]?'<span class="tag lock">miembros</span>':'<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
+  <h2>Chart Academy · masterclasses que encajan con cada piso</h2>
+  <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY.map(a=>`<tr><td>${lv(a[3])}</td><td><a href="https://app.chartacademy.com/masterclasses/${a[0]}" target="_blank" rel="noopener">${a[1]}</a></td><td>${a[2]}</td><td>${a[4]}</td></tr>`).join("")}</table></div>
+  <h2>Listas de reproducción de tus capturas</h2>
+  <ul>${PLAYLISTS.map(p=>`<li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(p[1])}" target="_blank" rel="noopener">${p[0]}</a></li>`).join("")}</ul>
+  <h2>Tu Telegram</h2>
+  <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQZ6. Cómo leerlas: lecciones «Icebergs, spoofing y las alertas del bot» y «Delta y CVD».</li>
+  <li><b>Canal Forex Trading:</b> avisos de directos de footprint del mismo autor de los videos.</li></ul>`;
+}
+
+function glosario(){
+  $("#app").innerHTML = `<h1>Glosario</h1><input id="cmd" placeholder="Buscar término…" aria-label="Buscar término" style="max-width:420px;margin:8px 0 12px"><div class="tw"><table id="gl"></table></div>`;
+  const draw = ()=>{const s=$("#cmd").value.toLowerCase(); $("#gl").innerHTML = GLOSS.filter(g=>(g[0]+g[1]).toLowerCase().includes(s)).map(g=>`<tr><td class="am" style="white-space:nowrap;font-family:var(--mono)">${g[0]}</td><td>${g[1]}</td></tr>`).join("")||`<tr><td class="dim">Sin resultados.</td></tr>`};
+  $("#cmd").addEventListener("input",draw); draw();
+}
+
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-next]"); if(!t) return;
+  const d = t.dataset;
+  if(d.go){ if(d.go!=="examen") cur.quiz=null; go(d.go); }
+  else if(d.lesson){ cur.lesson=d.lesson; go("lecciones"); }
+  else if(d.level){ const l=LEVELS.find(x=>x.id===d.level); cur.lesson=(l.lessons.find(x=>!done[x.id])||l.lessons[0]).id; go("lecciones"); }
+  else if(d.done){ done[d.done]=!done[d.done]; store.set("nq.done",done); render(); }
+  else if(d.quiz){ startQuiz(d.quiz); }
+  else if(d.pick!=null && cur.quiz && cur.quiz.picked==null){ const z=cur.quiz; z.picked=+d.pick; if(z.qs[z.i].o[z.picked].good) z.ok++; quizView(); }
+  else if(d.next){ cur.quiz.i++; cur.quiz.picked=null; quizView(); window.scrollTo(0,0); }
+});
+window.addEventListener("hashchange",render);
+render();
+</script>
