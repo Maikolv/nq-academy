@@ -3,7 +3,7 @@ on:
   schedule:
     - cron: "30 11 * * 1-5"   # antes de la apertura de NY
     - cron: "30 21 * * 1-5"   # después del cierre
-    - cron: "5,35 13-20 * * 1-5"  # durante la sesión: enlaces de directos
+    - cron: "*/10 13-21 * * 1-5"  # durante la sesión: directos, precio retrasado y gamma estimada
   workflow_dispatch:
 permissions:
   contents: write

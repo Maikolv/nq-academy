@@ -16,8 +16,9 @@ function nav() {
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
-  $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
+  $("#mkt").innerHTML = MARKET.last ? `NQ <b>${m2(MARKET.last)}</b> · ${MARKET.at ? "retrasado, " + nyTime(MARKET.at) + " NY" : MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
 }
+const nyTime = t => new Date(t * 1000).toLocaleString("es", { timeZone: "America/New_York", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
 function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario })[view()](); window.scrollTo(0, 0); }
@@ -181,9 +182,9 @@ function biblioteca() {
   <h2>Las listas de tus capturas</h2>
   ${PLAYLISTS.map(p => `<div class="box" style="margin-bottom:8px"><h3>${p[1] ? `<a href="https://www.youtube.com/playlist?list=${p[1]}" target="_blank" rel="noopener">${p[0]}</a>` : p[0]} <span class="tag">${lv(p[2])}</span></h3><p style="margin:4px 0">${p[3]}</p><span class="sans">Empieza por: ${p[4].map(v => `<a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a>`).join(" · ")}</span></div>`).join("")}
   <h2>Apuntes de cada video de las listas</h2><p class="dim">Lo esencial de cada video, para decidir cuál ver. Escribe para filtrar.</p><input id="nf" placeholder="Filtrar apuntes…" aria-label="Filtrar apuntes" style="max-width:420px;margin:0 0 10px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;width:100%"><div id="notes"></div>
-  <h2>Chart Academy · clases que encajan con cada piso</h2>
-  <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY.map(a => `<tr><td>${lv(a[3])}</td><td><a href="https://app.chartacademy.com/masterclasses/${a[0]}" target="_blank" rel="noopener">${a[1]}</a></td><td>${a[2]}</td><td>${a[4]}</td></tr>`).join("")}</table></div>
-  <h2>Chart Academy · lo esencial de cada clase</h2><p class="dim">Resumen propio de las cuatro clases clave, hecho a partir de sus lecciones. Abre cada una para ver el método y los puntos por lección.</p>${academyHtml()}
+  <h2>Chart Academy · todas las clases, por piso</h2>
+  <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY_NOTES.map(c => `<tr><td>${lv(c.lv)}</td><td><a href="https://app.chartacademy.com/masterclasses/${c.id}" target="_blank" rel="noopener">${esc(c.t)}</a></td><td>${esc(c.who)}</td><td>${esc(c.linea) || (ACADEMY.find(a => a[0] === c.id) || [])[4] || ""}</td></tr>`).join("")}</table></div>
+  <h2>Chart Academy · lo esencial de cada clase</h2><p class="dim">Resumen propio de las ${ACADEMY_NOTES.length} clases con acceso, hecho a partir de la transcripción de cada lección. Abre cada una para ver el método y los puntos por lección. Dos clases de order flow siguen bloqueadas por la plataforma y no están aquí.</p>${academyHtml()}
   <h2>Tu Telegram</h2>
   <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
