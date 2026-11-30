@@ -4,7 +4,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
-const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"]];
+const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
 const lvName = id => LEVELS.find(l => l.id === id).name;
 const yt = id => "https://www.youtube.com/watch?v=" + id;
@@ -20,7 +20,7 @@ function nav() {
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel })[view()](); window.scrollTo(0, 0); }
+function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);

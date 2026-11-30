@@ -1,0 +1,103 @@
+/* ============ DIARIO (F9): checklist previa y registro de operaciones ============
+   Todo se guarda en este navegador (localStorage): nada sale del equipo. Son cuentas sobre lo que el usuario anota. */
+const D_SETUPS = ["Absorción en un nivel", "Stop run y reclaim", "Iceberg / Hidden Order", "Ruptura y retesteo", "Rebote en nodo de gamma", "Vuelta al VWAP o al valor", "Otro"];
+const D_CHECK = [
+  ["news", "Revisé las noticias de alto impacto de hoy y sus horas"],
+  ["levels", "Marqué los niveles: cierre, máximo y mínimo previos, pivote y VWAP"],
+  ["gamma", "Anoté zero gamma y los nodos mayores del directo"],
+  ["risk", "Fijé mi pérdida máxima del día y el riesgo por operación"],
+  ["setups", "Sé qué setups voy a operar hoy y cuáles no"],
+  ["stop", "Sé a qué hora dejo de operar, gane o pierda"],
+  ["mind", "Dormí bien y estoy tranquilo; si no, reduzco tamaño o no opero"],
+  ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
+];
+const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
+// Resultado de una operación: puntos, dólares y múltiplo de R (riesgo inicial = distancia entrada-stop).
+function tradeCalc(t) {
+  const dir = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, risk = (t.entry - t.stop) * dir;
+  if (!(t.entry > 0 && t.stop > 0 && t.exit > 0)) return { err: "Entrada, stop y salida deben ser precios mayores que cero." };
+  if (!(Number.isInteger(t.qty) && t.qty >= 1)) return { err: "Los contratos deben ser un número entero, mínimo 1." };
+  if (!(risk > 0)) return { err: t.dir === "short" ? "En un corto el stop va por encima de la entrada." : "En un largo el stop va por debajo de la entrada." };
+  const pts = (t.exit - t.entry) * dir;
+  return { pts, usd: pts * val * t.qty, r: pts / risk, riskUsd: risk * val * t.qty };
+}
+// Estadísticas del diario. Esperanza = R medio por operación.
+function journalStats(list) {
+  const rows = list.map(t => ({ ...t, ...tradeCalc(t) })).filter(t => !t.err), n = rows.length;
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), agg = a => ({ n: a.length, wins: a.filter(x => x.r > 0).length, r: sum(a, x => x.r), usd: sum(a, x => x.usd) });
+  const by = {}; for (const t of rows) (by[t.setup] = by[t.setup] || []).push(t);
+  const wins = rows.filter(t => t.r > 0), losses = rows.filter(t => t.r < 0);
+  return { ...agg(rows), rows, exp: n ? sum(rows, x => x.r) / n : 0, avgWin: wins.length ? sum(wins, x => x.r) / wins.length : 0, avgLoss: losses.length ? sum(losses, x => x.r) / losses.length : 0,
+    plan: rows.filter(t => t.plan).length, bySetup: Object.entries(by).map(([k, a]) => ({ setup: k, ...agg(a) })).sort((a, b) => b.n - a.n) };
+}
+
+function dChecklist() {
+  const day = dToday(), saved = store.get("nq2.check", {}), c = saved.day === day ? saved : { day, items: {}, limit: saved.limit || 0, maxTrades: saved.maxTrades || 0 };
+  const g = store.get("nq2.gex", {}), auto = { gamma: g.day === day && g.zero > 0 };
+  const ev = (CAL.events || []).filter(e => new Date(e.d).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === day);
+  const on = k => !!c.items[k] || !!auto[k], done = D_CHECK.filter(([k]) => on(k)).length;
+  const st = journalStats(store.get("nq2.journal", []).filter(t => t.day === day));
+  const lim = c.limit > 0 && st.usd <= -c.limit, max = c.maxTrades > 0 && st.n >= c.maxTrades;
+  return `<div class="out" style="margin-top:0"><div><small>Fecha (Nueva York)</small><b style="font-size:14px">${day}</b></div><div><small>Checklist</small><b class="${done === D_CHECK.length ? "up" : "am"}">${done}/${D_CHECK.length}</b></div>
+   <div><small>Operaciones de hoy</small><b>${st.n}${c.maxTrades > 0 ? " / " + c.maxTrades : ""}</b></div><div><small>Resultado de hoy</small><b class="${st.usd < 0 ? "down" : st.usd > 0 ? "up" : ""}">$${m2(st.usd)}</b></div></div>
+  ${lim ? '<div class="verdict no"><b>Llegaste a tu pérdida máxima del día.</b> Es el límite que tú fijaste antes de abrir.</div>' : ""}${max ? '<div class="verdict no"><b>Llegaste a tu máximo de operaciones del día.</b> Es el límite que tú fijaste antes de abrir.</div>' : ""}
+  <p class="dim" style="margin:10px 0 4px">${ev.length ? "Noticias de alto impacto de hoy: " + ev.map(e => `${esc(e.t)} (${new Date(e.d).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false })} NY)`).join(" · ") : "El calendario no tiene noticias de alto impacto en dólares para hoy."}</p>
+  <div style="display:grid;gap:4px">${D_CHECK.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);background:var(--panel);cursor:pointer"><input type="checkbox" data-ck="${k}" ${on(k) ? "checked" : ""} ${auto[k] ? "disabled" : ""}><span>${t}${auto[k] ? ' <span class="dim">· detectado en el panel</span>' : ""}</span></label>`).join("")}</div>
+  <form class="calc" onsubmit="return false" style="margin-top:10px"><label>Pérdida máxima del día ($, 0 = sin límite)<input id="ck-limit" inputmode="decimal" value="${c.limit || ""}"></label><label>Máximo de operaciones (0 = sin límite)<input id="ck-max" inputmode="numeric" value="${c.maxTrades || ""}"></label></form>`;
+}
+function dForm() {
+  const f = store.get("nq2.jform", { c: "MNQ", dir: "long", setup: D_SETUPS[0], qty: 1 }), sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  return `<form class="calc" id="jf" onsubmit="return false">
+   <label>Fecha<input id="j-day" type="date" value="${dToday()}"></label><label>Contrato${sel("j-c", [["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"]], f.c)}</label>
+   <label>Dirección${sel("j-dir", [["long", "Largo"], ["short", "Corto"]], f.dir)}</label><label>Setup${sel("j-setup", D_SETUPS.map(s => [s, s]), f.setup)}</label>
+   <label>Entrada<input id="j-entry" inputmode="decimal"></label><label>Stop inicial<input id="j-stop" inputmode="decimal"></label><label>Salida<input id="j-exit" inputmode="decimal"></label><label>Contratos<input id="j-qty" inputmode="numeric" value="${f.qty || 1}"></label>
+   <label>¿Seguiste tu plan?${sel("j-plan", [["si", "Sí"], ["no", "No"]], "si")}</label><label style="grid-column:1/-1">Nota (qué viste, qué harías distinto)<input id="j-note" maxlength="300"></label>
+   <label>&nbsp;<button type="submit" style="padding:7px 8px;border:1px solid var(--amber);background:var(--panel2);cursor:pointer">Guardar operación</button></label></form><div id="j-msg" role="status"></div>`;
+}
+function dStats() {
+  const s = journalStats(store.get("nq2.journal", [])); if (!s.n) return '<p class="dim">Todavía no hay operaciones. Las estadísticas aparecen con la primera.</p>';
+  const b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}">${v}</b></div>`, sg = x => x > 0 ? "up" : x < 0 ? "down" : "", r2 = x => (x > 0 ? "+" : "") + x.toFixed(2) + "R";
+  return `<div class="out" style="margin-top:0">${b("Operaciones", s.n)}${b("Aciertos", Math.round(100 * s.wins / s.n) + "%")}${b("Esperanza por operación", r2(s.exp), sg(s.exp))}${b("Total en R", r2(s.r), sg(s.r))}${b("Resultado", "$" + m2(s.usd), sg(s.usd))}${b("Ganadora media", r2(s.avgWin))}${b("Perdedora media", r2(s.avgLoss))}${b("Siguiendo el plan", Math.round(100 * s.plan / s.n) + "%")}</div>
+  ${s.n < 30 ? `<p class="dim">Con ${s.n} operaciones la muestra es pequeña: la esperanza empieza a decir algo a partir de unas 30.</p>` : ""}
+  <div class="tw" style="margin-top:8px"><table><tr><th>Setup</th><th>Operaciones</th><th>Aciertos</th><th>Total R</th><th>Resultado</th></tr>${s.bySetup.map(x => `<tr><td>${esc(x.setup)}</td><td>${x.n}</td><td>${Math.round(100 * x.wins / x.n)}%</td><td class="${sg(x.r)}">${r2(x.r)}</td><td class="${sg(x.usd)}">$${m2(x.usd)}</td></tr>`).join("")}</table></div>`;
+}
+function dTable() {
+  const rows = journalStats(store.get("nq2.journal", [])).rows.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
+  if (!rows.length) return "";
+  return `<div class="tw"><table><tr><th>Fecha</th><th>Operación</th><th>Setup</th><th>Entrada</th><th>Stop</th><th>Salida</th><th>Puntos</th><th>R</th><th>$</th><th>Plan</th><th>Nota</th><th></th></tr>${rows.map(t => `<tr><td style="white-space:nowrap">${esc(t.day)}</td><td style="white-space:nowrap">${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${esc(t.setup)}</td><td>${m2(t.entry)}</td><td>${m2(t.stop)}</td><td>${m2(t.exit)}</td><td class="${t.pts > 0 ? "up" : t.pts < 0 ? "down" : ""}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td>${m2(t.usd)}</td><td>${t.plan ? "sí" : '<span class="down">no</span>'}</td><td>${esc(t.note || "")}</td><td><button type="button" data-del="${t.id}" aria-label="Borrar la operación del ${esc(t.day)}" style="border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:2px 8px">×</button></td></tr>`).join("")}</table></div>`;
+}
+
+function diario() {
+  const btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
+  $("#app").innerHTML = `<h1>Diario · checklist previa y registro</h1>
+  <p class="dim">Primero la lista antes de abrir; después anotas cada operación y la página hace las cuentas en R. Todo se guarda solo en este navegador: haz una copia de vez en cuando. No hay recomendaciones: son tus datos y tus límites.</p>
+  <h2>Checklist antes de la sesión</h2><div id="d-check"></div>
+  <h2>Anotar una operación</h2>${dForm()}
+  <h2>Estadísticas</h2><div id="d-stats"></div>
+  <h2>Operaciones</h2><div id="d-table"></div>
+  <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia (JSON)</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
+  const num = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
+  const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-table").innerHTML = dTable(); check(); };
+  const check = () => { $("#d-check").innerHTML = dChecklist();
+    const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };
+    $("#d-check").querySelectorAll("input").forEach(e => e.addEventListener("change", save)); };
+  $("#jf").addEventListener("submit", () => {
+    const t = { id: Date.now(), day: $("#j-day").value || dToday(), c: $("#j-c").value, dir: $("#j-dir").value, setup: $("#j-setup").value, entry: num("j-entry"), stop: num("j-stop"), exit: num("j-exit"), qty: num("j-qty"), plan: $("#j-plan").value === "si", note: $("#j-note").value.trim().slice(0, 300) };
+    const r = tradeCalc(t); if (r.err) { $("#j-msg").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
+    store.set("nq2.journal", [...list(), t]); store.set("nq2.jform", { c: t.c, dir: t.dir, setup: t.setup, qty: t.qty });
+    for (const k of ["entry", "stop", "exit", "note"]) $("#j-" + k).value = "";
+    $("#j-msg").innerHTML = `<div class="verdict go">Guardada: ${m2(r.pts)} puntos, ${r.r.toFixed(2)}R, $${m2(r.usd)}.</div>`; draw(); });
+  $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
+  const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  $("#j-json").addEventListener("click", () => down(`diario-nq-${dToday()}.json`, JSON.stringify(list(), null, 1), "application/json"));
+  $("#j-csv").addEventListener("click", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"'; // la comilla evita que Excel ejecute una nota como fórmula
+    down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || ""])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
+  $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
+    const inc = JSON.parse(txt); if (!Array.isArray(inc)) throw new Error("formato");
+    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day)).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
+    const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)));
+    store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaciones nuevas${inc.length - ok.length ? `, ${inc.length - ok.length} descartadas por datos inválidos` : ""}.</div>`; draw();
+  }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario.</div>'; }); e.target.value = ""; });
+  draw();
+}

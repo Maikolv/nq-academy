@@ -335,3 +335,18 @@ test('F8: extremos semanales con fechas, alertas más recientes y widgets pendie
   assert.match(g, /Por debajo/); assert.match(g, /-50.00 pts/); assert.match(g, /se anotaron el 2000-01-01/);
   delete MARKET.previousWeek; assert.match(f.pLevels(), /Faltan las velas/); assert.ok(!f.pLevels().includes('Máximo de semana anterior'));
 });
+
+test('Diario: puntos, dólares y R en largos y cortos; validaciones y estadísticas por setup', () => {
+  const source = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const { tradeCalc, journalStats } = vm.runInNewContext(source + '\n({tradeCalc,journalStats})', {});
+  const long = { c: 'MNQ', dir: 'long', entry: 27000, stop: 26980, exit: 27040, qty: 2, setup: 'A', plan: true };
+  const short = { c: 'NQ', dir: 'short', entry: 27000, stop: 27010, exit: 27005, qty: 1, setup: 'B', plan: false };
+  assert.deepEqual({ ...tradeCalc(long) }, { pts: 40, usd: 160, r: 2, riskUsd: 80 });
+  assert.deepEqual({ ...tradeCalc(short) }, { pts: -5, usd: -100, r: -0.5, riskUsd: 200 });
+  assert.match(tradeCalc({ ...long, stop: 27010 }).err, /por debajo/); assert.match(tradeCalc({ ...short, stop: 26990 }).err, /por encima/);
+  assert.ok(tradeCalc({ ...long, qty: 1.5 }).err); assert.ok(tradeCalc({ ...long, exit: 0 }).err);
+  const s = journalStats([long, short, { ...long, qty: 0 }]);
+  assert.equal(s.n, 2); assert.equal(s.wins, 1); assert.equal(s.r, 1.5); assert.equal(s.exp, 0.75); assert.equal(s.usd, 60); assert.equal(s.plan, 1);
+  assert.equal(s.avgWin, 2); assert.equal(s.avgLoss, -0.5); assert.equal(s.bySetup.map(x => x.setup + x.n + x.r).join('|'), 'A12|B1-0.5');
+  assert.equal(journalStats([]).exp, 0);
+});
