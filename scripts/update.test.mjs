@@ -304,7 +304,8 @@ test('Sesión CME: Navidad 2026 y Año Nuevo 2027; fuera del calendario no afirm
   assert.match(at('2027-01-01T15:00:00Z').state, /Cerrado por festivo/);
   assert.match(at('2027-01-03T23:00:00Z').state, /Globex/);
   assert.equal(at('2027-01-04T15:00:00Z').calendarKnown, false);
-  assert.equal(at('2027-01-04T15:00:00Z').mins, null);
+  assert.equal(at('2027-01-04T15:00:00Z').mins, 360, 'fuera de cobertura sigue el horario habitual');
+  assert.equal(at('2027-01-04T15:00:00Z').rth, true);
   assert.match(at('2026-08-01T15:00:00Z').state, /sin verificar/);
 });
 
@@ -330,5 +331,7 @@ test('F8: extremos semanales con fechas, alertas más recientes y widgets pendie
   assert.match(levels, /Máximo de semana anterior/); assert.match(levels, /26200.00/); assert.match(levels, /2026-11-27/);
   assert.ok(alerts.indexOf('26009.00') < alerts.indexOf('26008.00')); assert.ok(!alerts.includes('26000.00'));
   assert.ok(!f.pGamma().includes('27035')); assert.match(f.pChart(), /Falta una fuente/); assert.ok(!f.pChart().includes('iframe'));
+  const g = panelFunctions({ MARKET, ALERTS, store: { get: k => k === 'nq2.gex' ? { zero: 26050, pos: 26100, neg: 25950, day: '2000-01-01' } : { px: 26000 } } }).pGamma();
+  assert.match(g, /Por debajo/); assert.match(g, /-50.00 pts/); assert.match(g, /se anotaron el 2000-01-01/);
   delete MARKET.previousWeek; assert.match(f.pLevels(), /Faltan las velas/); assert.ok(!f.pLevels().includes('Máximo de semana anterior'));
 });

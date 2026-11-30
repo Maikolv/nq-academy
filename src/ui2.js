@@ -78,7 +78,7 @@ function avgWire() {
     const g = k => { const e = $("#a-" + k); return e.type === "number" ? parseFloat(e.value) || 0 : e.value; };
     const a = {}; for (const k of ["c", "dir", "p1", "q1", "p2", "q2", "p3", "q3", "stop", "budget", "next", "tp", "gamma", "mode"]) a[k] = g(k);
     store.set("nq2.avg", a);
-    const cd = conditions(new Date(), CAL, a);
+    const cd = conditions(new Date(), CAL, { ...a, session: sessionInfo(new Date()) });
     $("#cond").innerHTML = `<div class="out"><div><small>Hora de Nueva York</small><b>${cd.hm}</b></div><div><small>Fase de la sesión</small><b style="font-size:13px">${cd.phase}</b></div><div><small>Factor de tamaño</small><b class="${cd.mult >= 1 ? "up" : cd.mult > 0 ? "am" : "down"}">× ${cd.mult.toFixed(2)}</b></div></div>${cd.reasons.length ? `<ul>${cd.reasons.map(x => `<li>${x[1]}</li>`).join("")}</ul>` : `<p class="dim">Sin recortes: sesión regular, sin noticias cerca.</p>`}`;
     const r = avgCalc({ c: a.c, dir: a.dir, fills: [{ p: a.p1, q: a.q1 }, { p: a.p2, q: a.q2 }, { p: a.p3, q: a.q3 }], stop: a.stop, budget: a.budget, next: a.next, tp: a.tp });
     if (r.err) { $("#avgres").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }

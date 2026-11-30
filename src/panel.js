@@ -17,9 +17,10 @@ function sessionInfo(now, calendar = HOLIDAYS) {
   const t = +now, p = pParts(now), day = pDate(p), d = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
   const minute = +p.hour * 60 + +p.minute, hms = `${p.hour}:${p.minute}:${p.second}`;
   const calendarKnown = !!calendar.coverageStart && day >= calendar.coverageStart && day <= calendar.coverageEnd;
-  if (!calendarKnown) return { state: "Horario sin verificar: festivos fuera de cobertura", rth: false, hms, date: day, calendarKnown, next: "consultar calendario oficial de CME", mins: null, secs: 0 };
+  // Fuera de la cobertura de festivos se muestra el horario habitual, marcado como sin verificar.
+  const note = calendarKnown ? "" : " · festivos sin verificar";
   const exceptions = (calendar.events || []).map(e => ({ ...e, close: Date.parse(e.closeAt), reopen: Date.parse(e.reopenAt) })).filter(e => Number.isFinite(e.close) && e.reopen > e.close);
-  const finish = (state, rth, next, at) => ({ state, rth, hms, date: day, calendarKnown, next,
+  const finish = (state, rth, next, at) => ({ state: state + note, rth, hms, date: day, calendarKnown, next,
     mins: Math.max(0, Math.floor((at - t) / 60000)), secs: Math.max(0, Math.floor((at - t) / 1000) % 60) });
   const active = exceptions.find(e => t >= e.close && t < e.reopen);
   if (active) return finish(`${active.type === "early_close" && day === active.date ? "Cierre anticipado" : "Cerrado por festivo"} · ${active.name}`, false, "reapertura de Globex", active.reopen);
@@ -85,12 +86,19 @@ function pLevels() {
   <div class="tw"><table><tr><th>Nivel</th><th>Precio</th>${px > 0 ? "<th>Diferencia</th>" : ""}</tr>${rows.map(r => `<tr${r[2] ? ' style="color:var(--amber)"' : ""}><td>${r[0]}</td><td>${m2(r[1])}</td>${px > 0 ? `<td>${r[2] ? "—" : (r[1] - px > 0 ? "+" : "") + m2(r[1] - px) + " pts"}</td>` : ""}</tr>`).join("")}</table></div>
   <p class="dim">${week?.datesUsed?.length ? `Semana civil: ${esc(week.start)} a ${esc(week.end)}. Fechas usadas: ${week.datesUsed.map(esc).join(", ")}. Referencia de la consulta: ${esc(week.referenceDate)}.` : "Faltan las velas de la semana anterior; no se estiman sus extremos."}</p>`;
 }
-function pGamma() { return '<p class="dim">Falta una fuente gratuita verificada que autorice automatización y publicación de GEX de NQ/NDX/QQQ. No hay zero gamma ni nodos disponibles.</p>'; }
+// Sin fuente automática de gamma: los tres niveles los copia el usuario del directo y se guardan solo en su navegador.
+function pGamma() {
+  const g = store.get("nq2.gex", {}), px = store.get("nq2.panel", {}).px || 0, today = pDate(pParts(new Date())), old = g.day && g.day !== today;
+  const inp = (k, l) => `<label>${l}<input id="g-${k}" inputmode="decimal" value="${g[k] > 0 ? g[k] : ""}"></label>`, b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:14px">${v}</b></div>`;
+  const out = !(g.zero > 0) ? "" : !px ? '<p class="dim">Escribe el precio de referencia en «Niveles de referencia» para medir distancias.</p>'
+    : `<div class="out">${b("Precio frente a zero gamma", px >= g.zero ? "Por encima" : "Por debajo", px >= g.zero ? "up" : "down")}${b("Distancia a zero gamma", m2(px - g.zero) + " pts")}${g.pos > 0 ? b("Al nodo positivo", m2(g.pos - px) + " pts") : ""}${g.neg > 0 ? b("Al nodo negativo", m2(g.neg - px) + " pts") : ""}</div>`;
+  return `<form class="calc" onsubmit="return false">${inp("zero", "Zero gamma")}${inp("pos", "Mayor nodo positivo")}${inp("neg", "Mayor nodo negativo")}</form>${old ? `<div class="verdict no">Estos niveles se anotaron el ${esc(g.day)}. La gamma cambia cada día: cópialos de nuevo.</div>` : ""}${out}`;
+}
 function pRisk() {
   const r = store.get("nq2.risk", { c: "MNQ", usd: 100, pts: 20 }), val = r.c === "NQ" ? 20 : 2, per = r.pts * val, n = per > 0 ? Math.floor(r.usd / per) : 0;
   return `<form class="calc" onsubmit="return false"><label>Contrato<select id="r-c"><option ${r.c === "MNQ" ? "selected" : ""}>MNQ</option><option ${r.c === "NQ" ? "selected" : ""}>NQ</option></select></label>
-  <label>Importe ($)<input id="r-usd" inputmode="decimal" value="${r.usd}"></label><label>Distancia (puntos)<input id="r-pts" inputmode="decimal" value="${r.pts}"></label></form>
-  <div class="out"><div><small>Importe por contrato</small><b>$${m2(per)}</b></div><div><small>Cociente entero (cálculo)</small><b>${n}</b></div><div><small>Producto del cálculo</small><b>$${m2(n * per)}</b></div></div>`;
+  <label>Riesgo máximo ($)<input id="r-usd" inputmode="decimal" value="${r.usd}"></label><label>Stop (puntos)<input id="r-pts" inputmode="decimal" value="${r.pts}"></label></form>
+  <div class="out"><div><small>Riesgo por contrato</small><b>$${m2(per)}</b></div><div><small>Contratos que caben</small><b>${n}</b></div><div><small>Riesgo total</small><b>$${m2(n * per)}</b></div></div>`;
 }
 function pCalendar() {
   const events = (CAL.events || []).filter(e => Date.parse(e.d) > Date.now() - 3600000).sort((a, b) => Date.parse(a.d) - Date.parse(b.d)).slice(0, 5);
@@ -108,6 +116,12 @@ function pVideos() {
   const v = (FEED.videos || []).filter(x => /^[\w-]{11}$/.test(x.id)).slice(0, 6);
   return v.length ? `<ul style="margin:0;padding-left:18px">${v.map(x => `<li><a href="${yt(x.id)}" target="_blank" rel="noopener">${esc(x.t)}</a> <span class="dim">· ${esc(x.src)} · ${esc(x.d)}</span></li>`).join("")}</ul>` : '<p class="dim">Sin videos nuevos.</p>';
 }
+// Aviso cuando el calendario manual de festivos está por acabarse o ya se acabó
+function holidayRow(today = pDate(pParts(new Date()))) {
+  const end = HOLIDAYS.coverageEnd, left = end ? Math.round((Date.parse(end) - Date.parse(today)) / 86400000) : NaN;
+  const state = !Number.isFinite(left) ? "falta" : left < 0 ? "vencido" : left <= 30 ? "por vencer" : "al día";
+  return `<tr><td>CME · festivos</td><td><b class="${state === "al día" ? "up" : "am"}">${state}</b></td><td>${esc(HOLIDAYS.reviewedAt || "sin fecha")}</td><td>Cobertura hasta ${esc(end || "—")}${Number.isFinite(left) && left >= 0 ? ` (quedan ${left} días)` : ""}. Después el reloj usa el horario habitual sin festivos.</td></tr>`;
+}
 function pStatus() {
   const row = (kind, name, data, detail) => { const s = sourceFreshness(kind, data); return `<tr><td>${name}</td><td><b class="${s.state === "al día" ? "up" : "am"}">${s.state}</b></td><td>${pWhen(s.stamp)}</td><td>${detail} Umbral: ${P_FRESHNESS_HOURS[kind]} h.</td></tr>`; };
   const missing = (name, detail) => `<tr><td>${name}</td><td><b class="am">falta</b></td><td>sin dato</td><td>${detail} Evaluación: ${P_REVIEWED}.</td></tr>`;
@@ -117,11 +131,13 @@ function pStatus() {
   ${row("news", "Reserva Federal · titulares", NEWS, "Fecha de descarga del RSS; cada titular tiene su fecha de publicación.")}
   ${row("streams", "YouTube · directos", LIVE, "Estado verificado por la API en esa consulta.")}
   ${row("alerts", "Telegram · bot propio", ALERTS, `Última consulta correcta; ${(ALERTS.alerts || []).length} alertas guardadas.`)}
+  ${holidayRow()}
   ${missing("NQ en vivo", "Sin licencia gratuita de publicación verificada.")}
   ${missing("Gamma (GEX)", "Sin cadenas autorizadas ni niveles calculados.")}
   ${missing("Libro, heatmap, delta y CVD", "Sin fuente autorizada de datos de CME para esta publicación.")}</table></div>`;
 }
-function pChart() { return '<p class="dim">Falta una fuente gratuita verificada que permita publicar precio NQ en vivo. El cierre diario se muestra arriba.</p><p><a href="https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.html" target="_blank" rel="noopener">Consulta oficial de CME</a> · <a href="https://www.tradingview.com/symbols/CME_MINI-NQ1!/" target="_blank" rel="noopener">Abrir gráfico externo de NQ</a></p>'; }
+const P_CHART = { "OANDA:NAS100USD": "Nasdaq 100 · CFD de OANDA (casi 24 h)", "NASDAQ:QQQ": "QQQ · ETF (solo horario de bolsa)" };
+function pChart() { return '<p class="dim">Falta una fuente gratuita verificada que permita publicar precio NQ en vivo. El cierre diario se muestra arriba.</p><form class="calc" onsubmit="return false"><label>Gráfico de referencia (no es el futuro NQ)<select id="c-sym">' + Object.entries(P_CHART).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join("") + '</select></label><label>&nbsp;<button type="button" id="c-load" style="padding:7px 8px;border:1px solid var(--amber);background:var(--panel2);cursor:pointer">Cargar gráfico</button></label></form><div id="c-frame"></div><p><a href="https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.html" target="_blank" rel="noopener">Consulta oficial de CME</a> · <a href="https://www.tradingview.com/symbols/CME_MINI-NQ1!/" target="_blank" rel="noopener">Abrir gráfico externo de NQ</a></p>'; }
 
 function panel() {
   $("#app").innerHTML = `<h1>Panel · datos y herramientas</h1><p class="dim">Datos fechados, cálculos y enlaces. Las fuentes que faltan se indican expresamente.</p>
@@ -129,8 +145,8 @@ function panel() {
   <div class="p-grid" style="display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
   ${pBox("Último cierre de NQ", '<div id="p-mkt"></div>', '<span id="p-mkt-date"></span>')}
   ${pBox("Niveles de referencia", '<div id="p-lv"></div>', '<span id="p-lv-date"></span>')}
-  ${pBox("Gamma (GEX) · falta fuente", pGamma(), `Sin dato. Revisión de disponibilidad: ${P_REVIEWED}. Fuentes: condiciones de CME/CBOE, documentadas en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
-  ${pBox("Cálculo de importes", '<div id="p-risk"></div>', '<span id="p-risk-date"></span>')}
+  ${pBox("Gamma (GEX) · la copias del directo", '<div id="p-gex"></div>', `Fuente: los tres números los escribes tú desde el panel de gamma del directo (F5); se guardan solo en este navegador. No hay fuente automática (revisión ${P_REVIEWED}); detalles en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
+  ${pBox("Contratos por riesgo", '<div id="p-risk"></div>', '<span id="p-risk-date"></span>')}
   ${pBox("Calendario USD · alto impacto", '<div id="cal"></div>', '<span id="p-cal-date"></span>')}
   ${pBox("Reserva Federal", '<div id="p-news"></div>', '<span id="p-news-date"></span>')}
   ${pBox("Directos del canal", '<div id="streams"></div>', '<span id="p-streams-date"></span>')}
@@ -138,11 +154,13 @@ function panel() {
   ${pBox("Videos nuevos", '<div id="p-vid"></div>', '<span id="p-vid-date"></span>')}
   ${pBox("Estado de las fuentes", '<div id="p-st"></div>', '<span id="p-st-date"></span>')}
   ${pBox("Libro y flujo · falta fuente", '<p class="dim">No hay libro, heatmap, delta ni CVD autorizados disponibles para este panel. No se reconstruyen con precios diarios o alertas.</p>', `Sin dato. Fuentes: licencias CME y proveedores; revisión ${P_REVIEWED}. <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">Detalles</a>.`)}
-  ${pBox("Precio NQ en vivo · falta fuente", pChart(), `Sin dato en vivo. Enlaces de consulta externos; evaluación de licencias: ${P_REVIEWED}.`)}
+  ${pBox("Precio NQ en vivo · falta fuente", pChart(), `Sin dato en vivo de NQ. El gráfico es un widget incrustado de TradingView que solo se carga al pulsar el botón; muestra un CFD o el ETF, cuyos precios no coinciden con el futuro. Evaluación de licencias: ${P_REVIEWED}.`)}
   </div>`;
   const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
   const lv = () => { set("p-lv", pLevels()); set("p-lv-date", `Fuente: serie diaria Yahoo NQ=F. Vela: ${esc(MARKET.date || "sin fecha")}. P = (máx + mín + cierre) / 3; redondeo al tick 0.25. Extremos semanales: fechas exactas en la tabla.`);
-    $("#p-px")?.addEventListener("change", () => { store.set("nq2.panel", { px: Math.max(0, pNum("p-px")), updatedAt: new Date().toISOString() }); lv(); }); };
+    $("#p-px")?.addEventListener("change", () => { store.set("nq2.panel", { px: Math.max(0, pNum("p-px")), updatedAt: new Date().toISOString() }); lv(); gex(); }); };
+  const gex = () => { set("p-gex", pGamma()); for (const k of ["zero", "pos", "neg"]) $("#g-" + k).addEventListener("change", () => {
+    store.set("nq2.gex", { zero: Math.max(0, pNum("g-zero")), pos: Math.max(0, pNum("g-pos")), neg: Math.max(0, pNum("g-neg")), day: pDate(pParts(new Date())) }); gex(); }); };
   const risk = () => { set("p-risk", pRisk()); const r = store.get("nq2.risk", {});
     set("p-risk-date", `Fuente: entradas manuales (${pWhen(r.updatedAt)}). Cálculo: ${pWhen(new Date().toISOString())}. Importe ÷ (puntos × valor del punto); MNQ $2, NQ $20. No incluye comisiones.`);
     for (const k of ["c", "usd", "pts"]) $("#r-" + k).addEventListener("change", () => { store.set("nq2.risk", { c: $("#r-c").value, usd: Math.max(0, pNum("r-usd")), pts: Math.max(0, pNum("r-pts")), updatedAt: new Date().toISOString() }); risk(); }); };
@@ -157,7 +175,9 @@ function panel() {
     set("p-st-date", `Fuente: fechas de data/*.json. Lectura del panel: ${pWhen(new Date().toISOString())}.`);
     set("p-clock-date", `Fuente: <a href="https://www.cmegroup.com/trading-hours.html#trading-holiday-hours" target="_blank" rel="noopener">CME Globex · Equities</a>. Revisión manual: ${esc(HOLIDAYS.reviewedAt || "sin fecha")}. Cobertura: ${esc(HOLIDAYS.coverageStart || "—")} a ${esc(HOLIDAYS.coverageEnd || "—")}. Horas CT convertidas a NY; no incluye horarios de bróker. Próximo evento USD: Forex Factory / Fair Economy, consulta ${pWhen(CAL.updatedAt || CAL.date)}.`);
   };
-  draw(); lv(); risk();
+  draw(); lv(); gex(); risk();
+  $("#c-load").addEventListener("click", () => { const s = $("#c-sym").value; if (!P_CHART[s]) return;
+    $("#c-frame").innerHTML = `<iframe title="Gráfico de ${esc(P_CHART[s])}" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(s)}&interval=5&theme=dark&style=1&locale=es&timezone=America%2FNew_York&hide_side_toolbar=1" style="width:100%;height:460px;border:1px solid var(--line);margin-top:10px" loading="lazy" referrerpolicy="no-referrer"></iframe>`; });
   const tick = () => { if (!$("#p-clock")) return clearInterval(window.__pT); set("p-clock", pClock()); };
   clearInterval(window.__pT); window.__pT = setInterval(tick, 1000); tick();
   const pull = () => {

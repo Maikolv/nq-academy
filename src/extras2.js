@@ -143,6 +143,9 @@ function conditions(now, cal, o) {
   else if (m < 810) { phase = "Mediodía"; cut(0.75, "Mediodía: mercado lento, los movimientos se devuelven. Tres cuartos."); }
   else if (m < 950) phase = "Tarde";
   else { phase = "Últimos 10 minutos"; cut(0.5, "Cierre: salen los algoritmos intradía. Mitad de tamaño."); }
+  const ss = (o.session && o.session.state) || ""; // festivos de CME, si quien llama pasa el estado de la sesión
+  if (/^(Cerrado por festivo|Cierre anticipado)/.test(ss)) { phase = ss; cut(0, "Mercado cerrado por festivo: no se añade."); }
+  else if (/cierre anticipado/.test(ss)) { phase += " · día de cierre anticipado"; cut(0.5, "Día de cierre anticipado: poca liquidez. Mitad de tamaño."); }
   if (o.gamma === "neg") cut(0.5, "Gamma negativa: movimientos amplificados. Mitad de tamaño.");
   if (o.mode === "contra") cut(0.5, "Añades en contra según tu plan: mitad de lo que cabría.");
   if (o.mode === "sinplan") cut(0, "Añadir en contra sin haberlo planeado es promediar una pérdida: no se añade.");
