@@ -202,7 +202,7 @@ node scripts/update.mjs
 node scripts/build.mjs
 ```
 
-Para activar en GitHub: incorpora los cambios, configura los tres secretos y abre **Actions → Actualizar datos → Run workflow**, elige la rama que contiene los cambios y pulsa **Run workflow**. Revisa los logs y el commit generado. Después deja que se ejecute el cron. El workflow compila `index.html` y guarda `data/` e `index.html`; conserva el comportamiento previo de publicación del repositorio. `build.mjs` también genera su copia privada existente en `../index.html`.
+Para activar en GitHub: incorpora los cambios, configura los tres secretos y abre **Actions → Actualizar datos → Run workflow**, elige la rama que contiene los cambios y pulsa **Run workflow**. Revisa los logs y el commit generado. Después deja que se ejecute el cron. El workflow guarda solo `data/`: la página lee esos JSON al cargar, así que no se recompila en cada actualización. Tras cambiar `src/`, ejecuta `node scripts/build.mjs` y sube `index.html`; conserva el comportamiento previo de publicación del repositorio. `build.mjs` también genera su copia privada existente en `../index.html`.
 
 Las peticiones tienen timeout de 20 segundos, comprueban HTTP/estructura y no siguen redirecciones. No se registran URLs con claves, respuestas de error ni excepciones que puedan contener secretos. El reemplazo de cada JSON usa un archivo temporal y rename. Las fuentes fallan de forma independiente; los logs indican qué archivo se conservó.
 

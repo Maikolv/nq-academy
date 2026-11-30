@@ -87,6 +87,8 @@ form.calc input:focus,#cmd:focus{border-color:var(--amber)}
 .check label{display:block;font-family:var(--sans);padding:4px 0;cursor:pointer}
 footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-block:12px 24px;font-family:var(--sans)}
 @media(max-width:820px){.study{grid-template-columns:1fr}.idx{max-height:34vh}}
+/* Móvil: la cabecera fija no debe comerse la pantalla. Fuera las fichas de contrato y menú en una sola fila deslizable. */
+@media(max-width:640px){.top{gap:2px 12px;padding-block:6px 2px}.top .tick:not([id]){display:none}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 .sans{font-family:var(--sans)}
 .simple.warn{border-left-color:var(--down)} .simple.warn b{color:var(--down)}
@@ -1735,10 +1737,15 @@ function sourceFreshness(kind, data, now = Date.now()) {
   return { state: hours > P_FRESHNESS_HOURS[kind] ? "viejo" : "al día", stamp, hours };
 }
 
+// Noticia de alto impacto a menos de 30 minutos, o publicada hace menos de 5
+function newsNear(cal, now = Date.now()) {
+  return (cal.events || []).map(e => ({ mins: (Date.parse(e.d) - now) / 60000, t: e.t })).filter(x => x.mins > -5 && x.mins <= 30).sort((a, b) => a.mins - b.mins)[0] || null;
+}
 function pClock() {
+  const near = newsNear(CAL);
   const s = sessionInfo(new Date()), ev = (CAL.events || []).map(e => [new Date(e.d).getTime() - Date.now(), e]).filter(x => x[0] > 0).sort((a, b) => a[0] - b[0])[0];
   return `<div class="out" style="margin-top:0"><div><small>Fecha y hora de Nueva York</small><b style="font-size:14px">${s.date} · ${s.hms}</b></div><div><small>Estado de Globex</small><b style="font-size:13px" class="${s.rth ? "up" : "am"}">${esc(s.state)}</b></div>
-  <div><small>Falta para: ${esc(s.next)}</small><b>${pDur(s.mins)}</b></div><div><small>Próximo evento del calendario USD</small><b style="font-size:13px">${ev ? `${esc(ev[1].t)} · en ${pDur(Math.ceil(ev[0] / 60000))}` : "ninguno pendiente en el archivo"}</b></div></div>`;
+  <div><small>Falta para: ${esc(s.next)}</small><b>${pDur(s.mins)}</b></div><div><small>Próximo evento del calendario USD</small><b style="font-size:13px">${ev ? `${esc(ev[1].t)} · en ${pDur(Math.ceil(ev[0] / 60000))}` : "ninguno pendiente en el archivo"}</b></div></div>${near ? `<div class="verdict no" role="status"><b>Noticia de alto impacto ${near.mins > 0 ? "en " + Math.ceil(near.mins) + " min" : "recién publicada"}:</b> ${esc(near.t)}. Alrededor de estas publicaciones el libro suele vaciarse y el spread ampliarse.</div>` : ""}`;
 }
 function pMarket() {
   const M = MARKET; if (!M.last) return '<p class="dim">Sin datos de mercado.</p>';
@@ -1982,6 +1989,7 @@ const m2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFra
 function nav() {
   const v = view();
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
+  $('#nav [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
   $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";

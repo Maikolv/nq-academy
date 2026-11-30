@@ -14,6 +14,7 @@ const m2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFra
 function nav() {
   const v = view();
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
+  $('#nav [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
   $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";

@@ -82,6 +82,8 @@ form.calc input:focus,#cmd:focus{border-color:var(--amber)}
 .check label{display:block;font-family:var(--sans);padding:4px 0;cursor:pointer}
 footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-block:12px 24px;font-family:var(--sans)}
 @media(max-width:820px){.study{grid-template-columns:1fr}.idx{max-height:34vh}}
+/* Móvil: la cabecera fija no debe comerse la pantalla. Fuera las fichas de contrato y menú en una sola fila deslizable. */
+@media(max-width:640px){.top{gap:2px 12px;padding-block:6px 2px}.top .tick:not([id]){display:none}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 .sans{font-family:var(--sans)}
 .simple.warn{border-left-color:var(--down)} .simple.warn b{color:var(--down)}

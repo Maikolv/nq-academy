@@ -65,10 +65,15 @@ function sourceFreshness(kind, data, now = Date.now()) {
   return { state: hours > P_FRESHNESS_HOURS[kind] ? "viejo" : "al día", stamp, hours };
 }
 
+// Noticia de alto impacto a menos de 30 minutos, o publicada hace menos de 5
+function newsNear(cal, now = Date.now()) {
+  return (cal.events || []).map(e => ({ mins: (Date.parse(e.d) - now) / 60000, t: e.t })).filter(x => x.mins > -5 && x.mins <= 30).sort((a, b) => a.mins - b.mins)[0] || null;
+}
 function pClock() {
+  const near = newsNear(CAL);
   const s = sessionInfo(new Date()), ev = (CAL.events || []).map(e => [new Date(e.d).getTime() - Date.now(), e]).filter(x => x[0] > 0).sort((a, b) => a[0] - b[0])[0];
   return `<div class="out" style="margin-top:0"><div><small>Fecha y hora de Nueva York</small><b style="font-size:14px">${s.date} · ${s.hms}</b></div><div><small>Estado de Globex</small><b style="font-size:13px" class="${s.rth ? "up" : "am"}">${esc(s.state)}</b></div>
-  <div><small>Falta para: ${esc(s.next)}</small><b>${pDur(s.mins)}</b></div><div><small>Próximo evento del calendario USD</small><b style="font-size:13px">${ev ? `${esc(ev[1].t)} · en ${pDur(Math.ceil(ev[0] / 60000))}` : "ninguno pendiente en el archivo"}</b></div></div>`;
+  <div><small>Falta para: ${esc(s.next)}</small><b>${pDur(s.mins)}</b></div><div><small>Próximo evento del calendario USD</small><b style="font-size:13px">${ev ? `${esc(ev[1].t)} · en ${pDur(Math.ceil(ev[0] / 60000))}` : "ninguno pendiente en el archivo"}</b></div></div>${near ? `<div class="verdict no" role="status"><b>Noticia de alto impacto ${near.mins > 0 ? "en " + Math.ceil(near.mins) + " min" : "recién publicada"}:</b> ${esc(near.t)}. Alrededor de estas publicaciones el libro suele vaciarse y el spread ampliarse.</div>` : ""}`;
 }
 function pMarket() {
   const M = MARKET; if (!M.last) return '<p class="dim">Sin datos de mercado.</p>';

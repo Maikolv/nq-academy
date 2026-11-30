@@ -350,3 +350,16 @@ test('Diario: puntos, dólares y R en largos y cortos; validaciones y estadísti
   assert.equal(s.avgWin, 2); assert.equal(s.avgLoss, -0.5); assert.equal(s.bySetup.map(x => x.setup + x.n + x.r).join('|'), 'A12|B1-0.5');
   assert.equal(journalStats([]).exp, 0);
 });
+
+test('Reloj: aviso de noticia solo entre 5 minutos después y 30 antes', () => {
+  const source = fs.readFileSync(new URL('../src/panel.js', import.meta.url), 'utf8');
+  const newsNear = vm.runInNewContext(source + '\n(newsNear)', { HOLIDAYS: holidays });
+  const now = Date.parse('2026-12-04T13:00:00Z'), cal = m => ({ events: [{ d: new Date(now + m * 60000).toISOString(), t: 'NFP' }] });
+  assert.equal(newsNear(cal(30), now).mins, 30); assert.equal(newsNear(cal(31), now), null);
+  assert.equal(newsNear(cal(-4), now).t, 'NFP'); assert.equal(newsNear(cal(-5), now), null); assert.equal(newsNear({}, now), null);
+});
+
+test('Workflow: guarda solo data/ y no vuelve a compilar la página en cada actualización', () => {
+  const yml = fs.readFileSync(new URL('../.github/workflows/update.yml', import.meta.url), 'utf8');
+  assert.match(yml, /git add data\r?\n/); assert.ok(!/run: node scripts\/build\.mjs/.test(yml));
+});
