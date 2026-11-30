@@ -19,6 +19,21 @@ const NEWS_FEEDS = [
 const UA = { 'user-agent': 'nq-flow-academy/1.0 (educational data updater)' };
 const videoId = s => typeof s === 'string' && /^[\w-]{11}$/.test(s);
 const dateOK = s => typeof s === 'string' && Number.isFinite(Date.parse(s));
+const nyDate = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+// Semana civil anterior (lunes a domingo), relativa a la fecha NY de la consulta.
+// No se usa la última vela como ancla: un lunes esa vela suele ser del viernes.
+export function previousWeekLevels(bars, referenceDate) {
+  const anchor = new Date(referenceDate + 'T12:00:00Z');
+  if (!/^\d{4}-\d\d-\d\d$/.test(referenceDate) || !Number.isFinite(+anchor)) throw new Error('Fecha de referencia inválida');
+  const monday = new Date(+anchor - ((anchor.getUTCDay() + 6) % 7) * 86400000);
+  const start = new Date(+monday - 7 * 86400000).toISOString().slice(0, 10);
+  const end = new Date(+monday - 86400000).toISOString().slice(0, 10);
+  const used = bars.filter(b => b.d >= start && b.d <= end && [b.h, b.l].every(Number.isFinite)).sort((a, b) => a.d.localeCompare(b.d));
+  return { referenceDate, start, end, datesUsed: [...new Set(used.map(b => b.d))],
+    high: used.length ? Math.round(Math.max(...used.map(b => b.h)) * 4) / 4 : null,
+    low: used.length ? Math.round(Math.min(...used.map(b => b.l)) * 4) / 4 : null };
+}
 const un = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&(?:amp|quot|apos|lt|gt|#39);/g, e => ({ '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&#39;': "'" })[e]);
 const tag = (s, name) => un((s.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`)) || [])[1] || '').trim();
@@ -131,7 +146,7 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
           changed = true;
         } catch { keep(`RSS ${src}`); }
       }
-      if (changed) write('feed.json', { videos: [...seen.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 400) });
+      if (changed) write('feed.json', { updatedAt: now().toISOString(), videos: [...seen.values()].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 400) });
     } catch { keep('feed'); }
   }
 
@@ -157,20 +172,23 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
       if (Number.isSafeInteger(old.nextUpdateId) && fresh(old.offsetUpdatedAt, 7 * 86400000)) body.offset = old.nextUpdateId;
       const updates = await call('getUpdates', body);
       if (!Array.isArray(updates) || updates.length > 100 || updates.some(u => !Number.isSafeInteger(u.update_id) || u.update_id < 0)) throw new Error('Updates inválidos');
-      if (!updates.length) { log('Telegram: sin mensajes nuevos.'); return; }
       const alerts = new Map(old.alerts.map(a => [a.id, a]));
-      let accepted = 0;
+      const counts = { accepted: 0, discardedFormat: 0, discardedUnauthorized: 0, ignoredUpdates: 0 };
       for (const u of updates) {
         const m = u.message || u.channel_post;
-        if (!m || !allowed.has(String(m.chat?.id))) continue;
+        if (!m) { counts.ignoredUpdates++; continue; }
+        // Comprobar autorización primero: cada mensaje tiene un único motivo de descarte.
+        if (!allowed.has(String(m.chat?.id))) { counts.discardedUnauthorized++; continue; }
         const parsed = parseAlert(m.text || m.caption, m.date);
-        if (parsed) { alerts.set(u.update_id, { id: u.update_id, ...parsed }); accepted++; }
+        if (parsed) { alerts.set(u.update_id, { id: u.update_id, ...parsed }); counts.accepted++; }
+        else counts.discardedFormat++;
       }
       const timestamp = now().toISOString();
       write('alerts.json', { source: 'Telegram Bot API', updatedAt: timestamp,
-        nextUpdateId: Math.max(...updates.map(u => u.update_id)) + 1, offsetUpdatedAt: timestamp,
+        nextUpdateId: updates.length ? Math.max(...updates.map(u => u.update_id)) + 1 : old.nextUpdateId,
+        offsetUpdatedAt: updates.length ? timestamp : old.offsetUpdatedAt, lastPoll: counts,
         alerts: [...alerts.values()].sort((a, b) => b.time.localeCompare(a.time) || b.id - a.id).slice(0, 500) });
-      log(`Telegram: ${accepted} alertas válidas; ${updates.length} updates procesados (máximo 100 por ejecución).`);
+      log(`Telegram: ${counts.accepted} alertas válidas; ${counts.discardedFormat} mensajes descartados por formato; ${counts.discardedUnauthorized} por chat no autorizado; ${counts.ignoredUpdates} updates sin mensaje; ${updates.length} updates procesados (máximo 100 por ejecución).`);
     } catch { keep('Telegram'); }
   }
 
@@ -212,12 +230,17 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
   async function market() {
     try {
       const nqAll = await daily('NQ=F'), qqqAll = await daily('QQQ');
-      const common = new Set(qqqAll.map(b => b.d)), nq = nqAll.filter(b => common.has(b.d));
+      const common = new Set(qqqAll.map(b => b.d)), lastAligned = nqAll.filter(b => common.has(b.d)).at(-1);
+      if (!lastAligned) throw new Error('No hay cierres de la misma fecha');
+      // La razón usa la misma fecha; el ATR y la vela anterior conservan las sesiones NQ
+      // que existan aunque QQQ no haya negociado (p. ej. un festivo de acciones).
+      const nq = nqAll.filter(b => b.d <= lastAligned.d);
       if (nq.length < 15) throw new Error('Historial insuficiente');
       const last = nq.at(-1), prev = nq.at(-2), qqq = qqqAll.find(b => b.d === last.d), r2 = x => Math.round(x * 4) / 4;
       const tail = nq.slice(-15), tr = tail.slice(1).map((b, i) => Math.max(b.h - b.l, Math.abs(b.h - tail[i].c), Math.abs(b.l - tail[i].c)));
       const out = { date: last.d, last: r2(last.c), high: r2(last.h), low: r2(last.l), prevHigh: r2(prev.h), prevLow: r2(prev.l), prevClose: r2(prev.c),
         atr14: Math.round(tr.reduce((a, b) => a + b, 0) / tr.length), qqq: +qqq.c.toFixed(2), ratio: +(last.c / qqq.c).toFixed(3),
+        updatedAt: now().toISOString(), previousWeek: previousWeekLevels(nqAll, nyDate(now())),
         source: 'Yahoo Finance · serie diaria NQ=F/QQQ existente', priceType: 'daily_close', realtime: false };
       if (!(out.last > 1000 && out.qqq > 0 && out.atr14 > 0 && Number.isFinite(out.ratio))) throw new Error('Datos fuera de rango');
       write('market.json', out);
@@ -230,8 +253,8 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
       const all = await (await request('https://nfs.faireconomy.media/ff_calendar_thisweek.json')).json();
       if (!Array.isArray(all) || all.some(e => !e || !dateOK(e.date) || typeof e.title !== 'string')) throw new Error('Calendario inválido');
       const events = all.filter(e => e.country === 'USD' && e.impact === 'High').map(e => ({ d: e.date, t: e.title.slice(0, 80), f: String(e.forecast || '').slice(0, 12), p: String(e.previous || '').slice(0, 12) }));
-      const old = read('calendar.json', { events: [] });
-      if (!fs.existsSync(path.join(dataDir, 'calendar.json')) || JSON.stringify(old.events) !== JSON.stringify(events)) write('calendar.json', { date: now().toISOString().slice(0, 10), events });
+      read('calendar.json', { events: [] }); // no sobreescribir un archivo local inválido
+      write('calendar.json', { source: 'Forex Factory · Fair Economy', updatedAt: now().toISOString(), date: now().toISOString().slice(0, 10), events });
       log(`Calendario: ${events.length} eventos USD de alto impacto.`);
     } catch { keep('Calendario'); }
   }

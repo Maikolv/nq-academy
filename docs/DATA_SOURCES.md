@@ -14,7 +14,47 @@ Evaluación: 30 de noviembre de 2026. No se crearon cuentas, claves ni suscripci
 | CBOE, cadenas QQQ/NDX retrasadas | No se extraen: prohibición expresa de automatización | Ninguno | `data/gamma.json`: no disponible, niveles `null` |
 | Precio NQ/QQQ diario y calendario económico | Se conservan las fuentes existentes | Ninguno | `data/market.json`, `data/calendar.json` |
 
-Los otros cinco RSS educativos de YouTube se mantienen. Los JSON de alertas y titulares quedan disponibles como datos; esta ampliación no añade un panel de alertas ni conecta esos datos a las calculadoras o exámenes. Se adapta la tabla de directos y el panel de disponibilidad de gamma. Se conservan las nuevas clases y apuntes incorporados en main. El texto de las lecciones no cambia.
+Los otros cinco RSS educativos de YouTube se mantienen. F8 (`#panel`) muestra los JSON de alertas y titulares, con sus fuentes y fechas. Los datos no generan señales ni recomendaciones. Las calculadoras del panel solo hacen cuentas con entradas manuales. No se modifica el texto de las lecciones ni los exámenes.
+
+## F8: calendario CME, fechas y niveles
+
+### Festivos: mantenimiento manual, sin descarga automatizada
+
+`data/holidays.json` transcribe hechos del [calendario oficial de CME Group](https://www.cmegroup.com/trading-hours.html#trading-holiday-hours), tabla **CME Globex → Equities**, consultada el **30 de noviembre de 2026**. La cobertura verificada es **2026-09-01 a 2027-01-03**, no todo 2026 ni todo 2027. Se incluyen Labor Day, Thanksgiving, el viernes posterior, Navidad y Año Nuevo. Los horarios de floor, ClearPort, renta fija o acciones al contado no sustituyen los de Equities en Globex. No se descargan tablas de cotizaciones de CME.
+
+| Fecha | Excepción NQ/MNQ, hora Chicago (CT) | Reapertura CT |
+| --- | --- | --- |
+| 2026-09-07 | Cierre anticipado 12:00 (CDT) | Mismo día, 17:00 |
+| 2026-11-26 | Cierre anticipado 12:00 (CST) | Mismo día, 17:00 |
+| 2026-11-27 | Cierre anticipado 12:15 (CST) | Domingo 2026-11-29, 17:00 |
+| 2026-12-24 | Cierre anticipado 12:15 (CST); 25 cerrado | Domingo 2026-12-27, 17:00 |
+| 2027-01-01 | Cerrado tras el cierre normal de 2026-12-31, 16:00 (CST) | Domingo 2027-01-03, 17:00 |
+
+Cada intervalo tiene `closeAt` y `reopenAt` con offset explícito; el panel convierte a Nueva York. Durante el intervalo se muestra **cierre anticipado** en su día de inicio o **cerrado por festivo** después, hasta la reapertura exacta. Antes de un cierre anticipado se muestra la hora prevista. El contador usa instantes absolutos para respetar los cambios de horario de verano. La franja 9:30–16:00 NY es una referencia horaria, no una afirmación de que el mercado de acciones esté abierto en un festivo.
+
+Fuera de `coverageStart`/`coverageEnd`, el reloj muestra **horario sin verificar** en vez de aplicar días laborables como si no hubiese festivos. El propietario debe revisar la tabla oficial, ampliar los intervalos y la cobertura y actualizar `reviewedAt` antes del **4 de enero de 2027**. CME advierte que los horarios pueden cambiar y suelen finalizarse unas dos semanas antes de cada festivo: hay que volver a comprobar Navidad y Año Nuevo cuando se acerquen. Las pruebas comprueban los límites de los intervalos de 2026/2027, incluida la reapertura del domingo; no verifican cambios posteriores del exchange.
+
+### Estado de las fuentes
+
+Cada fila usa la fecha que existe en su JSON. No se usa la hora de compilación como si fuese una descarga correcta.
+
+| Fuente | Fecha empleada | Se marca `viejo` después de |
+| --- | --- | --- |
+| Mercado | `market.date`, fecha de la vela (UTC 00:00 para medir antigüedad) | 4 días |
+| Calendario USD | `calendar.updatedAt`; compatibilidad con `date` anterior | 8 días |
+| Noticias | `news.updatedAt`, descarga correcta; cada titular muestra además su publicación | 1 día |
+| Directos | `streams.updatedAt`, verificación API | 2 horas |
+| Alertas | `alerts.updatedAt`, última consulta correcta del bot | 1 día |
+
+Sin fecha válida se muestra `falta`; una fecha futura se marca inválida. Una lista vacía recibida correctamente sigue teniendo fecha de consulta y no implica fallo. En alertas esa fecha no acredita una operación nueva: cada fila conserva la hora del mensaje. En directos, pasadas dos horas el estado también pasa a **sin verificar**. Los pies de los widgets muestran fuente y fecha; los widgets sin datos muestran **sin dato** y la fecha de revisión de disponibilidad, diferenciadas.
+
+### Máximo y mínimo de la semana anterior
+
+Se reutiliza la descarga diaria de NQ existente, sin llamadas adicionales. `market.previousWeek` contiene `referenceDate` (día NY de la consulta), `start`/`end` (lunes a domingo de la semana civil anterior), `datesUsed` (fechas exactas disponibles), `high` y `low`. El lunes se toma la semana que acaba de terminar, aunque la última vela sea del viernes. Los extremos no se calculan desde las fechas comunes con QQQ: una sesión NQ de festivo sigue contando aunque QQQ no tenga vela. La razón NQ/QQQ sí exige la misma fecha. No se rellenan festivos ni se inventan velas; sin datos los extremos son `null` y el widget indica que faltan. Los precios se redondean al tick de NQ, 0.25. Estos extremos pertenecen a la serie diaria continua del proveedor y no son señales ni niveles GEX.
+
+### Comprobación autenticada de directos
+
+El **30 de noviembre de 2026**, la [ejecución manual 46530058870](https://github.com/Maikolv/nq-flow-academy/actions/runs/46530058870) terminó correctamente usando el secreto ya existente: 64 videos consultados, 10 en vivo; `streams.updatedAt = 2026-11-30T22:44:45.465Z`. No se creó una clave durante esta revisión. Es una comprobación de ese momento, no una garantía de que esas emisiones continúen en vivo. Si necesitas sustituir la clave, sigue los pasos de la sección 1 y guarda solo el secreto `YOUTUBE_API_KEY`; nunca la pegues en el chat, los JSON o el HTML.
 
 ## Guardar secretos en GitHub
 
@@ -82,6 +122,8 @@ Debe aparecer `NQ` y los campos explícitos `price/precio`, `side/lado` y `volum
 
 `data/alerts.json` contiene `alerts: [{ id, price, side, volume, time }]`, hasta 500 registros, más metadatos y `nextUpdateId`. El ID es el del update, no el de la persona. No se guarda texto original, nombre, teléfono, ID de chat ni token. El JSON y su historial Git son públicos: usa exclusivamente alertas propias o que tengas permiso de publicar, sin información personal. Los ejemplos anteriores son ejemplos de formato, no observaciones de mercado.
 
+**Por qué puede haber mensajes recibidos y cero alertas:** `/start`, saludos y texto sin todos los campos no son observaciones válidas. Un símbolo de contrato como `NQZ6` sin `NQ` separado tampoco se transforma automáticamente: no se adivina el instrumento ni la unidad del volumen. Primero se valida el chat autorizado; después, el formato. El log informa por separado `alertas válidas`, `mensajes descartados por formato`, `por chat no autorizado` y `updates sin mensaje`, sin texto original, IDs de chat ni tokens. Un mensaje no autorizado cuenta únicamente como no autorizado, aunque también tenga formato incorrecto. Los mismos contadores agregados quedan en `lastPoll`; una consulta correcta vacía actualiza `updatedAt` sin borrar alertas ni mover el cursor. Un fallo conserva el archivo anterior, incluida su fecha. Telegram no sustituye una fuente de libro de órdenes ni prueba que el dato enviado sea verdadero.
+
 ### Límites de recepción y persistencia
 
 - El bot ve mensajes que recibe; no puede leer tus conversaciones personales ni obtener historial arbitrario. Los bots no ven mensajes de otros bots según la [FAQ oficial](https://core.telegram.org/bots/faq). Si la alerta procede de otro bot, puedes reenviarla o copiarla tú al bot propio si tienes permiso; esto no importa automáticamente alertas ajenas. Publicar un mensaje mediante `sendMessage` de TU bot tampoco crea por sí mismo un update entrante para ese mismo bot.
@@ -141,6 +183,14 @@ Opciones de pago, solo informativas; no se contrataron ni se crean secretos para
 
 - **API del bróker**, por ejemplo [Interactive Brokers](https://www.interactivebrokers.com/docs/tws-api/doc/md/market-data-limitations): normalmente requiere cuenta habilitada, permisos y suscripción de datos CME apropiada para API. [Nivel 1](https://www.interactivebrokers.com/support/faq/content/receive-real-time-data-tws-1491287373) puede bastar para cotizaciones; profundidad requiere otra cobertura. Se necesita un servicio autenticado propio, no credenciales del bróker en Pages. El precio y los derechos dependen de profesional/no profesional y del uso. La redistribución pública debe comprobarse aparte.
 - **[Databento CME Globex MDP 3.0](https://databento.com/pricing/)**: API de mercado y servicio Live bajo plan y licencia. Las tarifas dependen del plan y derechos de uso; consulta la oferta vigente y si incluye licencias o requiere otras. Los créditos promocionales históricos no equivalen a un feed NQ en vivo gratuito permanente. Databento [retiró el alta de planes Live CME por consumo en 2025](https://www.databento.tech/blog/introducing-new-cme-pricing-plans); no se promete esa tarifa antigua. Para publicarlo habría que contratar derechos de distribución y un backend, fuera de este trabajo.
+
+### Revisión de precio en vivo, gamma y libro para F8 (2026-11-30)
+
+No se verificó una fuente gratuita que autorice a este sitio a descargar automáticamente y publicar NQ en vivo, cadenas completas para GEX o profundidad de CME. Los [términos de datos de CME](https://www.cmegroup.com/trading/market-data-explanation-disclaimer.html) restringen la extracción, publicación y derivados sin autorización; que sus [cotizaciones retrasadas](https://www.cmegroup.com/market-data/browse-data/delayed-quotes.html) sean visibles no concede una licencia de redistribución. Para GEX se mantiene la prohibición expresa de extracción de CBOE indicada arriba. No se llaman esos endpoints.
+
+TradingView puede ofrecer widgets oficiales bajo sus propias condiciones, pero eso no concede una API de datos ni permiso para extraer cotizaciones de sus endpoints: consulta sus [políticas](https://www.tradingview.com/policies/). F8 ofrece únicamente un enlace externo a NQ; se retira el iframe previo de un CFD, que no acreditaba precio negociado de futuros NQ. **Precio en vivo, GEX y libro siguen diciendo que faltan**; no se estiman zero gamma, nodos, delta, CVD ni heatmaps con cierres diarios o alertas.
+
+Las vías comerciales posibles son suscripciones API de bróker y Databento con los esquemas de cotización/profundidad apropiados, y cadenas de opciones contratadas a CBOE DataShop u otro proveedor autorizado para una futura estimación GEX. En todos los casos hay que comprobar por separado derechos de publicación pública y de resultados derivados; una licencia de pantalla personal no basta. Un feed en vivo requeriría también un backend y otra frecuencia de actualización: GitHub Pages y Actions no proporcionan streaming. No se contrataron servicios, no se crearon cuentas y no se añadieron secretos para estas opciones.
 
 ## Ejecución y comprobaciones
 

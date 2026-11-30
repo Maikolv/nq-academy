@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createUpdater, parseAlert } from './update.mjs';
+import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
 const instant = new Date('2026-11-30T15:00:00Z');
 const env = { YOUTUBE_API_KEY: 'test-youtube-token', TELEGRAM_BOT_TOKEN: 'test-telegram-token', TELEGRAM_ALLOWED_CHAT_IDS: '42,-100123' };
@@ -107,6 +107,9 @@ test('Telegram: allowlist, normalización, cursor confirmado solo en la ejecuci�
   const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : updates }));
   await f.telegram(); const out = f.get('alerts.json');
   assert.equal(out.alerts.length, 2); assert.equal(out.nextUpdateId, 14);
+  assert.deepEqual(out.lastPoll, { accepted: 2, discardedFormat: 1, discardedUnauthorized: 1, ignoredUpdates: 0 });
+  assert.match(f.logs.join(), /2 alertas válidas; 1 mensajes descartados por formato; 1 por chat no autorizado/);
+  for (const forbidden of ['PRIVATE', '42', '-100123', env.TELEGRAM_BOT_TOKEN]) assert.ok(!f.logs.join().includes(forbidden));
   assert.equal(f.calls.filter(c => c.url.endsWith('/getUpdates')).length, 1);
   assert.equal(JSON.parse(f.calls[1].opts.body).offset, undefined);
   for (const forbidden of ['PRIVATE', 'chat', env.TELEGRAM_BOT_TOKEN]) assert.ok(!f.raw('alerts.json').includes(forbidden));
@@ -167,6 +170,8 @@ test('Mercado: excluye vela en curso y alinea fechas NQ/QQQ', async t => {
   await f.market(); const out = f.get('market.json');
   assert.equal(out.date, '2026-11-29'); assert.equal(out.last, 26028); assert.equal(out.qqq, 678);
   assert.equal(out.realtime, false); assert.equal(out.atr14, 20);
+  assert.equal(out.updatedAt, instant.toISOString());
+  assert.deepEqual(out.previousWeek, { referenceDate: '2026-11-30', start: '2026-11-23', end: '2026-11-29', datesUsed: ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'], high: 26038, low: 26012 });
 });
 
 test('Mercado y calendario: fallos/estructura inválida preservan archivos; calendario vacío válido', async t => {
@@ -192,4 +197,138 @@ test('Gamma: el panel no reutiliza niveles antiguos sin fuente autorizada', () =
   const html = vm.runInNewContext(code + '\ngexHtml()', { GAMMA: { net: 99, nq: { zero: 27035 } } });
   assert.ok(html.includes('datos autorizados'));
   assert.ok(!html.includes('27035'));
+});
+
+test('Telegram: una consulta vacía actualiza su fecha sin perder alertas ni mover el cursor', async t => {
+  const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : [] }));
+  const alerts = [{ id: 3, price: 26000, side: 'bid', volume: 1, time: '2026-11-29T15:00:00Z' }];
+  f.put('alerts.json', { updatedAt: '2026-11-29T15:00:00Z', alerts, nextUpdateId: 4, offsetUpdatedAt: '2026-11-29T15:00:00Z' });
+  await f.telegram(); const out = f.get('alerts.json');
+  assert.equal(out.updatedAt, instant.toISOString()); assert.deepEqual(out.alerts, alerts);
+  assert.equal(out.nextUpdateId, 4); assert.equal(out.offsetUpdatedAt, '2026-11-29T15:00:00Z');
+  assert.deepEqual(out.lastPoll, { accepted: 0, discardedFormat: 0, discardedUnauthorized: 0, ignoredUpdates: 0 });
+});
+
+test('Telegram: descarta por una sola razón y cuenta updates sin mensaje sin revelar contenido', async t => {
+  const result = [
+    { update_id: 1, message: { chat: { id: 987654 }, date: 1, text: 'PRIVATE MALFORMED' } },
+    { update_id: 2, message: { chat: { id: 42 }, date: 1, text: '/start PRIVATE' } },
+    { update_id: 3, callback_query: { data: 'PRIVATE' } },
+  ];
+  const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : result }));
+  await f.telegram(); const out = f.get('alerts.json');
+  assert.deepEqual(out.lastPoll, { accepted: 0, discardedFormat: 1, discardedUnauthorized: 1, ignoredUpdates: 1 });
+  assert.equal(out.alerts.length, 0); assert.equal(out.nextUpdateId, 4);
+  for (const text of ['PRIVATE', '987654', '/start', '42', env.TELEGRAM_BOT_TOKEN]) assert.ok(!f.logs.join().includes(text));
+});
+
+test('Semana anterior: lunes de consulta, festivo, cambio de año y ausencia real de datos', () => {
+  const bars = [
+    { d: '2026-11-20', h: 99999, l: 1 },
+    { d: '2026-11-23', h: 26020, l: 26000 },
+    { d: '2026-11-24', h: 26050, l: 26010 },
+    { d: '2026-11-25', h: 26040, l: 26020 },
+    { d: '2026-11-27', h: 26030, l: 25990 },
+    { d: '2026-11-30', h: 99999, l: 1 },
+  ];
+  const out = previousWeekLevels(bars, '2026-11-30');
+  assert.deepEqual(out.datesUsed, ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-27']);
+  assert.equal(out.high, 26050); assert.equal(out.low, 25990);
+  assert.deepEqual(previousWeekLevels([{ d: '2026-12-31', h: 27000, l: 26000 }], '2027-01-04'), {
+    referenceDate: '2027-01-04', start: '2026-12-28', end: '2027-01-03', datesUsed: ['2026-12-31'], high: 27000, low: 26000,
+  });
+  assert.deepEqual(previousWeekLevels([], '2026-11-30').datesUsed, []);
+  assert.equal(previousWeekLevels([], '2026-11-30').high, null);
+  assert.equal(previousWeekLevels([], '2026-11-30').low, null);
+});
+
+test('Mercado: la semana de NQ conserva la sesión festiva aunque QQQ no tenga esa fecha', async t => {
+  const dates = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 10, i + 1)))
+    .filter(d => d.getUTCDay() > 0 && d.getUTCDay() < 6).map(d => d.toISOString().slice(0, 10));
+  const f = fixture(t, url => {
+    const nq = url.includes('NQ%3DF'), days = dates.filter(d => d !== '2026-11-30' && (nq || d !== '2026-11-26'));
+    return json({ chart: { result: [{ timestamp: days.map(d => Date.parse(d + 'T14:30:00Z') / 1000), indicators: { quote: [{
+      open: days.map(() => nq ? 26000 : 650), close: days.map(() => nq ? 26000 : 650),
+      high: days.map(d => nq ? (d === '2026-11-26' ? 27000 : 26020) : 660),
+      low: days.map(d => nq ? (d === '2026-11-26' ? 25000 : 25980) : 640),
+    }] } }] } });
+  });
+  await f.market(); const out = f.get('market.json');
+  assert.equal(out.date, '2026-11-27'); assert.equal(out.previousWeek.high, 27000); assert.equal(out.previousWeek.low, 25000);
+  assert.deepEqual(out.previousWeek.datesUsed, ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+  assert.equal(f.calls.length, 2, 'reutiliza las dos descargas diarias existentes');
+});
+
+const holidays = JSON.parse(fs.readFileSync(new URL('../data/holidays.json', import.meta.url)));
+function panelFunctions(extra = {}) {
+  const source = fs.readFileSync(new URL('../src/panel.js', import.meta.url), 'utf8');
+  return vm.runInNewContext(source + '\n({sessionInfo,sourceFreshness,pLevels,pAlerts,pGamma,pChart,pWhen})', {
+    HOLIDAYS: holidays, esc: s => String(s), m2: x => Number(x).toFixed(2), store: { get: () => ({}) }, ...extra,
+  });
+}
+
+test('Sesión CME: horarios normales, pausa, fin de semana y conversión de horario de verano', () => {
+  const { sessionInfo } = panelFunctions();
+  const at = s => sessionInfo(new Date(s));
+  assert.equal(at('2026-12-01T15:00:00Z').rth, true);
+  assert.equal(at('2026-12-01T15:00:00Z').mins, 360);
+  assert.match(at('2026-12-01T22:30:00Z').state, /Pausa diaria/);
+  assert.equal(at('2026-12-01T22:30:00Z').mins, 30);
+  assert.match(at('2026-12-05T15:00:00Z').state, /fin de semana/);
+  assert.match(at('2026-12-06T23:00:00Z').state, /Globex/);
+  assert.equal(at('2026-10-01T13:29:59Z').rth, false);
+  assert.equal(at('2026-10-01T13:30:00Z').rth, true);
+  assert.equal(at('2026-10-31T22:00:00Z').mins, 1500, 'reapertura del domingo después del cambio DST: 25 horas');
+});
+
+test('Sesión CME: Labor Day, Thanksgiving y viernes posterior, incluidos límites exactos de reapertura', () => {
+  const { sessionInfo } = panelFunctions(); const at = s => sessionInfo(new Date(s));
+  assert.match(at('2026-09-07T16:59:59Z').state, /cierre anticipado 13:00 NY/);
+  assert.match(at('2026-09-07T17:00:00Z').state, /Cierre anticipado/);
+  assert.equal(at('2026-09-07T17:00:00Z').rth, false);
+  assert.match(at('2026-09-07T22:00:00Z').state, /Globex/);
+  assert.match(at('2026-11-26T18:00:00Z').state, /Cierre anticipado/);
+  assert.match(at('2026-11-26T23:00:00Z').state, /Globex/);
+  assert.match(at('2026-11-27T18:14:59Z').state, /cierre anticipado 13:15 NY/);
+  assert.match(at('2026-11-27T18:15:00Z').state, /Cierre anticipado/);
+  assert.match(at('2026-11-29T22:59:59Z').state, /Cerrado por festivo/);
+  assert.match(at('2026-11-29T23:00:00Z').state, /Globex/);
+});
+
+test('Sesión CME: Navidad 2026 y Año Nuevo 2027; fuera del calendario no afirma un horario verificado', () => {
+  const { sessionInfo } = panelFunctions(); const at = s => sessionInfo(new Date(s));
+  assert.match(at('2026-12-24T18:15:00Z').state, /Cierre anticipado/);
+  assert.match(at('2026-12-25T15:00:00Z').state, /Cerrado por festivo/);
+  assert.match(at('2026-12-27T23:00:00Z').state, /Globex/);
+  assert.match(at('2026-12-31T23:30:00Z').state, /Cerrado por festivo/);
+  assert.match(at('2027-01-01T15:00:00Z').state, /Cerrado por festivo/);
+  assert.match(at('2027-01-03T23:00:00Z').state, /Globex/);
+  assert.equal(at('2027-01-04T15:00:00Z').calendarKnown, false);
+  assert.equal(at('2027-01-04T15:00:00Z').mins, null);
+  assert.match(at('2026-08-01T15:00:00Z').state, /sin verificar/);
+});
+
+test('Estado de fuentes: umbrales exactos y ninguna fecha de descarga oculta una vela vieja', () => {
+  const { sourceFreshness, pWhen } = panelFunctions();
+  for (const [kind, hours] of Object.entries({ market: 96, calendar: 192, news: 24, streams: 2, alerts: 24 })) {
+    const data = { date: '2026-11-30', updatedAt: '2026-11-30T00:00:00Z' }, stamp = Date.parse('2026-11-30T00:00:00Z');
+    assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000).state, 'al día', kind);
+    assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000 + 1).state, 'viejo', kind);
+    assert.equal(sourceFreshness(kind, {}, stamp).state, 'falta', kind);
+    assert.equal(sourceFreshness(kind, data, stamp - 1).state, 'fecha inválida', kind);
+  }
+  assert.equal(sourceFreshness('market', { date: '2026-11-20', updatedAt: instant.toISOString() }, +instant).state, 'viejo');
+  assert.equal(sourceFreshness('calendar', { date: '2026-11-30' }, +instant).state, 'al día');
+  assert.equal(pWhen('2026-11-30'), '2026-11-30', 'una fecha sin hora no se desplaza al día anterior en NY');
+  assert.equal(pWhen(null), 'sin fecha');
+});
+
+test('F8: extremos semanales con fechas, alertas más recientes y widgets pendientes sin niveles inventados', () => {
+  const MARKET = { last: 26000, high: 26100, low: 25900, previousWeek: previousWeekLevels([{ d: '2026-11-27', h: 26200, l: 25800 }], '2026-11-30') };
+  const ALERTS = { alerts: Array.from({ length: 10 }, (_, i) => ({ price: 26000 + i, volume: 1, side: 'bid', time: `2026-11-${String(i + 1).padStart(2, '0')}T15:00:00Z` })) };
+  const f = panelFunctions({ MARKET, ALERTS }); const levels = f.pLevels(), alerts = f.pAlerts();
+  assert.match(levels, /Máximo de semana anterior/); assert.match(levels, /26200.00/); assert.match(levels, /2026-11-27/);
+  assert.ok(alerts.indexOf('26009.00') < alerts.indexOf('26008.00')); assert.ok(!alerts.includes('26000.00'));
+  assert.ok(!f.pGamma().includes('27035')); assert.match(f.pChart(), /Falta una fuente/); assert.ok(!f.pChart().includes('iframe'));
+  delete MARKET.previousWeek; assert.match(f.pLevels(), /Faltan las velas/); assert.ok(!f.pLevels().includes('Máximo de semana anterior'));
 });
