@@ -1,149 +1,307 @@
 {
- "date": "2026-11-30 15:04 UTC",
+ "source": "YouTube Data API v3",
+ "updatedAt": "2026-11-30T22:44:45.465Z",
+ "date": "2026-11-30 22:44 UTC",
  "videos": [
   {
    "id": "WCnkXFp_F0c",
    "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": true,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-30T02:08:35Z",
+   "publishedAt": "2026-11-30T02:08:08Z"
   },
   {
    "id": "SLa-gvJGTxg",
    "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "live": true,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-29T22:59:57Z",
+   "publishedAt": "2026-11-29T22:59:57Z"
   },
   {
    "id": "GoFqLRxRsLY",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-29T22:52:03Z",
+   "publishedAt": "2026-11-29T22:52:11Z"
   },
   {
    "id": "Q1FbOHlr5oI",
    "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-29T22:49:09Z",
+   "publishedAt": "2026-11-29T22:49:09Z"
   },
   {
    "id": "qC8XybNb1Es",
    "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-29T22:48:48Z",
+   "publishedAt": "2026-11-29T22:48:48Z"
   },
   {
    "id": "UmwkYz26ITo",
    "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": true,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-29T22:46:06Z",
+   "publishedAt": "2026-11-29T22:45:39Z"
   },
   {
    "id": "T3gYou1eN0o",
    "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-26T10:38:57Z",
+   "publishedAt": "2026-11-26T10:38:56Z"
   },
   {
    "id": "PwgMjuVQjzM",
    "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-25T22:58:35Z",
+   "publishedAt": "2026-11-25T22:58:08Z"
   },
   {
    "id": "1dAA0hLoez4",
    "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "live": true,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-25T22:55:56Z",
+   "publishedAt": "2026-11-25T22:55:56Z"
   },
   {
    "id": "dpyiLWy1EOc",
    "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
    "live": true,
-   "members": false
-  },
-  {
-   "id": "Jy7QdydthyA",
-   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "members": true
-  },
-  {
-   "id": "6hpRWgHeZhw",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "members": true
-  },
-  {
-   "id": "ocbliYTiYRw",
-   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
-   "live": false,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-11-22T22:32:53Z",
+   "publishedAt": "2026-11-22T22:32:55Z"
   },
   {
    "id": "T8Vyd8YFDXY",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "live": false,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-20T12:15:22Z",
+   "publishedAt": "2026-11-21T03:06:47Z"
+  },
+  {
+   "id": "ocbliYTiYRw",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-20T21:35:23Z",
+   "publishedAt": "2026-11-21T01:14:59Z"
+  },
+  {
+   "id": "Jy7QdydthyA",
+   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-20T14:33:43Z",
+   "publishedAt": "2026-11-20T14:33:27Z"
+  },
+  {
+   "id": "6hpRWgHeZhw",
+   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-20T12:20:35Z",
+   "publishedAt": "2026-11-20T12:20:35Z"
   },
   {
    "id": "RRJ-uw9St3Q",
    "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-20T03:46:39Z",
+   "publishedAt": "2026-11-20T03:46:39Z"
   },
   {
    "id": "hOWqolZiz-Q",
    "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "live": false,
-   "members": true
-  },
-  {
-   "id": "Azl6N0Z9LD0",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-17T09:26:47Z",
+   "publishedAt": "2026-11-17T09:26:47Z"
   },
   {
    "id": "fXcjv5fiMRw",
    "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-13T15:55:32Z",
+   "publishedAt": "2026-11-13T15:55:23Z"
+  },
+  {
+   "id": "Azl6N0Z9LD0",
+   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-13T14:23:07Z",
+   "publishedAt": "2026-11-13T14:23:07Z"
   },
   {
    "id": "hHIWe8tOlTs",
    "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-12T13:55:30Z",
+   "publishedAt": "2026-11-12T13:55:35Z"
   },
   {
    "id": "aspWq7EvlBg",
    "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "live": false,
-   "members": true
-  },
-  {
-   "id": "shgx3FXvg4A",
-   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-11T23:14:59Z",
+   "publishedAt": "2026-11-11T23:15:03Z"
   },
   {
    "id": "NxwdiNwUoTk",
    "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-11T05:17:42Z",
+   "publishedAt": "2026-11-11T05:17:33Z"
+  },
+  {
+   "id": "shgx3FXvg4A",
+   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-11T05:17:26Z",
+   "publishedAt": "2026-11-11T05:17:17Z"
   },
   {
    "id": "DUrafSaXjps",
    "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
    "live": false,
-   "members": false
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-08T22:41:54Z",
+   "publishedAt": "2026-11-09T16:09:08Z"
   },
   {
    "id": "aFkZWDLvbs4",
    "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": false,
-   "members": true
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-08T22:55:58Z",
+   "publishedAt": "2026-11-08T22:55:51Z"
+  },
+  {
+   "id": "bNOpTWDFS88",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-02T22:52:58Z",
+   "publishedAt": "2026-11-03T09:32:58Z"
+  },
+  {
+   "id": "N2Stgk8vQZo",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-10-29T13:39:23Z",
+   "publishedAt": "2026-10-30T03:42:28Z"
+  },
+  {
+   "id": "gQ4PFB4zxDE",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-10-29T13:11:59Z",
+   "publishedAt": "2026-10-30T03:24:45Z"
+  },
+  {
+   "id": "nGuGsPtOeyM",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-10-29T09:35:50Z",
+   "publishedAt": "2026-10-30T03:17:30Z"
+  },
+  {
+   "id": "dfu_TOCerwA",
+   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-10-29T09:37:32Z",
+   "publishedAt": "2026-10-30T03:16:49Z"
+  },
+  {
+   "id": "TJvz7zSiyAY",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-10-29T12:34:56Z",
+   "publishedAt": "2026-10-30T02:37:12Z"
   }
  ]
 }

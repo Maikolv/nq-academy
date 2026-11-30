@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-11-30T21:26:52.977Z",
+ "updatedAt": "2026-11-30T22:44:47.824Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Bowman, Supervision and Regulation",
+   "url": "https://www.federalreserve.gov/newsevents/testimony/bowman20261201a.htm",
+   "publishedAt": "2026-11-30T22:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Modernizing Banking Supervision: A Shared Agenda for the Americas",
    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm",
@@ -121,12 +127,6 @@
    "title": "Minutes of the Federal Open Market Committee, September 15-16, 2026",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261007a.htm",
    "publishedAt": "2026-10-07T18:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Bowman, Modernizing the Regulatory and Supervisory Landscape",
-   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261006a.htm",
-   "publishedAt": "2026-10-06T14:45:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
