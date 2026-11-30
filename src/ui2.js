@@ -12,10 +12,14 @@ function streamsHtml() {
   <p class="dim">Fuente: YouTube. ${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}${recent ? "" : "El estado en vivo necesita una nueva consulta. "}Consulta <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a> para verificar el acceso y el estado actual.</p>`;
 }
 
+function gexHtml() {
+  return '<p class="dim">No hay una fuente gratuita verificada que permita automatizar y publicar aquí las cadenas de opciones necesarias. No se muestran niveles estimados sin datos autorizados. Puedes estudiar el modelo con la calculadora educativa de opciones.</p>';
+}
 function directo() {
   $("#app").innerHTML = `<h1>Leer un directo de Bookmap de NQ</h1>
   <p class="dim">Abre el directo en otra ventana y usa esta página al lado. Aquí no hay señales: tú describes lo que ves y la página te dice si eso cumple algún setup del playbook y dónde irían el stop y el objetivo según las reglas. Luego calculas los contratos en F4.</p>
   <h2>Directos del canal · la lista se actualiza sola</h2><div id="streams">${streamsHtml()}</div>
+  <h2>Datos de gamma · disponibilidad</h2><div id="gex">${gexHtml()}</div>
   <h2>Noticias de alto impacto · antes de mirar el directo</h2><div id="cal">${calHtml(4)}</div>
   <h2>Qué es cada panel de la pantalla</h2>
   <div class="tw"><table><tr><th>Panel</th><th>Qué muestra</th><th>La pregunta que le haces</th></tr>${SCREEN.map(r => `<tr><td class="am" style="font-family:var(--mono)">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>
@@ -108,6 +112,6 @@ function calHtml(max) {
 function academyHtml() {
   return ACADEMY_NOTES.map(c => `<details class="box" style="margin-bottom:8px"><summary style="cursor:pointer"><b class="am">${esc(c.t)}</b> · ${esc(c.who)} <span class="tag">${lvName(c.lv).split(" ·")[0]}</span></summary>
    <h3>El método, en corto</h3><ul>${c.resumen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-   <h3>Lección por lección</h3>${c.lecciones.map(l => `<p style="margin:8px 0 2px"><a href="https://app.chartacademy.com/masterclasses/${c.id}/video/${l.id}" target="_blank" rel="noopener">Lección ${l.n}</a></p><ul style="margin:0">${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</details>`).join("");
+   <h3>Lección por lección</h3>${c.lecciones.map(l => `<p style="margin:8px 0 2px"><a href="https://app.chartacademy.com/masterclasses/${c.id}/video/${l.id}" target="_blank" rel="noopener">Lección ${l.n}${l.t ? " · " + esc(l.t) : ""}</a></p><ul style="margin:0">${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</details>`).join("");
 }
 fetch("data/calendar.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.events) { CAL = j; const el = $("#cal"); if (el) el.innerHTML = calHtml(); } }).catch(() => {});

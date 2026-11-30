@@ -1263,6 +1263,1041 @@
    "lv": "n4",
    "f": "Para aprovechar el order flow lo mejor es descartar todo tu método anterior y empezar de cero.",
    "fix": "Conviene integrarlo en lo que ya te funciona; volver a empezar una y otra vez es la causa principal de fracaso."
+  },
+  {
+   "lv": "n0",
+   "v": "El IPC subyacente (core CPI) excluye alimentos y energía, y por eso los mercados suelen darle más peso que al IPC general."
+  },
+  {
+   "lv": "n0",
+   "f": "En un PMI, cualquier lectura por encima de 0 indica expansión del sector y una lectura negativa indica contracción.",
+   "fix": "El umbral del PMI es 50: 50 o más indica expansión y por debajo de 50 indica contracción."
+  },
+  {
+   "lv": "n0",
+   "v": "Cuando un banco central compra bonos a los bancos comerciales añade liquidez al sistema, y cuando se los vende retira liquidez."
+  },
+  {
+   "lv": "n0",
+   "f": "Una postura hawkish de un banco central significa que quiere bajar los tipos de interés y añadir liquidez al sistema.",
+   "fix": "Hawkish es la postura restrictiva (subir tipos y retirar liquidez); la que baja tipos y añade liquidez es la dovish."
+  },
+  {
+   "lv": "n0",
+   "f": "El PIB trimestral y la tasa de desempleo son indicadores adelantados, porque anticipan lo que hará la economía en los próximos meses.",
+   "fix": "Son indicadores rezagados que confirman lo ya ocurrido; los adelantados son, por ejemplo, los PMI, las ventas minoristas o las peticiones iniciales de subsidio."
+  },
+  {
+   "lv": "n1",
+   "v": "El rendimiento del bono a 2 años refleja sobre todo las expectativas de política monetaria, mientras que el de 10 años refleja más las expectativas de crecimiento."
+  },
+  {
+   "lv": "n1",
+   "v": "Un dato económico puede provocar poca reacción aunque sorprenda si el mercado ya lo había descontado o si no afecta al tema que domina en ese momento."
+  },
+  {
+   "lv": "n1",
+   "f": "Unos tipos de interés más bajos encarecen la financiación de las empresas y por eso suelen perjudicar a los índices de acciones.",
+   "fix": "Unos tipos más bajos abaratan la financiación de las empresas y suelen favorecer a los índices de acciones."
+  },
+  {
+   "lv": "n4",
+   "v": "Un retroceso de corto plazo contra la tendencia fundamental no justifica cambiar el sesgo de largo plazo mientras sigan vigentes las razones que lo sostienen."
+  },
+  {
+   "lv": "n4",
+   "f": "Un solo dato mensual débil basta para considerar que se ha formado una nueva tendencia y cambiar el sesgo de fondo.",
+   "fix": "Un dato aislado puede ser casualidad; hacen falta varios consecutivos (la regla es uno casualidad, dos quizá, tres tendencia) para hablar de tendencia."
+  },
+  {
+   "lv": "n4",
+   "v": "Antes de abrir una operación conviene tener definido qué datos o hechos invalidarían el sesgo, para poder reducir el riesgo o salir si aparecen."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando el sesgo direccional es claro, lo correcto es entrar a cualquier precio, porque la dirección importa más que el punto de entrada.",
+   "fix": "Aunque el sesgo sea claro, el precio y el momento importan: se espera un retroceso a una zona definida en lugar de perseguir un movimiento ya extendido."
+  },
+  {
+   "lv": "n4",
+   "v": "En un día con riesgo alto de titulares inesperados tiene sentido adoptar una postura más defensiva, por ejemplo arriesgando menos, aunque el setup técnico parezca limpio."
+  },
+  {
+   "lv": "n4",
+   "f": "Con una relación riesgo/beneficio de 1:2 o superior hace falta acertar más de la mitad de las operaciones para ser rentable.",
+   "fix": "Con 1:2 o más se puede ser rentable acertando menos de la mitad, porque cada ganancia compensa varias pérdidas."
+  },
+  {
+   "lv": "n4",
+   "v": "El análisis técnico sirve para concretar la entrada, el stop y la salida, es decir, para encuadrar el riesgo de una idea cuya dirección se ha decidido antes."
+  },
+  {
+   "lv": "n4",
+   "f": "Un movimiento brusco provocado por un solo titular es motivo suficiente para dar por cambiado el sesgo de fondo y cerrar una posición swing.",
+   "fix": "Hay que valorar si el titular cambia de verdad la narrativa de fondo; un solo titular rara vez lo hace, y la reacción inicial puede ser solo ruido de corto plazo."
+  },
+  {
+   "lv": "n4",
+   "v": "La aversión a la pérdida empuja a cerrar las operaciones ganadoras demasiado pronto y a mantener las perdedoras demasiado tiempo."
+  },
+  {
+   "lv": "n4",
+   "f": "El sesgo de confirmación se corrige reuniendo más evidencia a favor de la tesis antes de aumentar el tamaño de la posición.",
+   "fix": "Se corrige buscando activamente el mejor argumento en contra de la tesis; reunir solo evidencia a favor es precisamente el sesgo."
+  },
+  {
+   "lv": "n4",
+   "v": "Si el motivo por el que se abrió una operación deja de ser válido, lo disciplinado es salir aunque la posición esté en pérdida."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando una idea de inversión ya la comenta todo el mundo, incluidos quienes nunca invierten, la ventaja de haberla visto pronto está en su punto máximo.",
+   "fix": "Cuando la idea es de dominio general la ventaja informativa se ha agotado; suele ser momento de reducir o salir, no de entrar."
+  },
+  {
+   "lv": "n4",
+   "v": "El tamaño de una posición debe ser menor cuando la evidencia es temprana o contradictoria y mayor cuando varias fuentes independientes apuntan en la misma dirección."
+  },
+  {
+   "lv": "n4",
+   "f": "Una tesis bien investigada elimina el riesgo de la operación, por lo que con alta convicción no hace falta limitar el tamaño.",
+   "fix": "Una buena tesis puede fallar por factores imprevisibles; la convicción no sustituye al control del tamaño."
+  },
+  {
+   "lv": "n4",
+   "v": "Revisar por escrito las ideas pasadas, incluidas las que no se operaron, ayuda a reconocer patrones y a no repetir errores."
+  },
+  {
+   "lv": "n4",
+   "f": "Para que una operación ganadora esté bien gestionada hay que intentar cerrarla lo más cerca posible del máximo del movimiento.",
+   "fix": "No hace falta acertar el máximo; capturar de forma constante la parte central del movimiento es un buen resultado y evita decisiones por ego."
+  },
+  {
+   "lv": "n4",
+   "v": "Decidir no operar cuando la oportunidad no está clara también es una decisión válida dentro de un plan de trading."
+  },
+  {
+   "lv": "n4",
+   "f": "Si una posición va en contra, la pregunta más útil es qué saben los demás participantes que uno ignora.",
+   "fix": "La pregunta útil es si la razón original de la operación sigue siendo válida; preguntarse qué saben los demás convierte la decisión en una negociación emocional."
+  },
+  {
+   "lv": "n1",
+   "v": "Al valorar un soporte o una resistencia conviene mirar cuántas veces se ha respetado el nivel y también qué ha hecho el precio en los toques más recientes, dando más peso a lo reciente."
+  },
+  {
+   "lv": "n1",
+   "f": "Un soporte o una resistencia solo es válido si el precio gira en el mismo precio exacto cada vez que lo toca.",
+   "fix": "Los niveles se tratan como zonas: el precio puede sobrepasarlos un poco o quedarse corto y la zona sigue siendo válida."
+  },
+  {
+   "lv": "n1",
+   "v": "En una tendencia alcista, la línea de tendencia se traza uniendo mínimos; en una tendencia bajista se traza uniendo máximos."
+  },
+  {
+   "lv": "n1",
+   "f": "Hay divergencia alcista cuando el precio y el oscilador marcan a la vez mínimos cada vez más bajos.",
+   "fix": "La divergencia aparece cuando el precio hace mínimos más bajos mientras el oscilador hace mínimos más altos (o lo inverso en los máximos)."
+  },
+  {
+   "lv": "n1",
+   "f": "Para afinar una entrada tomada en el gráfico de 4 horas conviene vigilar la operación en gráficos de 5 minutos o menos.",
+   "fix": "Bajar a marcos inferiores al de ejecución solo añade ruido y estrés; el análisis se hace en marcos superiores y la gestión en el marco de entrada."
+  },
+  {
+   "lv": "n4",
+   "v": "Con un objetivo de dos veces el riesgo (2R), una estrategia puede ser rentable aunque solo gane alrededor de la mitad de las operaciones."
+  },
+  {
+   "lv": "n4",
+   "f": "Una estrategia con mayor esperanza por operación siempre genera más beneficio total que otra con menor esperanza.",
+   "fix": "El beneficio total depende también de la frecuencia: una esperanza menor con muchas más operaciones puede rendir más."
+  },
+  {
+   "lv": "n4",
+   "v": "Una operación ganadora en la que se rompieron las reglas debe registrarse como ruptura de reglas, porque el desempeño se juzga por el proceso y no por el resultado."
+  },
+  {
+   "lv": "n4",
+   "f": "Si una estrategia promedia un 5 % mensual, un mes con resultado negativo indica que la estrategia ha dejado de funcionar.",
+   "fix": "Un promedio incluye meses muy buenos, flojos y negativos; hay que mirar la distribución de resultados y no esperar la media cada mes."
+  },
+  {
+   "lv": "n4",
+   "v": "Cuanto mayor es la frecuencia de operaciones de un estilo, menor conviene que sea el porcentaje de la cuenta arriesgado en cada operación."
+  },
+  {
+   "lv": "n1",
+   "v": "Cuando el mercado abre dentro del rango del día anterior, lo más frecuente es que el precio se mantenga entre el máximo y el mínimo previos, por lo que una ruptura de esos niveles no ocurre todos los días."
+  },
+  {
+   "lv": "n1",
+   "f": "En una estrategia de ruptura y retesteo, el cierre de una vela más allá del nivel clave es la señal de entrada.",
+   "fix": "La ruptura solo despierta el interés; la entrada se busca después, cuando el precio vuelve al nivel y la acción del precio confirma que aguanta."
+  },
+  {
+   "lv": "n1",
+   "v": "Los máximos y mínimos formados en días de noticias macroeconómicas importantes son niveles más relevantes que los de un día normal, porque se crearon con mucho volumen y volatilidad."
+  },
+  {
+   "lv": "n1",
+   "f": "Que el precio toque una media móvil diaria importante, como la de 200, es por sí solo motivo suficiente para abrir una operación.",
+   "fix": "Una media móvil diaria es una zona donde cabe esperar una reacción; la entrada requiere que la acción del precio lo confirme."
+  },
+  {
+   "lv": "n1",
+   "f": "Si el Nasdaq rompe un máximo previo mientras el S&P 500 rechaza el suyo, la ruptura del Nasdaq es más fiable porque muestra fuerza relativa.",
+   "fix": "Esa divergencia es una señal de cautela: el índice que rechaza puede arrastrar al otro y convertir la ruptura en una trampa."
+  },
+  {
+   "lv": "n3",
+   "v": "Una opción con delta 0,5 cambia de precio unos 0,50 por cada 1 de movimiento del subyacente, lo que permite estimar la pérdida de la prima antes de entrar."
+  },
+  {
+   "lv": "n4",
+   "f": "Con el stop fijo en el nivel clave, esperar más confirmación antes de entrar mejora la relación riesgo-beneficio.",
+   "fix": "Cuanto más lejos del nivel se entra, mayor es la distancia al stop y peor la relación riesgo-beneficio."
+  },
+  {
+   "lv": "n4",
+   "f": "Colocar el stop a un porcentaje fijo de pérdida de la posición es más correcto que colocarlo en el nivel técnico que invalida la operación.",
+   "fix": "El stop va en el nivel que invalida la idea; la pérdida porcentual es una consecuencia de lo cerca del nivel que se haya entrado."
+  },
+  {
+   "lv": "n4",
+   "v": "Si las operaciones ganadoras no alcanzan al menos el doble de la pérdida media, hay que compensarlo con una tasa de acierto mucho más alta para ser rentable a largo plazo."
+  },
+  {
+   "lv": "n4",
+   "v": "Un modelo de riesgo fijo, en el que se arriesga lo mismo en cada operación, evita que una sola pérdida con tamaño aumentado sea difícil de recuperar."
+  },
+  {
+   "lv": "n1",
+   "v": "Una divergencia alcista de momentum se produce cuando el precio marca un mínimo igual o más bajo que el anterior mientras el indicador (por ejemplo, el MACD) marca un mínimo más alto."
+  },
+  {
+   "lv": "n1",
+   "f": "Si el MACD marca un mínimo más alto que el anterior, existe divergencia alcista aunque el precio no haya vuelto a bajar hasta su mínimo previo.",
+   "fix": "Para que haya divergencia el precio debe volver como mínimo al nivel del mínimo anterior (o cerrar por debajo de él); mirar solo el indicador no basta."
+  },
+  {
+   "lv": "n1",
+   "v": "En un análisis de arriba hacia abajo, primero se identifican los niveles clave y el sesgo direccional en una temporalidad mayor y después se busca la entrada en una temporalidad menor."
+  },
+  {
+   "lv": "n1",
+   "f": "Entrar en una temporalidad menor y gestionar la operación con objetivos de una temporalidad mayor suele aumentar la tasa de acierto.",
+   "fix": "Mejora la relación riesgo-beneficio, pero la tasa de acierto suele bajar porque hay más stops y reentradas."
+  },
+  {
+   "lv": "n4",
+   "v": "Con una relación riesgo-beneficio de 1 a 3, un sistema puede ser rentable aunque solo acierte alrededor del 30% de las operaciones."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando una entrada exige un stop más ancho, lo correcto es mantener el mismo tamaño de posición y aceptar un riesgo mayor en dinero.",
+   "fix": "Se reduce el tamaño de la posición para que el dinero arriesgado sea el mismo aunque el stop esté más lejos."
+  },
+  {
+   "lv": "n4",
+   "v": "Para añadir a una operación ganadora sin aumentar el riesgo total, primero se sube el stop de la posición inicial (por ejemplo, a break-even) y después se abre la nueva posición con su propio stop."
+  },
+  {
+   "lv": "n4",
+   "f": "Acercar el stop al precio de forma muy agresiva durante una tendencia aumenta la probabilidad de alcanzar un objetivo lejano.",
+   "fix": "Un stop demasiado ajustado hace que casi cualquier retroceso normal cierre la operación antes de llegar al objetivo."
+  },
+  {
+   "lv": "n0",
+   "v": "El informe COT (Commitment of Traders) se publica los viernes con datos del martes anterior, por lo que es útil para análisis de largo plazo y no para operar intradía."
+  },
+  {
+   "lv": "n0",
+   "f": "En el informe COT, la categoría de comerciales corresponde a los grandes especuladores, como los fondos de cobertura.",
+   "fix": "Los grandes especuladores son los no comerciales; los comerciales son otra categoría distinta."
+  },
+  {
+   "lv": "n1",
+   "v": "En una ruptura del rango de apertura se espera a que se forme la primera vela de la sesión y se opera en la dirección en que el precio rompe ese rango, con el stop al otro lado del rango o en el VWAP."
+  },
+  {
+   "lv": "n1",
+   "f": "Una estrategia de ruptura del rango de apertura se puede aplicar a cualquier hora de la sesión siempre que aparezca el mismo patrón de velas.",
+   "fix": "Está diseñada para la volatilidad de la apertura; fuera de esa ventana el patrón no se opera aunque aparezca."
+  },
+  {
+   "lv": "n1",
+   "f": "Un precio muy alejado del VWAP justo antes de la apertura es la mejor condición para operar una ruptura en la misma dirección.",
+   "fix": "Un precio muy extendido del VWAP tiende a volver hacia él; la mejor condición es que cotice cerca del VWAP y del lado de la operación."
+  },
+  {
+   "lv": "n4",
+   "v": "Añadir tamaño a una posición solo cuando el precio avanza a favor, y nunca cuando va en contra, mantiene el riesgo controlado."
+  },
+  {
+   "lv": "n4",
+   "f": "Después de tomar ganancias parciales conviene alejar el stop para darle más espacio al resto de la posición.",
+   "fix": "Tras los parciales el stop se lleva al punto de entrada, de modo que el resto de la posición ya no pueda acabar en pérdida."
+  },
+  {
+   "lv": "n4",
+   "v": "Un sistema de trading completo define qué operar, en qué horario, la señal de entrada, el stop y la salida; una recomendación de compra sin stop ni salida no es un sistema."
+  },
+  {
+   "lv": "n4",
+   "v": "Si se pierde el 50 % de una cuenta, hace falta una ganancia del 100 % sobre lo que queda para volver al saldo inicial."
+  },
+  {
+   "lv": "n4",
+   "f": "Con una relación riesgo-beneficio de 1 a 2 (se gana el doble de lo que se arriesga), hace falta acertar más del 50 % de las operaciones para ser rentable.",
+   "fix": "Con 1 a 2 basta con acertar algo más de un tercio de las operaciones; con 40 % de aciertos el resultado ya es positivo."
+  },
+  {
+   "lv": "n4",
+   "v": "Con un riesgo fijo en dinero por operación, cuanto más lejos está el stop de la entrada, más pequeño debe ser el tamaño de la posición."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando una operación va en contra, alejar el stop para darle más espacio es una práctica de gestión del riesgo recomendable.",
+   "fix": "El stop se fija antes de entrar y no se aleja; ampliarlo convierte una pérdida planificada en una mayor y refuerza un mal hábito."
+  },
+  {
+   "lv": "n4",
+   "v": "Abrir a la vez dos operaciones en mercados muy correlacionados y en la misma dirección equivale en la práctica a duplicar el riesgo en una sola idea."
+  },
+  {
+   "lv": "n1",
+   "f": "En una tendencia alcista cada máximo supera al anterior, aunque los mínimos de los retrocesos sean cada vez más bajos.",
+   "fix": "Una tendencia alcista exige máximos más altos y también mínimos más altos en los retrocesos."
+  },
+  {
+   "lv": "n0",
+   "v": "Una orden buy stop se coloca por encima del precio actual para entrar en una rotura al alza, mientras que una buy limit se coloca por debajo para comprar en un retroceso."
+  },
+  {
+   "lv": "n1",
+   "f": "Una media móvil exponencial reacciona más despacio a los cambios recientes del precio que una media móvil simple del mismo periodo.",
+   "fix": "La exponencial da más peso a las velas recientes y por eso reacciona más rápido que la simple."
+  },
+  {
+   "lv": "n1",
+   "v": "Cuando el precio rompe una resistencia, ese nivel suele pasar a actuar como soporte, y un soporte roto suele pasar a actuar como resistencia."
+  },
+  {
+   "lv": "n1",
+   "f": "Una ruptura de un nivel clave es más fiable cuando ocurre con volumen inferior a la media, porque indica que quedan pocos vendedores.",
+   "fix": "La ruptura es más fiable con volumen superior a la media; con poco volumen suele ser una ruptura falsa que se revierte."
+  },
+  {
+   "lv": "n0",
+   "v": "Una orden a mercado garantiza la ejecución pero no el precio, mientras que una orden límite garantiza el precio pero no que la orden se ejecute."
+  },
+  {
+   "lv": "n0",
+   "f": "Un spread amplio entre el bid y el ask indica que el mercado tiene mucha liquidez y que entrar y salir cuesta poco.",
+   "fix": "Un spread amplio indica poca liquidez y mayor coste; el spread estrecho es el que señala liquidez alta."
+  },
+  {
+   "lv": "n4",
+   "v": "Con una relación beneficio-riesgo de 2 a 1, basta con acertar aproximadamente un tercio de las operaciones para no perder dinero, sin contar costes."
+  },
+  {
+   "lv": "n4",
+   "f": "El stop loss debe colocarse en el punto que deje una relación riesgo-beneficio atractiva, aunque la idea de la operación siga siendo válida más allá de ese precio.",
+   "fix": "El stop se coloca donde la idea de la operación queda invalidada y se define antes de entrar."
+  },
+  {
+   "lv": "n4",
+   "v": "Aunque cada operación arriesgue poco, varias posiciones abiertas en activos muy correlacionados pueden perder a la vez, por lo que también hay que limitar el riesgo total de la cartera."
+  },
+  {
+   "lv": "n1",
+   "f": "Un soporte o resistencia visto en el gráfico de 15 minutos es más significativo que uno del gráfico diario, porque refleja información más reciente.",
+   "fix": "Los niveles de marcos temporales altos (diario, semanal) son más significativos que los de marcos bajos."
+  },
+  {
+   "lv": "n1",
+   "v": "Un activo muestra fuerza relativa cuando sube más o cae menos que su índice de referencia, y esa fuerza se detecta con más claridad cuando el mercado general está bajando."
+  },
+  {
+   "lv": "n1",
+   "f": "Un activo que cae mientras el mercado general se mantiene lateral o sube muestra fuerza relativa, porque queda barato frente al índice.",
+   "fix": "Eso es debilidad relativa: caer cuando el mercado no cae indica que el dinero institucional está saliendo de ese activo."
+  },
+  {
+   "lv": "n1",
+   "v": "Tras una subida fuerte, una consolidación estrecha (compresión del rango) suele preceder a una nueva expansión del rango; por eso se busca entrar en la zona de compresión y no en plena carrera."
+  },
+  {
+   "lv": "n1",
+   "f": "En un mercado lateral y agitado, comprar rupturas de máximos es la táctica de entrada con más probabilidad de éxito.",
+   "fix": "En mercados agitados las rupturas fallan más; funcionan mejor los retrocesos a medias ascendentes o las recuperaciones tras perforar un mínimo previo."
+  },
+  {
+   "lv": "n4",
+   "v": "El tamaño de una posición se calcula a partir de la distancia entre la entrada y el stop: cuanto más lejos está el stop, menor debe ser el tamaño para arriesgar el mismo porcentaje de la cuenta."
+  },
+  {
+   "lv": "n4",
+   "f": "Después de varias pérdidas seguidas conviene aumentar el tamaño de la siguiente operación para recuperar antes lo perdido.",
+   "fix": "Con exposición progresiva se reduce el tamaño tras una racha de pérdidas y solo se aumenta cuando las operaciones vuelven a ganar tracción."
+  },
+  {
+   "lv": "n4",
+   "v": "Un operador puede ser rentable acertando menos de la mitad de sus operaciones si corta rápido las pérdidas y deja que las ganadoras recorran varias veces el riesgo asumido."
+  },
+  {
+   "lv": "n4",
+   "f": "Ganar dinero persiguiendo el precio y sobredimensionando posiciones en un mercado fácil demuestra que el método es sólido y que puede mantenerse cuando el mercado cambie.",
+   "fix": "Ese resultado premia malos hábitos: cuando el entorno cambia, el operador que no reduce exposición devuelve gran parte de lo ganado."
+  },
+  {
+   "lv": "n4",
+   "v": "Que un patrón se haya cumplido el 80 o el 90 % de las veces no justifica arriesgar gran parte de la cuenta en una sola operación, porque la siguiente puede ser la que falle."
+  },
+  {
+   "lv": "n4",
+   "f": "Un setup que se cumplió el 100 % de las veces en los últimos seis meses es fiable aunque en ese periodo solo se haya dado una o dos veces.",
+   "fix": "Con tan pocos casos el porcentaje no es fiable; hay que mirar siempre el tamaño de la muestra, no solo el porcentaje."
+  },
+  {
+   "lv": "n4",
+   "v": "Una simulación Monte Carlo reordena las operaciones de un backtest para mostrar el abanico de resultados posibles, incluida la peor racha razonable."
+  },
+  {
+   "lv": "n4",
+   "f": "Al evaluar una estrategia con una simulación Monte Carlo, lo más prudente es fijarse en el resultado del mejor 5 % de los escenarios.",
+   "fix": "Lo prudente es fijarse en el peor 5 %: si ese escenario es inaceptable, la estrategia no es tan sólida como parece."
+  },
+  {
+   "lv": "n4",
+   "v": "La misma estrategia puede tener probabilidades muy distintas de pasar una evaluación de fondeo según el drawdown máximo y el resto de reglas de la cuenta."
+  },
+  {
+   "lv": "n4",
+   "f": "Los parámetros que dan el mejor resultado en un optimizador de backtests pueden usarse tal cual en real, porque ya han sido probados con datos históricos.",
+   "fix": "El mejor resultado de una optimización puede estar sobreajustado al pasado; sirve como punto de partida que hay que validar y ajustar."
+  },
+  {
+   "lv": "n4",
+   "v": "Ninguna estrategia funciona igual en todos los entornos de mercado, por lo que conviene revisar periódicamente si sus estadísticas se están deteriorando."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando las acciones de mayor peso de un índice se reparten casi a la mitad entre alcistas y bajistas, es un buen día para operar con agresividad el futuro de ese índice.",
+   "fix": "Ese reparto indica falta de dirección clara; es un día para reducir la actividad o no operar, y la agresividad se reserva para cuando casi todas apuntan al mismo lado."
+  },
+  {
+   "lv": "n1",
+   "v": "Los stop loss tienden a agruparse justo más allá de los máximos y mínimos estructurales, por lo que esos niveles concentran órdenes pendientes."
+  },
+  {
+   "lv": "n0",
+   "v": "Cuando el precio alcanza un stop loss, este se convierte en una orden a mercado que añade volumen ejecutable en ese nivel."
+  },
+  {
+   "lv": "n1",
+   "v": "Después de un movimiento de expansión fuerte es habitual que el precio consolide o entre en rango antes de continuar o revertir."
+  },
+  {
+   "lv": "n4",
+   "v": "No operar cuando no aparece una configuración válida forma parte de ejecutar un plan y ayuda a preservar capital."
+  },
+  {
+   "lv": "n4",
+   "v": "Exigir una relación riesgo-beneficio mínima antes de entrar puede implicar esperar un precio mejor o dejar pasar la operación."
+  },
+  {
+   "lv": "n1",
+   "f": "Los stop loss de los compradores suelen acumularse justo por encima de los máximos recientes.",
+   "fix": "Los stops de las posiciones compradoras se acumulan por debajo de los mínimos recientes; por encima de los máximos están los stops de los vendedores y los buy stops de ruptura."
+  },
+  {
+   "lv": "n0",
+   "f": "El stop loss de una posición larga, al activarse, se ejecuta como una orden de compra a mercado.",
+   "fix": "El stop de una posición larga se ejecuta como venta a mercado; el de una posición corta es el que se ejecuta como compra."
+  },
+  {
+   "lv": "n1",
+   "f": "Cuando un movimiento grande barre mucha liquidez, lo normal es que el precio gire de inmediato en sentido contrario.",
+   "fix": "Tras una expansión grande lo habitual es una fase de consolidación para reconstruir liquidez antes de continuar o revertir."
+  },
+  {
+   "lv": "n4",
+   "f": "Una entrada muy precisa compensa haber elegido mal la dirección de la operación.",
+   "fix": "La entrada es el último paso; acertar la dirección o sesgo pesa más que afinar el punto de entrada."
+  },
+  {
+   "lv": "n4",
+   "f": "Si el sesgo del día es alcista, tomar ventas intermedias mientras se espera la compra mejora el resultado global.",
+   "fix": "Operar contra el propio sesgo suele sumar pérdidas y desgaste; lo coherente es esperar la configuración a favor del sesgo."
+  },
+  {
+   "lv": "n2",
+   "v": "En un gráfico footprint, el volumen negociado en el ask corresponde a compradores agresivos y el negociado en el bid a vendedores agresivos."
+  },
+  {
+   "lv": "n2",
+   "f": "El delta de una vela es la suma del volumen negociado en el bid y del negociado en el ask.",
+   "fix": "Esa suma es el volumen total; el delta es la diferencia entre el volumen de compras agresivas y el de ventas agresivas."
+  },
+  {
+   "lv": "n2",
+   "v": "En el footprint, el desequilibrio se mide comparando en diagonal el volumen del ask de un nivel con el del bid del nivel contiguo, y es habitual resaltarlo a partir del 200% o del 400%."
+  },
+  {
+   "lv": "n2",
+   "f": "En un heatmap de liquidez, los niveles de color muestran las órdenes a mercado ya ejecutadas y las burbujas muestran las órdenes límite que siguen en reposo.",
+   "fix": "Es al revés: el heatmap muestra las órdenes límite en reposo (liquidez pasiva) y las burbujas el volumen ejecutado por órdenes agresivas."
+  },
+  {
+   "lv": "n2",
+   "v": "Una orden iceberg muestra en el libro solo una parte pequeña de su tamaño y se va recargando en el mismo precio a medida que se ejecuta."
+  },
+  {
+   "lv": "n2",
+   "f": "Con datos de libro agregados por precio (MBP) se puede saber si los 200 contratos de un nivel pertenecen a una sola orden o a muchas pequeñas.",
+   "fix": "Para distinguir órdenes individuales hacen falta datos orden por orden (MBO); los datos por precio solo dan el total de cada nivel."
+  },
+  {
+   "lv": "n1",
+   "v": "El punto de control de un perfil de volumen es el precio en el que se negoció más volumen durante el periodo analizado."
+  },
+  {
+   "lv": "n1",
+   "f": "El perfil TPO muestra cuánto volumen se negoció en cada precio, dividiendo la sesión en periodos de 30 minutos.",
+   "fix": "El TPO mide el tiempo que el precio pasó en cada nivel (una letra por cada periodo de 30 minutos), no el volumen."
+  },
+  {
+   "lv": "n2",
+   "v": "Una barrida de stops es la activación en cadena de órdenes stop situadas más allá de un máximo o mínimo, y suele verse como un movimiento muy rápido."
+  },
+  {
+   "lv": "n2",
+   "f": "Una ruptura del rango de apertura es más fiable cuando ocurre con poco volumen y delta bajo, porque indica que nadie se opone al movimiento.",
+   "fix": "La ruptura es más fiable cuando la vela cierra fuera del rango con volumen y delta altos; con poca participación suele ser una ruptura falsa."
+  },
+  {
+   "lv": "n3",
+   "v": "Delta indica cuánto cambia la prima de una opción por cada dólar que se mueve el subyacente: ronda 0.50 en opciones at the money, se acerca a 1 en las muy in the money y a 0 en las muy out of the money."
+  },
+  {
+   "lv": "n3",
+   "v": "Gamma mide cuánto cambia delta por cada dólar que se mueve el subyacente, y es más alta en las opciones at the money cuando falta poco para el vencimiento."
+  },
+  {
+   "lv": "n3",
+   "v": "Una subida de la volatilidad implícita encarece tanto las calls como las puts aunque el precio del subyacente no se haya movido."
+  },
+  {
+   "lv": "n3",
+   "v": "Quien compra una opción solo puede perder la prima pagada, mientras que quien vende una call sin cobertura cobra como máximo la prima y asume un riesgo que puede ser ilimitado."
+  },
+  {
+   "lv": "n4",
+   "v": "Definir el tamaño de cada operación por su valor en dólares, y no por el número de contratos, hace que una misma pérdida porcentual pese igual en la cuenta sin importar el precio de la prima."
+  },
+  {
+   "lv": "n3",
+   "f": "El decaimiento temporal (theta) de una opción se detiene durante los fines de semana y festivos porque el mercado está cerrado.",
+   "fix": "Theta sigue descontando valor en fines de semana y festivos; el tiempo corre contra el comprador todos los días."
+  },
+  {
+   "lv": "n3",
+   "f": "Después de un evento de alta incertidumbre, como un reporte de resultados, la volatilidad implícita suele subir y encarecer las primas.",
+   "fix": "La volatilidad implícita sube antes del evento y cae bruscamente después (IV crush), abaratando las primas incluso si el precio se movió a favor."
+  },
+  {
+   "lv": "n3",
+   "f": "Una opción call está in the money cuando su strike está por encima del precio actual del subyacente.",
+   "fix": "Una call está in the money cuando su strike está por debajo del precio actual; es la put la que está in the money con el strike por encima."
+  },
+  {
+   "lv": "n3",
+   "f": "El valor intrínseco de una opción es la parte de la prima que se paga por el tiempo restante y cae a cero al llegar el vencimiento.",
+   "fix": "Eso describe el valor extrínseco o temporal; el valor intrínseco es cuánto está la opción dentro del dinero y es lo único que queda al vencimiento."
+  },
+  {
+   "lv": "n4",
+   "f": "En opciones que vencen el mismo día (0DTE) basta con ajustar más el stop loss para controlar el riesgo, manteniendo el mismo tamaño de posición que con vencimientos lejanos.",
+   "fix": "En 0DTE las primas se mueven mucho más rápido por gamma y theta, así que el riesgo se controla sobre todo reduciendo el tamaño de la posición, no solo con el stop."
+  },
+  {
+   "lv": "n1",
+   "v": "Una tendencia alcista se identifica por una secuencia de máximos y mínimos cada vez más altos, sin necesidad de dibujar un canal de líneas paralelas."
+  },
+  {
+   "lv": "n1",
+   "f": "En un setup de ruptura y retesteo, basta con que la mecha de una vela supere el nivel para dar la ruptura por válida.",
+   "fix": "La ruptura se considera válida cuando la vela cierra y se mantiene más allá del nivel; una mecha que lo cruza y vuelve es más bien señal de rechazo."
+  },
+  {
+   "lv": "n0",
+   "v": "La mayor parte del volumen de los índices estadounidenses se negocia en el horario regular de Nueva York, no en el premercado ni en el postmercado."
+  },
+  {
+   "lv": "n3",
+   "v": "Una opción comprada puede perder valor aunque el precio acabe yendo en la dirección prevista, si tarda en moverse (pérdida por tiempo) o si cae la volatilidad implícita."
+  },
+  {
+   "lv": "n3",
+   "f": "En un contrato de futuros, el punto de equilibrio de la posición se va alejando con el paso del tiempo, igual que ocurre con una opción comprada.",
+   "fix": "En futuros el punto de equilibrio es el precio de entrada (más comisiones) y no cambia con el tiempo; la pérdida por tiempo es propia de las opciones."
+  },
+  {
+   "lv": "n3",
+   "f": "En un día lateral, las opciones compradas suelen rendir mejor que los futuros porque la prima va creciendo mientras el precio consolida.",
+   "fix": "En un mercado lateral la prima de la opción comprada se va perdiendo con el tiempo; por eso en días sin tendencia los futuros evitan ese coste."
+  },
+  {
+   "lv": "n4",
+   "v": "Si el stop está a 10 puntos de la entrada, un objetivo de 2R queda a 20 puntos, es decir, el doble de lo que se arriesga."
+  },
+  {
+   "lv": "n4",
+   "f": "Mover el stop a breakeven después de cerrar parte de la posición en 2R aumenta el riesgo del resto de la posición.",
+   "fix": "Mover el stop a breakeven elimina el riesgo sobre el resto: lo peor que puede pasar es salir en el precio de entrada."
+  },
+  {
+   "lv": "n4",
+   "v": "Reducir el tamaño de la posición cuando la referencia es menos fiable o cuando se opera contra la tendencia del día es una forma de ajustar el riesgo a la confianza en la operación."
+  },
+  {
+   "lv": "n4",
+   "f": "Cerrar una operación en el stop previsto es un error de ejecución que conviene evitar esperando a ver si el precio se gira.",
+   "fix": "Cerrar en el stop planeado es una decisión correcta; esperar un giro puede convertir una pérdida controlada en una mucho mayor."
+  },
+  {
+   "lv": "n2",
+   "v": "Una transacción entre un comprador y un vendedor cuenta como una sola unidad de volumen; lo que mueve el precio es qué lado es más agresivo, no cuál es más numeroso."
+  },
+  {
+   "lv": "n1",
+   "v": "En una acción de precio normal se espera volumen alto en los movimientos de expansión y volumen bajo en las consolidaciones; lo contrario es una anomalía que merece atención."
+  },
+  {
+   "lv": "n2",
+   "v": "El time and sales muestra operaciones ya ejecutadas, mientras que las órdenes límite visibles en el libro pueden retirarse antes de que el precio llegue a ellas."
+  },
+  {
+   "lv": "n4",
+   "v": "Un trader con 80% de operaciones ganadoras puede perder dinero si lo que pierde en el 20% restante supera lo que gana en las ganadoras."
+  },
+  {
+   "lv": "n1",
+   "v": "Si un activo ya recorrió casi todo su rango medio diario (ATR), queda menos recorrido probable en esa sesión, salvo que el volumen relativo sea muy alto."
+  },
+  {
+   "lv": "n2",
+   "f": "Si en un soporte entran muchas ventas agresivas contra el bid y el precio no baja, eso confirma que los vendedores dominan y lo más probable es que el soporte se rompa.",
+   "fix": "Mucha venta agresiva sin reacción del precio es absorción: los compradores están absorbiendo a los vendedores y el precio puede girar al alza."
+  },
+  {
+   "lv": "n1",
+   "f": "Un doji que aparece tras una subida es una señal de giro más fiable cuando se forma con volumen bajo que cuando se forma con volumen alto.",
+   "fix": "Es al revés: con volumen bajo el doji solo indica indecisión; con volumen alto sugiere agotamiento y un posible giro."
+  },
+  {
+   "lv": "n4",
+   "f": "Un principiante que aún no tiene playbook debería aumentar su riesgo en las operaciones que le parecen mejores y reducirlo en las demás.",
+   "fix": "Sin playbook no se puede calificar un setup, así que el principiante debe arriesgar una cantidad constante en cada operación; el riesgo dinámico llega después."
+  },
+  {
+   "lv": "n1",
+   "f": "Una ruptura de un nivel es más fiable cuando el volumen relativo va cayendo mientras el precio se acerca al nivel, porque indica que no quedan vendedores.",
+   "fix": "Un volumen relativo bajo o decreciente aumenta la probabilidad de ruptura falsa; la ruptura es más fiable con volumen relativo alto o creciente."
+  },
+  {
+   "lv": "n0",
+   "f": "Una media móvil exponencial (EMA) da más peso a las velas más antiguas del periodo que a las más recientes.",
+   "fix": "La EMA da más peso a las velas más recientes; la media simple (SMA) pondera todas por igual."
+  },
+  {
+   "lv": "n4",
+   "v": "Después de una operación perdedora conviene preguntarse si fue un error de método, un error psicológico o simplemente el resultado normal de la probabilidad."
+  },
+  {
+   "lv": "n4",
+   "v": "Una racha ganadora es un momento de riesgo psicológico, porque la sensación de euforia puede llevar a entrar con urgencia en operaciones que no cumplen el plan."
+  },
+  {
+   "lv": "n4",
+   "v": "La respiración lenta y diafragmática sirve para bajar la intensidad de una emoción antes de que llegue al punto en que nubla el juicio."
+  },
+  {
+   "lv": "n4",
+   "v": "Una pérdida en la que se siguieron las reglas y se mantuvo la calma puede considerarse una buena ejecución, aunque el resultado haya sido negativo."
+  },
+  {
+   "lv": "n4",
+   "v": "Tomar una ganancia muy pequeña por miedo a que el mercado la quite es un patrón asociado a una mentalidad de escasez."
+  },
+  {
+   "lv": "n4",
+   "f": "El momento en que se ejecuta la orden no requiere atención mental especial, porque el trabajo difícil ya terminó al decidir la entrada.",
+   "fix": "La ejecución es un momento crítico: se pasa de buscar una oportunidad a limitar pérdidas, y esa transición hay que gestionarla."
+  },
+  {
+   "lv": "n4",
+   "f": "Regular las emociones con la respiración es suficiente por sí solo para eliminar los patrones repetitivos de sobreoperar o de venganza.",
+   "fix": "La regulación solo abre la puerta; además hay que observar y cambiar las creencias que impulsan esos patrones."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuanto más conocimiento técnico acumula un trader, más control tiene sobre el resultado de cada operación individual.",
+   "fix": "El conocimiento no da control sobre el resultado; lo que se controla es la mente y la ejecución que se traen a cada momento."
+  },
+  {
+   "lv": "n4",
+   "f": "El momento de mayor riesgo psicológico es siempre después de perder; después de ganar el trader está en su mejor estado para seguir operando.",
+   "fix": "Ganar también es peligroso: la euforia reduce la disciplina y hay que restablecer la calma antes de seguir."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando un trader entra en tilt, la emoción que lo causa casi siempre se dispara en el mismo instante en que comete el error.",
+   "fix": "La emoción suele haberse activado bastante antes; por eso se buscan señales tempranas como tensión o respiración contenida."
+  },
+  {
+   "lv": "n4",
+   "v": "En un drawdown máximo trailing de fin de día, el piso sube cuando el saldo de cierre marca un nuevo máximo, pero no baja cuando la cuenta pierde."
+  },
+  {
+   "lv": "n4",
+   "f": "En un drawdown máximo trailing de fin de día, el piso baja después de un día perdedor, de modo que el margen disponible se mantiene igual.",
+   "fix": "El piso nunca baja: tras un día perdedor se queda donde estaba y el margen entre el saldo y el piso se reduce."
+  },
+  {
+   "lv": "n4",
+   "v": "Una regla de consistencia del 40 % significa que ningún día de trading puede aportar más del 40 % de la ganancia total acumulada."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando quedan pocas sesiones para alcanzar un objetivo de ganancia, lo más prudente es aumentar el tamaño de las posiciones para llegar antes.",
+   "fix": "Subir el tamaño bajo presión es lo que suele acabar con la cuenta; lo correcto es mantener el tamaño y ejecutar con la máxima precisión."
+  },
+  {
+   "lv": "n4",
+   "v": "El día siguiente a una sesión excepcionalmente buena es de alto riesgo, porque el trader tiende a tomar operaciones fuera de su plan para repetir ese resultado."
+  },
+  {
+   "lv": "n4",
+   "f": "Sentir certeza total sobre una operación es una señal fiable del mercado y justifica aumentar el tamaño de la posición.",
+   "fix": "La certeza informa del estado mental del trader, no del mercado, y debe tratarse como una señal de alerta, no como motivo para subir tamaño."
+  },
+  {
+   "lv": "n4",
+   "v": "Un día en que nada cumple los criterios del plan y el trader cierra la plataforma sin operar cuenta como un día bien ejecutado."
+  },
+  {
+   "lv": "n4",
+   "f": "Un límite de pérdida diaria automático resulta más útil al trader disciplinado que al que tiende al revenge trading.",
+   "fix": "Es al revés: el corte automático protege sobre todo a quien tiende a alargar las sesiones perdedoras o a operar por revancha."
+  },
+  {
+   "lv": "n4",
+   "v": "El riesgo por operación se define antes de abrir la sesión, por ejemplo repartiendo el límite de pérdida diaria entre el número de operaciones que se suelen hacer."
+  },
+  {
+   "lv": "n4",
+   "f": "Tras superar una evaluación de fondeo, lo razonable es aumentar de inmediato el tamaño de las posiciones porque ya se demostró la ventaja.",
+   "fix": "Se debe operar con el mismo tamaño que en la evaluación durante varias semanas y dejar que los datos indiquen si conviene escalar."
+  },
+  {
+   "lv": "n4",
+   "v": "Un sistema con riesgo-beneficio 1:1 y tasa de acierto alta tiende a producir una curva de capital más lineal y hace menos probables las rachas largas de pérdidas."
+  },
+  {
+   "lv": "n4",
+   "f": "Después de varias operaciones perdedoras seguidas, la siguiente tiene más probabilidad de ser ganadora porque los resultados tienden a compensarse.",
+   "fix": "Las operaciones no tienen memoria: el resultado de la siguiente es independiente de las anteriores."
+  },
+  {
+   "lv": "n4",
+   "v": "Un drawdown máximo muy ajustado puede eliminar una cuenta por simple varianza antes de que una ventaja estadística real llegue a manifestarse."
+  },
+  {
+   "lv": "n4",
+   "f": "En una operación con riesgo-beneficio 1:1, el stop queda más cerca de la entrada que el objetivo de ganancia.",
+   "fix": "En 1:1 la distancia de la entrada al stop es igual a la distancia de la entrada al objetivo."
+  },
+  {
+   "lv": "n4",
+   "v": "Conocer con datos cuánto produce la estrategia en un mes típico ayuda a mantener la calma y a no desviarse del plan durante las rachas malas."
+  },
+  {
+   "lv": "n4",
+   "f": "Un mes que termina en break-even siguiendo el plan indica que la estrategia falló y que conviene forzar más operaciones para compensar.",
+   "fix": "Un mes plano siguiendo el plan es varianza normal; forzar operaciones es lo que convierte un mes plano en uno perdedor."
+  },
+  {
+   "lv": "n4",
+   "v": "Un plan de negocio para cuentas de fondeo fija cuánto se invierte en comisiones al mes, cuánto se espera ganar según la estrategia y cómo se reparte el riesgo entre cuentas."
+  },
+  {
+   "lv": "n4",
+   "f": "Buscar cada día una operación de gran recorrido es la forma más estable de superar reglas de drawdown ajustado.",
+   "fix": "Con drawdown ajustado funcionan mejor las ganancias pequeñas y repetibles; las operaciones de gran recorrido aciertan menos y generan rachas de pérdidas más largas."
+  },
+  {
+   "lv": "n4",
+   "v": "El tamaño de una posición se calcula a partir del riesgo máximo fijado para la operación y de la distancia al stop, no de la confianza que se tenga en la entrada."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuanto más convencido está un trader de una operación, mayor debería ser el tamaño, porque las operaciones con más convicción son las que menos pierden.",
+   "fix": "El tamaño sale del riesgo fijado y de la distancia al stop; algunas de las operaciones con más convicción acaban siendo las mayores pérdidas."
+  },
+  {
+   "lv": "n4",
+   "v": "Una R es el riesgo asumido en una operación tomado como unidad: si se arriesgan 200 dólares y se ganan 600, la operación es de 3R."
+  },
+  {
+   "lv": "n4",
+   "f": "Medir los resultados en múltiplos de R solo sirve para comparar operaciones dentro de una misma cuenta y con el mismo tamaño de posición.",
+   "fix": "Precisamente pensar en R hace comparables las estadísticas entre cuentas y tamaños de posición distintos."
+  },
+  {
+   "lv": "n4",
+   "v": "El límite de pérdida diaria actúa como cortacircuitos: al alcanzarlo se deja de operar ese día, para cortar la espiral de aumentar el tamaño intentando recuperar lo perdido."
+  },
+  {
+   "lv": "n4",
+   "f": "La revisión diaria de un trader debe calificarse según el dinero ganado o perdido ese día, porque el resultado refleja si se siguió el plan.",
+   "fix": "Se califica por el proceso, es decir, por si se siguieron las reglas; se puede seguir el plan y perder, o romperlo y ganar."
+  },
+  {
+   "lv": "n4",
+   "v": "El máximo de pérdidas consecutivas observado en un backtest sirve para dimensionar el riesgo: la cuenta debe poder sobrevivir a una racha igual de larga."
+  },
+  {
+   "lv": "n4",
+   "f": "Las reglas de un plan de trading se escriben sobre todo para los días buenos, que es cuando hay más dinero en juego y más tentación de romperlas.",
+   "fix": "Se escriben para los días malos: protegen al trader de la versión emocional que quiere recuperar las pérdidas."
+  },
+  {
+   "lv": "n4",
+   "v": "Una sesión con pérdida puede ser una buena sesión si se siguió el plan, y una sesión ganadora puede ser mala si la ganancia llegó rompiendo el plan."
+  },
+  {
+   "lv": "n4",
+   "v": "Las decisiones más difíciles de una sesión se toman mejor antes de la apertura, cuando no hay dinero en riesgo, que con el precio moviéndose cerca de un nivel."
+  },
+  {
+   "lv": "n4",
+   "v": "Que un stop salte por pocos ticks en una sola operación no es motivo suficiente para cambiar la regla de colocación del stop; hace falta que se repita en una muestra relevante."
+  },
+  {
+   "lv": "n4",
+   "v": "Definir antes de la sesión qué condiciones descalifican un setup reduce las dudas al momento de ejecutar."
+  },
+  {
+   "lv": "n4",
+   "v": "Cuando la volatilidad se expande, los stops suelen necesitar más amplitud para absorber el ruido normal del mercado, y el tamaño de la posición debe ajustarse a ello."
+  },
+  {
+   "lv": "n4",
+   "f": "En la matriz de proceso y resultado, la combinación más peligrosa para un trader es buen proceso con mal resultado.",
+   "fix": "La más peligrosa es mal proceso con buen resultado, porque el mercado valida un mal hábito; buen proceso con mal resultado es la más difícil de aceptar."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando un trader rompe su plan en plena sesión, la solución de fondo es tener más fuerza de voluntad y disciplina en ese momento.",
+   "fix": "La solución es predeterminar las decisiones antes de la sesión, para depender lo menos posible de la voluntad cuando el estrés ya degrada el juicio."
+  },
+  {
+   "lv": "n4",
+   "f": "Marcar diez o más niveles clave en el gráfico mejora las decisiones durante la sesión porque ofrece más oportunidades.",
+   "fix": "Pocos niveles, dos o tres, reducen la fatiga de decisión justo cuando la calidad de las decisiones ya está degradada."
+  },
+  {
+   "lv": "n4",
+   "f": "Después de una mala noche de sueño lo adecuado es mantener el tamaño habitual y gestionar las operaciones de forma más activa para compensar.",
+   "fix": "Con el juicio degradado lo coherente es reducir el tamaño y preferir una gestión pasiva que exija menos decisiones."
+  },
+  {
+   "lv": "n1",
+   "f": "En un mercado en tendencia fuerte los setups de reversión son los prioritarios y las rupturas se descartan.",
+   "fix": "Es al revés: en tendencia se priorizan rupturas y pullbacks, y las reversiones encajan mejor en mercados de rango."
+  },
+  {
+   "lv": "n4",
+   "v": "La psicología del trading ayuda a proteger y aprovechar una ventaja que ya existe, pero no puede crear una ventaja que el sistema no tiene."
+  },
+  {
+   "lv": "n4",
+   "v": "El rendimiento cae tanto cuando la emoción es excesiva como cuando falta energía; la impaciencia y el aburrimiento suelen pertenecer al lado de poca energía."
+  },
+  {
+   "lv": "n4",
+   "v": "Una operación que cumplió todos los criterios del plan y aun así perdió puede calificarse como una buena operación, porque el resultado de una sola operación depende de la varianza."
+  },
+  {
+   "lv": "n4",
+   "v": "El exceso de confianza suele deteriorar la preparación y la ejecución mientras todavía se está ganando, antes de que llegue la primera pérdida."
+  },
+  {
+   "lv": "n4",
+   "v": "La emoción que no se libera al final de una sesión puede hacer que la siguiente empiece más cerca del punto de perder el control."
+  },
+  {
+   "lv": "n4",
+   "f": "El estado ideal para operar es la neutralidad emocional total, sin ninguna sensación de miedo, enojo ni entusiasmo.",
+   "fix": "Las emociones aportan motivación e intuición; el problema es solo cuando son excesivas o cuando falta energía."
+  },
+  {
+   "lv": "n4",
+   "f": "Cerrar una posición ganadora antes del objetivo por la sensación de que el precio va a girarse es una forma fiable de intuición de mercado.",
+   "fix": "Ese impulso suele ser miedo y sesgo de retrospectiva; cerrar antes de forma sistemática recorta la ventaja del sistema."
+  },
+  {
+   "lv": "n4",
+   "f": "La mejor manera de saber si se operó bien en una sesión es mirar si el día terminó con ganancia o con pérdida.",
+   "fix": "El resultado de un día está dominado por la varianza; la ejecución se evalúa con criterios de proceso definidos de antemano."
+  },
+  {
+   "lv": "n4",
+   "f": "Romper las reglas por FOMO o por venganza es un problema de disciplina que se corrige con más fuerza de voluntad.",
+   "fix": "Son problemas emocionales; tratarlos como disciplina los empeora, y hay que detectar la emoción temprano y corregir su causa."
+  },
+  {
+   "lv": "n4",
+   "f": "Tener mucha confianza en uno mismo es el factor que más determina los resultados de un trader a largo plazo.",
+   "fix": "Lo determinante es la competencia (habilidad, conocimiento y experiencia); la confianza es una emoción de apoyo que conviene mantener estable."
+  },
+  {
+   "lv": "n3",
+   "v": "Quien compra una opción tiene el riesgo limitado a la prima pagada: no puede perder más de lo que gastó en ella."
+  },
+  {
+   "lv": "n3",
+   "f": "Para el comprador de una opción el paso del tiempo juega a favor, porque cada día que pasa aumenta el valor temporal de su posición.",
+   "fix": "El paso del tiempo juega en contra del comprador: la opción pierde valor temporal cada día y se puede acertar la dirección y aun así perder."
+  },
+  {
+   "lv": "n3",
+   "v": "Un creador de mercado que ha vendido puts y cubre su delta tiene que vender más futuros a medida que el mercado cae, lo que tiende a acelerar las caídas."
+  },
+  {
+   "lv": "n3",
+   "f": "Vender opciones muy fuera del dinero sin cobertura gana la mayoría de las veces y, por eso, su pérdida máxima es pequeña en relación con la prima cobrada.",
+   "fix": "Gana con frecuencia, pero una sola pérdida puede ser decenas de veces la prima cobrada y arruinar la cuenta."
+  },
+  {
+   "lv": "n4",
+   "v": "Una estrategia puede ser rentable acertando solo alrededor de un tercio de las operaciones si las ganancias son bastante mayores que las pérdidas; lo que importa es la esperanza matemática."
+  },
+  {
+   "lv": "n4",
+   "f": "Una orden stop garantiza salir al precio indicado aunque el mercado abra con un hueco o haya una noticia extrema.",
+   "fix": "El stop se ejecuta al mejor precio disponible, que en un evento extremo puede estar varios puntos porcentuales más lejos."
+  },
+  {
+   "lv": "n1",
+   "v": "Los periodos en que la volatilidad se comprime y el rango se estrecha suelen ir seguidos de una expansión con movimientos amplios."
+  },
+  {
+   "lv": "n1",
+   "f": "Cuando casi todos los participantes comparten la misma opinión alcista, el riesgo de un giro bajista disminuye porque hay más compradores apoyando el precio.",
+   "fix": "La unanimidad es una señal de cautela: si casi todos ya están comprados, quedan pocos compradores nuevos y el giro puede ser brusco."
+  },
+  {
+   "lv": "n4",
+   "v": "Un backtest que no descuenta comisiones, spreads y deslizamiento sobrestima el resultado, sobre todo en estrategias con muchas operaciones."
+  },
+  {
+   "lv": "n4",
+   "f": "Si la volatilidad del mercado se duplica, lo prudente es mantener el tamaño de la posición y acercar el stop para perder menos.",
+   "fix": "Con el doble de volatilidad lo prudente es reducir el tamaño de la posición y ampliar la distancia del stop."
+  },
+  {
+   "lv": "n4",
+   "v": "Una curva de resultados con avances pequeños y regulares suele valorarse más, a la hora de asignar capital, que una con grandes oscilaciones aunque termine el año en positivo."
+  },
+  {
+   "lv": "n4",
+   "v": "Un gráfico analizado o una captura de pantalla no prueban que una operación se ejecutó con riesgo real; para eso hacen falta registros completos de la cuenta."
+  },
+  {
+   "lv": "n4",
+   "f": "Unas pocas semanas o un mes muy rentables bastan para demostrar que un trader es consistente.",
+   "fix": "La consistencia se demuestra con el historial completo durante un periodo largo, incluidos los meses negativos."
+  },
+  {
+   "lv": "n4",
+   "f": "Apuntar a meses del 10 % es más sostenible que apuntar a retornos pequeños, porque deja más margen para compensar los meses malos.",
+   "fix": "Los objetivos altos tienden a producir grandes oscilaciones; los objetivos modestos son más fáciles de repetir mes a mes."
+  },
+  {
+   "lv": "n4",
+   "v": "Una estrategia se evalúa por la distribución de resultados de muchas operaciones (por ejemplo 100 o 200), no por el resultado de una operación aislada."
+  },
+  {
+   "lv": "n4",
+   "v": "Con un drawdown móvil de fin de día el suelo de pérdida se recalcula con el saldo de cierre, mientras que con uno intradía se recalcula con el máximo alcanzado durante la sesión, lo que deja menos margen."
+  },
+  {
+   "lv": "n4",
+   "v": "Aumentar el número de contratos de una estrategia rentable puede reducir la probabilidad de alcanzar un objetivo de beneficio, porque se llega antes al límite de drawdown."
+  },
+  {
+   "lv": "n4",
+   "v": "Si se modifica a mano el stop, el objetivo o se omiten operaciones de una estrategia probada, las probabilidades obtenidas en su simulación dejan de ser una referencia válida."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando hay un objetivo de beneficio y un límite de drawdown cercanos, una estrategia con relación beneficio/riesgo alta y pocos aciertos tiene más probabilidad de tocar antes el objetivo que una con relación baja y muchos aciertos.",
+   "fix": "Ocurre lo contrario: con barreras cercanas, una tasa de acierto alta con relación beneficio/riesgo menor que 1 da más probabilidad de tocar antes el objetivo."
+  },
+  {
+   "lv": "n4",
+   "f": "Si la probabilidad de superar una prueba es del 38 % por intento, hacer tres intentos independientes garantiza superarla al menos una vez.",
+   "fix": "No hay garantía: la probabilidad acumulada con tres intentos independientes ronda el 76 %, y baja si los intentos están correlacionados."
+  },
+  {
+   "lv": "n4",
+   "f": "Combinar varias estrategias reduce el riesgo conjunto sobre todo cuando sus resultados tienen una correlación cercana a +1.",
+   "fix": "El beneficio de diversificar aparece cuando la correlación entre estrategias es cercana a cero o negativa; con correlación cercana a +1 ganan y pierden a la vez."
+  },
+  {
+   "lv": "n4",
+   "f": "Un drawdown en operativa real mayor que cualquiera visto en el histórico de la estrategia es una fluctuación normal y no es motivo para dejar de operarla.",
+   "fix": "Un drawdown nunca visto en el histórico es una señal de alarma y un criterio para detener la estrategia y revisarla."
+  },
+  {
+   "lv": "n4",
+   "v": "El stop loss es la única parte de una operación que el trader controla realmente; el resultado final no depende de él."
+  },
+  {
+   "lv": "n4",
+   "f": "Cuando un setup de reversión falla, lo habitual es que el precio se recupere pronto, por lo que conviene mantener la posición sin stop.",
+   "fix": "Cuando una reversión falla, lo normal es que el precio continúe en contra; sin stop, la pérdida crece hasta dañar la cuenta."
+  },
+  {
+   "lv": "n4",
+   "v": "Con un stop de 10 puntos y un primer objetivo de 15 puntos, cada operación ganadora aporta 1,5 veces lo que se arriesga."
+  },
+  {
+   "lv": "n4",
+   "f": "Después de cobrar el primer retiro de una cuenta fondeada, lo recomendable es reinvertirlo todo en muchas cuentas más grandes a la vez.",
+   "fix": "Lo prudente es escalar de una en una, protegiendo la cuenta que ya pagó con ganancias pequeñas mientras se trabaja la siguiente."
+  },
+  {
+   "lv": "n4",
+   "v": "Tomar una ganancia parcial y mover el stop a break-even permite dejar correr el resto de la posición sin que un giro del precio convierta la operación en pérdida."
+  },
+  {
+   "lv": "n4",
+   "f": "Copiar la misma operación en todas las cuentas al mismo tiempo reduce el riesgo de ruina, porque el resultado se reparte entre ellas.",
+   "fix": "Copiar en todas concentra el riesgo: un mal día afecta a todas a la vez; operar grupos separados permite compensar un mal día en otro grupo."
+  },
+  {
+   "lv": "n4",
+   "v": "Limitar a uno o dos los reintentos sobre una misma idea evita que una sola operación fallida se convierta en una cadena de pérdidas."
+  },
+  {
+   "lv": "n4",
+   "f": "En una posición ganadora, acercar el stop al precio todo lo posible en cada avance siempre maximiza la ganancia final.",
+   "fix": "Un stop demasiado ajustado puede sacar de la operación en un retroceso normal justo antes de un movimiento mucho mayor."
   }
  ]
 }

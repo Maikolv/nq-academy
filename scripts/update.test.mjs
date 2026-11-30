@@ -185,3 +185,11 @@ test('Presentación: vacío real no reactiva semillas; dato viejo no afirma EN V
   const html = render({ videos: [{ id: 'future00001', t: 'NQ next', upcoming: true, members: null }], updatedAt: new Date().toISOString() });
   assert.ok(html.includes('programado')); assert.ok(html.includes('consultar en YouTube')); assert.ok(!html.includes('abierto'));
 });
+
+test('Gamma: el panel no reutiliza niveles antiguos sin fuente autorizada', () => {
+  const source = fs.readFileSync(new URL('../src/ui2.js', import.meta.url), 'utf8');
+  const code = source.slice(source.indexOf('function gexHtml()'), source.indexOf('\nfunction directo()'));
+  const html = vm.runInNewContext(code + '\ngexHtml()', { GAMMA: { net: 99, nq: { zero: 27035 } } });
+  assert.ok(html.includes('datos autorizados'));
+  assert.ok(!html.includes('27035'));
+});

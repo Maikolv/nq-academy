@@ -14,7 +14,7 @@ Evaluación: 30 de noviembre de 2026. No se crearon cuentas, claves ni suscripci
 | CBOE, cadenas QQQ/NDX retrasadas | No se extraen: prohibición expresa de automatización | Ninguno | `data/gamma.json`: no disponible, niveles `null` |
 | Precio NQ/QQQ diario y calendario económico | Se conservan las fuentes existentes | Ninguno | `data/market.json`, `data/calendar.json` |
 
-Los otros cinco RSS educativos de YouTube se mantienen. Los JSON de alertas y titulares quedan disponibles como datos; esta ampliación no añade un panel de alertas ni conecta esos datos a las calculadoras o exámenes. Solo se adapta la tabla existente de directos para mostrar correctamente los estados de la API. El texto de las lecciones no cambia.
+Los otros cinco RSS educativos de YouTube se mantienen. Los JSON de alertas y titulares quedan disponibles como datos; esta ampliación no añade un panel de alertas ni conecta esos datos a las calculadoras o exámenes. Se adapta la tabla de directos y el panel de disponibilidad de gamma. Se conservan las nuevas clases y apuntes incorporados en main. El texto de las lecciones no cambia.
 
 ## Guardar secretos en GitHub
 
