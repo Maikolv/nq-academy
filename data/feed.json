@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-11-30T23:02:02.139Z",
+ "updatedAt": "2026-11-30T23:40:48.603Z",
  "videos": [
   {
    "id": "WCnkXFp_F0c",
@@ -158,14 +158,14 @@
    "src": "Forex Trading"
   },
   {
-   "id": "Azl6N0Z9LD0",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
+   "id": "fXcjv5fiMRw",
+   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "d": "2026-11-13",
    "src": "Forex Trading"
   },
   {
-   "id": "fXcjv5fiMRw",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
+   "id": "Azl6N0Z9LD0",
+   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "d": "2026-11-13",
    "src": "Forex Trading"
   },
@@ -206,14 +206,14 @@
    "src": "Forex Trading"
   },
   {
-   "id": "shgx3FXvg4A",
-   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
+   "id": "NxwdiNwUoTk",
+   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "d": "2026-11-11",
    "src": "Forex Trading"
   },
   {
-   "id": "NxwdiNwUoTk",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
+   "id": "shgx3FXvg4A",
+   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "d": "2026-11-11",
    "src": "Forex Trading"
   },
