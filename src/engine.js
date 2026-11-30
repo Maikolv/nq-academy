@@ -177,10 +177,13 @@ function biblioteca() {
   <div class="tw"><table><tr><th>Piso</th><th>Video</th><th></th></tr>${VIDEOS.map(v => `<tr><td>${lv(v[2])}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a></td><td>${v[3] === 2 ? '<span class="tag lock">nivel superior · sin acceso</span>' : v[3] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
   <h2>Las listas de tus capturas</h2>
   ${PLAYLISTS.map(p => `<div class="box" style="margin-bottom:8px"><h3>${p[1] ? `<a href="https://www.youtube.com/playlist?list=${p[1]}" target="_blank" rel="noopener">${p[0]}</a>` : p[0]} <span class="tag">${lv(p[2])}</span></h3><p style="margin:4px 0">${p[3]}</p><span class="sans">Empieza por: ${p[4].map(v => `<a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a>`).join(" · ")}</span></div>`).join("")}
+  <h2>Apuntes de cada video de las listas</h2><p class="dim">Lo esencial de cada video, para decidir cuál ver. Escribe para filtrar.</p><input id="nf" placeholder="Filtrar apuntes…" aria-label="Filtrar apuntes" style="max-width:420px;margin:0 0 10px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;width:100%"><div id="notes"></div>
   <h2>Chart Academy · clases que encajan con cada piso</h2>
   <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY.map(a => `<tr><td>${lv(a[3])}</td><td><a href="https://app.chartacademy.com/masterclasses/${a[0]}" target="_blank" rel="noopener">${a[1]}</a></td><td>${a[2]}</td><td>${a[4]}</td></tr>`).join("")}</table></div>
   <h2>Tu Telegram</h2>
   <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
+  const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
+  $("#nf").addEventListener("input", drawN); drawN();
 }
 
 function glosario() {

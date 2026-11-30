@@ -222,11 +222,11 @@ const PLAYLISTS = [
 ["Bookmap Education Course · Parte 1","","n0","Mecánica básica del mercado, DOM y profundidad (1 h 08 min).",[["3m_Stn4hxCQ","Basic Market Mechanics"]]]
 ];
 const ACADEMY = [
-[651,"Fundamentos del trading de futuros","Carmine Rosato","n0","Contratos y micros, símbolos y horarios, tipos de orden, riesgo"],
-[433,"Auction Market Theory y seguimiento de tendencia","Rajan Dhall","n1","AMT, perfil de volumen, tamaño de posición"],
-[331,"Estrategia de order flow","Carmine Rosato","n2","Nivel 2 y muros, footprint, prueba de ruptura"],
+[651,"Fundamentos del trading de futuros","Carmine Rosato","n0","5 lecciones, 1.7 h. Qué es un futuro y quién lo usa; puntos y ticks (ES $50, NQ $20 por punto) y por qué empezar en micros; símbolos y vencimientos; por qué pesan las dos primeras horas; velas, tipos de orden y perfil; reversión a la media y gestión de riesgo."],
+[433,"Auction Market Theory y seguimiento de tendencia","Rajan Dhall","n1","7 lecciones, 2.5 h. Subasta y perfil para hallar el valor justo; estrategia de tendencia con media de 21 en tres marcos (diario, horario, 5 min) con objetivo 2 a 1; acierto necesario para 1:1, 2:1 y 3:1; sentimiento antes de la sesión (Fed, VIX, refugios)."],
+[331,"Estrategia de order flow","Carmine Rosato","n2","8 lecciones, 3.5 h. Nivel 2, heatmap y footprint; regla CLC: contexto, ubicación y confirmación antes de cada entrada; compradores atrapados contra muros pasivos; riesgo constante; el retesteo de ruptura, donde la entrada es el segundo paso y no la ruptura."],
 [301,"El sistema de trading de liquidez","Marco Accettone","n2",""],
-[648,"Dominando los niveles GEX","Fredy Sarmiento","n3","Superficie de volatilidad y precio spot; setups cortos y largos"],
+[648,"Dominando los niveles GEX","Fredy Sarmiento","n3","11 lecciones, 1.3 h. Superficie de volatilidad (la implícita mira al futuro); lógica de exposición del creador de mercado; setups de 3, 4 y 5 estrellas, cortos y largos, en ES, NQ, SPX y QQQ; los largos buscan rebote en niveles grandes de gamma negativa; por qué funcionan los niveles, visto desde cliente y creador de mercado."],
 [430,"Masterclass de opciones","Usman Ashraf","n3","Bases, griegas y volatilidad implícita, 0DTE"],
 [432,"Sistema intradía de opciones y futuros","Gala Trades","n3",""],
 [364,"Masterclass de psicología","Rande Howell","n4",""],
