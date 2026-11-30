@@ -1,0 +1,210 @@
+/* ============ MOTOR DE LA PÁGINA ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
+let FEED = { videos: [] };
+const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
+const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["biblioteca", "F5", "BIBLIOTECA"], ["glosario", "F6", "GLOSARIO"]];
+let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
+const lvName = id => LEVELS.find(l => l.id === id).name;
+const yt = id => "https://www.youtube.com/watch?v=" + id;
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const m2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function nav() {
+  const v = view();
+  $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
+  const n = ALL.filter(x => done[x.id]).length;
+  $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
+  $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
+}
+const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
+const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
+function render() { nav(); ({ inicio, lecciones, examen, tpsl, biblioteca, glosario })[view()](); window.scrollTo(0, 0); }
+
+function inicio() {
+  const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
+  const st = l => (streak[l.id] || 0) >= 2 ? '<b class="up">DOMINADO</b>' : scores[l.id] != null ? `mejor nota ${scores[l.id]}% · ${streak[l.id] || 0}/2 aprobados seguidos` : "examen pendiente";
+  $("#app").innerHTML = `<h1>De cero a leer el flujo del Nasdaq</h1>
+  <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y te pone una pregunta al instante. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
+  <h2>Ruta de estudio</h2>
+  ${LEVELS.map((l, i) => `<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}
+    <small>${l.goal}</small><div class="bar" style="margin-top:6px"><i style="width:${pct(l)}%"></i></div>
+    <small>${pct(l)}% leído · ${st(l)}</small></div></button>`).join("")}
+  <h2>Las tres preguntas de siempre</h2>
+  <div class="grid"><div class="box"><h3>1 · ¿Quién ataca?</h3><span class="sans">¿De qué lado vienen las órdenes a mercado?</span></div>
+  <div class="box"><h3>2 · ¿Quién defiende?</h3><span class="sans">¿Hay liquidez real frenando el movimiento?</span></div>
+  <div class="box"><h3>3 · ¿Qué pasó después?</h3><span class="sans">¿El precio continuó, se estancó o giró? La reacción decide.</span></div></div>
+  <div class="row"><button class="btn" data-go="lecciones">Continuar donde lo dejé</button><button class="btn ghost" data-quiz="mix">Práctica rápida · 5 preguntas</button><button class="btn ghost" data-go="tpsl">Calcular TP y SL</button></div>
+  <p class="dim" style="margin-top:18px">Contenido revisado el ${UPDATED}. Videos nuevos y datos de mercado se actualizan solos cada día hábil${MARKET.date ? " (último dato: " + MARKET.date + ")" : ""}.</p>`;
+}
+
+function lecciones() {
+  const L = ALL.find(x => x.id === cur.lesson) || ALL[0], i = ALL.indexOf(L);
+  store.set("nq.last", L.id);
+  if (!cur.check || cur.check.lesson !== L.id) cur.check = { lesson: L.id, q: oneQuestion(L.lv, miss), picked: null };
+  $("#app").innerHTML = `<div class="study"><div class="idx">${LEVELS.map(l => `<h4>${l.name.toUpperCase()}</h4>` + l.lessons.map(x => `<button data-lesson="${x.id}" aria-current="${x.id === L.id}"><span class="ok">${done[x.id] ? "■" : "□"}</span>${x.t}</button>`).join("")).join("")}</div>
+  <article class="read"><span class="tag">${lvName(L.lv)}</span>
+   <h1 style="margin-top:8px">${L.t}</h1>
+   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${L.h}
+   <div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
+   <div class="simple do"><b>HAZLO TÚ</b><p>${L.haz}</p></div>
+   <h2>Compruébalo ahora</h2><div id="check">${qHtml(cur.check.q, cur.check.picked, "cpick")}</div>
+   <div class="row"><button class="btn ghost" data-newcheck="1">Otra pregunta</button></div>
+   ${vids(L.lv)}
+   <div class="row">
+    ${i > 0 ? `<button class="btn ghost" data-lesson="${ALL[i - 1].id}">← Anterior</button>` : ""}
+    <button class="btn" data-done="${L.id}">${done[L.id] ? "Leída ■" : "Marcar como leída"}</button>
+    ${i < ALL.length - 1 ? `<button class="btn ghost" data-lesson="${ALL[i + 1].id}">Siguiente →</button>` : `<button class="btn ghost" data-go="examen">Ir a exámenes →</button>`}
+   </div></article></div>`;
+}
+const vids = lv => `<h2>Videos de este piso</h2><ul>${VIDEOS.filter(v => v[2] === lv && v[3] !== 2).map(v => `<li><a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a> ${v[3] ? '<span class="tag lock">miembros</span>' : ""}</li>`).join("")}</ul>`;
+
+/* Una pregunta: opciones, y al responder explica la trampa de la opción elegida. */
+function qHtml(q, sel, attr) {
+  return `<div class="q"><p>${q.q}</p>${q.o.map((o, k) => `<label class="${sel == null ? "" : o.good ? "good" : k === sel ? "bad" : ""}" data-${attr}="${k}">${"ABCD"[k]} · ${o.t}</label>`).join("")}
+  ${sel != null ? `<div class="ex">${q.o[sel].good ? "<b class='up'>Correcto.</b> " : `<b class='down'>No.</b> ${q.o[sel].why || ""} `}<br>${q.e}</div>` : ""}</div>`;
+}
+function record(q, ok) { if (ok) { if (miss[q.key] > 0) miss[q.key]--; } else miss[q.key] = (miss[q.key] || 0) + 1; store.set("nq2.miss", miss); }
+
+function examen() {
+  if (cur.quiz) return quizView();
+  const card = (id, name, n, extra) => `<div class="box"><h3>${name}</h3><p>${n} preguntas nuevas cada vez<br>Mejor nota: <b class="${(scores[id] || 0) >= 80 ? "up" : "am"}">${scores[id] != null ? scores[id] + "%" : "—"}</b><br>${extra}</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="${id}">Examen</button>${id !== "final" ? `<button class="btn ghost" data-quiz="p:${id}">Práctica sin fin</button>` : ""}</div></div>`;
+  const weak = Object.entries(miss).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Cada pregunta se fabrica al momento con números y escenarios al azar, y las opciones incorrectas son errores reales que comete la gente. Si fallas, te explica en qué trampa caíste. Los temas que más fallas salen más seguido. Se aprueba con 80%.</p>
+  <div class="grid">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
+  ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}</div>
+  ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul>${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
+}
+const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos" };
+function startQuiz(id) {
+  const all = LEVELS.map(l => l.id), practice = id.startsWith("p:"), lv = practice ? id.slice(2) : id;
+  const qs = id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam([lv], practice ? 1 : 10, miss);
+  cur.quiz = { id, lv, practice, i: 0, ok: 0, n: 0, picked: null, qs }; location.hash === "#examen" ? render() : go("examen");
+}
+function quizView() {
+  const z = cur.quiz;
+  if (!z.practice && z.i >= z.qs.length) {
+    const p = Math.round(100 * z.ok / z.qs.length), pass = p >= 80;
+    if (z.id !== "mix") { scores[z.id] = Math.max(scores[z.id] || 0, p); streak[z.id] = pass ? (streak[z.id] || 0) + 1 : 0; store.set("nq2.scores", scores); store.set("nq2.streak", streak); }
+    cur.quiz = null;
+    $("#app").innerHTML = `<h1>Resultado: ${z.ok}/${z.qs.length} · ${p}%</h1><div class="verdict ${pass ? "go" : "no"}">${pass ? (z.id !== "mix" && streak[z.id] >= 2 ? "Aprobado dos veces seguidas: piso dominado." : "Aprobado. Repítelo: el piso se da por dominado con dos aprobados seguidos, y el siguiente examen será distinto.") : "Aún no. El siguiente intento trae preguntas nuevas e insiste en lo que fallaste."}</div>
+    <div class="row"><button class="btn" data-quiz="${z.id}">Otro examen distinto</button><button class="btn ghost" data-go="examen">Volver a exámenes</button></div>`; nav(); return;
+  }
+  const q = z.qs[z.i];
+  $("#app").innerHTML = `<span class="tag">${z.practice ? `PRÁCTICA · ${lvName(z.lv)} · ${z.ok}/${z.n} aciertos` : `PREGUNTA ${z.i + 1} DE ${z.qs.length} · ACIERTOS ${z.ok}`}</span>
+  ${qHtml(q, z.picked, "pick")}
+  <div class="row">${z.picked != null ? `<button class="btn" data-next="1">${z.practice || z.i + 1 < z.qs.length ? "Siguiente →" : "Ver resultado"}</button>` : ""}${z.practice ? `<button class="btn ghost" data-stop="1">Terminar práctica</button>` : ""}</div>`;
+}
+
+/* Cálculo puro de la orden. shortcut: precios a mano o del cierre diario; no hay feed intradía. Conectar uno si se quiere en vivo. */
+function calc(o) {
+  const pv = o.c === "NQ" ? 20 : 2, dir = o.dir === "long" ? 1 : -1, T = 0.25, round = x => Math.round(x / T) * T;
+  const sl = round(o.inv - dir * o.buf * T), riskPts = dir * (o.entry - sl);
+  if (!(riskPts > 0)) return { err: dir > 0 ? "En un largo, la invalidación debe estar por debajo de la entrada." : "En un corto, la invalidación debe estar por encima de la entrada." };
+  const perC = riskPts * pv + (o.cost || 0), budget = o.acct * o.riskPct / 100 * (o.gamma === "neg" ? 0.5 : 1), n = Math.floor(budget / perC);
+  const tps = [o.tp1, o.tp2].filter(x => x > 0).map(p => ({ p, pts: dir * (p - o.entry), r: dir * (p - o.entry) / riskPts }));
+  if (tps.some(t => t.pts <= 0)) return { err: "El objetivo debe estar a favor de la operación." };
+  return { sl, riskPts, perC, budget, n, tps };
+}
+console.assert((r => r.sl === 27059.5 && r.riskPts === 10.5 && r.n === 11 && r.tps[0].r === 2)(calc({ c: "MNQ", dir: "long", entry: 27070, inv: 27061.5, buf: 8, tp1: 27091, tp2: 0, acct: 50000, riskPct: 0.5, gamma: "pos", cost: 0 })), "calc self-check");
+
+const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, máximo o mínimo previo, nodo de gamma)", "El contexto favorece la dirección (balance o tendencia, régimen de gamma)", "El heatmap muestra liquidez real (se queda y se llena; no se retira)", "El footprint confirma: absorción, imbalance apilado o agotamiento", "Ya vi la reacción: reclaim, ruptura de estructura o retesteo débil"];
+function tpsl() {
+  const L = MARKET.last || 27000;
+  const f = store.get("nq2.calc", { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0 });
+  const inp = (id, l, step) => `<label>${l}<input id="c-${id}" type="number" step="${step}" value="${f[id]}"></label>`;
+  const sel = (id, l, opts) => `<label>${l}<select id="c-${id}">${opts.map(([v, t]) => `<option value="${v}" ${f[id] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
+  $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
+  <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
+  ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
+  <h2>1 · Confluencia (mínimo 3 de 5)</h2>
+  <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
+  <h2>2 · La operación</h2>
+  <form class="calc" id="calc">
+   ${sel("c", "Contrato", [["MNQ", "MNQ · $2/pt"], ["NQ", "NQ · $20/pt"]])}
+   ${sel("dir", "Dirección", [["long", "Largo (compra)"], ["short", "Corto (venta)"]])}
+   ${inp("entry", "Precio de entrada", 0.25)}
+   ${inp("inv", "Extremo de la estructura (invalidación)", 0.25)}
+   ${inp("buf", "Colchón en ticks", 1)}
+   ${sel("gamma", "Régimen de gamma", [["pos", "Positivo (rango)"], ["neg", "Negativo (tendencia)"]])}
+   ${inp("tp1", "Objetivo 1: primer imán (VWAP, POC)", 0.25)}
+   ${inp("tp2", "Objetivo 2: siguiente nivel (0 = ninguno)", 0.25)}
+   ${inp("acct", "Cuenta, o drawdown permitido si es de fondeo ($)", 100)}
+   ${inp("riskPct", "Riesgo por operación (%)", 0.05)}
+   ${inp("cost", "Comisiones ida y vuelta por contrato ($)", 0.1)}
+  </form>
+  <div id="res"></div>
+  <h2>Reglas que aplica</h2>
+  <ul><li>Stop = extremo de la estructura más el colchón. En gamma negativa: al menos 16 ticks y la mitad del riesgo.</li>
+  <li>Contratos redondeados hacia abajo. Si da cero, no hay operación; no se estrecha el stop.</li>
+  <li>Objetivos en niveles del mapa, colocados un poco antes. Si el objetivo 1 da menos de 1.5R, no compensa.</li>
+  <li>Si la razón de la entrada desaparece (muro roto, iceberg sin reponer), se sale sin esperar al stop.</li></ul>`;
+  const upd = () => {
+    const o = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); o[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
+    store.set("nq2.calc", o);
+    const r = calc(o), k = CHECKS.filter((_, i) => $("#k-" + i).checked).length;
+    if (r.err) { $("#res").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
+    const lines = []; let cls = "go";
+    if (k < 3) { lines.push(`Solo ${k} de 5 confluencias marcadas. Con menos de 3 no hay operación.`); cls = "no"; }
+    if (r.tps[0] && r.tps[0].r < 1.5) { lines.push(`El objetivo 1 queda a ${r.tps[0].r.toFixed(2)}R. Por debajo de 1.5R no compensa.`); cls = "no"; }
+    if (!r.tps.length) { lines.push("Falta al menos un objetivo."); cls = "no"; }
+    if (r.n < 1) { lines.push(o.c === "NQ" ? "El stop no cabe en tu riesgo con NQ. Prueba MNQ." : "El stop no cabe en tu riesgo ni con 1 MNQ. No es tu operación."); cls = "no"; }
+    if (o.gamma === "neg" && o.buf < 16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
+    if (MARKET.atr14 && r.riskPts > MARKET.atr14 / 4) lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos, más de la cuarta parte del rango diario medio (${MARKET.atr14}). Para una operación intradía es muy amplio: revisa la estructura.`);
+    if (cls === "go") lines.unshift("La operación cumple las reglas. Coloca stop y objetivos antes de entrar.");
+    $("#res").innerHTML = `<div class="out">
+      <div><small>Stop loss</small><b class="down">${m2(r.sl)}</b></div>
+      <div><small>Riesgo</small><b>${r.riskPts.toFixed(2)} pts</b></div>
+      <div><small>Riesgo por contrato</small><b>$${m2(r.perC)}</b></div>
+      <div><small>Contratos ${o.c}</small><b class="am">${r.n}</b></div>
+      <div><small>Riesgo total</small><b>$${m2(r.n * r.perC)}</b></div>
+      ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
+    </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
+  };
+  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd();
+}
+
+function biblioteca() {
+  const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
+  const news = FEED.videos.filter(v => /^[w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
+  $("#app").innerHTML = `<h1>Biblioteca</h1>
+  <h2>Novedades · se actualiza sola</h2>
+  ${news.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Fuente</th><th>Video</th></tr>${news.map(v => `<tr><td>${esc(v.d)}</td><td>${esc(v.src)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td></tr>`).join("")}</table></div>` : `<p class="dim">Aquí aparecen los videos nuevos de tus canales y listas. Se revisan cada día hábil en el sitio de GitHub Pages.</p>`}
+  <h2>Tus videos del canal Forex Trading, por piso</h2>
+  <p class="dim">Los 34 primeros están resumidos dentro de las lecciones, incluidos 14 de miembros. El último exige un nivel de membresía superior al de tu cuenta y no se pudo abrir.</p>
+  <div class="tw"><table><tr><th>Piso</th><th>Video</th><th></th></tr>${VIDEOS.map(v => `<tr><td>${lv(v[2])}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a></td><td>${v[3] === 2 ? '<span class="tag lock">nivel superior · sin acceso</span>' : v[3] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
+  <h2>Las listas de tus capturas</h2>
+  ${PLAYLISTS.map(p => `<div class="box" style="margin-bottom:8px"><h3>${p[1] ? `<a href="https://www.youtube.com/playlist?list=${p[1]}" target="_blank" rel="noopener">${p[0]}</a>` : p[0]} <span class="tag">${lv(p[2])}</span></h3><p style="margin:4px 0">${p[3]}</p><span class="sans">Empieza por: ${p[4].map(v => `<a href="${yt(v[0])}" target="_blank" rel="noopener">${v[1]}</a>`).join(" · ")}</span></div>`).join("")}
+  <h2>Chart Academy · clases que encajan con cada piso</h2>
+  <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY.map(a => `<tr><td>${lv(a[3])}</td><td><a href="https://app.chartacademy.com/masterclasses/${a[0]}" target="_blank" rel="noopener">${a[1]}</a></td><td>${a[2]}</td><td>${a[4]}</td></tr>`).join("")}</table></div>
+  <h2>Tu Telegram</h2>
+  <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
+}
+
+function glosario() {
+  $("#app").innerHTML = `<h1>Glosario</h1><input id="cmd" placeholder="Buscar término…" aria-label="Buscar término" style="max-width:420px;margin:8px 0 12px"><div class="tw"><table id="gl"></table></div>`;
+  const draw = () => { const s = $("#cmd").value.toLowerCase(); $("#gl").innerHTML = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)).map(g => `<tr><td class="am" style="white-space:nowrap;font-family:var(--mono)">${g[0]}</td><td>${g[1]}</td></tr>`).join("") || `<tr><td class="dim">Sin resultados.</td></tr>`; };
+  $("#cmd").addEventListener("input", draw); draw();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-cpick],[data-next],[data-stop],[data-newcheck]"); if (!t) return;
+  const d = t.dataset, z = cur.quiz;
+  if (d.go) { if (d.go !== "examen") cur.quiz = null; go(d.go); }
+  else if (d.lesson) { cur.lesson = d.lesson; go("lecciones"); }
+  else if (d.level) { const l = LEVELS.find(x => x.id === d.level); cur.lesson = (l.lessons.find(x => !done[x.id]) || l.lessons[0]).id; go("lecciones"); }
+  else if (d.done) { done[d.done] = !done[d.done]; store.set("nq.done", done); render(); }
+  else if (d.quiz) startQuiz(d.quiz);
+  else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
+  else if (d.newcheck) { cur.check = { lesson: cur.lesson, q: oneQuestion((ALL.find(x => x.id === cur.lesson) || ALL[0]).lv, miss), picked: null }; $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
+  else if (d.next && z) { if (z.practice) z.qs = buildExam([z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
+  else if (d.stop) { cur.quiz = null; render(); }
+});
+window.addEventListener("hashchange", render);
+render();
+/* Datos que se actualizan solos (solo en el sitio; en otros sitios se usa la copia incluida). */
+Promise.all([fetch("data/market.json").then(r => r.ok ? r.json() : null), fetch("data/feed.json").then(r => r.ok ? r.json() : null)])
+  .then(([m, f]) => { if (m && m.last) MARKET = m; if (f && f.videos) FEED = f; if (!cur.quiz) { nav(); if (view() === "biblioteca" || view() === "inicio") render(); } }).catch(() => {});
