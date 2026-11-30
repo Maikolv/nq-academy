@@ -1,13 +1,15 @@
 {
- "date": "2026-11-30",
- "last": 27101.75,
- "high": 27238,
- "low": 26768.25,
- "prevHigh": 26868.75,
- "prevLow": 25997.5,
- "prevClose": 26765,
- "atr14": 1023,
- "qqq": 658.88,
- "ratio": 41.133,
- "at": 1796069897
+ "date": "2026-11-27",
+ "last": 26765,
+ "high": 26868.75,
+ "low": 25997.5,
+ "prevHigh": 26350.75,
+ "prevLow": 25027.5,
+ "prevClose": 26100.25,
+ "atr14": 1088,
+ "qqq": 650.99,
+ "ratio": 41.114,
+ "source": "Yahoo Finance · serie diaria NQ=F/QQQ existente",
+ "priceType": "daily_close",
+ "realtime": false
 }

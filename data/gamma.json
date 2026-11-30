@@ -1,15 +1,11 @@
 {
- "at": 1796070501,
- "qqq": 658.73,
- "ratio": 41.133,
- "net": 1.36,
- "zero": 657.2,
- "callWall": 660,
- "putWall": 640,
- "nq": {
-  "zero": 27035,
-  "callWall": 27150,
-  "putWall": 26325
- },
- "contracts": 1181
+ "status": "unavailable",
+ "estimated": true,
+ "updatedAt": null,
+ "zeroGamma": null,
+ "majorCall": null,
+ "majorPut": null,
+ "reason": "CBOE prohíbe la extracción automatizada de sus cadenas retrasadas. No se ha identificado una fuente gratuita con permiso de automatización y publicación para este sitio.",
+ "alternative": "Modelo educativo con datos hipotéticos; no representa GEX observado ni en vivo.",
+ "documentation": "docs/DATA_SOURCES.md"
 }

@@ -1,0 +1,159 @@
+# Fuentes gratuitas y configuración
+
+Evaluación: 30 de noviembre de 2026. No se crearon cuentas, claves ni suscripciones. Las altas y los secretos los configura el propietario. Este proyecto no genera recomendaciones ni señales nuevas a partir de los datos.
+
+## Resumen
+
+| Fuente | Resultado | Secretos de Actions | Archivos públicos |
+| --- | --- | --- | --- |
+| YouTube Data API v3 | Integrada para @ForexTrading-2023; reemplaza el scraping de directos y el RSS de ese canal | `YOUTUBE_API_KEY` | `data/streams.json`, entradas Forex Trading en `data/feed.json` |
+| Telegram Bot API | Integrada, solo mensajes que lleguen al bot desde chats autorizados | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_CHAT_IDS` | `data/alerts.json` |
+| Finnhub | Titulares útiles, pero el plan personal no autoriza redistribuirlos públicamente | Ninguno necesario; `FINNHUB_API_KEY` no se usa | Ninguno |
+| Alpha Vantage | `NEWS_SENTIMENT` aparece como Premium; la licencia estándar es de uso personal | Ninguno necesario; `ALPHAVANTAGE_API_KEY` no se usa | Ninguno |
+| Reserva Federal, RSS oficiales | Sustituto gratuito integrado para noticias macroeconómicas | Ninguno; no requiere cuenta | `data/news.json` |
+| CBOE, cadenas QQQ/NDX retrasadas | No se extraen: prohibición expresa de automatización | Ninguno | `data/gamma.json`: no disponible, niveles `null` |
+| Precio NQ/QQQ diario y calendario económico | Se conservan las fuentes existentes | Ninguno | `data/market.json`, `data/calendar.json` |
+
+Los otros cinco RSS educativos de YouTube se mantienen. Los JSON de alertas y titulares quedan disponibles como datos; esta ampliación no añade un panel de alertas ni conecta esos datos a las calculadoras o exámenes. Se adapta la tabla de directos y el panel de disponibilidad de gamma. Se conservan las nuevas clases y apuntes incorporados en main. El texto de las lecciones no cambia.
+
+## Guardar secretos en GitHub
+
+Para cada nombre indicado abajo:
+
+1. Abre [Maikolv/nq-flow-academy](https://github.com/Maikolv/nq-flow-academy).
+2. Entra en **Settings → Secrets and variables → Actions**.
+3. En **Repository secrets**, pulsa **New repository secret**.
+4. Introduce el nombre exacto en **Name** y pega el valor en **Secret**.
+5. Pulsa **Add secret**. Para reemplazarlo después, usa **Update**.
+
+No lo guardes como variable pública, archivo `.env`, código, JSON ni comentario. El workflow solo entrega estos secretos al paso `node scripts/update.mjs` mediante `env:`; el script los lee de `process.env`. El navegador del sitio solo descarga los JSON resultantes.
+
+## 1. YouTube Data API v3
+
+### Lo que debes hacer tú en el navegador
+
+1. Abre [Google Cloud Console](https://console.cloud.google.com/). Inicia sesión con TU cuenta de Google. Si necesitas una cuenta, pulsa **Crear cuenta** y completa tú sus datos y contraseña.
+2. En el selector de proyectos de la barra superior, pulsa **Nuevo proyecto**, escribe un nombre como `nq-flow-academy` y pulsa **Crear**. Selecciona ese proyecto.
+3. Abre **APIs y servicios → Biblioteca**, busca **YouTube Data API v3**, abre el resultado oficial y pulsa **Habilitar**.
+4. Abre **APIs y servicios → Credenciales → Crear credenciales → Clave de API**. No necesitas OAuth para consultar estos videos públicos.
+5. Copia tu clave y abre **Editar clave de API**. En **Restricciones de API**, selecciona **Restringir clave → YouTube Data API v3 → Guardar**.
+6. Para los runners compartidos de GitHub Actions, deja **Restricciones de aplicaciones: Ninguna**. Una restricción por referente HTTP corresponde a navegadores; una IP fija no corresponde al runner compartido. La clave queda protegida por el secreto y la restricción a esta API.
+7. Guarda la clave como **`YOUTUBE_API_KEY`** en los secretos del repositorio siguiendo los pasos anteriores. No actives facturación ni solicites ampliaciones de cuota para esta integración.
+8. Consulta **APIs y servicios → YouTube Data API v3 → Cuotas y límites del sistema** para comprobar la cuota efectiva de TU proyecto. Usa un proyecto dedicado y evita compartir esta cuota con otras aplicaciones.
+
+Estos pasos se basan en la [guía oficial de inicio](https://developers.google.com/youtube/data/getting-started).
+
+### Comportamiento y cuota
+
+En cada actualización sin caché se resuelve el handle con `channels.list`, se consultan los últimos 50 uploads con `playlistItems.list`, se ejecutan dos `search.list` (`live` y `upcoming`) y se verifican los IDs con `videos.list` en lotes de hasta 50. También se revisan hasta 24 directos anteriores. Un ID privado/eliminado que ya no devuelve la API se elimina de la nueva instantánea. No se consultan videos exclusivos mediante credenciales ajenas ni se reproduce contenido restringido.
+
+El límite local es dos búsquedas y hasta seis llamadas a otros endpoints por ejecución. Si hay más de 50 emisiones en cualquiera de los dos estados, se conserva la instantánea anterior; no se siguen páginas sin límite. La caché de 25 minutos evita actualizaciones repetidas inmediatas. Los últimos 50 uploads no constituyen una descarga de todo el historial.
+
+La [calculadora de cuota oficial consultada](https://developers.google.com/youtube/data/determine_quota_cost) indica **100 búsquedas diarias en un bucket propio** y **10.000 unidades diarias para los demás endpoints**; las páginas antiguas que contaban 100 unidades por búsqueda pueden describir otro esquema. Verifica lo que muestre tu consola. El workflow tiene 20 ejecuciones programadas por día hábil: hasta 40 búsquedas y 120 unidades de los demás métodos, antes de la caché. Los fines de semana hay dos ejecuciones. Las ejecuciones manuales también consumen cuota: no las repitas masivamente. Ante 403/429 o errores de API, no hay reintentos ni rotación de claves; se preserva el último archivo.
+
+`live` proviene del estado público del video, comprobando también su finalización. `upcoming` se muestra como programado. La API pública no acredita de forma fiable si el acceso requiere membresía: se almacena `members: null` y la tabla indica **consultar en YouTube**. Después de dos horas sin una consulta reciente, la tabla muestra **sin verificar**, aunque conserve el último `live` recibido. Una lista vacía válida no reactiva enlaces de ejemplo como si estuviesen vivos.
+
+La [política de datos de YouTube](https://developers.google.com/youtube/terms/developer-policies) exige refrescar o eliminar datos almacenados dentro de sus plazos, incluido el de 30 días aplicable a estos metadatos. Cada éxito reemplaza las entradas Forex con datos verificados. Conservar el último archivo ante fallos no autoriza un archivo histórico indefinido: si la API permanece inaccesible, el propietario debe retirar los metadatos caducados de la publicación y gestionar las copias/historial del repositorio conforme a esa política.
+
+## 2. Telegram: mensajes recibidos por TU bot
+
+### Alta y token, hechos por ti
+
+1. Abre [Telegram Web](https://web.telegram.org/) e inicia sesión con tu cuenta. Si no tienes cuenta, regístrala tú en la aplicación oficial con tu número y vuelve a Telegram Web; no hace falta inventar un registro web que Telegram no ofrezca.
+2. Abre el enlace oficial [@BotFather](https://t.me/BotFather) y comprueba que sea el bot oficial verificado. Pulsa **Start**.
+3. Envía `/newbot`, elige un nombre y después un usuario único que termine en `bot`.
+4. BotFather te entregará el token de TU bot. Guárdalo como **`TELEGRAM_BOT_TOKEN`** en GitHub. No lo envíes en este chat ni a otro bot.
+5. Abre el enlace de tu nuevo bot, pulsa **Start** y envíale un mensaje de prueba con el formato de abajo.
+6. Para obtener tu chat autorizado, abre **en tu propio navegador** la dirección `https://api.telegram.org/bot<TU_TOKEN>/getUpdates`, reemplazando tú el marcador por tu token. No compartas esa URL ni una captura. Busca `result[].message.chat.id`. Una consulta sin `offset` permite inspeccionar los updates sin confirmarlos. Si el resultado está vacío, envía otro mensaje y recarga.
+7. Guarda ese número como **`TELEGRAM_ALLOWED_CHAT_IDS`**. Para varios chats, separa sus IDs con comas. Los IDs de grupos/canales pueden ser negativos y deben conservar su signo. Este secreto adicional evita publicar mensajes de cualquier desconocido que encuentre el bot.
+8. Para un grupo propio, añade el bot. Con el modo de privacidad predeterminado, envía `/alert@TuBot NQ price=26977.25 side=bid volume=120`. Si necesitas que vea todos los mensajes humanos del grupo, usa `/setprivacy` en BotFather, selecciona tu bot, pulsa **Disable** y vuelve a añadirlo al grupo, como indica [Telegram](https://core.telegram.org/bots/features#privacy-mode). Autoriza únicamente un grupo creado para alertas públicas.
+9. Para un canal propio, añade el bot con los permisos mínimos que Telegram solicite y autoriza el `chat.id` del `channel_post` que aparezca en `getUpdates`.
+
+La [guía oficial de bots](https://core.telegram.org/bots) documenta BotFather y el token. No se envían mensajes ni se cambia la configuración de Telegram desde el actualizador.
+
+### Formato aceptado
+
+```text
+NQ price=26977.25 side=bid volume=120 time=2026-11-30T09:31:00-05:00
+NQ precio:26977.25 lado:ask volumen:45
+```
+
+Debe aparecer `NQ` y los campos explícitos `price/precio`, `side/lado` y `volume/volumen`. Lados admitidos: `bid`, `ask`, `buy`, `sell`; se conserva lo declarado sin traducirlo a una recomendación ni inferir agresor. El precio usa punto decimal; se admite coma de miles al estilo `26,977.25`. El volumen es un entero no negativo en las unidades del emisor. Una hora opcional debe ser ISO 8601 con zona; si falta, se utiliza la hora de recepción del mensaje que proporciona Telegram, nunca una hora de mercado inventada. Se convierte a UTC. Un mensaje de otro formato se ignora; no se adivinan campos.
+
+`data/alerts.json` contiene `alerts: [{ id, price, side, volume, time }]`, hasta 500 registros, más metadatos y `nextUpdateId`. El ID es el del update, no el de la persona. No se guarda texto original, nombre, teléfono, ID de chat ni token. El JSON y su historial Git son públicos: usa exclusivamente alertas propias o que tengas permiso de publicar, sin información personal. Los ejemplos anteriores son ejemplos de formato, no observaciones de mercado.
+
+### Límites de recepción y persistencia
+
+- El bot ve mensajes que recibe; no puede leer tus conversaciones personales ni obtener historial arbitrario. Los bots no ven mensajes de otros bots según la [FAQ oficial](https://core.telegram.org/bots/faq). Si la alerta procede de otro bot, puedes reenviarla o copiarla tú al bot propio si tienes permiso; esto no importa automáticamente alertas ajenas. Publicar un mensaje mediante `sendMessage` de TU bot tampoco crea por sí mismo un update entrante para ese mismo bot.
+- Se consulta `getWebhookInfo` y luego una sola página de `getUpdates` de hasta 100 updates por ejecución. No hay long polling ni más consumidores concurrentes. Con webhook activo, se conserva el archivo y no se borra ni reemplaza ese webhook: usa un bot dedicado.
+- El cursor se guarda junto a las alertas. Solo la ejecución siguiente usa ese cursor para confirmar lo ya guardado en Git. Si falla la descarga, el JSON o el push, los updates nuevos pueden recibirse de nuevo y se deduplican por ID. El workflow serializa las ejecuciones con `concurrency`.
+- Tras más de siete días sin updates procesados se omite el cursor para admitir la aleatorización de IDs de Telegram. No consumas manualmente la cola con otro programa después de configurar Actions.
+- Telegram conserva updates entrantes **como máximo 24 horas** según su [Bot API](https://core.telegram.org/bots/api#getupdates). Se añadieron ejecuciones a las 00:35 y 06:35 UTC todos los días, también fines de semana. Actions puede retrasarse o deshabilitar programaciones por inactividad; no hay garantía de recepción inmediata ni de recuperar un backlog mayor que la capacidad de 100 updates por ejecución.
+
+## 3. Noticias: evaluación y sustituto gratuito
+
+### Finnhub
+
+Sus titulares generales aportarían información de mercado. Sin embargo, sus [términos de redistribución](https://finnhub.io/terms-of-service) exigen autorización escrita para compartir datos o resultados derivados con terceros. Un repositorio público y GitHub Pages comparten esos datos. No se integra Finnhub, no se añade `FINNHUB_API_KEY` al workflow y se consumen **cero llamadas**.
+
+No necesitas cuenta para esta solución. Si deseas evaluar Finnhub solo para uso privado: abre [Finnhub](https://finnhub.io/), pulsa **Get free API key / Register**, completa tú el formulario y contraseña, verifica el correo si lo pide e inicia sesión; copia tu API key desde el **Dashboard**. El nombre previsto para una futura integración expresamente autorizada sería `FINNHUB_API_KEY`. No guardes ni actives ese secreto para esta versión: tener la clave no concede derechos de publicación.
+
+### Alpha Vantage
+
+La [documentación actual](https://www.alphavantage.co/documentation/#news-sentiment) identifica **Market News & Sentiment** como **Premium**. Su cuota estándar gratuita es de [25 llamadas diarias](https://www.alphavantage.co/support/), pero eso no convierte un endpoint Premium en gratuito. Además, la [licencia estándar](https://www.alphavantage.co/terms_of_service/) limita el uso a actividades personales e individuales salvo acuerdo escrito. No se integra, no se añade `ALPHAVANTAGE_API_KEY` al workflow y se consumen **cero llamadas**.
+
+Si quieres evaluar sus funciones gratuitas para uso privado: abre [Get Free API Key](https://www.alphavantage.co/support/#api-key), completa tú los campos solicitados, usa tu correo legítimo, acepta los términos si estás de acuerdo y pulsa **Get Free API Key**. Copia la clave que te entregue el servicio y sigue cualquier verificación por correo. El nombre previsto para una futura integración autorizada sería `ALPHAVANTAGE_API_KEY`; esta versión no lo necesita. No solicites un plan de pago para completar esta tarea.
+
+### Sustituto integrado: Reserva Federal
+
+Se utilizan los RSS oficiales de política monetaria y discursos/testimonios del Board. No necesitas crear cuenta, obtener clave ni guardar secreto. Son titulares con fecha UTC, atribución y enlace al comunicado, sin copiar artículos completos ni imágenes. El Board permite distribuir su información de dominio público con atribución, salvo materiales expresamente exceptuados, según su [aviso de derechos](https://www.federalreserve.gov/disclaimer.htm). Los enlaces se obtienen de su [directorio oficial de RSS](https://www.federalreserve.gov/feeds/feeds.htm).
+
+Se hacen dos peticiones por actualización, con caché de una hora y hasta 40 titulares deduplicados. Si cualquiera de los RSS falla o devuelve una estructura inválida, se conserva todo `data/news.json`. No se saltan bloqueos ni se extraen páginas de prensa comercial. La cobertura es más limitada que Finnhub: decisiones y comunicaciones monetarias útiles como contexto del Nasdaq, sin garantizar titulares generales de empresas o del mercado. El calendario económico gratuito existente se mantiene por separado.
+
+## 4. Gamma: no hay una cadena CBOE libre para este proceso
+
+El [dashboard oficial QQQ de CBOE](https://www.cboe.com/data/quotes/qqq/options) prohíbe expresamente descargar sus tablas retrasadas mediante programas, consultas o software de extracción automática. La [política de datos de CBOE](https://cdn.cboe.com/resources/membership/Market_Data_Policies.pdf) también diferencia consulta, datos retrasados y redistribución. Que una tabla se vea gratis no implica permiso para automatizarla ni republicar derivados de ella.
+
+Por eso no se llaman endpoints internos de cadenas QQQ/NDX, no se hace scraping y no se calcula un GEX con esos datos. No necesitas cuenta, clave ni secreto. `data/gamma.json` declara `status: unavailable`, `estimated: true` y niveles `null`; la marca indica la naturaleza del producto solicitado, no que exista una estimación calculada. No hay niveles ficticios presentados como observados.
+
+El sustituto gratuito es la calculadora educativa de opciones ya existente, con datos hipotéticos introducidos por el usuario. No aporta zero gamma observado, interés abierto actual ni un mapa intradía. No se ha verificado una fuente gratuita que conceda conjuntamente cadenas completas, automatización y publicación de los derivados necesarios para este sitio. Un proveedor de pago con licencia de datos/derivados sería otra vía, fuera del alcance gratuito.
+
+### Supuestos que requeriría una estimación diaria autorizada
+
+Si en el futuro se obtiene una cadena con derechos adecuados, una aproximación debe declarar fecha de cadena y de interés abierto, subyacente, vencimientos incluidos, IV por contrato, tasas, dividendos y multiplicadores. Con gamma Black–Scholes, el cálculo típico por movimiento del 1 % es:
+
+```text
+GEX_call(S) = +gamma_call(S) × OI_call × multiplicador × S² × 0.01
+GEX_put(S)  = -gamma_put(S)  × OI_put  × multiplicador × S² × 0.01
+```
+
+Calls positivas y puts negativas son una convención de inventario supuesto; el interés abierto no revela qué parte pertenece a dealers ni su signo real. Para contratos estándar, el multiplicador de QQQ es 100 acciones y el de NDX es 100 dólares por punto; se debe verificar cada contrato y excluir o tratar por separado los ajustados. Para zero gamma habría que recalcular gamma en una malla de precios, manteniendo explícito el supuesto sobre IV, sumar y localizar cambios de signo; puede haber ninguno o varios. El nodo call y el nodo put serían los strikes con mayor suma de magnitud por tipo, no los de mayor volumen intradía. QQQ tiene ejercicio americano y dividendos: Black–Scholes europeo sería una aproximación. No deben mezclarse contratos ajustados o vencidos sin tratarlos correctamente; los 0DTE requieren tiempos de expiración precisos.
+
+Para cadenas **QQQ**, convertir solo las coordenadas de precio con `ratio = cierre_NQ / cierre_QQQ` de la misma fecha: `nivel_NQ_aprox = strike_QQQ × ratio`. No transforma la exposición monetaria en una exposición real de futuros. Para cadenas **NDX**, la razón correcta sería `NQ/NDX`, no `NQ/QQQ`; esa serie NDX adicional no está integrada. La base del futuro y el movimiento intradía hacen variar las razones. Todo resultado se rotularía **estimación diaria con OI retrasado**, nunca GEX en vivo ni State/flujo de hoy. Estas fórmulas son documentación de un modelo posible; no se ejecutan ni producen señales.
+
+Referencias de contrato: [ficha NDX/NDXP de Nasdaq](https://www.nasdaq.com/NDX_NDXP_Factsheet) y [opciones sobre ETP de CBOE](https://www.cboe.com/exchange-traded-stock).
+
+## 5. Precio NQ: cierre diario y opciones de pago
+
+Se mantiene el endpoint diario existente de Yahoo para `NQ=F` y QQQ, sin clave ni cuenta nueva. El actualizador excluye la vela del día hasta después de las 18:00 de Nueva York y alinea las fechas de ambos instrumentos antes de calcular la razón. Se registra `priceType: daily_close` y `realtime: false`. Se trata del cierre de la serie diaria del proveedor, **no necesariamente del settlement oficial de CME**, ni de un contrato de vencimiento fijo. Si falla cualquiera de las dos series, falta historial o hay datos inválidos, conserva `data/market.json`. No se amplía a datos intradía ni se atribuye una licencia de tiempo real a esa fuente existente.
+
+Opciones de pago, solo informativas; no se contrataron ni se crean secretos para ellas:
+
+- **API del bróker**, por ejemplo [Interactive Brokers](https://www.interactivebrokers.com/docs/tws-api/doc/md/market-data-limitations): normalmente requiere cuenta habilitada, permisos y suscripción de datos CME apropiada para API. [Nivel 1](https://www.interactivebrokers.com/support/faq/content/receive-real-time-data-tws-1491287373) puede bastar para cotizaciones; profundidad requiere otra cobertura. Se necesita un servicio autenticado propio, no credenciales del bróker en Pages. El precio y los derechos dependen de profesional/no profesional y del uso. La redistribución pública debe comprobarse aparte.
+- **[Databento CME Globex MDP 3.0](https://databento.com/pricing/)**: API de mercado y servicio Live bajo plan y licencia. Las tarifas dependen del plan y derechos de uso; consulta la oferta vigente y si incluye licencias o requiere otras. Los créditos promocionales históricos no equivalen a un feed NQ en vivo gratuito permanente. Databento [retiró el alta de planes Live CME por consumo en 2025](https://www.databento.tech/blog/introducing-new-cme-pricing-plans); no se promete esa tarifa antigua. Para publicarlo habría que contratar derechos de distribución y un backend, fuera de este trabajo.
+
+## Ejecución y comprobaciones
+
+En un clon del repositorio con Node 20 o superior:
+
+```sh
+node --test scripts/update.test.mjs
+node scripts/update.mjs
+node scripts/build.mjs
+```
+
+Para activar en GitHub: incorpora los cambios, configura los tres secretos y abre **Actions → Actualizar datos → Run workflow**, elige la rama que contiene los cambios y pulsa **Run workflow**. Revisa los logs y el commit generado. Después deja que se ejecute el cron. El workflow compila `index.html` y guarda `data/` e `index.html`; conserva el comportamiento previo de publicación del repositorio. `build.mjs` también genera su copia privada existente en `../index.html`.
+
+Las peticiones tienen timeout de 20 segundos, comprueban HTTP/estructura y no siguen redirecciones. No se registran URLs con claves, respuestas de error ni excepciones que puedan contener secretos. El reemplazo de cada JSON usa un archivo temporal y rename. Las fuentes fallan de forma independiente; los logs indican qué archivo se conservó.
+
+Los tests utilizan respuestas simuladas y directorios temporales: no consumen cuotas, no envían mensajes y comprueban conservación, errores 200/429, lotes, caché, cursor, filtrado de chats, fechas de mercado y estados de la tabla. La recepción autenticada real de YouTube/Telegram solo puede verificarse después de que el propietario configure sus propias credenciales. El éxito local no demuestra por sí solo que Actions o el despliegue de Pages hayan corrido.

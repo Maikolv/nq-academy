@@ -2,23 +2,24 @@
 const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
 
 function streamsHtml() {
-  const list = (LIVE.videos && LIVE.videos.length ? LIVE.videos.map(v => [v.id, v.t, v.members ? 1 : 0, v.live]) : STREAM_SEEDS.map(s => [...s, true])).filter(v => /^[\w-]{11}$/.test(v[0]));
-  const nq = v => /NQ|NDX|Nasdaq/i.test(v[1]);
-  return `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th></th></tr>${[...list.filter(v => v[3] && nq(v)), ...list.filter(v => v[3] && !nq(v)), ...list.filter(v => !v[3] && nq(v)).slice(0, 3)].map(v => `<tr><td>${v[3] ? '<b class="up">EN VIVO</b>' : '<span class="dim">terminado</span>'}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${esc(v[1])}</a></td><td>${v[2] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
-  <p class="dim">${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}Si un enlace ya terminó, los nuevos están en <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a>.</p>`;
+  const checked = Date.parse(LIVE.updatedAt || "");
+  const recent = Number.isFinite(checked) && Date.now() - checked >= 0 && Date.now() - checked < 2 * 3600e3;
+  const list = (Array.isArray(LIVE.videos) ? LIVE.videos : STREAM_SEEDS.map(s => ({ id: s[0], t: s[1], members: !!s[2] }))).filter(v => /^[\w-]{11}$/.test(v.id));
+  const nq = v => /NQ|NDX|Nasdaq/i.test(v.t);
+  const rows = [...list.filter(v => v.live && nq(v)), ...list.filter(v => v.live && !nq(v)), ...list.filter(v => v.upcoming), ...list.filter(v => !v.live && !v.upcoming && nq(v)).slice(0, 3)];
+  const state = v => !recent ? '<span class="dim">sin verificar</span>' : v.live ? '<b class="up">EN VIVO</b>' : v.upcoming ? '<span class="dim">programado</span>' : '<span class="dim">terminado</span>';
+  return `${rows.length ? `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th>Acceso</th></tr>${rows.map(v => `<tr><td>${state(v)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td><td>${v.members === true ? '<span class="tag lock">miembros</span>' : v.members === false ? '<span class="tag">abierto</span>' : '<span class="dim">consultar en YouTube</span>'}</td></tr>`).join("")}</table></div>` : '<p class="dim">No hay directos en la última consulta.</p>'}
+  <p class="dim">Fuente: YouTube. ${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}${recent ? "" : "El estado en vivo necesita una nueva consulta. "}Consulta <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a> para verificar el acceso y el estado actual.</p>`;
 }
 
 function gexHtml() {
-  const g = GAMMA; if (!g || !g.at || !g.nq) return '<p class="dim">Todavía no hay dato.</p>';
-  const pos = g.net >= 0, b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}">${v}</b></div>`;
-  return `<div class="out">${b("Régimen", pos ? "Positiva (rango)" : "Negativa (tendencia)", pos ? "up" : "down")}${b("Zero gamma ≈ NQ", g.nq.zero ? m2(g.nq.zero) : "sin cruce cerca")}${b("Mayor nodo de calls ≈ NQ", m2(g.nq.callWall))}${b("Mayor nodo de puts ≈ NQ", m2(g.nq.putWall))}${b("GEX neto", g.net + " mil M$ por 1%")}</div>
-  <p class="dim">Calculada el ${nyTime(g.at)} (hora de NY) con la cadena de opciones de QQQ: interés abierto del día anterior, volatilidad implícita con unos 15 minutos de retraso y cuatro vencimientos. Los niveles se pasan a NQ con la razón NQ/QQQ (${g.ratio}) y se redondean a 5 puntos. Es una estimación: no coincide con el panel del directo, que usa NDX y volumen del día. Si los dos difieren, manda el directo.</p>`;
+  return '<p class="dim">No hay una fuente gratuita verificada que permita automatizar y publicar aquí las cadenas de opciones necesarias. No se muestran niveles estimados sin datos autorizados. Puedes estudiar el modelo con la calculadora educativa de opciones.</p>';
 }
 function directo() {
   $("#app").innerHTML = `<h1>Leer un directo de Bookmap de NQ</h1>
   <p class="dim">Abre el directo en otra ventana y usa esta página al lado. Aquí no hay señales: tú describes lo que ves y la página te dice si eso cumple algún setup del playbook y dónde irían el stop y el objetivo según las reglas. Luego calculas los contratos en F4.</p>
   <h2>Directos del canal · la lista se actualiza sola</h2><div id="streams">${streamsHtml()}</div>
-  <h2>Gamma estimada · gratis y con retraso</h2><div id="gex">${gexHtml()}</div>
+  <h2>Datos de gamma · disponibilidad</h2><div id="gex">${gexHtml()}</div>
   <h2>Noticias de alto impacto · antes de mirar el directo</h2><div id="cal">${calHtml(4)}</div>
   <h2>Qué es cada panel de la pantalla</h2>
   <div class="tw"><table><tr><th>Panel</th><th>Qué muestra</th><th>La pregunta que le haces</th></tr>${SCREEN.map(r => `<tr><td class="am" style="font-family:var(--mono)">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>
@@ -113,7 +114,4 @@ function academyHtml() {
    <h3>El método, en corto</h3><ul>${c.resumen.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
    <h3>Lección por lección</h3>${c.lecciones.map(l => `<p style="margin:8px 0 2px"><a href="https://app.chartacademy.com/masterclasses/${c.id}/video/${l.id}" target="_blank" rel="noopener">Lección ${l.n}${l.t ? " · " + esc(l.t) : ""}</a></p><ul style="margin:0">${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</details>`).join("");
 }
-const refresh = () => { fetch("data/gamma.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.at) { GAMMA = j; const el = $("#gex"); if (el) el.innerHTML = gexHtml(); } }).catch(() => {});
-  fetch("data/market.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.last) { MARKET = j; nav(); } }).catch(() => {}); };
-setInterval(refresh, 300000); fetch("data/gamma.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.at) { GAMMA = j; const el = $("#gex"); if (el) el.innerHTML = gexHtml(); } }).catch(() => {});
 fetch("data/calendar.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.events) { CAL = j; const el = $("#cal"); if (el) el.innerHTML = calHtml(); } }).catch(() => {});

@@ -16,9 +16,8 @@ function nav() {
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
-  $("#mkt").innerHTML = MARKET.last ? `NQ <b>${m2(MARKET.last)}</b> · ${MARKET.at ? "retrasado, " + nyTime(MARKET.at) + " NY" : MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
+  $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
 }
-const nyTime = t => new Date(t * 1000).toLocaleString("es", { timeZone: "America/New_York", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
 function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario })[view()](); window.scrollTo(0, 0); }
@@ -172,7 +171,7 @@ function tpsl() {
 
 function biblioteca() {
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
-  const news = FEED.videos.filter(v => /^[w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
+  const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   $("#app").innerHTML = `<h1>Biblioteca</h1>
   <h2>Novedades · se actualiza sola</h2>
   ${news.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Fuente</th><th>Video</th></tr>${news.map(v => `<tr><td>${esc(v.d)}</td><td>${esc(v.src)}</td><td><a href="${yt(v.id)}" target="_blank" rel="noopener">${esc(v.t)}</a></td></tr>`).join("")}</table></div>` : `<p class="dim">Aquí aparecen los videos nuevos de tus canales y listas. Se revisan cada día hábil en el sitio de GitHub Pages.</p>`}
