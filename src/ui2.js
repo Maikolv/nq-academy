@@ -49,7 +49,7 @@ function avgHtml() {
   const a = store.get("nq2.avg", { c: "MNQ", dir: "long", p1: MARKET.last || 27000, q1: 1, p2: 0, q2: 0, p3: 0, q3: 0, stop: (MARKET.last || 27000) - 15, budget: 200, next: 0, tp: 0 });
   const inp = (id, l, step) => `<label>${l}<input id="a-${id}" type="number" step="${step}" value="${a[id]}"></label>`;
   return `<h2>3 · Promediar entradas</h2>
-  <p class="dim">Para cuando entras por partes. Calcula tu precio medio, el riesgo total contra el stop y cuántos contratos más caben sin pasarte de tu presupuesto.</p>
+  <p class="dim">Para cuando entras por partes. Calcula tu precio medio, el riesgo total contra el stop y cuántos contratos más caben. El tamaño se recorta solo según las condiciones del momento: hora de la sesión, noticias de alto impacto y régimen de gamma. Se recalcula cada 15 segundos. El precio lo escribes tú: la página no tiene cotización en vivo.</p>
   <form class="calc" id="avg">
    <label>Contrato<select id="a-c"><option value="MNQ" ${a.c === "MNQ" ? "selected" : ""}>MNQ · $2/pt</option><option value="NQ" ${a.c === "NQ" ? "selected" : ""}>NQ · $20/pt</option></select></label>
    <label>Dirección<select id="a-dir"><option value="long" ${a.dir === "long" ? "selected" : ""}>Largo</option><option value="short" ${a.dir === "short" ? "selected" : ""}>Corto</option></select></label>
@@ -58,7 +58,9 @@ function avgHtml() {
    ${inp("p3", "Entrada 3 · precio", 0.25)}${inp("q3", "Entrada 3 · contratos", 1)}
    ${inp("stop", "Stop (el mismo para todas)", 0.25)}${inp("budget", "Riesgo máximo de la operación ($)", 10)}
    ${inp("next", "Precio donde piensas añadir (0 = no)", 0.25)}${inp("tp", "Objetivo (0 = ninguno)", 0.25)}
-  </form><div id="avgres"></div>
+   <label>Régimen de gamma<select id="a-gamma"><option value="pos" ${a.gamma !== "neg" ? "selected" : ""}>Positivo (rango)</option><option value="neg" ${a.gamma === "neg" ? "selected" : ""}>Negativo (tendencia)</option></select></label>
+   <label>Cómo añades<select id="a-mode"><option value="favor" ${!a.mode || a.mode === "favor" ? "selected" : ""}>A favor: el precio ya confirmó</option><option value="contra" ${a.mode === "contra" ? "selected" : ""}>En contra, estaba en mi plan</option><option value="sinplan" ${a.mode === "sinplan" ? "selected" : ""}>En contra, no lo tenía planeado</option></select></label>
+  </form><h3>Condiciones ahora mismo</h3><div id="cond"></div><div id="avgres"></div>
   <ul><li><b>Añadir a favor</b> (el precio ya confirmó) sube tu precio medio pero la idea está funcionando. Es la forma sana de promediar.</li>
   <li><b>Añadir en contra</b> solo vale si estaba en el plan antes de entrar, el stop no se mueve y el riesgo total sigue dentro del presupuesto. Si no, es promediar una pérdida.</li>
   <li>El stop es uno solo y no se aleja para «dar espacio» a la nueva entrada.</li></ul>`;
@@ -66,19 +68,22 @@ function avgHtml() {
 function avgWire() {
   const upd = () => {
     const g = k => { const e = $("#a-" + k); return e.type === "number" ? parseFloat(e.value) || 0 : e.value; };
-    const a = {}; for (const k of ["c", "dir", "p1", "q1", "p2", "q2", "p3", "q3", "stop", "budget", "next", "tp"]) a[k] = g(k);
+    const a = {}; for (const k of ["c", "dir", "p1", "q1", "p2", "q2", "p3", "q3", "stop", "budget", "next", "tp", "gamma", "mode"]) a[k] = g(k);
     store.set("nq2.avg", a);
+    const cd = conditions(new Date(), CAL, a);
+    $("#cond").innerHTML = `<div class="out"><div><small>Hora de Nueva York</small><b>${cd.hm}</b></div><div><small>Fase de la sesión</small><b style="font-size:13px">${cd.phase}</b></div><div><small>Factor de tamaño</small><b class="${cd.mult >= 1 ? "up" : cd.mult > 0 ? "am" : "down"}">× ${cd.mult.toFixed(2)}</b></div></div>${cd.reasons.length ? `<ul>${cd.reasons.map(x => `<li>${x[1]}</li>`).join("")}</ul>` : `<p class="dim">Sin recortes: sesión regular, sin noticias cerca.</p>`}`;
     const r = avgCalc({ c: a.c, dir: a.dir, fills: [{ p: a.p1, q: a.q1 }, { p: a.p2, q: a.q2 }, { p: a.p3, q: a.q3 }], stop: a.stop, budget: a.budget, next: a.next, tp: a.tp });
     if (r.err) { $("#avgres").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
     const over = r.left < 0, lines = [];
     if (over) lines.push(`Ya arriesgas $${m2(r.risk)}, más que tu máximo de $${m2(a.budget)}. No se añade: se reduce.`);
-    else if (a.next > 0) lines.push(r.addErr || (r.add > 0 ? `En ${m2(a.next)} caben ${r.add} contrato${r.add > 1 ? "s" : ""} más. Quedarías con precio medio ${m2(r.newAvg)} y riesgo total $${m2(r.newRisk)}.` : `En ${m2(a.next)} no cabe ni un contrato más sin pasarte del presupuesto.`));
+    else if (a.next > 0) { if (r.addErr) lines.push(r.addErr); else { const now = Math.floor(r.add * cd.mult); lines.push(now > 0 ? `En ${m2(a.next)} caben ${r.add} por riesgo; con las condiciones de ahora (× ${cd.mult.toFixed(2)}), <b>${now}</b> contrato${now > 1 ? "s" : ""}. Precio medio resultante: ${m2((r.avg * r.n + a.next * now) / (r.n + now))}.` : r.add > 0 ? `Por riesgo cabrían ${r.add}, pero con las condiciones de ahora no se añade.` : `En ${m2(a.next)} no cabe ni un contrato más sin pasarte del presupuesto.`); } }
     if (r.r != null) lines.push(r.r >= 1.5 ? `El objetivo paga ${r.r.toFixed(2)}R sobre el precio medio.` : `El objetivo paga solo ${r.r.toFixed(2)}R sobre el precio medio: por debajo de 1.5R.`);
     $("#avgres").innerHTML = `<div class="out"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
       <div><small>Riesgo hasta el stop</small><b>${r.riskPts.toFixed(2)} pts</b></div><div><small>Riesgo total</small><b class="${over ? "down" : ""}">$${m2(r.risk)}</b></div>
       <div><small>Presupuesto libre</small><b class="${over ? "down" : "up"}">$${m2(r.left)}</b></div></div>${lines.length ? `<div class="verdict ${over ? "no" : "go"}">${lines.join("<br>")}</div>` : ""}`;
   };
   $("#avg").addEventListener("input", upd); upd();
+  clearInterval(window.__avgT); window.__avgT = setInterval(() => { if ($("#avg") && $("#cond")) upd(); else clearInterval(window.__avgT); }, 15000);
 }
 
 function mnemoHtml() {
