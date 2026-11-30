@@ -4,7 +4,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
-const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["biblioteca", "F5", "BIBLIOTECA"], ["glosario", "F6", "GLOSARIO"]];
+const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
 const lvName = id => LEVELS.find(l => l.id === id).name;
 const yt = id => "https://www.youtube.com/watch?v=" + id;
@@ -20,7 +20,7 @@ function nav() {
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { nav(); ({ inicio, lecciones, examen, tpsl, biblioteca, glosario })[view()](); window.scrollTo(0, 0); }
+function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
@@ -35,7 +35,7 @@ function inicio() {
   <div class="grid"><div class="box"><h3>1 · ¿Quién ataca?</h3><span class="sans">¿De qué lado vienen las órdenes a mercado?</span></div>
   <div class="box"><h3>2 · ¿Quién defiende?</h3><span class="sans">¿Hay liquidez real frenando el movimiento?</span></div>
   <div class="box"><h3>3 · ¿Qué pasó después?</h3><span class="sans">¿El precio continuó, se estancó o giró? La reacción decide.</span></div></div>
-  <div class="row"><button class="btn" data-go="lecciones">Continuar donde lo dejé</button><button class="btn ghost" data-quiz="mix">Práctica rápida · 5 preguntas</button><button class="btn ghost" data-go="tpsl">Calcular TP y SL</button></div>
+  <div class="row"><button class="btn" data-go="lecciones">Continuar donde lo dejé</button><button class="btn ghost" data-quiz="mix">Práctica rápida · 5 preguntas</button><button class="btn ghost" data-go="tpsl">Calcular TP y SL</button><button class="btn ghost" data-go="directo">Leer un directo</button></div>
   <p class="dim" style="margin-top:18px">Contenido revisado el ${UPDATED}. Videos nuevos y datos de mercado se actualizan solos cada día hábil${MARKET.date ? " (último dato: " + MARKET.date + ")" : ""}.</p>`;
 }
 
@@ -48,6 +48,7 @@ function lecciones() {
    <h1 style="margin-top:8px">${L.t}</h1>
    <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${L.h}
    <div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
+   ${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}
    <div class="simple do"><b>HAZLO TÚ</b><p>${L.haz}</p></div>
    <h2>Compruébalo ahora</h2><div id="check">${qHtml(cur.check.q, cur.check.picked, "cpick")}</div>
    <div class="row"><button class="btn ghost" data-newcheck="1">Otra pregunta</button></div>
@@ -136,6 +137,7 @@ function tpsl() {
    ${inp("cost", "Comisiones ida y vuelta por contrato ($)", 0.1)}
   </form>
   <div id="res"></div>
+  ${avgHtml()}
   <h2>Reglas que aplica</h2>
   <ul><li>Stop = extremo de la estructura más el colchón. En gamma negativa: al menos 16 ticks y la mitad del riesgo.</li>
   <li>Contratos redondeados hacia abajo. Si da cero, no hay operación; no se estrecha el stop.</li>
@@ -163,7 +165,7 @@ function tpsl() {
       ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
     </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
   };
-  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd();
+  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire();
 }
 
 function biblioteca() {
@@ -187,7 +189,7 @@ function biblioteca() {
 }
 
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><input id="cmd" placeholder="Buscar término…" aria-label="Buscar término" style="max-width:420px;margin:8px 0 12px"><div class="tw"><table id="gl"></table></div>`;
+  $("#app").innerHTML = `<h1>Glosario</h1><input id="cmd" placeholder="Buscar término…" aria-label="Buscar término" style="max-width:420px;margin:8px 0 12px"><div class="tw"><table id="gl"></table></div>${mnemoHtml()}`;
   const draw = () => { const s = $("#cmd").value.toLowerCase(); $("#gl").innerHTML = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)).map(g => `<tr><td class="am" style="white-space:nowrap;font-family:var(--mono)">${g[0]}</td><td>${g[1]}</td></tr>`).join("") || `<tr><td class="dim">Sin resultados.</td></tr>`; };
   $("#cmd").addEventListener("input", draw); draw();
 }

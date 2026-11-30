@@ -1,0 +1,86 @@
+/* ============ VISTAS NUEVAS: directo, promedio de entradas, nemotecnias ============ */
+const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
+
+function streamsHtml() {
+  const list = (LIVE.videos && LIVE.videos.length ? LIVE.videos.map(v => [v.id, v.t, v.members ? 1 : 0, v.live]) : STREAM_SEEDS.map(s => [...s, true])).filter(v => /^[\w-]{11}$/.test(v[0]));
+  const nq = v => /NQ|NDX|Nasdaq/i.test(v[1]);
+  return `<div class="tw"><table><tr><th>Estado</th><th>Directo</th><th></th></tr>${[...list.filter(v => v[3] && nq(v)), ...list.filter(v => v[3] && !nq(v)), ...list.filter(v => !v[3] && nq(v)).slice(0, 3)].map(v => `<tr><td>${v[3] ? '<b class="up">EN VIVO</b>' : '<span class="dim">terminado</span>'}</td><td><a href="${yt(v[0])}" target="_blank" rel="noopener">${esc(v[1])}</a></td><td>${v[2] ? '<span class="tag lock">miembros</span>' : '<span class="tag">abierto</span>'}</td></tr>`).join("")}</table></div>
+  <p class="dim">${LIVE.date ? "Lista revisada el " + esc(LIVE.date) + ". " : ""}Si un enlace ya terminó, los nuevos están en <a href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">la pestaña de directos del canal</a>.</p>`;
+}
+
+function directo() {
+  $("#app").innerHTML = `<h1>Leer un directo de Bookmap de NQ</h1>
+  <p class="dim">Abre el directo en otra ventana y usa esta página al lado. Aquí no hay señales: tú describes lo que ves y la página te dice si eso cumple algún setup del playbook y dónde irían el stop y el objetivo según las reglas. Luego calculas los contratos en F4.</p>
+  <h2>Directos del canal · la lista se actualiza sola</h2><div id="streams">${streamsHtml()}</div>
+  <h2>Qué es cada panel de la pantalla</h2>
+  <div class="tw"><table><tr><th>Panel</th><th>Qué muestra</th><th>La pregunta que le haces</th></tr>${SCREEN.map(r => `<tr><td class="am" style="font-family:var(--mono)">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>
+  <h2>Orden de lectura · 60 segundos</h2>
+  <ol><li><b>Ubicación:</b> gráficos de la izquierda y líneas GEX. ¿Borde, nodo, o en medio?</li>
+  <li><b>Contexto:</b> ¿el perfil de hoy es una campana (balance) o el valor se está moviendo (tendencia)?</li>
+  <li><b>Liquidez:</b> en el mapa de calor, ¿hay una franja brillante cerca? ¿Crece, se va o aguanta?</li>
+  <li><b>Agresión:</b> burbujas y CVD. ¿Quién ataca y el precio le hace caso?</li>
+  <li><b>Reacción:</b> espera el reclaim, la ruptura de estructura o el retesteo débil.</li></ol>
+  <h2>Comprobador de reglas</h2>
+  <form class="calc" id="lv">
+   ${selH("l-news", "¿Noticia fuerte en los próximos 15 min?", [["no", "No"], ["si", "Sí"]])}
+   ${selH("l-ctx", "Contexto", [["balance", "Balance (rango)"], ["tendencia", "Tendencia, y voy a favor"], ["contra", "Tendencia, y voy en contra"]])}
+   ${selH("l-loc", "Ubicación del precio", [["medio", "En medio, lejos de todo"], ["borde", "VAH, VAL o VWAP ±1/±2"], ["extremo", "Máximo o mínimo previo"], ["lvn", "Un LVN"], ["zona", "Zona ya defendida antes / nodo de gamma"]])}
+   ${selH("l-ev", "Evento que acabas de ver", [["nada", "Ninguno especial"], ["stoprun", "Stop run (barrido rápido de un extremo)"], ["iceberg", "Iceberg / alerta Hidden Order"], ["sweep", "Sweep de varios niveles"]])}
+   ${selH("l-liq", "La liquidez del nivel", [["aguanta", "Se queda y aguanta los golpes"], ["retira", "Se retiró antes del contacto"], ["rompe", "La cruzaron y el precio aceptó"], ["no", "No hay liquidez visible"]])}
+   ${selH("l-resp", "La agresión y el precio", [["noavanza", "Burbujas grandes, el precio no avanza"], ["avanza", "Burbujas grandes, el precio avanza"], ["gira", "El precio ya giró"], ["debil", "Poca agresión"]])}
+   ${selH("l-cvd", "CVD", [["acompana", "Acompaña al precio"], ["diverge", "Diverge del precio"], ["plano", "Plano"]])}
+   ${selH("l-react", "¿Ya viste la reacción?", [["no", "Todavía no"], ["reclaim", "Reclaim del nivel"], ["estructura", "Ruptura de estructura menor"], ["retesteo", "Retesteo débil"]])}
+  </form><div id="lvres"></div>
+  <h2>Caso de estudio · ${CASE.when}</h2>
+  <p class="dim">Lectura hecha sobre dos directos del canal (Bookmap de NQ y el panel de gamma). Sirve para ver el método aplicado; esos precios ya pasaron.</p>
+  <div class="tw"><table>${CASE.rows.map(r => `<tr><td class="am" style="font-family:var(--mono);white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div>`;
+  const upd = () => {
+    const o = {}; for (const k of ["news", "ctx", "loc", "ev", "liq", "resp", "cvd", "react"]) o[k] = $("#l-" + k).value;
+    const r = readLive(o);
+    $("#lvres").innerHTML = r.ok ? `<div class="verdict go"><b>${r.t}</b> — ${r.e}<br>Stop según la regla: ${r.sl}<br>Objetivo según la regla: ${r.tp}<br>Antes de entrar: comprueba que el objetivo paga 1.5R o más y calcula los contratos.</div><div class="row"><button class="btn" data-go="tpsl">Calcular stop, objetivo y contratos →</button></div>`
+      : `<div class="verdict no"><b>${r.t}</b> — ${r.w}</div>`;
+  };
+  $("#lv").addEventListener("input", upd); upd();
+}
+
+/* Promedio de entradas, dentro de la pestaña TP/SL */
+function avgHtml() {
+  const a = store.get("nq2.avg", { c: "MNQ", dir: "long", p1: MARKET.last || 27000, q1: 1, p2: 0, q2: 0, p3: 0, q3: 0, stop: (MARKET.last || 27000) - 15, budget: 200, next: 0, tp: 0 });
+  const inp = (id, l, step) => `<label>${l}<input id="a-${id}" type="number" step="${step}" value="${a[id]}"></label>`;
+  return `<h2>3 · Promediar entradas</h2>
+  <p class="dim">Para cuando entras por partes. Calcula tu precio medio, el riesgo total contra el stop y cuántos contratos más caben sin pasarte de tu presupuesto.</p>
+  <form class="calc" id="avg">
+   <label>Contrato<select id="a-c"><option value="MNQ" ${a.c === "MNQ" ? "selected" : ""}>MNQ · $2/pt</option><option value="NQ" ${a.c === "NQ" ? "selected" : ""}>NQ · $20/pt</option></select></label>
+   <label>Dirección<select id="a-dir"><option value="long" ${a.dir === "long" ? "selected" : ""}>Largo</option><option value="short" ${a.dir === "short" ? "selected" : ""}>Corto</option></select></label>
+   ${inp("p1", "Entrada 1 · precio", 0.25)}${inp("q1", "Entrada 1 · contratos", 1)}
+   ${inp("p2", "Entrada 2 · precio", 0.25)}${inp("q2", "Entrada 2 · contratos", 1)}
+   ${inp("p3", "Entrada 3 · precio", 0.25)}${inp("q3", "Entrada 3 · contratos", 1)}
+   ${inp("stop", "Stop (el mismo para todas)", 0.25)}${inp("budget", "Riesgo máximo de la operación ($)", 10)}
+   ${inp("next", "Precio donde piensas añadir (0 = no)", 0.25)}${inp("tp", "Objetivo (0 = ninguno)", 0.25)}
+  </form><div id="avgres"></div>
+  <ul><li><b>Añadir a favor</b> (el precio ya confirmó) sube tu precio medio pero la idea está funcionando. Es la forma sana de promediar.</li>
+  <li><b>Añadir en contra</b> solo vale si estaba en el plan antes de entrar, el stop no se mueve y el riesgo total sigue dentro del presupuesto. Si no, es promediar una pérdida.</li>
+  <li>El stop es uno solo y no se aleja para «dar espacio» a la nueva entrada.</li></ul>`;
+}
+function avgWire() {
+  const upd = () => {
+    const g = k => { const e = $("#a-" + k); return e.type === "number" ? parseFloat(e.value) || 0 : e.value; };
+    const a = {}; for (const k of ["c", "dir", "p1", "q1", "p2", "q2", "p3", "q3", "stop", "budget", "next", "tp"]) a[k] = g(k);
+    store.set("nq2.avg", a);
+    const r = avgCalc({ c: a.c, dir: a.dir, fills: [{ p: a.p1, q: a.q1 }, { p: a.p2, q: a.q2 }, { p: a.p3, q: a.q3 }], stop: a.stop, budget: a.budget, next: a.next, tp: a.tp });
+    if (r.err) { $("#avgres").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
+    const over = r.left < 0, lines = [];
+    if (over) lines.push(`Ya arriesgas $${m2(r.risk)}, más que tu máximo de $${m2(a.budget)}. No se añade: se reduce.`);
+    else if (a.next > 0) lines.push(r.addErr || (r.add > 0 ? `En ${m2(a.next)} caben ${r.add} contrato${r.add > 1 ? "s" : ""} más. Quedarías con precio medio ${m2(r.newAvg)} y riesgo total $${m2(r.newRisk)}.` : `En ${m2(a.next)} no cabe ni un contrato más sin pasarte del presupuesto.`));
+    if (r.r != null) lines.push(r.r >= 1.5 ? `El objetivo paga ${r.r.toFixed(2)}R sobre el precio medio.` : `El objetivo paga solo ${r.r.toFixed(2)}R sobre el precio medio: por debajo de 1.5R.`);
+    $("#avgres").innerHTML = `<div class="out"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
+      <div><small>Riesgo hasta el stop</small><b>${r.riskPts.toFixed(2)} pts</b></div><div><small>Riesgo total</small><b class="${over ? "down" : ""}">$${m2(r.risk)}</b></div>
+      <div><small>Presupuesto libre</small><b class="${over ? "down" : "up"}">$${m2(r.left)}</b></div></div>${lines.length ? `<div class="verdict ${over ? "no" : "go"}">${lines.join("<br>")}</div>` : ""}`;
+  };
+  $("#avg").addEventListener("input", upd); upd();
+}
+
+function mnemoHtml() {
+  return `<h2>Nemotecnias · una por lección</h2>${LEVELS.map(l => `<h3>${l.name}</h3><div class="tw"><table>${l.lessons.filter(x => MNEMO[x.id]).map(x => `<tr><td style="white-space:nowrap"><button class="btn ghost" style="padding:2px 8px" data-lesson="${x.id}">${x.t}</button></td><td>${MNEMO[x.id]}</td></tr>`).join("")}</table></div>`).join("")}`;
+}
+fetch("data/streams.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.videos) { LIVE = j; const el = $("#streams"); if (el) el.innerHTML = streamsHtml(); } }).catch(() => {});

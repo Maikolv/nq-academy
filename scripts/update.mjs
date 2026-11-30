@@ -47,4 +47,21 @@ async function market() {
     console.log('market', out);
   } catch (e) { console.log('market falló, se conserva el archivo anterior:', e.message); }
 }
-await feeds(); await market();
+// Directos del canal: se leen de la pestaña de directos; si YouTube no la sirve, se conserva la lista anterior.
+async function streams() {
+  try {
+    const html = await (await fetch('https://www.youtube.com/@ForexTrading-2023/streams?hl=en', { headers: { ...UA, 'accept-language': 'en', cookie: 'CONSENT=YES+1' } })).text();
+    const videos = [];
+    for (const c of html.split('"lockupViewModel":{').slice(1, 25)) {
+      const id = (c.match(/\/vi\/([\w-]{11})\//) || [])[1], t = (c.match(/"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)*)"/) || [])[1];
+      if (!id || !t) continue;
+      const head = c.slice(0, c.indexOf('"lockupMetadataViewModel"') + 4000);
+      videos.push({ id, t: JSON.parse('"' + t + '"').slice(0, 110), live: /BADGE_STYLE_LIVE/.test(head), members: /MEMBERS_ONLY|Members only/.test(head) });
+    }
+    if (videos.length < 3) throw new Error('página sin videos');
+    const sig = v => v.map(x => x.id + (x.live ? 1 : 0)).join(); if (sig(read('data/streams.json', { videos: [] }).videos) === sig(videos)) return console.log('streams sin cambios');
+    fs.writeFileSync('data/streams.json', JSON.stringify({ date: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', videos }, null, 1));
+    console.log('streams', videos.length, 'en vivo', videos.filter(v => v.live).length);
+  } catch (e) { console.log('streams falló, se conserva la lista anterior:', e.message); }
+}
+await feeds(); await market(); await streams();
