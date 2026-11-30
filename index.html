@@ -1796,7 +1796,7 @@ function panel() {
   <div class="p-grid" style="display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
   ${pBox("Último cierre de NQ", '<div id="p-mkt"></div>', '<span id="p-mkt-date"></span>')}
   ${pBox("Niveles de referencia", '<div id="p-lv"></div>', '<span id="p-lv-date"></span>')}
-  ${pBox("Gamma (GEX) · falta fuente", pGamma(), `Sin dato. Revisión de disponibilidad: ${P_REVIEWED}. Fuentes: condiciones de CME/CBOE, documentadas en <a href="docs/DATA_SOURCES.md">fuentes</a>.`)}
+  ${pBox("Gamma (GEX) · falta fuente", pGamma(), `Sin dato. Revisión de disponibilidad: ${P_REVIEWED}. Fuentes: condiciones de CME/CBOE, documentadas en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
   ${pBox("Cálculo de importes", '<div id="p-risk"></div>', '<span id="p-risk-date"></span>')}
   ${pBox("Calendario USD · alto impacto", '<div id="cal"></div>', '<span id="p-cal-date"></span>')}
   ${pBox("Reserva Federal", '<div id="p-news"></div>', '<span id="p-news-date"></span>')}
@@ -1804,7 +1804,7 @@ function panel() {
   ${pBox("Alertas de tu bot", '<div id="p-al"></div>', '<span id="p-al-date"></span>')}
   ${pBox("Videos nuevos", '<div id="p-vid"></div>', '<span id="p-vid-date"></span>')}
   ${pBox("Estado de las fuentes", '<div id="p-st"></div>', '<span id="p-st-date"></span>')}
-  ${pBox("Libro y flujo · falta fuente", '<p class="dim">No hay libro, heatmap, delta ni CVD autorizados disponibles para este panel. No se reconstruyen con precios diarios o alertas.</p>', `Sin dato. Fuentes: licencias CME y proveedores; revisión ${P_REVIEWED}. <a href="docs/DATA_SOURCES.md">Detalles</a>.`)}
+  ${pBox("Libro y flujo · falta fuente", '<p class="dim">No hay libro, heatmap, delta ni CVD autorizados disponibles para este panel. No se reconstruyen con precios diarios o alertas.</p>', `Sin dato. Fuentes: licencias CME y proveedores; revisión ${P_REVIEWED}. <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">Detalles</a>.`)}
   ${pBox("Precio NQ en vivo · falta fuente", pChart(), `Sin dato en vivo. Enlaces de consulta externos; evaluación de licencias: ${P_REVIEWED}.`)}
   </div>`;
   const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
