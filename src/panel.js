@@ -25,7 +25,10 @@ function sessionInfo(now, calendar = HOLIDAYS) {
   const active = exceptions.find(e => t >= e.close && t < e.reopen);
   if (active) return finish(`${active.type === "early_close" && day === active.date ? "Cierre anticipado" : "Cerrado por festivo"} · ${active.name}`, false, "reapertura de Globex", active.reopen);
   const early = exceptions.find(e => e.date === day && e.type === "early_close" && t < e.close);
-  if (early) { const close = pParts(new Date(early.close)); return finish(`Globex · cierre anticipado ${close.hour}:${close.minute} NY · ${early.name}`, false, "cierre anticipado", early.close); }
+  if (early) { const close = pParts(new Date(early.close));
+    // cashOpen: la bolsa de acciones abre media sesión (hasta las 13:00 NY); en los festivos completos no hay franja regular.
+    const cash = !!early.cashOpen && d >= 1 && d <= 5 && minute >= 570 && minute < 780;
+    return finish(`${cash ? "Sesión regular" : "Globex"} · cierre anticipado ${close.hour}:${close.minute} NY · ${early.name}`, cash, "cierre anticipado", early.close); }
   const blocked = at => exceptions.some(e => at >= e.close && at < e.reopen);
   const events = [];
   for (let n = 0; n <= 9; n++) {
@@ -54,7 +57,7 @@ const pDur = m => !Number.isFinite(m) ? "—" : m >= 1440 ? `${Math.floor(m / 14
 const pNum = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
 const pBox = (title, body, src) => `<section class="box"><h3>${title}</h3>${body}<p class="dim" style="font-size:11.5px;margin:8px 0 0;overflow-wrap:anywhere">${src}</p></section>`;
 
-const P_FRESHNESS_HOURS = { market: 96, calendar: 192, news: 24, streams: 2, alerts: 24 };
+const P_FRESHNESS_HOURS = { market: 120, calendar: 192, news: 24, streams: 2, alerts: 24 };
 function sourceFreshness(kind, data, now = Date.now()) {
   // Mercado se fecha por la vela, no por cuándo se descargó. Los demás, por consulta.
   const stamp = kind === "market" ? data.date : data.updatedAt || (kind === "calendar" ? data.date : null);

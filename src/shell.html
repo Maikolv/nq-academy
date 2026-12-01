@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px;line-height:1.55}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));margin:0 auto}
 a{color:var(--info)}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -32,7 +32,7 @@ main{padding-block:16px 60px}
 h1{font-size:20px;color:var(--amber);margin:0 0 4px;letter-spacing:.03em;text-wrap:balance}
 h2{font-size:13px;color:var(--amber);margin:22px 0 8px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:4px}
 h3{font-size:14px;color:var(--fg);margin:16px 0 6px}
-p,li{font-family:var(--sans);font-size:15px;max-width:68ch}
+p,li{font-family:var(--sans);font-size:15px;max-width:90ch}
 .dim{color:var(--dim)} .up{color:var(--up)} .down{color:var(--down)} .am{color:var(--amber)}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .box{background:var(--panel);border:1px solid var(--line);padding:12px;min-width:0}
@@ -82,6 +82,14 @@ form.calc input:focus,#cmd:focus{border-color:var(--amber)}
 .check label{display:block;font-family:var(--sans);padding:4px 0;cursor:pointer}
 footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-block:12px 24px;font-family:var(--sans)}
 @media(max-width:820px){.study{grid-template-columns:1fr}.idx{max-height:34vh}}
+/* Escritorio: se usa todo el ancho. Texto corrido en dos columnas; la lección lleva las preguntas en una columna lateral. */
+.hoy{display:grid;gap:0 28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.wrap{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+  .hoy{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  #app.cols{column-count:2;column-gap:28px}#app.cols>h1,#app.cols>h1+p{column-span:all}
+  #app.cols .box,#app.cols .tw,#app.cols form,#app.cols .out,#app.cols .q,#app.cols details,#app.cols .floor,#app.cols .verdict,#app.cols .grid,#app.cols li,#app.cols .row{break-inside:avoid}#app.cols h2{break-after:avoid}}
+@media(min-width:1400px){.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,34%);gap:0 28px;align-items:start}.read>*{grid-column:1}.read>aside.side{grid-column:2;grid-row:1/span 400;position:sticky;top:110px;max-height:calc(100vh - 120px);overflow:auto}.read>aside.side>h2:first-child{margin-top:0}}
+@media(min-width:1900px){#app.cols{column-count:3}}
 /* Móvil: la cabecera fija no debe comerse la pantalla. Fuera las fichas de contrato y menú en una sola fila deslizable. */
 @media(max-width:640px){.top{gap:2px 12px;padding-block:6px 2px}.top .tick:not([id]){display:none}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:none}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}

@@ -4,7 +4,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
-const VIEWS = [["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"]];
+const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
 const lvName = id => LEVELS.find(l => l.id === id).name;
 const yt = id => "https://www.youtube.com/watch?v=" + id;
@@ -13,15 +13,15 @@ const m2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFra
 
 function nav() {
   const v = view();
-  $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}</button>`).join("");
+  $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}${id === "hoy" && !dyDone() ? ' <span class="down" title="Pendiente hoy">●</span>' : ""}</button>`).join("");
   $('#nav [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const n = ALL.filter(x => done[x.id]).length;
-  $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b>`;
+  $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b> · RACHA <b>${streakNow(dyState(), dyDay())}</b>`;
   $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { nav(); ({ inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario })[view()](); window.scrollTo(0, 0); }
+function render() { $("#app").className = !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca", "glosario"].includes(view()) ? "cols" : ""; nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
@@ -79,7 +79,7 @@ function examen() {
   ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}</div>
   ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul>${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
 }
-const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK" };
+const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK", breakeven: "acierto mínimo según R", recover: "recuperar una caída", dayLimit: "límite diario de pérdidas" };
 function startQuiz(id) {
   const all = LEVELS.map(l => l.id), practice = id.startsWith("p:"), lv = practice ? id.slice(2) : id;
   const qs = id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam([lv], practice ? 1 : 10, miss);
@@ -215,4 +215,4 @@ window.addEventListener("hashchange", render);
 render();
 /* Datos que se actualizan solos (solo en el sitio; en otros sitios se usa la copia incluida). */
 Promise.all([fetch("data/market.json").then(r => r.ok ? r.json() : null), fetch("data/feed.json").then(r => r.ok ? r.json() : null)])
-  .then(([m, f]) => { if (m && m.last) MARKET = m; if (f && f.videos) FEED = f; if (!cur.quiz) { nav(); if (view() === "biblioteca" || view() === "inicio") render(); } }).catch(() => {});
+  .then(([m, f]) => { if (m && m.last) MARKET = m; if (f && f.videos) FEED = f; if (!cur.quiz) { nav(); if (view() === "biblioteca" || view() === "inicio" || (view() === "tpsl" && !["INPUT", "SELECT"].includes(document.activeElement && document.activeElement.tagName))) render(); } }).catch(() => {});

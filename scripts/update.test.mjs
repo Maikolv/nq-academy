@@ -313,7 +313,7 @@ test('Sesión CME: Navidad 2026 y Año Nuevo 2027; fuera del calendario no afirm
 
 test('Estado de fuentes: umbrales exactos y ninguna fecha de descarga oculta una vela vieja', () => {
   const { sourceFreshness, pWhen } = panelFunctions();
-  for (const [kind, hours] of Object.entries({ market: 96, calendar: 192, news: 24, streams: 2, alerts: 24 })) {
+  for (const [kind, hours] of Object.entries({ market: 120, calendar: 192, news: 24, streams: 2, alerts: 24 })) {
     const data = { date: '2026-11-30', updatedAt: '2026-11-30T00:00:00Z' }, stamp = Date.parse('2026-11-30T00:00:00Z');
     assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000).state, 'al día', kind);
     assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000 + 1).state, 'viejo', kind);
@@ -381,4 +381,61 @@ test('Sesión CME 2027: festivos de lunes, Viernes Santo, Juneteenth, Thanksgivi
   assert.match(at('2027-11-26T18:15:00Z').state, /^Cierre anticipado/); assert.match(at('2027-11-28T23:00:00Z').state, /^Globex/);
   assert.match(at('2027-12-24T15:00:00Z').state, /Cerrado por festivo · Navidad/); assert.match(at('2027-12-26T23:00:00Z').state, /^Globex/);
   assert.equal(at('2027-12-31T15:00:00Z').rth, true, '31 de diciembre de 2027 sin horario especial');
+});
+
+test('Mercado: no publica la vela en vivo de la sesión nueva como cierre ni retrocede a una fecha anterior', async t => {
+  const evening = new Date('2026-11-30T23:40:00Z'); // 18:40 NY: la vela en vivo aún lleva la fecha de hoy
+  const series = (isNq, lastClose, withLive) => {
+    const days = [24, 25, 27, 30], n = 16, ts = [], c = [];
+    for (let i = n; i > 0; i--) { ts.push(Date.parse('2026-11-01T05:00:00Z') / 1000 + (n - i) * 86400); c.push((isNq ? 26000 : 650) + (n - i)); }
+    for (const d of days) { ts.push(Date.parse(`2026-11-${d}T05:00:00Z`) / 1000); c.push(isNq ? 26500 + d : 655 + d / 10); }
+    c[c.length - 1] = lastClose; const live = evening.getTime() / 1000 - 60;
+    if (withLive) { ts.push(live); c.push(27160.5); }
+    return json({ chart: { result: [{ meta: { regularMarketTime: withLive ? live : ts.at(-1) }, timestamp: ts, indicators: { quote: [{ open: c, high: c.map(x => x == null ? null : x + 10), low: c.map(x => x == null ? null : x - 10), close: c }] } }] } });
+  };
+  // 1) La vela del 30 está completa y además llega la vela en vivo: se publica el 30, no el precio en vivo.
+  let f = fixture(t, url => url.includes('NQ%3DF') ? series(true, 27085.25, true) : series(false, 658.15, false), { now: () => evening });
+  await f.market(); assert.equal(f.get('market.json').date, '2026-11-30'); assert.equal(f.get('market.json').last, 27085.25);
+  // 2) El proveedor deja vacía la vela del 30: no se retrocede al 27 si ya estaba publicado el 30.
+  f = fixture(t, url => url.includes('NQ%3DF') ? series(true, null, true) : series(false, 658.15, false), { now: () => evening });
+  f.put('market.json', { date: '2026-11-30', last: 27085.25 }); const before = f.raw('market.json');
+  await f.market(); assert.equal(f.raw('market.json'), before); assert.ok(f.logs.some(l => /se conserva el cierre del 2026-11-30/.test(l)));
+});
+
+test('Voz: la comprobación de lo hablado cuenta palabras e ideas clave sin acentos', () => {
+  const source = fs.readFileSync(new URL('../src/voz.js', import.meta.url), 'utf8');
+  const stub = { addEventListener() {} };
+  const { speechScore, vozKeys } = vm.runInNewContext(source + '\n({speechScore,vozKeys})', { document: stub, window: { addEventListener() {} } });
+  const ref = 'Un futuro es un contrato estándar que se negocia en una bolsa real. Todos ven el mismo precio y el mismo volumen.';
+  assert.deepEqual([...vozKeys(ref)].join(','), 'futuro,contrato,estandar,negocia,bolsa,precio,volumen');
+  const good = speechScore('pues un futuro es un contrato que se negocia en la bolsa y todos vemos el mismo precio y volumen real', ref);
+  assert.equal(good.ok, true); assert.ok(good.cover > 0.7);
+  assert.equal(speechScore('es un contrato', ref).ok, false, 'muy corto');
+  assert.equal(speechScore('hoy comi tacos con mi familia y luego fuimos al cine a ver una pelicula larga', ref).ok, false, 'sin ideas clave');
+});
+
+test('Lección diaria: la racha sube en días seguidos, sobrevive al fin de semana y se reinicia si falta un día hábil', () => {
+  const source = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  const { streakAfter, streakNow } = vm.runInNewContext(source + '\n({streakAfter,streakNow})', { document: { addEventListener() {} }, GEN: { n4: [] } });
+  assert.equal(streakAfter(null, '2026-12-01'), 1);
+  assert.equal(streakAfter({ last: '2026-12-01', streak: 3 }, '2026-12-02'), 4);
+  assert.equal(streakAfter({ last: '2026-12-04', streak: 5 }, '2026-12-07'), 6, 'viernes → lunes');
+  assert.equal(streakAfter({ last: '2026-12-01', streak: 3 }, '2026-12-03'), 1, 'faltó el miércoles');
+  assert.equal(streakAfter({ last: '2026-12-01', streak: 3 }, '2026-12-01'), 3);
+  assert.equal(streakNow({ last: '2026-12-04', streak: 5 }, '2026-12-07'), 5); assert.equal(streakNow({ last: '2026-12-01', streak: 3 }, '2026-12-03'), 0);
+});
+
+test('Cálculo automático: movimiento esperado por raíz del tiempo y objetivos en niveles conocidos', () => {
+  const source = fs.readFileSync(new URL('../src/auto.js', import.meta.url), 'utf8').replace(/new MutationObserver[^\n]*\n/, '');
+  const { expectedMove, targetsFrom } = vm.runInNewContext(source + '\n({expectedMove,targetsFrom})', { document: { addEventListener() {} } });
+  assert.equal(expectedMove(1380, 1380), 1380); assert.equal(expectedMove(1000, 5), 60.25); assert.equal(expectedMove(0, 5), 0);
+  const lv = [26900, 26950, 27050, 27100, 27200];
+  assert.equal(targetsFrom(lv, 27000, 'long', 60).join(), '27100,27200'); assert.equal(targetsFrom(lv, 27000, 'short', 60).join(), '26900,0');
+  assert.equal(targetsFrom([], 27000, 'short', 50).join(), '26900,26850');
+});
+
+test('Sesión CME: en media sesión de bolsa la mañana cuenta como franja regular; en festivo completo no', () => {
+  const { sessionInfo } = panelFunctions(); const at = s => sessionInfo(new Date(s));
+  assert.equal(at('2026-12-24T15:00:00Z').rth, true); assert.match(at('2026-12-24T15:00:00Z').state, /^Sesión regular · cierre anticipado 13:15 NY/);
+  assert.equal(at('2026-12-24T18:05:00Z').rth, false, 'la bolsa cerró a las 13:00 NY'); assert.equal(at('2027-01-18T15:00:00Z').rth, false, 'MLK: sin sesión de bolsa');
 });

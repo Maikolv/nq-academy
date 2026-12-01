@@ -223,8 +223,10 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     // La vela de hoy todavía no es un cierre; margen conservador hasta 18:00 NY.
     const ny = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(now()).map(p => [p.type, p.value]));
     const todayNY = `${ny.year}-${ny.month}-${ny.day}`;
-    return r.timestamp.map((t, i) => ({ d: new Date(t * 1000).toISOString().slice(0, 10), o: q.open?.[i], h: q.high?.[i], l: q.low?.[i], c: q.close?.[i] }))
-      .filter(b => [b.o, b.h, b.l, b.c].every(Number.isFinite) && b.h >= b.l && (b.d < todayNY || (b.d === todayNY && +ny.hour >= 18)));
+    // Tras las 18:00 NY la última vela puede ser la cotización en vivo de la sesión nueva: no es el cierre de hoy.
+    const liveT = r.meta?.regularMarketTime, nyHour = t => +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date(t * 1000));
+    return r.timestamp.map((t, i) => ({ t, d: new Date(t * 1000).toISOString().slice(0, 10), o: q.open?.[i], h: q.high?.[i], l: q.low?.[i], c: q.close?.[i] }))
+      .filter(b => !(b.t === liveT && nyHour(b.t) >= 18) && [b.o, b.h, b.l, b.c].every(Number.isFinite) && b.h >= b.l && (b.d < todayNY || (b.d === todayNY && +ny.hour >= 18)));
   }
 
   async function market() {
@@ -243,6 +245,9 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
         updatedAt: now().toISOString(), previousWeek: previousWeekLevels(nqAll, nyDate(now())),
         source: 'Yahoo Finance · serie diaria NQ=F/QQQ existente', priceType: 'daily_close', realtime: false };
       if (!(out.last > 1000 && out.qqq > 0 && out.atr14 > 0 && Number.isFinite(out.ratio))) throw new Error('Datos fuera de rango');
+      // El proveedor a veces deja vacía la vela de ayer durante unas horas: nunca se sustituye un cierre por otro más antiguo.
+      const prevDate = read('market.json', {}).date;
+      if (typeof prevDate === 'string' && prevDate > out.date) { log(`Mercado: la serie solo llega a ${out.date}; se conserva el cierre del ${prevDate}.`); return; }
       write('market.json', out);
       log(`Mercado: cierre diario ${out.date}; no es tiempo real.`);
     } catch { keep('Mercado'); }

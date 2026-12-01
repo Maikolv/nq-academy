@@ -6,12 +6,12 @@
  "timeZone": "America/Chicago",
  "coverageStart": "2026-09-01",
  "coverageEnd": "2028-01-02",
- "maintenance": "2026: transcripción manual de la tabla Equities. 2027: horarios del E-mini Nasdaq-100 (NQ) leídos del servicio de horarios de la misma página el 2026-11-30; coinciden con los del E-mini S&P 500. El 31 de diciembre de 2027 y el 1 de enero de 2028 (sábado) no tienen horario especial. Para Juneteenth 2027 CME lista además una apertura el sábado 19 de junio (05:00–17:00 CT) que parece un marcador provisional y no se incluye. CME avisa de que los horarios se confirman unas dos semanas antes de cada festivo: revisar antes de cada uno. Fuera de esta cobertura no se conocen los festivos.",
+ "maintenance": "2026: transcripción manual de la tabla Equities. 2027: horarios del E-mini Nasdaq-100 (NQ) leídos del servicio de horarios de la misma página el 2026-11-30; coinciden con los del E-mini S&P 500. El 31 de diciembre de 2027 y el 1 de enero de 2028 (sábado) no tienen horario especial. Para Juneteenth 2027 CME lista además una apertura el sábado 19 de junio (05:00–17:00 CT) que parece un marcador provisional y no se incluye. CME avisa de que los horarios se confirman unas dos semanas antes de cada festivo: revisar antes de cada uno. Fuera de esta cobertura no se conocen los festivos. cashOpen marca los días en que la bolsa de acciones abre media sesión (hasta las 13:00 NY).",
  "events": [
   {"date":"2026-09-07","name":"Labor Day","type":"early_close","closeAt":"2026-09-07T12:00:00-05:00","reopenAt":"2026-09-07T17:00:00-05:00"},
   {"date":"2026-11-26","name":"Thanksgiving","type":"early_close","closeAt":"2026-11-26T12:00:00-06:00","reopenAt":"2026-11-26T17:00:00-06:00"},
-  {"date":"2026-11-27","name":"Día posterior a Thanksgiving","type":"early_close","closeAt":"2026-11-27T12:15:00-06:00","reopenAt":"2026-11-29T17:00:00-06:00"},
-  {"date":"2026-12-24","name":"Navidad","type":"early_close","closeAt":"2026-12-24T12:15:00-06:00","reopenAt":"2026-12-27T17:00:00-06:00"},
+  {"date":"2026-11-27","name":"Día posterior a Thanksgiving","type":"early_close","cashOpen":true,"closeAt":"2026-11-27T12:15:00-06:00","reopenAt":"2026-11-29T17:00:00-06:00"},
+  {"date":"2026-12-24","name":"Navidad","type":"early_close","cashOpen":true,"closeAt":"2026-12-24T12:15:00-06:00","reopenAt":"2026-12-27T17:00:00-06:00"},
   {"date":"2027-01-01","name":"Año Nuevo","type":"closed","closeAt":"2026-12-31T16:00:00-06:00","reopenAt":"2027-01-03T17:00:00-06:00"},
   {"date":"2027-01-18","name":"Martin Luther King Jr.","type":"early_close","closeAt":"2027-01-18T12:00:00-06:00","reopenAt":"2027-01-18T17:00:00-06:00"},
   {"date":"2027-02-15","name":"Presidents Day","type":"early_close","closeAt":"2027-02-15T12:00:00-06:00","reopenAt":"2027-02-15T17:00:00-06:00"},
@@ -21,7 +21,7 @@
   {"date":"2027-07-05","name":"Día de la Independencia (observado)","type":"early_close","closeAt":"2027-07-05T12:00:00-05:00","reopenAt":"2027-07-05T17:00:00-05:00"},
   {"date":"2027-09-06","name":"Labor Day","type":"early_close","closeAt":"2027-09-06T12:00:00-05:00","reopenAt":"2027-09-06T17:00:00-05:00"},
   {"date":"2027-11-25","name":"Thanksgiving","type":"early_close","closeAt":"2027-11-25T12:00:00-06:00","reopenAt":"2027-11-25T17:00:00-06:00"},
-  {"date":"2027-11-26","name":"Día posterior a Thanksgiving","type":"early_close","closeAt":"2027-11-26T12:15:00-06:00","reopenAt":"2027-11-28T17:00:00-06:00"},
+  {"date":"2027-11-26","name":"Día posterior a Thanksgiving","type":"early_close","cashOpen":true,"closeAt":"2027-11-26T12:15:00-06:00","reopenAt":"2027-11-28T17:00:00-06:00"},
   {"date":"2027-12-24","name":"Navidad (observada)","type":"closed","closeAt":"2027-12-23T16:00:00-06:00","reopenAt":"2027-12-26T17:00:00-06:00"}
  ]
 }
