@@ -73,14 +73,44 @@ La cabecera muestra `#net` cuando el navegador se declara sin red. No se vio apa
 
 F9 muestra resultados por setup. Añádele lo mismo que ya tiene la práctica, reutilizando `simGroups`, `simWinCI` y `simEdge` de `src/sim.js`: resultados por hora si la operación la tiene, por dirección, y la frase que dice si el porcentaje de aciertos se distingue ya de la suerte. No dupliques las funciones.
 
-## Lo que solo puede hacer el usuario
+## Tareas con autorización expresa del usuario (1 de diciembre de 2026)
 
-No lo intentes ni lo des por hecho; déjalo listado en tu resumen final:
+El usuario te autoriza a hacer estas cuatro cosas en su nombre, en su equipo y con sus sesiones ya iniciadas. La autorización cubre solo lo descrito aquí. No escribas contraseñas, no leas ni copies códigos de inicio de sesión, no cambies ajustes de cuenta y no aceptes permisos distintos de los que se nombran. Si algo pide iniciar sesión, pídeselo al usuario.
 
-- Pruebas en su teléfono: voz, micrófono, arrastre táctil del gráfico, instalar la aplicación y abrirla en modo avión.
-- Pasar una copia completa entre dos equipos.
-- Reenviar mensajes a su bot de Telegram para que aparezcan alertas.
-- Subir la imagen de vista previa social en la configuración del repositorio.
+### 8. Pruebas de teléfono
+
+Haz cada paso de `docs/PRUEBAS_MANUALES.md` lo más cerca posible de un teléfono real y anota en ese archivo, por cada prueba: fecha, navegador y versión, cómo se probó y el resultado observado.
+
+- **Si hay un teléfono Android conectado por USB con depuración activada** (compruébalo con `adb devices`), úsalo con la depuración remota de Chrome: es la prueba que vale. Si no lo hay, pregunta al usuario una vez si puede conectarlo; si no puede, sigue con la emulación.
+- **Emulación** (modo dispositivo de Chrome a 375 × 812 con entrada táctil):
+  - Arrastre táctil del gráfico de F10 en las dos direcciones, mover el stop y cerrar una operación.
+  - Voz: escuchar una lección en F2, detenerla y cambiar la velocidad.
+  - Micrófono: en «Explícalo con tus palabras», concede el permiso de micrófono solo a `maikolv.github.io` y comprueba que la transcripción llega. Si el equipo no tiene micrófono, prueba el camino de escribir la explicación y dilo.
+  - Instalar la aplicación desde la barra de direcciones de Chrome o Edge y abrirla en su propia ventana.
+  - Sin conexión: con la aplicación instalada, corta la red (modo sin conexión de las herramientas de desarrollo o desactivando el adaptador) y comprueba que abre, que aparece «SIN CONEXIÓN · datos guardados» y que se puede leer una lección, hacer un examen y usar el diario.
+- En cada línea del registro escribe **«teléfono real»** o **«emulado en PC»**. Una prueba emulada no sustituye a la del teléfono: no la des por equivalente. Lo que solo se haya emulado sigue apareciendo como pendiente del usuario en tu resumen.
+- Si una prueba falla, corrige la página, añade una prueba automática si la lógica lo permite y repite.
+
+### 9. Copia completa entre dos equipos
+
+- Si el usuario tiene un segundo equipo o un teléfono a mano, hazlo entre ambos. Si no, usa dos perfiles distintos del navegador (o Chrome y Edge), que no comparten datos: indícalo en el registro.
+- En el primero, en un perfil de prueba: completa una lección diaria, haz un examen fallando a propósito una pregunta, guarda una operación en el diario y abre y cierra una operación simulada con dos condiciones marcadas. Pulsa **F9 → Copia completa · todo tu avance**.
+- En el segundo: **F9 → Restaurar copia**, elige el archivo y acepta el aviso. Comprueba, apartado por apartado, que el avance, la racha, el repaso pendiente, el diario, la práctica con sus condiciones y «Mi estrategia» coinciden con el primero.
+- Repite cancelando el aviso y comprueba que no cambia nada.
+- No uses los datos reales del usuario para esta prueba ni los sobrescribas: haz antes una copia completa de su perfil habitual y guárdala fuera del repositorio.
+
+### 10. Reenviar mensajes al bot de Telegram
+
+- Usa la sesión de Telegram que el usuario ya tiene abierta (Telegram Web o Desktop). Si no hay sesión, pídele que la inicie él; no introduzcas números de teléfono ni códigos.
+- **Pregunta primero al usuario qué mensajes quiere reenviar y de qué chat.** Reenvía solo esos, y solo a su bot **NQ Flow Academy · Alertas propias**. No reenvíes desde chats que bloquean reenvíos, ni contenido de pago o privado de terceros, ni nada a otro destinatario.
+- No abras ni cites mensajes del chat «Telegram» (códigos de inicio de sesión) ni conversaciones que no sean las indicadas.
+- Después ejecuta **Actions → Actualizar datos** en GitHub y comprueba `data/alerts.json`: cuántos mensajes aceptó y cuántos descartó por formato. Si los descarta todos, explica al usuario qué campos faltan según `docs/DATA_SOURCES.md` y propón el ajuste del analizador, con su prueba. No toques el token ni lo muestres.
+
+### 11. Imagen de vista previa social en GitHub
+
+- Con la sesión de GitHub del usuario ya iniciada en el navegador: **Settings → General → Social preview → Edit → Upload an image…** y sube `assets/og.png` de este repositorio.
+- No cambies ningún otro ajuste del repositorio. Si GitHub pide confirmar la contraseña o un segundo factor, pídeselo al usuario.
+- Comprueba el resultado con la etiqueta `og:image` de `https://github.com/Maikolv/nq-flow-academy` y quita del README la sección de instrucciones que ya no hace falta, dejando una línea que diga que está configurada.
 
 ## Lo que no se puede hacer y debe seguir dicho con claridad
 
@@ -90,4 +120,4 @@ No lo intentes ni lo des por hecho; déjalo listado en tu resumen final:
 
 ## Entrega
 
-Un commit por tarea, mensaje en español, pruebas en verde, página publicada idéntica a la local, y un resumen final con: qué quedó hecho, qué quedó bloqueado y por qué, y qué tiene que hacer el usuario.
+Un commit por tarea, mensaje en español, pruebas en verde, página publicada idéntica a la local, y un resumen final con: qué quedó hecho, qué quedó bloqueado y por qué, qué se probó en teléfono real y qué solo emulado, y qué tiene que hacer el usuario.
