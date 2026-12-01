@@ -2093,7 +2093,7 @@ function pGamma() {
   return `<form class="calc" onsubmit="return false">${inp("zero", "Zero gamma")}${inp("pos", "Mayor nodo positivo")}${inp("neg", "Mayor nodo negativo")}</form>${old ? `<div class="verdict no">Estos niveles se anotaron el ${esc(g.day)}. La gamma cambia cada día: cópialos de nuevo.</div>` : ""}${out}`;
 }
 function pRisk() {
-  const r = store.get("nq2.risk", { c: "MNQ", usd: 100, pts: 20 }), val = r.c === "NQ" ? 20 : 2, per = r.pts * val, n = per > 0 ? Math.floor(r.usd / per) : 0;
+  const r = ({ c: "MNQ", usd: 100, pts: 20, ...store.get("nq2.risk", {}) }), val = r.c === "NQ" ? 20 : 2, per = r.pts * val, n = per > 0 ? Math.floor(r.usd / per) : 0;
   return `<form class="calc" onsubmit="return false"><label>Contrato<select id="r-c"><option ${r.c === "MNQ" ? "selected" : ""}>MNQ</option><option ${r.c === "NQ" ? "selected" : ""}>NQ</option></select></label>
   <label>Riesgo máximo ($)<input id="r-usd" inputmode="decimal" value="${r.usd}"></label><label>Stop (puntos)<input id="r-pts" inputmode="decimal" value="${r.pts}"></label></form>
   <div class="out"><div><small>Riesgo por contrato</small><b>$${m2(per)}</b></div><div><small>Contratos que caben</small><b>${n}</b></div><div><small>Riesgo total</small><b>$${m2(n * per)}</b></div></div>`;
@@ -2626,7 +2626,7 @@ const AUTO = {
   avg() { const p = marketParams(5), dir = document.getElementById("a-dir").value, s = dir === "short" ? -1 : 1, p1 = +document.getElementById("a-p1").value || p.px;
     autoSet("a-p1", p1); autoSet("a-stop", p1 - s * p.noise * 1.5); if (p.gamma) autoSet("a-gamma", p.gamma); autoFire("#avg", "input");
     autoNote("avg", p, [`Stop a ${(p.noise * 1.5).toFixed(2)} puntos de la primera entrada (1.5 veces el ruido típico de 5 minutos), para que quepa una segunda entrada sin tocarlo.`]); },
-  risk() { const p = marketParams(5), r = store.get("nq2.risk", { c: "MNQ", usd: 100, pts: 20 }), per = p.noise * (r.c === "NQ" ? 20 : 2), n = per > 0 ? Math.floor(r.usd / per) : 0;
+  risk() { const p = marketParams(5), r = { c: "MNQ", usd: 100, pts: 20, ...store.get("nq2.risk", {}) }, per = p.noise * (r.c === "NQ" ? 20 : 2), n = per > 0 ? Math.floor(r.usd / per) : 0;
     autoSet("r-pts", p.noise); autoFire("#r-pts", "change");
     autoNote("risk", p, [`Con el stop en ${p.noise} puntos caben ${n} contratos; aplicando el factor de la sesión (× ${p.mult.toFixed(2)}), ${Math.floor(n * p.mult)}.`]); },
   greeks() { const S = MARKET.qqq; if (!S) return; autoSet("g-S", S); autoSet("g-K", Math.round(S)); autoFire("#gk", "input");
@@ -3240,7 +3240,7 @@ new MutationObserver(monitorInject).observe(document.getElementById("app"), { ch
 
 /* ============ MOTOR DE LA PÁGINA ============ */
 const $ = (s, r = document) => r.querySelector(s);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; return d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
@@ -3355,7 +3355,7 @@ console.assert((r => r.sl === 27059.5 && r.riskPts === 10.5 && r.n === 11 && r.t
 const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, máximo o mínimo previo, nodo de gamma)", "El contexto favorece la dirección (balance o tendencia, régimen de gamma)", "El heatmap muestra liquidez real (se queda y se llena; no se retira)", "El footprint confirma: absorción, imbalance apilado o agotamiento", "Ya vi la reacción: reclaim, ruptura de estructura o retesteo débil"];
 function tpsl() {
   const L = MARKET.last || 27000;
-  const f = store.get("nq2.calc", { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0 });
+  const f = { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0, ...store.get("nq2.calc", {}) }; // lo guardado completa los valores por defecto, no los sustituye
   const inp = (id, l, step) => `<label>${l}<input id="c-${id}" type="number" step="${step}" value="${f[id]}"></label>`;
   const sel = (id, l, opts) => `<label>${l}<select id="c-${id}">${opts.map(([v, t]) => `<option value="${v}" ${f[id] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
   const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
@@ -3386,7 +3386,7 @@ function tpsl() {
   <li>Objetivos en niveles del mapa, colocados un poco antes. Si el objetivo 1 da menos de 1.5R, no compensa.</li>
   <li>Si la razón de la entrada desaparece (muro roto, iceberg sin reponer), se sale sin esperar al stop.</li></ul>`;
   const upd = () => {
-    const o = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); o[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
+    const o = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); if (!el) continue; o[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
     store.set("nq2.calc", o);
     const r = calc(o), k = CHECKS.filter((_, i) => $("#k-" + i).checked).length;
     if (r.err) { $("#res").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }

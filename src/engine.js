@@ -1,6 +1,6 @@
 /* ============ MOTOR DE LA PÁGINA ============ */
 const $ = (s, r = document) => r.querySelector(s);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; return d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
@@ -115,7 +115,7 @@ console.assert((r => r.sl === 27059.5 && r.riskPts === 10.5 && r.n === 11 && r.t
 const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, máximo o mínimo previo, nodo de gamma)", "El contexto favorece la dirección (balance o tendencia, régimen de gamma)", "El heatmap muestra liquidez real (se queda y se llena; no se retira)", "El footprint confirma: absorción, imbalance apilado o agotamiento", "Ya vi la reacción: reclaim, ruptura de estructura o retesteo débil"];
 function tpsl() {
   const L = MARKET.last || 27000;
-  const f = store.get("nq2.calc", { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0 });
+  const f = { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0, ...store.get("nq2.calc", {}) }; // lo guardado completa los valores por defecto, no los sustituye
   const inp = (id, l, step) => `<label>${l}<input id="c-${id}" type="number" step="${step}" value="${f[id]}"></label>`;
   const sel = (id, l, opts) => `<label>${l}<select id="c-${id}">${opts.map(([v, t]) => `<option value="${v}" ${f[id] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
   const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
@@ -146,7 +146,7 @@ function tpsl() {
   <li>Objetivos en niveles del mapa, colocados un poco antes. Si el objetivo 1 da menos de 1.5R, no compensa.</li>
   <li>Si la razón de la entrada desaparece (muro roto, iceberg sin reponer), se sale sin esperar al stop.</li></ul>`;
   const upd = () => {
-    const o = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); o[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
+    const o = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); if (!el) continue; o[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
     store.set("nq2.calc", o);
     const r = calc(o), k = CHECKS.filter((_, i) => $("#k-" + i).checked).length;
     if (r.err) { $("#res").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }

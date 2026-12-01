@@ -805,3 +805,12 @@ test('Práctica: el eje de precios se desplaza y se estira sin perder el centro'
   v = simYView(110, 90, -5, 100); assert.equal(v.hi - v.lo, 160, 'el estirado tiene tope');
   assert.match(source, /touchAction = "none"/); assert.match(source, /SIM\.yoff = pan\.yoff \+ dy \* pan\.unit/);
 });
+
+test('Datos guardados: un valor de otro tipo que el esperado se sustituye por el valor por defecto', () => {
+  const source = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8'), line = source.split('\n').find(l => l.startsWith('const store ='));
+  const mem = {}, store = vm.runInNewContext(line + '\nstore', { localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } } });
+  mem.a = '42'; mem.b = '[1]'; mem.c = '{"x":1}'; mem.d = '{mal'; mem.e = '"texto"';
+  assert.equal(JSON.stringify(store.get('a', [])), '[]'); assert.equal(JSON.stringify(store.get('b', {})), '{}');
+  assert.equal(store.get('c', {}).x, 1); assert.equal(store.get('c', null).x, 1); assert.equal(store.get('d', 7), 7);
+  assert.equal(store.get('e', {}).length, undefined); assert.equal(store.get('e', ''), 'texto'); assert.equal(store.get('nada', false), false);
+});

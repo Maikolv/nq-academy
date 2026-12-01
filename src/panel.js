@@ -103,7 +103,7 @@ function pGamma() {
   return `<form class="calc" onsubmit="return false">${inp("zero", "Zero gamma")}${inp("pos", "Mayor nodo positivo")}${inp("neg", "Mayor nodo negativo")}</form>${old ? `<div class="verdict no">Estos niveles se anotaron el ${esc(g.day)}. La gamma cambia cada día: cópialos de nuevo.</div>` : ""}${out}`;
 }
 function pRisk() {
-  const r = store.get("nq2.risk", { c: "MNQ", usd: 100, pts: 20 }), val = r.c === "NQ" ? 20 : 2, per = r.pts * val, n = per > 0 ? Math.floor(r.usd / per) : 0;
+  const r = ({ c: "MNQ", usd: 100, pts: 20, ...store.get("nq2.risk", {}) }), val = r.c === "NQ" ? 20 : 2, per = r.pts * val, n = per > 0 ? Math.floor(r.usd / per) : 0;
   return `<form class="calc" onsubmit="return false"><label>Contrato<select id="r-c"><option ${r.c === "MNQ" ? "selected" : ""}>MNQ</option><option ${r.c === "NQ" ? "selected" : ""}>NQ</option></select></label>
   <label>Riesgo máximo ($)<input id="r-usd" inputmode="decimal" value="${r.usd}"></label><label>Stop (puntos)<input id="r-pts" inputmode="decimal" value="${r.pts}"></label></form>
   <div class="out"><div><small>Riesgo por contrato</small><b>$${m2(per)}</b></div><div><small>Contratos que caben</small><b>${n}</b></div><div><small>Riesgo total</small><b>$${m2(n * per)}</b></div></div>`;

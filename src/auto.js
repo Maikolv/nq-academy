@@ -41,7 +41,7 @@ const AUTO = {
   avg() { const p = marketParams(5), dir = document.getElementById("a-dir").value, s = dir === "short" ? -1 : 1, p1 = +document.getElementById("a-p1").value || p.px;
     autoSet("a-p1", p1); autoSet("a-stop", p1 - s * p.noise * 1.5); if (p.gamma) autoSet("a-gamma", p.gamma); autoFire("#avg", "input");
     autoNote("avg", p, [`Stop a ${(p.noise * 1.5).toFixed(2)} puntos de la primera entrada (1.5 veces el ruido típico de 5 minutos), para que quepa una segunda entrada sin tocarlo.`]); },
-  risk() { const p = marketParams(5), r = store.get("nq2.risk", { c: "MNQ", usd: 100, pts: 20 }), per = p.noise * (r.c === "NQ" ? 20 : 2), n = per > 0 ? Math.floor(r.usd / per) : 0;
+  risk() { const p = marketParams(5), r = { c: "MNQ", usd: 100, pts: 20, ...store.get("nq2.risk", {}) }, per = p.noise * (r.c === "NQ" ? 20 : 2), n = per > 0 ? Math.floor(r.usd / per) : 0;
     autoSet("r-pts", p.noise); autoFire("#r-pts", "change");
     autoNote("risk", p, [`Con el stop en ${p.noise} puntos caben ${n} contratos; aplicando el factor de la sesión (× ${p.mult.toFixed(2)}), ${Math.floor(n * p.mult)}.`]); },
   greeks() { const S = MARKET.qqq; if (!S) return; autoSet("g-S", S); autoSet("g-K", Math.round(S)); autoFire("#gk", "input");
