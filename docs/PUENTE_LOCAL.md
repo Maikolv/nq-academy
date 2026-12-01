@@ -59,6 +59,8 @@ Usa tu conexión existente solo si la licencia permite procesar sus datos en una
 - **Sierra Chart:** su servidor DTC rechaza los datos de CME tanto históricos como en vivo, incluso en el propio equipo. No se usa para alimentar el puente. [Restricciones DTC](https://www.sierrachart.com/index.php?page=doc%2FDTCServer.php#Restrictions).
 - **Quantower:** History Exporter guarda archivos CSV históricos. Quantower Algo documenta acceso a [historial](https://help.quantower.com/quantower/quantower-algo/downloading-history) y [libro](https://help.quantower.com/quantower/quantower-algo/level2-data). Un complemento de flujo requiere una conexión autorizada y una prueba en la instalación del usuario. [History Exporter](https://help.quantower.com/quantower/miscellaneous-panels/history-exporter).
 
+Para implementar el complemento en vivo, primero hay que confirmar que Quantower está instalado y conectado con Tradeify Rithmic, y que los términos de esa conexión permiten procesar los datos fuera de Quantower en el mismo equipo. Estado al 1 de diciembre de 2026: ambas confirmaciones están pendientes. El alcance previsto es NQ y ES, operaciones y mejor compra y venta disponibles en nivel 1, más al menos 120 velas de un minuto por símbolo al iniciar. El único destino será `http://127.0.0.1:8765/push`. El programa reintentará con espera creciente y las primeras pruebas usarán eventos de prueba.
+
 ```sh
 node bridge/ninjatrader.mjs NQ "C:/datos-locales/nq.Last.txt" ES "C:/datos-locales/es.Last.txt" | node bridge/puente.mjs
 ```
