@@ -49,7 +49,7 @@ function vozBar(key, text) {
   return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>
    <select data-voz-voice aria-label="Voz" ${st}>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join("") : "<option>Voz del sistema</option>"}</select>
    <select data-voz-rate aria-label="Velocidad" ${st}>${[[0.85, "Lenta"], [1, "Normal"], [1.2, "Rápida"], [1.4, "Muy rápida"]].map(([v, t]) => `<option value="${v}" ${(+cfg.rate || 1) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-   ${vs.length ? "" : '<span class="dim">No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
+   ${vs.length ? "" : '<span class="dim" data-voz-none>No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
 }
 // Caja para explicar un concepto hablando (o escribiendo si no hay micrófono).
 const VOZ_REF = {};
@@ -89,7 +89,7 @@ document.addEventListener("change", e => {
 });
 window.addEventListener("hashchange", () => { vozStop(); if (vozRec) vozRec.stop(); });
 if (vozCan()) speechSynthesis.addEventListener?.("voiceschanged", () => { // las voces llegan tarde en Chrome: se rellena el selector al llegar
-  document.querySelectorAll("[data-voz-voice]").forEach(s => { const cfg = store.get("nq2.voz", {}), vs = vozVoices(); if (vs.length) s.innerHTML = vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join(""); }); });
+  document.querySelectorAll("[data-voz-voice]").forEach(s => { const cfg = store.get("nq2.voz", {}), vs = vozVoices(); if (vs.length) { document.querySelectorAll("[data-voz-none]").forEach(n => n.remove()); s.innerHTML = vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join(""); } }); });
 
 // En cada lección (F2): barra para escucharla, caja para explicarla y columna lateral en pantallas anchas.
 function lessonExtras() {

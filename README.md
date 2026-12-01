@@ -1,10 +1,115 @@
-# Terminal NQ Order Flow
+<p align="center">
+  <a href="https://maikolv.github.io/nq-flow-academy/"><img src="assets/banner.svg" alt="NQ Flow Academy: lee el flujo, opera con reglas" width="100%"></a>
+</p>
 
-Guía de estudio de futuros del Nasdaq: subasta, order flow, GEX y vanna, con exámenes que se generan en cada intento y calculadora de TP/SL.
+<p align="center">
+  <a href="https://maikolv.github.io/nq-flow-academy/"><b>Abrir la terminal →</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/DATA_SOURCES.md">Fuentes de datos</a>
+  &nbsp;·&nbsp;
+  <a href="#desarrollo">Desarrollo</a>
+</p>
 
-- `src/` contenido y motor. `node scripts/build.mjs` arma `index.html`.
-- `scripts/update.mjs` trae videos/directos de Forex Trading con YouTube Data API v3, conserva los demás RSS educativos, recibe alertas de un bot propio de Telegram y obtiene titulares macro de la Reserva Federal. Mantiene los datos diarios NQ/QQQ y el calendario económico existentes.
-- [Configuración, secretos, límites y evaluación de licencias](docs/DATA_SOURCES.md): pasos que debe hacer el propietario en el navegador. Finnhub, Alpha Vantage y las cadenas CBOE no se automatizan para esta publicación gratuita.
-- `node --test scripts/update.test.mjs` verifica las integraciones sin red ni credenciales. Actions actualiza solo los datos (la página los lee al cargar; tras cambiar `src/` hay que ejecutar el build y subir `index.html`), con ejecuciones adicionales los fines de semana para la cola de Telegram.
+<p align="center">
+  <a href="https://github.com/Maikolv/nq-flow-academy/actions/workflows/test.yml"><img src="https://github.com/Maikolv/nq-flow-academy/actions/workflows/test.yml/badge.svg" alt="Pruebas"></a>
+  <a href="https://github.com/Maikolv/nq-flow-academy/actions/workflows/update.yml"><img src="https://github.com/Maikolv/nq-flow-academy/actions/workflows/update.yml/badge.svg" alt="Actualizar datos"></a>
+  <img src="https://img.shields.io/badge/sin%20dependencias-Node%2020-ff9e1b?labelColor=000000" alt="Sin dependencias, Node 20">
+  <img src="https://img.shields.io/badge/idioma-español-ff9e1b?labelColor=000000" alt="Idioma: español">
+</p>
 
-Material educativo. No es asesoría de inversión.
+# NQ Flow Academy
+
+Una terminal de estudio para pasar de cero a leer el flujo de órdenes en los futuros del Nasdaq (NQ y MNQ). Enseña teoría de subasta, order flow, gamma y gestión del riesgo, y reúne en una sola pantalla las herramientas que se usan antes y durante la sesión.
+
+Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diario y tus ajustes se guardan solo en tu navegador.
+
+![Lección del día](docs/img/hoy.png)
+
+## Qué incluye
+
+| Tecla | Vista | Para qué sirve |
+| --- | --- | --- |
+| F0 | **Hoy** | Lección diaria de cinco minutos: un concepto, tres preguntas y explicarlo en voz alta. Lleva racha. |
+| F1 | **Ruta** | Los cinco pisos del temario y tu avance en cada uno. |
+| F2 | **Lecciones** | 37 lecciones con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
+| F3 | **Exámenes** | Preguntas que se fabrican en cada intento con números y escenarios nuevos; cada respuesta incorrecta explica la trampa. |
+| F4 | **TP/SL** | Calculadora de stop, objetivos en R y contratos por riesgo; promedio de entradas según la hora, las noticias y los festivos. |
+| F5 | **Directo** | Cómo leer un directo de Bookmap en 60 segundos y comprobador de reglas del playbook. |
+| F6 | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
+| F7 | **Glosario** | Los términos del temario, en una frase cada uno. |
+| F8 | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, gamma copiada del directo, calendario, titulares de la Reserva Federal, directos, alertas del bot y estado de cada fuente. |
+| F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
+
+Cada calculadora tiene un botón **Calcular con el mercado** que rellena los campos con el último precio disponible, la volatilidad reciente y las condiciones de la sesión, y enseña la fórmula que usó.
+
+| Panel | Lección con escucha y micrófono |
+| --- | --- |
+| ![Panel de datos y herramientas](docs/img/panel.png) | ![Lección con columna de preguntas](docs/img/leccion.png) |
+
+| Diario | En pantalla estrecha |
+| --- | --- |
+| ![Diario de operaciones](docs/img/diario.png) | <img src="docs/img/movil.png" alt="Vista en pantalla estrecha" width="320"> |
+
+## Qué datos son reales y cuáles no
+
+La página dice en cada cuadro de dónde sale el dato y de cuándo es.
+
+| Dato | Fuente | Frecuencia |
+| --- | --- | --- |
+| Cierre diario de NQ y QQQ | Serie diaria pública | Cada día hábil, después de las 18:00 de Nueva York |
+| Calendario de alto impacto en dólares | Calendario semanal público | Varias veces al día |
+| Titulares de política monetaria | RSS oficiales de la Reserva Federal | Cada hora |
+| Directos y videos nuevos | YouTube Data API v3 y RSS | Cada 30 minutos en sesión |
+| Alertas | Bot propio de Telegram, solo chats autorizados | Cada 30 minutos en sesión |
+| Festivos y cierres anticipados | Tabla de CME Group, revisada a mano | Antes de cada festivo |
+
+**No hay precio de NQ en vivo, gamma automática ni libro de órdenes**: ninguna fuente gratuita permite publicarlos. El panel lo indica y deja escribir a mano el precio y los niveles de gamma del directo.
+
+## Cómo funciona
+
+```
+src/        contenido y motor de la página (JavaScript sin dependencias)
+data/       JSON que la página lee al cargar
+scripts/    build.mjs arma index.html; update.mjs trae los datos; update.test.mjs los prueba
+assets/     logo, banner e iconos
+docs/       fuentes de datos, secretos y capturas
+```
+
+- **GitHub Pages** sirve `index.html` desde la rama `main`.
+- **Actualizar datos** (GitHub Actions) ejecuta `scripts/update.mjs` y guarda solo `data/`. La página lee esos JSON al cargar, así que no se recompila en cada actualización.
+- **Pruebas** (GitHub Actions) ejecuta la batería en cada cambio de código.
+- Las claves de YouTube y Telegram viven como secretos del repositorio y solo las lee el actualizador; nunca llegan a la página. Los pasos están en [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
+## Desarrollo
+
+Hace falta Node 20 o superior. No hay nada que instalar.
+
+```sh
+node --test scripts/update.test.mjs   # pruebas, sin red ni credenciales
+node scripts/update.mjs               # trae los datos (sin secretos conserva los archivos)
+node scripts/build.mjs                # arma index.html
+```
+
+Después de cambiar algo en `src/`, ejecuta el build y sube también `index.html`: la versión publicada es ese archivo.
+
+## Identidad
+
+<img src="assets/logo.svg" alt="Logo de NQ Flow Academy" width="72" align="left">
+
+El logo es una escalera de órdenes (ventas arriba en rojo, compras abajo en verde) y la flecha ámbar del flujo que la atraviesa, dentro de una tecla de terminal.
+
+<br clear="left">
+
+| Uso | Valor |
+| --- | --- |
+| Fondo | `#000000` |
+| Ámbar de marca | `#ff9e1b` |
+| Compra / sube | `#35e06f` |
+| Venta / baja | `#ff4b45` |
+| Texto | `#e9e6da` |
+| Tipografía | IBM Plex Mono para datos y títulos, IBM Plex Sans para lectura |
+| Lema | Lee el flujo. Opera con reglas. |
+
+## Aviso
+
+Material educativo. No es asesoría de inversión ni emite señales de compra o venta. Operar futuros puede hacerte perder más de lo que depositas: practica en simulador antes de arriesgar dinero.

@@ -439,3 +439,28 @@ test('Sesión CME: en media sesión de bolsa la mañana cuenta como franja regul
   assert.equal(at('2026-12-24T15:00:00Z').rth, true); assert.match(at('2026-12-24T15:00:00Z').state, /^Sesión regular · cierre anticipado 13:15 NY/);
   assert.equal(at('2026-12-24T18:05:00Z').rth, false, 'la bolsa cerró a las 13:00 NY'); assert.equal(at('2027-01-18T15:00:00Z').rth, false, 'MLK: sin sesión de bolsa');
 });
+
+test('Examen piso 4: los generadores nuevos dan una sola respuesta correcta y tres distractores distintos', () => {
+  const source = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  const GEN = { n4: [] }; vm.runInNewContext(source, { document: { addEventListener() {} }, GEN, pick: a => a[Math.floor(Math.random() * a.length)] });
+  assert.equal(GEN.n4.map(g => g.name).join(), 'breakeven,recover,dayLimit');
+  for (const g of GEN.n4) for (let i = 0; i < 300; i++) {
+    const x = g(), bad = [...new Set(x.bad.map(b => b.t))].filter(t => t !== x.good);
+    assert.ok(bad.length >= 3, g.name + ': ' + x.q); assert.ok(x.bad.every(b => b.why && b.why.length > 10)); assert.ok(x.q && x.e && x.good);
+  }
+  const be = GEN.n4[0]; for (let i = 0; i < 50; i++) { const x = be(), R = +x.q.match(/paga ([\d.]+)R/)[1]; assert.equal(x.good, (100 / (1 + R)).toFixed(1) + '%'); }
+});
+
+test('Identidad: la página compilada lleva título, icono, manifiesto y metadatos sociales', () => {
+  const build = fs.readFileSync(new URL('./build.mjs', import.meta.url), 'utf8'), shell = fs.readFileSync(new URL('../src/shell.html', import.meta.url), 'utf8');
+  for (const k of ['rel="icon"', 'rel="manifest"', 'og:image', 'name="description"']) assert.ok(build.includes(k), k);
+  assert.match(shell, /<title>NQ Flow Academy/); assert.ok(shell.includes('class="brand"'));
+  for (const f of ['logo.svg', 'banner.svg', 'og.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) assert.ok(fs.existsSync(new URL('../assets/' + f, import.meta.url)), f);
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8')); assert.equal(m.name, 'NQ Flow Academy'); assert.ok(m.icons.length >= 2);
+});
+
+test('Diseño: cambiar de vista no borra las clases del contenedor principal', () => {
+  const engine = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  assert.ok(!/\$\("#app"\)\.className\s*=/.test(engine), 'usar classList para no perder la clase wrap');
+  assert.match(fs.readFileSync(new URL('../src/shell.html', import.meta.url), 'utf8'), /<main[^>]*class="[^"]*wrap[^"]*"[^>]*id="app"|<main[^>]*id="app"[^>]*class="[^"]*wrap/);
+});

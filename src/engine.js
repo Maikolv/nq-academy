@@ -21,7 +21,7 @@ function nav() {
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { $("#app").className = !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca", "glosario"].includes(view()) ? "cols" : ""; nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario })[view()](); window.scrollTo(0, 0); }
+function render() { $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca", "glosario"].includes(view())); nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
