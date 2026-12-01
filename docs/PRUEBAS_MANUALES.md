@@ -49,3 +49,9 @@ El 1 de diciembre de 2026 Windows no detectó una interfaz Android y no había `
 | Arrastre, stop y cierre de práctica F10 | 2026-12-01 · Chrome 158.0.8127.38 | emulado en PC | Pendiente. DevTools abrió, pero no se pudo validar la emulación táctil a 375 × 812. |
 | Instalación y uso sin red en ventana propia | 2026-12-01 · Chrome 158.0.8127.38 y Edge 158.0.4370.45 | emulado en PC | Se comprobó la caché en pestañas de escritorio. Queda por instalar y verificar la apertura y el uso desde el icono. |
 | Repetición de los pasos en el dispositivo | 2026-12-01 · sin navegador disponible | teléfono real | Pendiente de conectar un dispositivo. |
+
+## Traslado de la copia completa
+
+El 1 de diciembre de 2026, una prueba automática ejecutó los controles de exportación y restauración de F9 con dos almacenamientos aislados y datos ficticios. Al cancelar quedaron intactos los datos del destino. Al aceptar se restauraron el avance, la racha, el repaso, la estrategia, una operación del diario con hora y una práctica con dos condiciones. El estado ajeno a la página se conservó.
+
+Quedan pendientes la copia del perfil habitual fuera del repositorio y la comprobación visual en dos dispositivos o perfiles de navegador. La prueba automática usó exclusivamente datos ficticios.

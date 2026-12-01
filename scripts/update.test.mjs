@@ -934,6 +934,72 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
   assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));
 });
 
+test('Diario: exportar la copia completa, cancelarla y restaurarla en un almacenamiento aislado', async () => {
+  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
+  function profile(initial) {
+    const localStorage = Object.fromEntries(Object.entries(initial).map(([k, v]) => [k, JSON.stringify(v)]));
+    Object.defineProperties(localStorage, {
+      length: { get: () => Object.keys(localStorage).length },
+      key: { value: i => Object.keys(localStorage)[i] },
+      getItem: { value: k => localStorage[k] ?? null },
+      setItem: { value: (k, v) => { localStorage[k] = v; } },
+      removeItem: { value: k => { delete localStorage[k]; } }
+    });
+    const handlers = new Map();
+    const nodes = new Map();
+    const state = { confirmed: false, reloads: 0, download: null };
+    const $ = selector => {
+      if (!nodes.has(selector)) {
+        nodes.set(selector, {
+          addEventListener: (type, callback) => handlers.set(selector + type, callback),
+          querySelectorAll: () => []
+        });
+      }
+      return nodes.get(selector);
+    };
+    vm.runInNewContext(helpers + diary + '\ndiario()', {
+      $, localStorage, CAL: {}, m2: n => n.toFixed(2), esc: String, Blob,
+      store: { get: (k, defaultValue) => JSON.parse(localStorage.getItem(k)) ?? defaultValue },
+      document: { createElement: () => ({ click() {} }) },
+      URL: { createObjectURL: blob => { state.download = blob; return 'blob:prueba'; } },
+      setTimeout() {},
+      confirm: () => state.confirmed,
+      location: { reload: () => { state.reloads++; } }
+    });
+    return {
+      state,
+      snapshot: () => Object.fromEntries(Object.entries(localStorage).map(([k, v]) => [k, JSON.parse(v)])),
+      export: () => { handlers.get('#j-allclick')(); return state.download; },
+      restore: async file => {
+        handlers.get('#j-impchange')({ target: { files: [file] } });
+        await new Promise(setImmediate);
+      }
+    };
+  }
+  const sample = {
+    'nq.done': { futuro: true },
+    'nq2.daily': { n: 1, streak: 1 },
+    'nq2.srs': { pregunta: { step: 0, due: '2026-12-02' } },
+    'nq2.strategy': { c: 'MNQ', goal: 125 },
+    'nq2.journal': [{ id: 1, day: '2026-12-01', time: '09:40', c: 'MNQ', dir: 'long', setup: 'Otro', entry: 100, stop: 90, exit: 110, qty: 1 }],
+    'nq2.paper': [{ id: 2, c: 'MNQ', dir: 'long', entry: 100, stop: 90, exit: 110, qty: 1, cond: ['vwap', 'nivel'], note: 'cierre manual' }]
+  };
+  const source = profile(sample);
+  const previous = { 'nq2.check': { day: '', items: {} }, externo: 'se conserva' };
+  const target = profile(previous);
+  const file = source.export();
+  await target.restore(file);
+  assert.deepEqual(target.snapshot(), previous);
+  assert.equal(target.state.reloads, 0);
+  target.state.confirmed = true;
+  await target.restore(file);
+  assert.deepEqual(target.snapshot(), { ...sample, externo: 'se conserva' });
+  assert.equal(target.state.reloads, 1);
+  assert.deepEqual(source.snapshot(), sample);
+});
+
 test('Sin conexión: red primero, copia guardada si falla, y lo ajeno no se intercepta', async () => {
   const store = new Map(), handlers = {};
   const cache = { put: async (k, v) => { store.set(typeof k === 'string' ? k : k.url, v); }, add: async () => {} };
