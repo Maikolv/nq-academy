@@ -27,6 +27,27 @@ test('NinjaTrader: importa el inicio UTC de la vela Minute Last y rechaza filas 
   }
   assert.equal(ninjaBar('20261130 143100;100;101;99;100;1', 'CL'), null);
 });
+
+test('Telegram: recibe el reenvío real de control anonimizado y lo descarta sin publicar su origen', async t => {
+  // Texto de la prueba de conexión reenviada desde Telegram Web. Fechas e identificadores sustituidos.
+  const forwarded = {
+    update_id: 10,
+    message: {
+      chat: { id: 42 },
+      date: 1796043600,
+      forward_origin: { type: 'user', date: 1796040000, sender_user: { id: 7 } },
+      text: 'Configuración de recepción de NQ Flow Academy. Prueba de conexión, sin datos de mercado.',
+    },
+  };
+  const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : [forwarded] }));
+  await f.telegram();
+  const output = f.get('alerts.json');
+  assert.equal(output.lastPoll.discardedFormat, 1);
+  assert.equal(output.lastPoll.discardedUnauthorized, 0);
+  assert.deepEqual(output.alerts, []);
+  assert.equal(output.nextUpdateId, 11);
+  assert.doesNotMatch(f.raw('alerts.json') + f.logs.join(), /Prueba de conexión|forward_origin|sender_user/);
+});
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
 const instant = new Date('2026-11-30T15:00:00Z');
