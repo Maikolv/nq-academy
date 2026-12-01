@@ -24,9 +24,9 @@ const vid = (id, state = 'none', extra = {}) => ({ id, snippet: { channelId: 'ch
 const channel = { items: [{ id: 'channel', contentDetails: { relatedPlaylists: { uploads: 'uploads' } } }] };
 
 test('alertas: formato explícito bilingüe, UTC y campos ambiguos rechazados', () => {
-  assert.deepEqual(parseAlert('NQ price=26,977.25 side=bid volume=120', 1796043600), { price: 26977.25, side: 'bid', volume: 120, time: new Date(1796043600000).toISOString() });
+  assert.deepEqual(parseAlert('NQ price=26,977.25 side=bid volume=120', 1796043600), { symbol: 'NQ', price: 26977.25, side: 'bid', volume: 120, time: new Date(1796043600000).toISOString() });
   assert.equal(parseAlert('NQ precio:26977.25 lado:ask volumen:40 hora:2026-11-30T09:31:00-05:00', 1).time, '2026-11-30T14:31:00.000Z');
-  for (const text of ['ES price=20 side=bid volume=2', 'NQ price=26.977,25 side=bid volume=2', 'NQ price=2 side=long volume=1', 'NQ price=2 side=ask volume=-1', 'NQ price=2 side=ask volume=1 time=09:30', 'NQ price=2 volume=1']) assert.equal(parseAlert(text, 1), null);
+  for (const text of ['es price=20 side=bid volume=2', 'QQQ price=20 side=bid volume=2', 'NQ price=26.977,25 side=bid volume=2', 'NQ price=2 side=long volume=1', 'NQ price=2 side=ask volume=-1', 'NQ price=2 side=ask volume=1 time=09:30', 'NQ price=2 volume=1']) assert.equal(parseAlert(text, 1), null);
 });
 
 test('sin credenciales o sin chats autorizados: no llama las APIs privadas ni toca archivos', async t => {
@@ -557,4 +557,25 @@ test('Mercado: el cierre sale de la sesión terminada, los extremos contaminados
 
 test('Workflow: hay ejecuciones dentro de la pausa de 17:00 a 18:00 de Nueva York en invierno y en verano', () => {
   assert.match(fs.readFileSync(new URL('../.github/workflows/update.yml', import.meta.url), 'utf8'), /cron: "20 21,22 \* \* 1-5"/);
+});
+
+test('alertas: formato de los bots de Bookmap para NQ y ES, con volumen o delta', () => {
+  const nq = parseAlert('TTW SWEEP Instrument: NQZ6.CME Side: BID Volume: 130 Active Volume: 77 Passive Volume: 53 Price: 27080 Price Change: 37', 1796043600);
+  assert.deepEqual(nq, { symbol: 'NQ', price: 27080, side: 'bid', volume: 130, time: new Date(1796043600000).toISOString(), kind: 'SWEEP' });
+  const es = parseAlert('TTW MARKET VOLUME STOP TTW VOLUME STOP Instrument: ESZ6.CME Side: SELL Delta: 260 Price: 7357.25', 1796043600);
+  assert.equal(es.symbol, 'ES'); assert.equal(es.price, 7357.25); assert.equal(es.side, 'sell'); assert.equal(es.volume, 260); assert.equal(es.kind, 'MARKET VOLUME STOP');
+  assert.equal(parseAlert('MNQ price=27000 side=ask volume=3', 1).symbol, 'MNQ');
+  assert.equal(parseAlert('TTW V-DELTA Instrument: GCG7.COMEX Side: ASK Delta: 102 Price: 3624.7', 1), null, 'el oro no es NQ ni ES');
+  assert.equal(parseAlert('esto es un mensaje con price=1 side=bid volume=1', 1), null, '«es» en minúsculas no es el contrato');
+});
+
+test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nueva', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simLiveTick } = vm.runInNewContext(source + '\n({simLiveTick})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  const bars = [], t0 = Date.parse('2026-12-01T15:00:05Z');
+  simLiveTick(bars, 27100, t0, 600); simLiveTick(bars, 27110, t0 + 20000, 600); simLiveTick(bars, 27095, t0 + 40000, 600);
+  assert.equal(bars.length, 1); assert.deepEqual([...bars[0]], [600, 27100, 27110, 27095, 27095, 0]);
+  simLiveTick(bars, 27120, t0 + 60000, 601); assert.equal(bars.length, 2); assert.deepEqual([...bars[1]], [601, 27120, 27120, 27120, 27120, 0]);
+  simLiveTick(bars, 26000, t0 - 120000, 598); assert.equal(bars.length, 2, 'un precio atrasado no crea velas');
+  for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });

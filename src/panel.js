@@ -118,7 +118,7 @@ function pNews() {
 }
 function pAlerts() {
   const a = [...(ALERTS.alerts || [])].filter(x => Number.isFinite(+x.price) && Number.isFinite(Date.parse(x.time))).sort((x, y) => Date.parse(y.time) - Date.parse(x.time)).slice(0, 8);
-  return a.length ? `<div class="tw"><table><tr><th>Hora NY</th><th>Lado declarado</th><th>Precio</th><th>Volumen</th></tr>${a.map(x => `<tr><td>${pWhen(x.time)}</td><td>${esc(x.side)}</td><td>${m2(+x.price)}</td><td>${esc(x.volume)}</td></tr>`).join("")}</table></div>` : '<p class="dim">No hay alertas válidas guardadas. El formato y la autorización del chat se comprueban antes de publicar.</p>';
+  return a.length ? `<div class="tw"><table><tr><th>Hora NY</th><th>Instrumento</th><th>Tipo</th><th>Lado declarado</th><th>Precio</th><th>Volumen o delta</th></tr>${a.map(x => `<tr><td>${pWhen(x.time)}</td><td>${esc(x.symbol || "NQ")}</td><td>${esc(x.kind || "—")}</td><td>${esc(x.side)}</td><td>${m2(+x.price)}</td><td>${esc(x.volume)}</td></tr>`).join("")}</table></div>` : '<p class="dim">No hay alertas válidas guardadas. El formato y la autorización del chat se comprueban antes de publicar.</p>';
 }
 function pVideos() {
   const v = (FEED.videos || []).filter(x => /^[\w-]{11}$/.test(x.id)).slice(0, 6);

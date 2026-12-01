@@ -38,7 +38,7 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 | F6 | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
 | F7 | **Glosario** | Los términos del temario, en una frase cada uno. |
 | F8 | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, gamma copiada del directo, calendario, titulares de la Reserva Federal, directos, alertas del bot y estado de cada fuente. |
-| F10 | **Práctica** | Estación de paper trading sin dinero: repite minuto a minuto sesiones reales de NQ con volumen, VWAP y niveles. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. |
+| F10 | **Práctica** | Estación de paper trading sin dinero, con dos modos: **en vivo**, con el gráfico moviéndose en tiempo real, y repetición minuto a minuto de sesiones reales de NQ con volumen, VWAP y niveles. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. |
 | F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
 
 En F5 hay un **monitor en vivo** que incrusta lado a lado los directos del canal (heatmap y gamma) junto al comprobador de reglas. Al entrar, la página muestra un versículo para empezar con calma, y la marca lleva runas tradicionales de abundancia como adorno.
@@ -71,7 +71,7 @@ La página dice en cada cuadro de dónde sale el dato y de cuándo es.
 | Sesión para practicar | Velas de un minuto de la última sesión regular | Cada día hábil, tras el cierre |
 | Festivos y cierres anticipados | Tabla de CME Group, revisada a mano | Antes de cada festivo |
 
-**No hay precio de NQ en vivo, gamma automática ni libro de órdenes**: ninguna fuente gratuita permite publicarlos. El panel lo indica y deja escribir a mano el precio y los niveles de gamma del directo.
+El modo en vivo de la práctica usa un perpetuo del Nasdaq-100 que cotiza las 24 horas en un mercado abierto; va a pocos puntos del futuro, pero no es el NQ de CME. **No hay precio oficial de NQ en vivo, gamma automática ni libro de órdenes**: ninguna fuente gratuita permite publicarlos. El panel lo indica y deja escribir a mano el precio y los niveles de gamma del directo.
 
 ## Cómo funciona
 

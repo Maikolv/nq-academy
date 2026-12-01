@@ -40,16 +40,20 @@ const tag = (s, name) => un((s.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]
 
 // Formato explícito: no se deduce el lado a partir del precio o del volumen.
 export function parseAlert(text, unixTime) {
-  if (typeof text !== 'string' || text.length > 4096 || !/\bNQ\b/i.test(text)) return null;
+  if (typeof text !== 'string' || text.length > 4096) return null;
+  // Instrumento en mayúsculas (NQ, MNQ, ES, MES, con o sin vencimiento: NQZ6.CME); "nq" suelto también vale. "es" en minúsculas es una palabra, no el contrato.
+  const sym = (text.match(/\b(MNQ|NQ|MES|ES)(?:[FGHJKMNQUVXZ]\d{1,2})?(?:\.CME)?\b/) || [])[1] || (/\bnq\b/i.test(text) ? 'NQ' : null);
+  if (!sym) return null;
   const field = key => (text.match(new RegExp(`\\b(?:${key})\\s*[:=]\\s*([^\\s;]+)`, 'i')) || [])[1];
   const number = s => typeof s === 'string' && /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s) ? Number(s.replace(/,/g, '')) : NaN;
-  const price = number(field('price|precio')), volume = number(field('volume|volumen'));
+  const price = number(field('price|precio')), vol = number(field('volume|volumen')), volume = Number.isFinite(vol) ? vol : number(field('delta'));
+  const kind = ((text.match(/\bTTW ([A-Z][A-Z -]{2,40}?)(?=\s+(?:TTW|Instrument)\b|\s*$)/m) || [])[1] || '').trim();
   const side = (field('side|lado') || '').toLowerCase(), suppliedTime = field('time|hora');
   if (suppliedTime && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(suppliedTime)) return null;
   const time = suppliedTime ? Date.parse(suppliedTime) : unixTime * 1000;
   if (!(price > 0 && Number.isFinite(price) && Number.isSafeInteger(volume) && volume >= 0 &&
     ['bid', 'ask', 'buy', 'sell'].includes(side) && Number.isFinite(time) && time > 0)) return null;
-  return { price, side, volume, time: new Date(time).toISOString() };
+  return { symbol: sym, price, side, volume, time: new Date(time).toISOString(), ...(kind ? { kind } : {}) };
 }
 
 // Inyección para probar fallos y cuotas sin consumir APIs ni modificar data real.
