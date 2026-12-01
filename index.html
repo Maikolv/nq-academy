@@ -105,8 +105,14 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
 @media(max-width:820px){.study{grid-template-columns:1fr}.idx{max-height:34vh}}
 /* Escritorio: se usa todo el ancho. Texto corrido en dos columnas; la lección lleva las preguntas en una columna lateral. */
 .hoy{display:grid;gap:0 28px;grid-template-columns:minmax(0,1fr)}
+/* Sin huecos: las tarjetas de la última fila se estiran, y el panel apila las tarjetas por columnas para no dejar espacio bajo las cortas. */
+.grid.fill{display:flex;flex-wrap:wrap}.grid.fill>*{flex:1 1 200px}
+.p-grid{columns:4 330px;column-gap:8px;margin-top:8px}.p-grid>*{break-inside:avoid;margin:0 0 8px}
+@media(min-width:700px){.p-grid>*{max-height:640px;overflow:auto}} /* una tarjeta muy larga dejaría vacías las columnas vecinas: se desplaza por dentro */
+.dynext{margin:0;padding:0;list-style:none;border:1px solid var(--line);background:var(--panel)}.dynext li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-top:1px solid var(--line)}.dynext li:first-child{border-top:0}.dynext small{color:var(--dim);font-family:var(--mono);min-width:64px}
 @media(min-width:1100px){.wrap{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-  .hoy{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .hoy{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.hoy>section:last-child{position:sticky;top:110px}
+  #app p,#app li,#app blockquote{max-width:none}
   #app.cols{column-count:2;column-gap:28px}#app.cols>h1,#app.cols>h1+p{column-span:all}
   #app.cols .box,#app.cols .tw,#app.cols form,#app.cols .out,#app.cols .q,#app.cols details,#app.cols .floor,#app.cols .verdict,#app.cols .grid,#app.cols li,#app.cols .row{break-inside:avoid}#app.cols h2{break-after:avoid}}
 @media(min-width:1400px){.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,34%);gap:0 28px;align-items:start}.read>*{grid-column:1}.read>aside.side{grid-column:2;grid-row:1/span 400;position:sticky;top:110px;max-height:calc(100vh - 120px);overflow:auto}.read>aside.side>h2:first-child{margin-top:0}}
@@ -2141,7 +2147,7 @@ function pChart() { return '<p class="dim">Falta una fuente gratuita verificada 
 function panel() {
   $("#app").innerHTML = `<h1>Panel · datos y herramientas</h1><p class="dim">Datos fechados, cálculos y enlaces. Las fuentes que faltan se indican expresamente.</p>
   ${pBox("Reloj de la sesión", '<div id="p-clock"></div>', '<span id="p-clock-date"></span>')}
-  <div class="p-grid" style="display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
+  <div class="p-grid">
   ${pBox("Último cierre de NQ", '<div id="p-mkt"></div>', '<span id="p-mkt-date"></span>')}
   ${pBox("Niveles de referencia", '<div id="p-lv"></div>', '<span id="p-lv-date"></span>')}
   ${pBox("Gamma (GEX) · la copias del directo", '<div id="p-gex"></div>', `Fuente: los tres números los escribes tú desde el panel de gamma del directo (F5); se guardan solo en este navegador. No hay fuente automática (revisión ${P_REVIEWED}); detalles en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
@@ -2540,6 +2546,7 @@ function hoy() {
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
   <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b style="font-size:14px">${answered}/${N} · ${okQ} bien</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  <h2>Lo que viene</h2><ol class="dynext">${d.pending.slice(done ? 0 : 1, (done ? 0 : 1) + 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
 }
 document.addEventListener("click", e => {
@@ -3315,9 +3322,9 @@ function examen() {
   const card = (id, name, n, extra) => `<div class="box"><h3>${name}</h3><p>${n} preguntas nuevas cada vez<br>Mejor nota: <b class="${(scores[id] || 0) >= 80 ? "up" : "am"}">${scores[id] != null ? scores[id] + "%" : "—"}</b><br>${extra}</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="${id}">Examen</button>${id !== "final" ? `<button class="btn ghost" data-quiz="p:${id}">Práctica sin fin</button>` : ""}</div></div>`;
   const weak = Object.entries(miss).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Cada pregunta se fabrica al momento con números y escenarios al azar, y las opciones incorrectas son errores reales que comete la gente. Si fallas, te explica en qué trampa caíste. Los temas que más fallas salen más seguido. Se aprueba con 80%.</p>
-  <div class="grid">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
+  <div class="grid fill">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
   ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}</div>
-  ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul>${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
+  ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul style="columns:340px">${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
 }
 const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK", breakeven: "acierto mínimo según R", recover: "recuperar una caída", dayLimit: "límite diario de pérdidas" };
 function startQuiz(id) {

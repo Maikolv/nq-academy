@@ -151,7 +151,7 @@ function pChart() { return '<p class="dim">Falta una fuente gratuita verificada 
 function panel() {
   $("#app").innerHTML = `<h1>Panel · datos y herramientas</h1><p class="dim">Datos fechados, cálculos y enlaces. Las fuentes que faltan se indican expresamente.</p>
   ${pBox("Reloj de la sesión", '<div id="p-clock"></div>', '<span id="p-clock-date"></span>')}
-  <div class="p-grid" style="display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start">
+  <div class="p-grid">
   ${pBox("Último cierre de NQ", '<div id="p-mkt"></div>', '<span id="p-mkt-date"></span>')}
   ${pBox("Niveles de referencia", '<div id="p-lv"></div>', '<span id="p-lv-date"></span>')}
   ${pBox("Gamma (GEX) · la copias del directo", '<div id="p-gex"></div>', `Fuente: los tres números los escribes tú desde el panel de gamma del directo (F5); se guardan solo en este navegador. No hay fuente automática (revisión ${P_REVIEWED}); detalles en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
