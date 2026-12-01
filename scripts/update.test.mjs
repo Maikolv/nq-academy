@@ -744,6 +744,36 @@ test('Auditoría: el progreso diario guarda su lección y el glosario queda orde
   assert.ok(names.includes('VIX') && names.includes('Dark pool'));
 });
 
+test('F0: migra el contador y conserva la lección pendiente al insertar una en medio', () => {
+  const source = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  const { dyReconcile, dyComplete, DY_LEGACY_ORDER } = vm.runInNewContext(
+    source + '\n({ dyReconcile, dyComplete, DY_LEGACY_ORDER })',
+    { document: { addEventListener() {} }, GEN: { n4: [] } },
+  );
+  const ids = Array.from(DY_LEGACY_ORDER), expanded = [...ids.slice(0, 1), 'nueva', ...ids.slice(1)];
+  const legacy = { n: 2, streak: 2, best: 4, last: '2026-11-27', days: ['2026-11-26', '2026-11-27'] };
+  const migrated = dyReconcile(legacy, expanded);
+  assert.deepEqual(Array.from(migrated.completed), ids.slice(0, 2));
+  assert.deepEqual(Array.from(migrated.pending), [...ids.slice(2), 'nueva']);
+  assert.equal(migrated.lastLesson, 'contrato');
+  const drafted = dyReconcile(legacy, expanded, { id: 'datos', day: '2026-11-30', n: 2 }, '2026-11-30');
+  assert.equal(drafted.pending[0], 'datos');
+  assert.ok(drafted.pending.includes('ordenes'), 'anclar el borrador no descarta la lección antes pendiente');
+  let state = dyReconcile(dyReconcile(legacy, ids), expanded);
+  const completed = [];
+  for (let i = 0; i < expanded.length - 2; i++) {
+    const day = new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10);
+    const id = state.pending[0];
+    completed.push(id);
+    state = dyComplete(state, expanded, id, day);
+    assert.equal(dyComplete(state, expanded, id, day), state, 'completar dos veces el mismo día no avanza');
+  }
+  assert.deepEqual(completed, [...ids.slice(2), 'nueva']);
+  assert.equal(state.n, expanded.length);
+  assert.equal(state.lastLesson, 'nueva');
+  assert.deepEqual(Array.from(state.pending), expanded);
+});
+
 test('Práctica: el eje de precios se desplaza y se estira sin perder el centro', () => {
   const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
   const { simYView } = vm.runInNewContext(source + '\n({simYView})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });

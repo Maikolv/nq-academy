@@ -2414,7 +2414,51 @@ function streakAfter(prev, today) {
 }
 // La racha que se muestra hoy: sigue viva si el último día completado es hoy o el anterior día hábil.
 function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.streak : streakAfter(d, today) > 1 ? d.streak : 0; }
-const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
+// Orden de los 44 identificadores antes de guardar la cola. Mantener fijo para migrar contadores antiguos.
+const DY_LEGACY_ORDER = "futuro contrato ordenes datos esnq pisos amt vp acepta vwap rango incompleta regla footprint delta imbalance absorcion heatmap iceberg stoprun cinco bigtrades tick opciones griegas gex state leergex estrellas vanna dexvc vix iv miedo flow flujo7 darkpool framework clc playbook sltp riesgo condiciones mente".split(" ");
+
+function dyReconcile(state, ids, saved = null, today = "") {
+  const n = Number.isSafeInteger(state.n) && state.n > 0 ? state.n : 0;
+  const valid = new Set(ids);
+  if (state.v !== 3) {
+    const position = n % DY_LEGACY_ORDER.length;
+    const completed = DY_LEGACY_ORDER.slice(0, position);
+    const pending = n ? DY_LEGACY_ORDER.slice(position).filter(id => valid.has(id)) : [...ids];
+    const lastLesson = n ? DY_LEGACY_ORDER[(n - 1) % DY_LEGACY_ORDER.length] : null;
+    // Si hay un borrador de hoy, su ID es más preciso que un contador sin catálogo.
+    if (state.last !== today && saved?.day === today && saved.n === n && valid.has(saved.id)) {
+      const index = completed.indexOf(saved.id);
+      if (index !== -1) completed.splice(index, 1);
+      const following = pending.filter(id => id !== saved.id);
+      state = { ...state, n, v: 3, completed, pending: [saved.id, ...following], lastLesson };
+    } else {
+      state = { ...state, n, v: 3, completed, pending, lastLesson };
+    }
+  }
+  const completed = [...new Set(state.completed || [])];
+  const seen = new Set(completed);
+  const pending = [];
+  for (const id of [...(state.pending || []), ...ids]) {
+    if (valid.has(id) && !seen.has(id)) { pending.push(id); seen.add(id); }
+  }
+  // Al cerrar una vuelta se reinicia con el catálogo actual.
+  return pending.length ? { ...state, n, completed, pending } : { ...state, n, completed: [], pending: [...ids] };
+}
+
+function dyComplete(state, ids, id, day) {
+  if (state.last >= day || state.pending[0] !== id) return state;
+  const streak = streakAfter(state, day);
+  return dyReconcile({ ...state, n: state.n + 1, streak, best: Math.max(state.best || 0, streak),
+    last: day, lastLesson: id, completed: [...state.completed, id], pending: state.pending.slice(1),
+    days: [...(state.days || []), day].slice(-60) }, ids);
+}
+
+function dyState() {
+  const state = store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
+  const next = dyReconcile(state, ALL.map(L => L.id), store.get("nq2.dyprog", null), dyDay());
+  if (JSON.stringify(state) !== JSON.stringify(next)) store.set("nq2.daily", next);
+  return next;
+}
 const dyDone = () => dyState().last === dyDay();
 
 const dySave = () => store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
@@ -2466,13 +2510,15 @@ function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findInd
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
-  if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
-    const n = d.n - (done ? 1 : 0), L = ALL[((n % ALL.length) + ALL.length) % ALL.length], prev = ALL[(((n - 1) % ALL.length) + ALL.length) % ALL.length];
+  const n = Math.max(0, d.n - (done ? 1 : 0));
+  const L = ALL.find(x => x.id === (done ? d.lastLesson : d.pending[0])) || ALL.find(x => x.id === d.pending[0]);
+  if (!L) return;
+  if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
     const qs = ok ? saved.qs : lessonQuiz(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
   }
-  const L = DY.L, answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
+  const answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
   const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
   const week = [...Array(7)].map((_, i) => { const t = new Date(Date.parse(day + "T12:00:00Z") - (6 - i) * 86400000), k = t.toISOString().slice(0, 10); return `<div style="text-align:center;border:1px solid var(--line);padding:6px 0;background:var(--panel)"><small class="dim">${"DLMXJVS"[t.getUTCDay()]}</small><br><b class="${(d.days || []).includes(k) ? "up" : "dim"}">${(d.days || []).includes(k) ? "■" : "□"}</b></div>`; }).join("");
   const text = `${L.t}. ${vozPlain(L.s)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Error típico: ${vozPlain(L.err)}`;
@@ -2488,7 +2534,7 @@ function hoy() {
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
@@ -2505,8 +2551,11 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("habla", e => {
   if (e.detail.key !== "hoy" || !DY || DY.spoke || !e.detail.ok) return;
-  const d = dyState(), day = dyDay(); DY.spoke = true;
-  if (d.last !== day) { const streak = streakAfter(d, day); store.set("nq2.daily", { n: d.n + 1, streak, best: Math.max(d.best || 0, streak), last: day, days: [...(d.days || []), day].slice(-60) }); }
+  const d = dyState(), day = dyDay();
+  if (DY.day !== day) { hoy(); return; }
+  const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
+  if (completed === d) return;
+  store.set("nq2.daily", completed); DY.spoke = true;
   // Se conserva lo que el usuario dijo y el veredicto: solo se añade el cierre debajo.
   const out = document.querySelector('[data-habla="hoy"]'); if (out) out.insertAdjacentHTML("afterend", `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> Racha: ${streakNow(dyState(), day)} día(s).</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button></div>`);
   nav();
