@@ -40,9 +40,9 @@ function directo() {
    ${selH("l-cvd", "CVD", [["acompana", "Acompaña al precio"], ["diverge", "Diverge del precio"], ["plano", "Plano"]])}
    ${selH("l-react", "¿Ya viste la reacción?", [["no", "Todavía no"], ["reclaim", "Reclaim del nivel"], ["estructura", "Ruptura de estructura menor"], ["retesteo", "Retesteo débil"]])}
   </form><div id="lvres"></div>
-  <h2>Caso de estudio · ${CASE.when}</h2>
+  <section class="direct-case"><h2>Caso de estudio · ${CASE.when}</h2>
   <p class="dim">Lectura hecha sobre dos directos del canal (Bookmap de NQ y el panel de gamma). Sirve para ver el método aplicado; esos precios ya pasaron.</p>
-  <div class="tw"><table>${CASE.rows.map(r => `<tr><td class="am" style="font-family:var(--mono);white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div>`;
+  <div class="tw"><table>${CASE.rows.map(r => `<tr><td class="am" style="font-family:var(--mono);white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div></section>`;
   const upd = () => {
     const o = {}; for (const k of ["news", "ctx", "loc", "ev", "liq", "resp", "cvd", "react"]) o[k] = $("#l-" + k).value;
     const r = readLive(o);
@@ -86,7 +86,7 @@ function avgWire() {
     if (over) lines.push(`Ya arriesgas $${m2(r.risk)}, más que tu máximo de $${m2(a.budget)}. No se añade: se reduce.`);
     else if (a.next > 0) { if (r.addErr) lines.push(r.addErr); else { const now = Math.floor(r.add * cd.mult); lines.push(now > 0 ? `En ${m2(a.next)} caben ${r.add} por riesgo; con las condiciones de ahora (× ${cd.mult.toFixed(2)}), <b>${now}</b> contrato${now > 1 ? "s" : ""}. Precio medio resultante: ${m2((r.avg * r.n + a.next * now) / (r.n + now))}.` : r.add > 0 ? `Por riesgo cabrían ${r.add}, pero con las condiciones de ahora no se añade.` : `En ${m2(a.next)} no cabe ni un contrato más sin pasarte del presupuesto.`); } }
     if (r.r != null) lines.push(r.r >= 1.5 ? `El objetivo paga ${r.r.toFixed(2)}R sobre el precio medio.` : `El objetivo paga solo ${r.r.toFixed(2)}R sobre el precio medio: por debajo de 1.5R.`);
-    $("#avgres").innerHTML = `<div class="out"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
+    $("#avgres").innerHTML = `<div class="out fill"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
       <div><small>Riesgo hasta el stop</small><b>${r.riskPts.toFixed(2)} pts</b></div><div><small>Riesgo total</small><b class="${over ? "down" : ""}">$${m2(r.risk)}</b></div>
       <div><small>Presupuesto libre</small><b class="${over ? "down" : "up"}">$${m2(r.left)}</b></div></div>${lines.length ? `<div class="verdict ${over ? "no" : "go"}">${lines.join("<br>")}</div>` : ""}`;
   };

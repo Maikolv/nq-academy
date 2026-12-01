@@ -107,6 +107,7 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
 .hoy{display:grid;gap:0 28px;grid-template-columns:minmax(0,1fr)}
 /* Sin huecos: las tarjetas de la última fila se estiran, y el panel apila las tarjetas por columnas para no dejar espacio bajo las cortas. */
 .grid.fill{display:flex;flex-wrap:wrap}.grid.fill>*{flex:1 1 200px}
+.out.fill{display:flex;flex-wrap:wrap}.out.fill>div{flex:1 1 150px;min-width:0}
 .p-grid{columns:4 330px;column-gap:8px;margin-top:8px}.p-grid>*{break-inside:avoid;margin:0 0 8px}
 @media(min-width:700px){.p-grid>*{max-height:640px;overflow:auto}} /* una tarjeta muy larga dejaría vacías las columnas vecinas: se desplaza por dentro */
 .dynext{margin:0;padding:0;list-style:none;border:1px solid var(--line);background:var(--panel)}.dynext li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-top:1px solid var(--line)}.dynext li:first-child{border-top:0}.dynext small{color:var(--dim);font-family:var(--mono);min-width:64px}
@@ -115,8 +116,10 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
   #app p,#app li,#app blockquote{max-width:none}
   #app.cols{column-count:2;column-gap:28px}#app.cols>h1,#app.cols>h1+p{column-span:all}
   #app.cols .box,#app.cols .tw,#app.cols form,#app.cols .out,#app.cols .q,#app.cols details,#app.cols .floor,#app.cols .verdict,#app.cols .grid,#app.cols li,#app.cols .row{break-inside:avoid}#app.cols h2{break-after:avoid}}
-@media(min-width:1400px){.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,34%);gap:0 28px;align-items:start}.read>*{grid-column:1}.read>aside.side{grid-column:2;grid-row:1/span 400;position:sticky;top:110px;max-height:calc(100vh - 120px);overflow:auto}.read>aside.side>h2:first-child{margin-top:0}}
+@media(min-width:1320px){.study>.idx{position:sticky;top:110px;max-height:calc(100vh - 120px)}.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,34%);gap:0 24px;align-items:start}.read>*{grid-column:1}.read>aside.side{grid-column:2;grid-row:1/span 400;position:sticky;top:110px;max-height:calc(100vh - 120px);overflow:auto}.read>aside.side>h2:first-child{margin-top:0}}
 @media(min-width:1900px){#app.cols{column-count:3}}
+#app.cols:has(#lv) .direct-case{column-span:all}
+@media(min-width:1100px){#app.cols:has(#lv),#app.cols:has(#avg){column-count:2}}
 /* Versículo de entrada, runas, monitor de directos y simulador. El dorado solo se usa aquí: es el acento de «abundancia». */
 :root{--gold:#f5c542}
 .verso{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--amber-dim);border-left:3px solid var(--gold);background:linear-gradient(90deg,#17120a,var(--panel));padding:14px 16px;margin-top:14px}
@@ -1917,9 +1920,9 @@ function directo() {
    ${selH("l-cvd", "CVD", [["acompana", "Acompaña al precio"], ["diverge", "Diverge del precio"], ["plano", "Plano"]])}
    ${selH("l-react", "¿Ya viste la reacción?", [["no", "Todavía no"], ["reclaim", "Reclaim del nivel"], ["estructura", "Ruptura de estructura menor"], ["retesteo", "Retesteo débil"]])}
   </form><div id="lvres"></div>
-  <h2>Caso de estudio · ${CASE.when}</h2>
+  <section class="direct-case"><h2>Caso de estudio · ${CASE.when}</h2>
   <p class="dim">Lectura hecha sobre dos directos del canal (Bookmap de NQ y el panel de gamma). Sirve para ver el método aplicado; esos precios ya pasaron.</p>
-  <div class="tw"><table>${CASE.rows.map(r => `<tr><td class="am" style="font-family:var(--mono);white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div>`;
+  <div class="tw"><table>${CASE.rows.map(r => `<tr><td class="am" style="font-family:var(--mono);white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table></div></section>`;
   const upd = () => {
     const o = {}; for (const k of ["news", "ctx", "loc", "ev", "liq", "resp", "cvd", "react"]) o[k] = $("#l-" + k).value;
     const r = readLive(o);
@@ -1963,7 +1966,7 @@ function avgWire() {
     if (over) lines.push(`Ya arriesgas $${m2(r.risk)}, más que tu máximo de $${m2(a.budget)}. No se añade: se reduce.`);
     else if (a.next > 0) { if (r.addErr) lines.push(r.addErr); else { const now = Math.floor(r.add * cd.mult); lines.push(now > 0 ? `En ${m2(a.next)} caben ${r.add} por riesgo; con las condiciones de ahora (× ${cd.mult.toFixed(2)}), <b>${now}</b> contrato${now > 1 ? "s" : ""}. Precio medio resultante: ${m2((r.avg * r.n + a.next * now) / (r.n + now))}.` : r.add > 0 ? `Por riesgo cabrían ${r.add}, pero con las condiciones de ahora no se añade.` : `En ${m2(a.next)} no cabe ni un contrato más sin pasarte del presupuesto.`); } }
     if (r.r != null) lines.push(r.r >= 1.5 ? `El objetivo paga ${r.r.toFixed(2)}R sobre el precio medio.` : `El objetivo paga solo ${r.r.toFixed(2)}R sobre el precio medio: por debajo de 1.5R.`);
-    $("#avgres").innerHTML = `<div class="out"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
+    $("#avgres").innerHTML = `<div class="out fill"><div><small>Contratos</small><b class="am">${r.n}</b></div><div><small>Precio medio</small><b>${m2(r.avg)}</b></div>
       <div><small>Riesgo hasta el stop</small><b>${r.riskPts.toFixed(2)} pts</b></div><div><small>Riesgo total</small><b class="${over ? "down" : ""}">$${m2(r.risk)}</b></div>
       <div><small>Presupuesto libre</small><b class="${over ? "down" : "up"}">$${m2(r.left)}</b></div></div>${lines.length ? `<div class="verdict ${over ? "no" : "go"}">${lines.join("<br>")}</div>` : ""}`;
   };
@@ -3074,7 +3077,7 @@ function sim() {
     <select id="sim-speed" aria-label="Velocidad" ${st}>${opt([[1000, "1 vela por segundo"], [600, "Rápido"], [250, "Muy rápido"], [80, "Máximo"]], cfg.speed)}</select></div>
    <div id="sim-info"></div><div id="sim-flow"></div>
    <p class="dim" style="font-size:12.5px"><b>En vivo</b> el precio es el de un perpetuo que cotiza las 24 horas en Hyperliquid (Nasdaq-100 para NQ y MNQ, S&P 500 para ES y MES); llega por transmisión, operación a operación, y si la transmisión se corta se consulta cada 2 segundos. No son los futuros de CME: suelen ir a pocos puntos. El micro y el mini de cada índice comparten gráfico; cambia el valor del punto. Tu stop y tu objetivo se vigilan mientras esta vista esté abierta; al volver, se repasa lo que ocurrió entretanto. Línea ámbar: VWAP de la sesión. Punteadas azules: máximo y mínimo de los primeros 30 minutos. Punteadas grises: máximo, mínimo y cierre de la sesión anterior. Barras de abajo: volumen.</p></section>
-  <section>${stratHtml()}<h2 style="margin-top:0">Orden simulada</h2>
+  <section><h2 style="margin-top:0">Orden simulada</h2>
    <div class="row" style="margin:0 0 8px"><button type="button" class="btn" data-auto="sim">⚙ Calcular con el mercado</button></div><div data-auto-out="sim" role="status"></div>
    <form class="calc" id="sim-form" onsubmit="return false"><label>Setup<select id="sim-setup">${opt(SIM_SETUPS.map(s => [s, s]), cfg.setup)}</select></label><label>Contrato<select id="sim-c">${opt([["MNQ", "MNQ · micro Nasdaq · $2 por punto"], ["NQ", "NQ · mini Nasdaq · $20 por punto"], ["MES", "MES · micro S&P 500 · $5 por punto"], ["ES", "ES · mini S&P 500 · $50 por punto"]], cfg.c)}</select></label>
     ${inp("qty", "Contratos", cfg.qty)}${inp("stop", "Stop (puntos)", cfg.stop)}${inp("target", "Objetivo (puntos, 0 = sin objetivo)", cfg.target)}
@@ -3086,9 +3089,10 @@ function sim() {
    <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}${inp("balance", "Saldo inicial de la cuenta de práctica ($)", cfg.balance)}<label>Fuente del modo en vivo<select id="sim-feed"><option value="hl" ${cfg.feed === "local" ? "" : "selected"}>Perpetuo en Hyperliquid (sin instalar nada)</option><option value="local" ${cfg.feed === "local" ? "selected" : ""}>Puente local en este equipo</option></select></label><label>Dirección del puente local<input id="sim-feedUrl" value="${esc(simBridgeUrl(cfg.feedUrl))}" spellcheck="false"></label></form>
    <p class="dim" style="font-size:12.5px">El puente local es un programa que corre en tu equipo (<code>node bridge/puente.mjs</code>, incluido en el repositorio) y le pasa a esta página los datos de la fuente que tú tengas autorizada. Solo acepta direcciones de este equipo. Lo más seguro es abrir la página desde el propio puente, en <code>http://127.0.0.1:8765/#sim</code>: desde la página publicada el navegador puede pedirte permiso de red local o bloquear la conexión. Al cambiar la fuente, vuelve a elegir «En vivo».</p>
     <p class="dim" style="margin:8px 0 0">Una orden límite se ejecuta a su precio cuando una vela posterior lo toca; una stop, cuando lo rompe, con deslizamiento. Si una vela toca stop y objetivo, cuenta el stop. La práctica sigue siendo más benévola que el mercado real: no hay cola de órdenes ni huecos dentro del minuto.</p></details>
-   <h2>Tu práctica</h2><div id="sim-stats"></div>
-   <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p>
-   <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section></div>`;
+   <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p></section></div>
+  ${stratHtml()}
+  <section><h2>Tu práctica</h2><div id="sim-stats"></div>
+   <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
   document.querySelectorAll("#sim-conds [data-cond]").forEach(c => c.addEventListener("change", () => { c.checked ? SIM_COND_ON.add(c.dataset.cond) : SIM_COND_ON.delete(c.dataset.cond); }));
   const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), balance: Math.max(0, num("balance")) || 50000, feed: el("sim-feed").value === "local" ? "local" : "hl", feedUrl: simBridgeUrl(el("sim-feedUrl").value), tf: +el("sim-tf").value, setup: el("sim-setup").value });
@@ -3454,7 +3458,7 @@ function tpsl() {
   const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
   <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
-  ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
+  ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out fill">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
@@ -3491,7 +3495,7 @@ function tpsl() {
     if (o.gamma === "neg" && o.buf < 16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
     if (MARKET.atr14 && r.riskPts > MARKET.atr14 / 4) lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos, más de la cuarta parte del rango diario medio (${MARKET.atr14}). Para una operación intradía es muy amplio: revisa la estructura.`);
     if (cls === "go") lines.unshift("La operación cumple las reglas. Coloca stop y objetivos antes de entrar.");
-    $("#res").innerHTML = `<div class="out">
+    $("#res").innerHTML = `<div class="out fill">
       <div><small>Stop loss</small><b class="down">${m2(r.sl)}</b></div>
       <div><small>Riesgo</small><b>${r.riskPts.toFixed(2)} pts</b></div>
       <div><small>Riesgo por contrato</small><b>$${m2(r.perC)}</b></div>

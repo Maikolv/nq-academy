@@ -144,7 +144,7 @@ function tpsl() {
   const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
   <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
-  ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
+  ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out fill">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
@@ -181,7 +181,7 @@ function tpsl() {
     if (o.gamma === "neg" && o.buf < 16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
     if (MARKET.atr14 && r.riskPts > MARKET.atr14 / 4) lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos, más de la cuarta parte del rango diario medio (${MARKET.atr14}). Para una operación intradía es muy amplio: revisa la estructura.`);
     if (cls === "go") lines.unshift("La operación cumple las reglas. Coloca stop y objetivos antes de entrar.");
-    $("#res").innerHTML = `<div class="out">
+    $("#res").innerHTML = `<div class="out fill">
       <div><small>Stop loss</small><b class="down">${m2(r.sl)}</b></div>
       <div><small>Riesgo</small><b>${r.riskPts.toFixed(2)} pts</b></div>
       <div><small>Riesgo por contrato</small><b>$${m2(r.perC)}</b></div>
