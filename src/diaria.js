@@ -22,7 +22,7 @@ const dySave = () => store.set("nq2.dyprog", { v: 2, day: DY.day, n: DY.n, qs: D
 const DY_GEN = { contrato: ["pnl", "ticks", "symbol"], ordenes: ["aggressor"], datos: ["levelsData"],
   amt: ["state", "accept"], vp: ["poc"], acepta: ["accept", "state"], vwap: ["vwap", "band"],
   regla: ["effort"], footprint: ["imbalance", "delta"], delta: ["delta", "cvd"], imbalance: ["imbalance"], absorcion: ["effort", "wall"], heatmap: ["wall"], iceberg: ["hidden"], stoprun: ["stoprun", "sweep"], cinco: ["hidden", "stoprun"], bigtrades: ["sweep", "effort"], tick: ["tickRead"],
-  griegas: ["greekHedge", "greekWhich"], gex: ["gamma", "netgex"], state: ["netgex", "node", "dex"], leergex: ["node", "midrange", "conv"], estrellas: ["node", "midrange"], vanna: ["vanna"], flow: ["dex"],
+  griegas: ["greekHedge", "greekWhich"], gex: ["gamma", "netgex"], state: ["netgex", "node", "dex"], leergex: ["node", "midrange", "conv"], estrellas: ["node", "midrange"], vanna: ["vanna"], flow: ["dex"], dexvc: ["vanna", "dex", "charmFlow"], vix: ["vixDaily", "vixRegime"], iv: ["ivMove", "straddle"], miedo: ["fearGauge", "macroSurprise"], flujo7: ["flowSide", "flowFilter"], darkpool: ["conv"], rango: ["rangeBars"],
   framework: ["playbook"], clc: ["playbook"], playbook: ["playbook"], sltp: ["sl", "rmult"], riesgo: ["size", "expect", "breakeven", "recover", "dayLimit"], condiciones: ["dayLimit"], mente: ["expect", "recover"] };
 const dyPlain = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 // Primera frase de un texto (dos si la primera es muy corta), para usarla como opción de respuesta.

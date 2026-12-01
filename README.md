@@ -31,7 +31,7 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 | --- | --- | --- |
 | F0 | **Hoy** | Lección diaria de cinco minutos: un concepto, tres preguntas y explicarlo en voz alta. Lleva racha. |
 | F1 | **Ruta** | Los cinco pisos del temario y tu avance en cada uno. |
-| F2 | **Lecciones** | 37 lecciones con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
+| F2 | **Lecciones** | 44 lecciones (incluye VIX, volatilidad implícita, flujo de opciones filtrado, sentimiento macro, dark pools y barras de rango) con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
 | F3 | **Exámenes** | Preguntas que se fabrican en cada intento con números y escenarios nuevos; cada respuesta incorrecta explica la trampa. |
 | F4 | **TP/SL** | Calculadora de stop, objetivos en R y contratos por riesgo; promedio de entradas según la hora, las noticias y los festivos. |
 | F5 | **Directo** | Cómo leer un directo de Bookmap en 60 segundos y comprobador de reglas del playbook. |
@@ -42,6 +42,8 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 | F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
 
 En F5 hay un **monitor en vivo** que incrusta lado a lado los directos del canal (heatmap y gamma) junto al comprobador de reglas. Al entrar, la página muestra un versículo para empezar con calma, y la marca lleva runas tradicionales de abundancia como adorno.
+
+El modo en vivo puede alimentarse también desde tu equipo con el [puente local](docs/PUENTE_LOCAL.md), pensado para una fuente de CME que tengas autorizada.
 
 En la práctica hay un cuestionario, **Mi estrategia**, donde escribes tus reglas (meta y pérdida máxima diarias, riesgo por operación, objetivo en R, aciertos esperados, horario): la página calcula contratos, stop y objetivo, los aplica a la práctica y avisa con números si la meta no cuadra con esas reglas.
 

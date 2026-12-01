@@ -1,0 +1,271 @@
+/* ============ LECCIONES AÑADIDAS: volatilidad, VIX, flujo de opciones filtrado, sentimiento macro, dark pools y barras de rango ============
+   Son contexto para leer el día. Ninguna da señal de compra o venta: la entrada sigue saliendo del order flow en un nivel. */
+
+addLesson("n3", "vanna", {id:"dexvc", t:"DEX, vanna y charm: tres motivos para recubrir", s:"El DEX es cuánto delta tienen los dealers ahora mismo, es decir, cuántos futuros necesitan para quedar neutrales. Ese delta cambia por tres motivos: porque se mueve el precio (gamma), porque cambia la volatilidad implícita (vanna) o porque pasa el tiempo (charm). Cada cambio obliga a comprar o vender futuros.",
+h:`<h3>El DEX es la foto; las otras tres son la película</h3>
+<p>DEX (exposición delta) suma, strike por strike, el delta de todas las opciones abiertas. Dice cuánta cobertura existe hoy. No dice qué va a pasar: para eso hay que saber <b>qué hace cambiar ese delta</b>.</p>
+<div class="tw"><table><tr><th>Lo que cambia</th><th>Griega</th><th>Qué provoca en la cobertura</th><th>Cuándo pesa más</th></tr>
+<tr><td>El precio</td><td>Gamma</td><td>Compras o ventas que frenan (gamma positiva) o aceleran (gamma negativa) el movimiento</td><td>Cerca de strikes con mucho interés abierto y en 0DTE</td></tr>
+<tr><td>La volatilidad implícita</td><td>Vanna</td><td>Si la IV baja, se recompran futuros; si sube de golpe, se venden</td><td>Después de un evento (FOMC, CPI) cuando la IV se desinfla, o en un susto</td></tr>
+<tr><td>El tiempo</td><td>Charm</td><td>Las opciones fuera del dinero pierden delta cada hora: la cobertura se va deshaciendo sola</td><td>La semana del vencimiento mensual y la tarde de los días con mucho 0DTE</td></tr></table></div>
+<h3>Cómo se lee junto</h3>
+<ol><li><b>DEX grande y negativo en puts</b> (protección comprada por inversores): los dealers están vendidos en futuros para cubrirla.</li>
+<li>Si el miedo baja o simplemente pasan los días sin que el precio caiga, esa cobertura sobra y <b>se recompra</b>: viento a favor suave. Es vanna y charm empujando en la misma dirección.</li>
+<li>Si el precio cae y la IV sube a la vez, gamma negativa y vanna suman ventas: la caída se alimenta.</li></ol>
+<h3>DEX de posición y DEX de flujo</h3>
+<p>El DEX de posición usa el interés abierto y cambia despacio. El <b>DEX order flow</b> mide el delta que entra con cada operación de hoy: es la versión intradía. Un pico de DEX de flujo solo cuenta si el precio lo confirma; si aparece mucho delta comprador y el precio no sube, fue absorbido.</p>
+<p class="dim">Todo depende del supuesto sobre quién está comprado y quién vendido. Los proveedores estiman ese signo; no lo conocen. Por eso es contexto.</p>`,
+err:"Leer el DEX como una señal de dirección. El DEX dice cuánta cobertura hay; lo que mueve el precio es el cambio de esa cobertura, y hay que comprobarlo en el precio.",
+haz:"Abre las griegas a fondo y baja la volatilidad con el strike lejos del precio: mira cómo cambia el delta (vanna). Luego baja los días: eso es charm."});
+
+addLesson("n3", "dexvc", {id:"vix", t:"El VIX y el S&P 500", s:"El VIX es la volatilidad que el mercado espera para el S&P 500 en los próximos 30 días, sacada del precio de sus opciones. Normalmente se mueve al revés que el índice: cuando el S&P 500 cae, la gente paga más por protegerse y el VIX sube. Dividido entre 16 da el movimiento diario que se está pagando.",
+h:`<h3>Cómo se mide</h3>
+<ol><li>CBOE toma las opciones del S&P 500 (SPX) que vencen entre 23 y 37 días.</li>
+<li>Usa los precios medios de muchas <b>puts y calls fuera del dinero</b>, no un solo strike. Los strikes lejanos pesan más de lo que parece: por eso el VIX recoge el miedo a las colas.</li>
+<li>Interpola para que el resultado represente exactamente 30 días y lo expresa como <b>volatilidad anualizada en porcentaje</b>.</li></ol>
+<p>VIX 20 significa: «las opciones pagan un S&P 500 que se mueve un 20% anualizado». No es una predicción de dirección.</p>
+<h3>De VIX a movimiento diario: la regla del 16</h3>
+<p>Un año tiene unas 252 sesiones y la raíz de 252 es casi 16. Entonces <b>VIX ÷ 16 ≈ movimiento diario esperado en %</b> (una desviación típica, que se cumple aproximadamente dos de cada tres días).</p>
+<div class="tw"><table><tr><th>VIX</th><th>Movimiento diario que se paga</th><th>Cómo suele llamarse</th><th>Qué esperar de la subasta</th></tr>
+<tr><td>Menos de 15</td><td>Menos de ±0.9%</td><td>Calma</td><td>Días de balance, rotaciones cortas, los extremos del valor aguantan</td></tr>
+<tr><td>15 a 20</td><td>±0.9% a ±1.25%</td><td>Normal (su media histórica ronda 19–20)</td><td>Mezcla de balance y tendencia</td></tr>
+<tr><td>20 a 30</td><td>±1.25% a ±1.9%</td><td>Volatilidad elevada</td><td>Rangos amplios, el valor migra rápido, los niveles se sobrepasan antes de girar</td></tr>
+<tr><td>Más de 30</td><td>Más de ±1.9%</td><td>Estrés. Por encima de 40, pánico</td><td>Tendencia y excesos; el tamaño habitual queda grande</td></tr></table></div>
+<h3>La relación con el índice</h3>
+<ul><li><b>Lo habitual:</b> S&P 500 sube y VIX baja; S&P 500 cae y VIX sube. Ocurre en torno a cuatro de cada cinco días.</li>
+<li><b>S&P 500 sube y VIX también sube:</b> se está comprando protección o calls con prisa mientras el precio sube. La subida es menos cómoda de lo que parece.</li>
+<li><b>S&P 500 cae y VIX no sube:</b> caída ordenada, sin pánico; no hay ventas forzadas por vanna.</li></ul>
+<h3>Para el Nasdaq</h3>
+<p>El equivalente del Nasdaq-100 es el <b>VXN</b>, que suele ir varios puntos por encima del VIX. Para NQ se aplica la misma regla: VXN ÷ 16.</p>
+<h3>La curva del VIX</h3>
+<p>VIX9D mide 9 días, VIX 30 días y VIX3M tres meses. Lo normal es que el corto plazo sea más barato que el largo. Cuando <b>VIX9D o VIX quedan por encima de VIX3M</b> (curva invertida), el mercado está pagando miedo inmediato.</p>`,
+err:"Leer el VIX como un indicador de dirección o creer que «VIX bajo» quiere decir que no puede caer. El VIX mide cuánto se paga por movimiento, no hacia dónde.",
+haz:"Cada mañana anota VIX y VXN, divídelos entre 16 y compáralo al cierre con lo que se movieron de verdad el ES y el NQ. Hazlo diez sesiones."});
+
+addLesson("n3", "vix", {id:"iv", t:"Volatilidad implícita y movimiento esperado", s:"La volatilidad implícita (IV) es la volatilidad que hace falta para justificar el precio actual de una opción. Con ella se calcula el movimiento esperado: precio × IV × raíz de (días ÷ 365). Es el rango que el mercado está pagando por cubrirse hasta ese vencimiento.",
+h:`<h3>De dónde sale</h3>
+<p>El precio de una opción depende de cosas conocidas (precio del subyacente, strike, días, tipos de interés) y de una desconocida: cuánto se va a mover. Se despeja esa incógnita a partir del precio al que se negocia la opción. Eso es la IV: <b>no se observa, se deduce</b>, y sube cuando hay más gente dispuesta a pagar por protección.</p>
+<h3>La cuenta</h3>
+<pre>
+Movimiento esperado (1 desviación) = Precio × IV × √(días ÷ 365)
+
+SPY a 680, IV 14%, vence en 1 día:
+680 × 0.14 × √(1 ÷ 365) = 680 × 0.14 × 0.0523 = ±4.98
+Rango pagado: 675.02 a 684.98
+</pre>
+<p>Una desviación típica quiere decir que, si la IV acierta, el precio termina dentro de ese rango unas dos de cada tres veces. Una de cada tres queda fuera.</p>
+<h3>El atajo del straddle</h3>
+<p>Un straddle es comprar la call y la put del strike que está en el dinero. Su precio es lo que cuesta cubrir el movimiento en las dos direcciones, y sus puntos de equilibrio están en <b>strike ± precio del straddle</b>. El straddle vale más o menos el 80% del movimiento esperado de la fórmula.</p>
+<h3>Pasarlo a futuros</h3>
+<ul><li><b>SPY → ES:</b> multiplica por la razón del día (ES ÷ SPY, cerca de 10). Un ±5 en SPY son unos ±50 puntos de ES.</li>
+<li><b>QQQ → NQ:</b> multiplica por la razón NQ/QQQ, que está en la cabecera de esta página.</li></ul>
+<div class="box" id="ivk"><b>Calculadora de movimiento esperado</b>
+<form class="calc" onsubmit="return false" style="margin-top:8px"><label>Precio del subyacente<input id="iv-S" inputmode="decimal" value="680"></label><label>Volatilidad implícita (%)<input id="iv-V" inputmode="decimal" value="14"></label><label>Días al vencimiento<input id="iv-D" inputmode="decimal" value="1"></label><label>Razón futuro ÷ subyacente<input id="iv-R" inputmode="decimal" value="10"></label></form>
+<div id="ivres"></div></div>
+<h3>Cara o barata</h3>
+<p>La IV sola no dice si la protección está cara. Se compara con su propio historial (<b>rango de IV</b>: dónde está respecto a su mínimo y máximo del año) y con lo que el precio se movió de verdad (<b>volatilidad realizada</b>). Si la IV está muy por encima de la realizada, se paga mucho seguro.</p>
+<h3>El skew</h3>
+<p>Las puts fuera del dinero casi siempre tienen más IV que las calls a la misma distancia: hay más demanda de seguro contra caídas. Cuando esa diferencia crece, alguien está pagando por protegerse aunque el índice no caiga.</p>`,
+err:"Tomar el movimiento esperado como un límite. Es el rango de una desviación típica: una de cada tres veces el precio termina fuera, y no dice hacia qué lado.",
+haz:"Antes de la apertura calcula el movimiento esperado de SPY para hoy, pásalo a puntos de ES y marca los dos extremos en el gráfico. Al cierre, anota si el precio quedó dentro."});
+
+addLesson("n3", "iv", {id:"miedo", t:"Sentimiento macro: el miedo que el VIX no enseña", s:"El VIX es un promedio de 30 días y puede estar tranquilo mientras el miedo aparece en otro sitio: en el plazo corto, en las puts lejanas, en los bonos, en el crédito o en el dólar. El sentimiento macro se lee juntando varios termómetros, y las noticias mueven el precio por la sorpresa frente a lo esperado, no por el dato en sí.",
+h:`<h3>Las noticias que mueven el día</h3>
+<div class="tw"><table><tr><th>Dato</th><th>Qué mide</th><th>Por qué importa al Nasdaq</th></tr>
+<tr><td>CPI y PCE</td><td>Inflación</td><td>Más inflación de la esperada aleja las bajadas de tipos: suben los rendimientos y pesa en tecnología</td></tr>
+<tr><td>Empleo (NFP), peticiones de desempleo</td><td>Mercado laboral</td><td>Mueve la expectativa sobre la Reserva Federal</td></tr>
+<tr><td>Decisión y conferencia de la Fed (FOMC)</td><td>Tipos de interés</td><td>El comunicado mueve; la conferencia suele mover más</td></tr>
+<tr><td>PIB, ISM, ventas minoristas</td><td>Actividad</td><td>Cambia el relato de crecimiento o recesión</td></tr>
+<tr><td>Subastas de bonos del Tesoro</td><td>Demanda de deuda</td><td>Una subasta floja sube los rendimientos de golpe</td></tr></table></div>
+<p><b>La regla:</b> el mercado ya descontó el consenso. Lo que mueve es la diferencia entre el dato y lo esperado, y después la reacción del precio a esa sorpresa. Un dato «malo» que no hace caer al índice es información.</p>
+<h3>Termómetros de miedo además del VIX</h3>
+<div class="tw"><table><tr><th>Termómetro</th><th>Qué enseña</th><th>Lectura de miedo</th></tr>
+<tr><td>VIX9D frente a VIX</td><td>Miedo a días frente a miedo a un mes</td><td>VIX9D por encima del VIX: se paga protección inmediata</td></tr>
+<tr><td>Skew (IV de puts lejanas frente a calls)</td><td>Demanda de seguro contra una caída fuerte</td><td>Skew subiendo con VIX bajo: cobertura silenciosa</td></tr>
+<tr><td>VVIX</td><td>Volatilidad del propio VIX</td><td>VVIX subiendo antes que el VIX</td></tr>
+<tr><td>Razón put/call</td><td>Cuántas puts se negocian por cada call</td><td>Extremos, sobre todo si cambia de golpe</td></tr>
+<tr><td>Rendimiento del bono a 10 años y MOVE</td><td>Tensión en los bonos</td><td>Rendimientos subiendo rápido: presión sobre el Nasdaq</td></tr>
+<tr><td>Diferenciales de crédito (bonos de alto rendimiento)</td><td>Miedo a impagos</td><td>Crédito cayendo mientras la bolsa aguanta</td></tr>
+<tr><td>Dólar (DXY), oro, yen</td><td>Búsqueda de refugio</td><td>Suben a la vez que cae la bolsa</td></tr>
+<tr><td>Amplitud</td><td>Cuántas acciones acompañan al índice</td><td>El índice sube con pocas acciones</td></tr></table></div>
+<h3>Cómo usarlo</h3>
+<ol><li>Antes de abrir: ¿hay dato hoy y a qué hora? Está en el calendario del panel.</li>
+<li>¿Los termómetros coinciden con el VIX o lo contradicen?</li>
+<li>Si lo contradicen, baja el tamaño y exige más confirmación en el nivel. El contexto no da la entrada.</li></ol>`,
+err:"Mirar solo el VIX y concluir que no hay miedo. El VIX promedia 30 días: el miedo de esta semana se ve antes en VIX9D, en el skew y en los bonos.",
+haz:"Durante una semana anota cada mañana VIX, VIX9D, rendimiento a 10 años y dólar. Marca los días en que no cuentan la misma historia y mira qué hizo el NQ."});
+
+addLesson("n3", "flow", {id:"flujo7", t:"Flujo de opciones filtrado: prima, volumen sobre interés abierto y 0–7 DTE", s:"Una tabla de flujo enseña cada operación de opciones. Para quedarse con lo relevante se filtra: prima alta, volumen mayor que el interés abierto (posición nueva) y vencimiento cercano, de 0 a 7 días. Después se mira de qué lado se ejecutó: en el ask compró con prisa, en el bid vendió con prisa.",
+h:`<h3>Los tres filtros</h3>
+<div class="tw"><table><tr><th>Filtro</th><th>Qué deja pasar</th><th>Por qué</th></tr>
+<tr><td>Prima alta</td><td>Operaciones de cientos de miles de dólares o más</td><td>Prima = precio × contratos × 100. Separa el dinero grande del ruido</td></tr>
+<tr><td>Volumen &gt; interés abierto</td><td>Strikes donde hoy se negoció más de lo que había abierto</td><td>El interés abierto se publica una vez al día. Si el volumen de hoy lo supera, casi seguro se abren posiciones nuevas</td></tr>
+<tr><td>0 a 7 días al vencimiento</td><td>Opciones que vencen esta semana</td><td>Tienen más gamma: obligan al dealer a cubrirse hoy, y esa cobertura llega al futuro</td></tr></table></div>
+<h3>De qué lado se ejecutó</h3>
+<div class="tw"><table><tr><th>Opción</th><th>Lado</th><th>Quién tuvo prisa</th><th>Lectura habitual</th></tr>
+<tr><td>Call</td><td>A · en el ask</td><td>El comprador</td><td>Alcista</td></tr>
+<tr><td>Call</td><td>B · en el bid</td><td>El vendedor</td><td>Bajista</td></tr>
+<tr><td>Put</td><td>A · en el ask</td><td>El comprador</td><td>Bajista</td></tr>
+<tr><td>Put</td><td>B · en el bid</td><td>El vendedor</td><td>Alcista</td></tr>
+<tr><td>Cualquiera</td><td>M · en el medio</td><td>No se sabe</td><td>Neutral</td></tr></table></div>
+<h3>Un ejemplo real, fila por fila</h3>
+<p>Flujo de SPX y NDX del 30 de noviembre de 2026, opciones que vencen al día siguiente:</p>
+<div class="tw"><table><tr><th>Hora</th><th>Contrato</th><th>Cant.</th><th>Precio</th><th>Lado</th><th>Prima</th><th>Etiqueta</th><th>Tipo</th></tr>
+<tr><td>3:10 PM</td><td>SPX 7,340 Put</td><td>453</td><td>$26.97</td><td>B</td><td>$1.22 M</td><td class="up">Alcista</td><td>Varias patas</td></tr>
+<tr><td>2:13 PM</td><td>SPX 7,400 Call</td><td>339</td><td>$8.67</td><td>B</td><td>$293.91 K</td><td class="down">Bajista</td><td>Varias patas</td></tr>
+<tr><td>2:13 PM</td><td>SPX 7,405 Call</td><td>339</td><td>$7.52</td><td>A</td><td>$254.93 K</td><td class="up">Alcista</td><td>Varias patas</td></tr>
+<tr><td>3:00 PM</td><td>NDX 27,370 Call</td><td>106</td><td>$40.43</td><td>B</td><td>$428.56 K</td><td class="down">Bajista</td><td>Subasta</td></tr>
+<tr><td>8:47 AM</td><td>SPX 7,340 Put</td><td>200</td><td>$39.67</td><td>A</td><td>$793.40 K</td><td class="down">Bajista</td><td>Varias patas</td></tr></table></div>
+<ul><li><b>La prima se comprueba:</b> 453 × $26.97 × 100 = $1,221,741. Coincide con $1.22 M.</li>
+<li><b>Las dos calls de las 2:13 son una sola operación.</b> Misma hora al milisegundo, misma cantidad, strikes vecinos: vendió la 7,400 y compró la 7,405. Es un spread. La tabla le pone «bajista» a una pata y «alcista» a la otra; leídas por separado engañan. Juntas son una apuesta acotada a que el precio no pasa de esa zona.</li>
+<li><b>«Varias patas»</b> (en la tabla aparece como MULTI y COB, libro de órdenes complejas) avisa de eso mismo: la fila es parte de una estructura. <b>Subasta</b> (AUCT) es una ejecución en subasta de la bolsa. Los nombres exactos cambian según el proveedor.</li>
+<li><b>La etiqueta de sentimiento la pone el programa</b> con la regla de la tabla anterior. No sabe si es apertura o cierre, ni si es la cobertura de una cartera.</li></ul>
+<h3>Cómo usarlo para NQ y ES</h3>
+<ol><li>Quédate con los strikes donde se repite prima grande del mismo lado, no con una fila suelta.</li>
+<li>Pasa el strike a futuros (SPX ≈ ES, NDX ≈ NQ, con la diferencia del día) y márcalo como nivel.</li>
+<li>Espera a que el precio llegue y mira el order flow allí. El flujo de opciones dice dónde mirar; no dice cuándo entrar.</li></ol>`,
+err:"Leer cada fila por separado. Una pata de un spread o la cobertura de una cartera llevan etiqueta «alcista» o «bajista» y no son una apuesta direccional.",
+haz:"Toma una tabla de flujo de hoy, aplica los tres filtros y agrupa las filas que comparten hora exacta y cantidad. ¿Cuántas eran en realidad spreads?"});
+
+addLesson("n3", "flujo7", {id:"darkpool", t:"Dark pools: las operaciones fuera de bolsa", s:"Un dark pool es un sistema privado donde se cruzan órdenes grandes de acciones y ETF sin mostrarlas antes en el libro. La operación se publica después de ejecutarse. En SPY y QQQ, los precios donde se acumulan muchas de esas operaciones se usan como niveles, convertidos a ES y NQ.",
+h:`<h3>Qué son</h3>
+<p>Una institución que quiere mover un millón de acciones no las enseña en el libro público: movería el precio en su contra. Las cruza en un sistema alternativo de negociación. No se ve la orden antes; solo la operación ya hecha, que se informa a la cinta consolidada.</p>
+<h3>Qué se ve y qué no</h3>
+<div class="tw"><table><tr><th>Se ve</th><th>No se ve</th></tr>
+<tr><td>Precio, tamaño y hora de publicación</td><td>Quién compró y quién vendió: toda operación tiene las dos partes</td></tr>
+<tr><td>En qué precios se acumula mucho volumen</td><td>Si es una apuesta, una cobertura o un rebalanceo</td></tr>
+<tr><td>Si el tamaño es raro para ese ETF</td><td>La hora real: algunas operaciones se publican tarde</td></tr></table></div>
+<h3>Cómo se usan como nivel</h3>
+<ol><li>Localiza en SPY o QQQ el precio donde se concentran las operaciones grandes del día o de la semana.</li>
+<li>Conviértelo: nivel de QQQ × razón NQ/QQQ del día; nivel de SPY × razón ES/SPY.</li>
+<li>Trátalo como un nodo de volumen más: zona donde hubo mucho negocio. Si el precio vuelve y se queda por encima, quienes compraron allí van ganando; por debajo, van perdiendo.</li></ol>
+<h3>Los futuros no tienen dark pool</h3>
+<p>En CME todo pasa por el libro central. Lo parecido son las <b>operaciones en bloque</b>, negociadas en privado y publicadas a los pocos minutos, y los intercambios de futuros por físico. Por eso los niveles de dark pool vienen siempre de los ETF.</p>
+<p class="dim">Buena parte del volumen fuera de bolsa en Estados Unidos no es institucional: son órdenes minoristas que ejecutan los mayoristas. Una cifra grande de «volumen oscuro» no equivale a manos fuertes.</p>`,
+err:"Dar dirección a una operación de dark pool. No se sabe quién inició: el mismo bloque puede ser una compra, una venta o una cobertura.",
+haz:"Marca en tu gráfico de NQ el nivel de QQQ con más volumen de dark pool de la semana, convertido con la razón de hoy. Anota cómo reaccionó el precio al tocarlo."});
+
+addLesson("n1", "vwap", {id:"rango", t:"Barras de rango: el gráfico sin reloj", s:"Una barra de rango no se cierra por tiempo sino por distancia: cada barra mide lo mismo de alto, y se abre una nueva solo cuando el precio recorre ese rango. Si el mercado está parado no se dibuja nada; si corre, salen muchas barras. Quita el ruido de los minutos muertos.",
+h:`<h3>Cómo se construye</h3>
+<ol><li>Eliges un rango, por ejemplo 40 ticks en NQ (10 puntos).</li>
+<li>La barra crece mientras su máximo menos su mínimo no pase de ese rango.</li>
+<li>Cuando el precio lo supera, la barra se cierra <b>en su máximo o en su mínimo</b> y empieza otra.</li></ol>
+<div class="tw"><table><tr><th></th><th>Vela de tiempo</th><th>Barra de rango</th></tr>
+<tr><td>Se cierra cuando</td><td>Pasa el reloj</td><td>El precio recorre el rango</td></tr>
+<tr><td>Altura</td><td>Distinta cada vela</td><td>Siempre la misma</td></tr>
+<tr><td>En un mercado parado</td><td>Muchas velas pequeñas</td><td>Ninguna barra nueva</td></tr>
+<tr><td>En una noticia</td><td>Una vela enorme</td><td>Muchas barras: se ve el camino por dentro</td></tr></table></div>
+<h3>Para qué sirve en order flow</h3>
+<ul><li><b>Footprint más limpio:</b> cada barra tiene los mismos niveles de precio, así que el delta y los imbalances de una barra se comparan directamente con los de otra.</li>
+<li><b>Giros más claros:</b> una barra que cierra en contra después de varias a favor ya recorrió el rango entero en sentido contrario.</li>
+<li><b>Sin relleno:</b> la sesión nocturna ocupa pocas barras; la apertura, muchas.</li></ul>
+<h3>Lo que pierdes</h3>
+<ul><li>El eje horizontal ya no es tiempo: dos barras seguidas pueden estar separadas por segundos o por una hora.</li>
+<li>El VWAP y los niveles de sesión siguen siendo de tiempo y volumen; se calculan igual, pero su dibujo se ve irregular.</li>
+<li>Elegir el rango es una decisión: con volatilidad alta un rango pequeño llena la pantalla de barras. Un punto de partida es una fracción del recorrido habitual de cinco minutos.</li></ul>
+<h3>Parientes</h3>
+<p>Gráfico de <b>ticks</b>: barra nueva cada cierto número de operaciones. De <b>volumen</b>: cada cierto número de contratos. <b>Renko</b>: ladrillos de tamaño fijo que solo usan el cierre. Todos cambian el reloj por actividad.</p>`,
+err:"Leer las barras de rango como si fueran velas de tiempo: contar «tres barras» como si fueran tres minutos, o poner el stop según cuánto tardó.",
+haz:"Pon el mismo tramo de la apertura en velas de 1 minuto y en barras de rango de 40 ticks. Cuenta cuántas barras salen en los primeros cinco minutos y cuántas entre las 12:00 y las 13:00."});
+
+MNEMO.dexvc = "«<b>DEX</b> es la foto; <b>gamma, vanna y charm</b> son la película». Precio mueve gamma, miedo mueve vanna, reloj mueve charm.";
+MNEMO.vix = "«<b>VIX entre 16</b>, lo que se mueve el día». Menos de 15 calma, 15 a 20 normal, 20 a 30 elevado, más de 30 estrés.";
+MNEMO.iv = "«<b>Precio por IV por raíz de días entre 365</b>». Dentro dos de cada tres veces; fuera, una.";
+MNEMO.miedo = "«El VIX promedia, el miedo se adelanta»: mira <b>corto plazo, skew, bonos y crédito</b>. Y en noticias: «mueve la sorpresa, no el dato».";
+MNEMO.flujo7 = "«<b>Prima grande, volumen sobre abierto, vence pronto</b>». Y el lado: «en el ask compra, en el bid vende, en el medio no se sabe».";
+MNEMO.darkpool = "«Se ve el <b>dónde</b> y el <b>cuánto</b>, nunca el <b>quién</b>». Nivel sí, dirección no.";
+MNEMO.rango = "«<b>Sin recorrido no hay barra</b>». Todas miden lo mismo; el reloj no cuenta.";
+
+GLOSS.push(
+  ["VIX", "Volatilidad anualizada que las opciones del S&P 500 pagan para los próximos 30 días. Dividido entre 16 da el movimiento diario esperado en porcentaje."],
+  ["VXN", "El equivalente del VIX para el Nasdaq-100. Suele ir varios puntos por encima."],
+  ["Volatilidad implícita / IV", "Volatilidad que justifica el precio actual de una opción. Se deduce del precio; sube cuando se paga más por protección."],
+  ["Movimiento esperado", "Rango de una desviación típica que pagan las opciones: precio × IV × raíz de (días ÷ 365)."],
+  ["Straddle", "Call y put del mismo strike y vencimiento. Su precio marca los puntos de equilibrio a cada lado del strike."],
+  ["Skew", "Diferencia de volatilidad implícita entre puts y calls fuera del dinero. Mide la demanda de seguro contra caídas."],
+  ["Interés abierto", "Contratos de opciones o futuros que siguen abiertos. En opciones se publica una vez al día."],
+  ["Prima", "Lo que se paga por una opción: precio × contratos × 100."],
+  ["DTE", "Días que faltan para el vencimiento de una opción. 0DTE vence hoy."],
+  ["Dark pool", "Sistema privado donde se cruzan órdenes grandes de acciones sin mostrarlas antes. Se publica la operación, no quién la inició."],
+  ["Barras de rango", "Gráfico en el que cada barra mide lo mismo de alto y solo se abre otra cuando el precio recorre ese rango."]
+);
+
+/* ---- Calculadora de movimiento esperado (lección «iv») ---- */
+// Movimiento de una desviación típica que paga la volatilidad implícita.
+function ivMoveCalc(S, ivPct, days) { return S > 0 && ivPct > 0 && days > 0 ? S * (ivPct / 100) * Math.sqrt(days / 365) : 0; }
+const _lec1 = lecciones;
+lecciones = function () {
+  _lec1(); if (cur.lesson !== "iv" || !$("#ivk")) return;
+  const upd = () => { const v = k => parseFloat(String($("#iv-" + k).value).replace(/,/g, "")) || 0, S = v("S"), m = ivMoveCalc(S, v("V"), v("D")), r = v("R"), f = x => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    $("#ivres").innerHTML = m ? `<div class="out"><div><small>Movimiento esperado</small><b>±${f(m)}</b></div><div><small>En porcentaje</small><b>±${(100 * m / S).toFixed(2)}%</b></div><div><small>Rango pagado</small><b style="font-size:14px">${f(S - m)} a ${f(S + m)}</b></div><div><small>Straddle aproximado (80%)</small><b>${f(0.8 * m)}</b></div>${r > 0 ? `<div><small>En puntos del futuro</small><b>±${f(m * r)}</b></div>` : ""}</div>` : '<div class="verdict no">Escribe precio, volatilidad y días mayores que cero.</div>'; };
+  $("#ivk").addEventListener("input", upd); upd();
+};
+
+/* ---- Preguntas de estas lecciones ---- */
+GEN.n3.push(function vixDaily() {
+  const v = pick([12, 14, 16, 18, 20, 24, 28, 32, 40]), idx = pick([["VIX", "S&P 500"], ["VXN", "Nasdaq-100"]]), f = x => "±" + x.toFixed(2) + "%";
+  return { q: `El ${idx[0]} está en ${v}. Con la regla del 16, ¿qué movimiento diario del ${idx[1]} se está pagando?`, good: f(v / 16),
+    bad: [{ t: f(v), why: "Ese es el porcentaje anualizado, no el de un día." }, { t: f(v / Math.sqrt(12)), why: "Eso es dividir entre la raíz de 12: sale el movimiento de un mes." }, { t: f(v / 252), why: "Se divide entre la raíz de 252 (unos 16), no entre 252." }, { t: f(v / 100), why: "Eso solo mueve la coma. La regla es dividir entre 16." }],
+    e: `${v} ÷ 16 = ${(v / 16).toFixed(2)}% al día (una desviación típica). 16 es la raíz de las 252 sesiones del año.` };
+}, function vixRegime() {
+  const z = pick([[pick([11, 12, 13, 14]), "Calma: se esperan rangos cortos y días de balance."], [pick([16, 17, 18, 19]), "Normal: está en torno a su media histórica."], [pick([22, 24, 26, 28]), "Volatilidad elevada: rangos amplios y niveles que se sobrepasan."], [pick([33, 38, 45]), "Estrés: tendencia, excesos y tamaño habitual demasiado grande."]]);
+  const all = ["Calma: se esperan rangos cortos y días de balance.", "Normal: está en torno a su media histórica.", "Volatilidad elevada: rangos amplios y niveles que se sobrepasan.", "Estrés: tendencia, excesos y tamaño habitual demasiado grande."];
+  return { q: `El VIX cierra en ${z[0]}. ¿En qué zona está y qué implica para la subasta del día?`, good: z[1],
+    bad: all.filter(t => t !== z[1]).map(t => ({ t, why: "Zonas: menos de 15 calma, 15 a 20 normal, 20 a 30 elevada, más de 30 estrés." })),
+    e: `VIX ${z[0]}: ${z[1]} Equivale a un ±${(z[0] / 16).toFixed(2)}% diario.` };
+}, function ivMove() {
+  const S = rnd(640, 720), iv = pick([10, 12, 14, 16, 20, 25, 30]), d = pick([1, 2, 5, 7, 30]), m = S * iv / 100 * Math.sqrt(d / 365), f = x => "±" + x.toFixed(2);
+  return { q: `SPY cotiza a ${S}, la volatilidad implícita es ${iv}% y faltan ${d} día${d === 1 ? "" : "s"} para el vencimiento. ¿Qué movimiento esperado (una desviación típica) se está pagando?`, good: f(m),
+    bad: [{ t: f(S * iv / 100), why: "Ese es el movimiento de un año entero: falta multiplicar por la raíz de (días ÷ 365)." }, { t: f(S * iv / 100 * d / 365), why: "El tiempo entra con raíz cuadrada, no en proporción directa." }, { t: f(m * 2), why: "Eso son dos desviaciones típicas." }, { t: f(m / 2), why: "Es la mitad de lo que sale de precio × IV × raíz de (días ÷ 365)." }],
+    e: `${S} × ${(iv / 100).toFixed(2)} × √(${d} ÷ 365) = ±${m.toFixed(2)}. En ES, unos ±${(m * 10).toFixed(0)} puntos.` };
+}, function straddle() {
+  const K = rnd(128, 144) * 5, p = rnd(30, 120) / 10, f = x => x.toFixed(2);
+  return { q: `El straddle de SPY en el strike ${K} que vence hoy cuesta $${f(p)}. ¿Dónde están sus puntos de equilibrio, es decir, el rango que el mercado está pagando?`, good: `${f(K - p)} y ${f(K + p)}`,
+    bad: [{ t: `${f(K - p / 2)} y ${f(K + p / 2)}`, why: "El precio del straddle se suma y se resta entero, no la mitad." }, { t: `${f(K - 2 * p)} y ${f(K + 2 * p)}`, why: "Se suma y se resta una vez el precio del straddle." }, { t: `${f(K)} y ${f(K + p)}`, why: "El straddle cubre los dos lados: hay un punto de equilibrio arriba y otro abajo." }, { t: `${f(K - p)} y ${f(K)}`, why: "El straddle cubre los dos lados: hay un punto de equilibrio arriba y otro abajo." }],
+    e: `Strike ± precio del straddle: ${K} − ${f(p)} = ${f(K - p)} y ${K} + ${f(p)} = ${f(K + p)}.` };
+}, function flowSide() {
+  const call = pick([true, false]), side = pick(["A", "B", "M"]), n = rnd(100, 500), where = { A: "en el ask", B: "en el bid", M: "en el punto medio" }[side];
+  const txt = { bull: "Alcista", bear: "Bajista", neu: "Neutral" }, key = side === "M" ? "neu" : (call ? side === "A" : side === "B") ? "bull" : "bear";
+  const reason = side === "M" ? "en el medio no se sabe quién tuvo la prisa" : side === "A" ? `alguien compró ${call ? "calls" : "puts"} pagando el ask` : `alguien vendió ${call ? "calls" : "puts"} aceptando el bid`;
+  return { q: `En la tabla de flujo aparecen ${n} ${call ? "calls" : "puts"} de SPX que vencen mañana, ejecutadas ${where} (lado ${side}). Como fila suelta, ¿qué etiqueta le corresponde?`, good: `${txt[key]}: ${reason}.`,
+    bad: [{ t: `${txt[key === "bull" ? "bear" : "bull"]}: ${side === "M" ? "toda operación grande de opciones es direccional" : `las ${call ? "calls" : "puts"} son siempre ${call ? "bajistas" : "alcistas"} cuando hay prisa`}.`, why: "Call comprada en el ask o put vendida en el bid: alcista. Call vendida en el bid o put comprada en el ask: bajista." },
+      { t: key === "neu" ? `Alcista: ${call ? "es una call" : "las puts grandes son cobertura y la cobertura sostiene"}.` : "Neutral: el lado de la ejecución no aporta nada.", why: key === "neu" ? "En el punto medio no se sabe quién inició." : "El lado dice quién tuvo prisa: en el ask, el comprador; en el bid, el vendedor." },
+      { t: `${call ? "Alcista: es una call" : "Bajista: es una put"}, sin importar el lado.`, why: "El tipo de opción no basta: una call vendida es bajista y una put vendida es alcista." },
+      { t: "No se puede etiquetar ninguna operación de opciones.", why: "Se puede etiquetar por el lado de ejecución; otra cosa es que la etiqueta baste para operar." }],
+    e: "Call en el ask o put en el bid: alcista. Call en el bid o put en el ask: bajista. En el medio: neutral. Y siempre comprobar si la fila es parte de un spread." };
+}, function flowFilter() {
+  const k = x => "$" + x + " K", ok = { p: rnd(30, 90) * 10, v: rnd(30, 90) * 100, d: pick([0, 1, 2, 5, 7]) }, oiOk = Math.round(ok.v * pick([0.2, 0.4, 0.6]) / 100) * 100;
+  const row = (p, v, oi, d) => `Prima ${k(p)}, volumen ${v.toLocaleString("en-US")}, interés abierto ${oi.toLocaleString("en-US")}, vence en ${d} día${d === 1 ? "" : "s"}`;
+  return { q: "Filtro: prima de al menos $250 K, volumen mayor que el interés abierto y vencimiento de 7 días o menos. ¿Qué operación lo pasa?", good: row(ok.p, ok.v, oiOk, ok.d),
+    bad: [{ t: row(rnd(4, 20) * 10, ok.v + 300, oiOk, ok.d), why: "La prima no llega a $250 K." }, { t: row(ok.p + 50, ok.v - 200, (ok.v - 200) * 3, ok.d), why: "El volumen es menor que el interés abierto: puede ser cierre de posiciones que ya existían." },
+      { t: row(ok.p + 120, ok.v + 500, oiOk + 100, pick([21, 30, 45])), why: "Vence demasiado lejos: su cobertura pesa menos hoy." }, { t: row(rnd(5, 24) * 10, ok.v + 700, (ok.v + 700) * 2, pick([14, 30])), why: "Falla los tres filtros." }],
+    e: "Tienen que cumplirse los tres a la vez: prima grande, volumen sobre interés abierto y vencimiento cercano." };
+}, function charmFlow() {
+  const late = pick([true, false]);
+  return { q: `Supuesto habitual: los dealers están vendidos en puts fuera del dinero y cubiertos con futuros vendidos. ${late ? "Es la tarde de un día con mucho 0DTE" : "Es la semana del vencimiento mensual"} y el precio apenas se mueve. ¿Qué flujo produce el charm?`, good: "Las puts pierden delta con el paso del tiempo, sobra cobertura y los dealers recompran futuros.",
+    bad: [{ t: "Las puts ganan delta con el paso del tiempo y los dealers venden más futuros.", why: "Fuera del dinero, el delta se encoge al acercarse el vencimiento." }, { t: "Ninguno: sin movimiento del precio no hay nada que recubrir.", why: "Eso sería cierto solo para gamma. Charm actúa aunque el precio esté quieto." },
+      { t: "Ninguno: el charm depende de la volatilidad implícita, no del tiempo.", why: "Eso es vanna. Charm es el efecto del tiempo sobre el delta." }, { t: "Los dealers compran más puts para alargar la cobertura.", why: "La cobertura de delta se ajusta con el subyacente, no comprando más opciones." }],
+    e: "Charm: el delta cambia porque pasa el tiempo. Con puts fuera del dinero vendidas por el dealer, el tiempo reduce la cobertura corta y aparece recompra." };
+}, function fearGauge() {
+  const c = pick([["El VIX está en 14, pero el VIX9D sube por encima del VIX.", "Se está pagando protección inmediata: hay miedo a los próximos días aunque el VIX de 30 días esté bajo."],
+    ["El VIX sigue bajo y el skew de las puts lejanas lleva días subiendo.", "Hay cobertura silenciosa contra una caída fuerte que el VIX todavía no refleja."],
+    ["El S&P 500 sube y el VIX sube el mismo día.", "La subida viene acompañada de compra de opciones: es menos cómoda de lo que parece."],
+    ["El índice hace máximos con cada vez menos acciones subiendo.", "La amplitud se deteriora: el índice depende de pocas acciones."],
+    ["El rendimiento del bono a 10 años sube rápido mientras el Nasdaq aguanta.", "Hay tensión en los bonos que suele acabar pesando sobre la tecnología."]]);
+  const pool = ["No hay miedo: lo único que cuenta es que el VIX esté por debajo de 20.", "Es una señal de compra inmediata en NQ.", "Es una señal de venta inmediata en NQ.", "No significa nada: esos indicadores solo sirven para acciones individuales.", "El mercado ya no puede caer porque todo el mundo está cubierto."];
+  return { q: `${c[0]} ¿Cuál es la lectura prudente?`, good: c[1],
+    bad: sample(pool, 4).map(t => ({ t, why: "Los termómetros dan contexto, no entradas, y el VIX no es el único." })),
+    e: c[1] + " Es contexto: baja el tamaño y exige más confirmación en el nivel." };
+}, function macroSurprise() {
+  const d = pick([["CPI", "inflación", 3.1, 0.2], ["PCE subyacente", "inflación", 2.7, 0.2], ["creación de empleo (miles)", "empleo", 180, 60]]), up = pick([true, false]), real = +(d[2] + (up ? 1 : -1) * d[3]).toFixed(1);
+  return { q: `El consenso esperaba ${d[2]} para el dato de ${d[0]} y sale ${real}. ¿Qué es lo que mueve al mercado en ese momento?`, good: `La sorpresa de ${Math.abs(real - d[2]).toFixed(1)} frente al consenso, y después cómo reacciona el precio a ella.`,
+    bad: [{ t: `El nivel del dato: ${real} es ${real > d[2] ? "alto" : "bajo"} por sí mismo.`, why: "El consenso ya estaba en el precio. Mueve la diferencia." }, { t: "Nada: los datos macro ya no afectan a los índices.", why: "Son de los momentos de más volatilidad del mes." },
+      { t: "El dato del mes anterior, que es el que confirma la tendencia.", why: "La revisión del dato anterior importa, pero el primer movimiento es por la sorpresa del nuevo." }, { t: `Siempre lo mismo: ${up ? "sube" : "baja"} el dato, ${up ? "sube" : "baja"} el Nasdaq.`, why: "La reacción depende de lo que implique para los tipos y de lo que estuviera descontado." }],
+    e: `Esperado ${d[2]}, publicado ${real}. Mueve la sorpresa en ${d[1]}; la reacción del precio dice cómo la interpreta el mercado.` };
+});
+GEN.n1.push(function rangeBars() {
+  const t = pick([20, 40, 60, 80]), pts = t * 0.25, n = rnd(3, 9), move = n * pts;
+  return { q: `En un gráfico de barras de rango de ${t} ticks en NQ, el precio sube ${move} puntos seguidos sin retroceder. ¿Cuántas barras completas se forman?`, good: `${n} barras, tarde lo que tarde`,
+    bad: [{ t: `${n * 4} barras, tarde lo que tarde`, why: "Confundiste ticks con puntos: 4 ticks hacen 1 punto." }, { t: "Depende de los minutos que tarde", why: "En barras de rango el tiempo no cuenta: solo la distancia recorrida." }, { t: "Una sola barra, más alta que las demás", why: "Todas las barras miden lo mismo: al superar el rango se abre otra." }, { t: `${n + 2} barras, tarde lo que tarde`, why: `Cada barra mide ${pts} puntos: ${move} ÷ ${pts} = ${n}.` }],
+    e: `${t} ticks = ${pts} puntos por barra. ${move} ÷ ${pts} = ${n} barras. El reloj no interviene.` };
+});

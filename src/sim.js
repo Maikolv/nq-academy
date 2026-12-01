@@ -128,22 +128,57 @@ function simFlow() {
   const f = SIM.flow || { cvd: 0, mDelta: 0, tape: [], hist: [] }, k = SIM.book, sg = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
   const mn = Math.min(0, ...f.hist), mx = Math.max(0, ...f.hist), pts = f.hist.map((v, i) => `${(i / Math.max(1, f.hist.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
   const hh = t => new Date(t).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour12: false });
-  el.innerHTML = `<h3 style="margin:12px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">Flujo en tiempo real ${simWsLive() ? '<span class="tag">transmisión activa</span>' : '<span class="tag lock">reconectando · precio cada 2 s</span>'}</h3>
+  el.innerHTML = `<h3 style="margin:12px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">Flujo en tiempo real ${simWsLive() ? `<span class="tag">${SIM.feedSrc === "local" ? "puente local activo" : SIM.feedSrc === "demo" ? "puente · demo" : "transmisión activa"}</span>` : '<span class="tag lock">reconectando</span>'}</h3>
   <div class="out" style="margin-top:0">${box("CVD desde que conectaste", n3(f.cvd), sg(f.cvd))}${box("Delta de este minuto", n3(f.mDelta), sg(f.mDelta))}${k ? box("Mejor compra / venta", m2(k.bid) + " / " + m2(k.ask)) + box("Libro · 10 niveles", `${k.b.toFixed(1)} compra · ${k.a.toFixed(1)} venta`) + box("Desequilibrio del libro", (k.imb >= 0 ? "+" : "−") + Math.abs(100 * k.imb).toFixed(0) + "%", sg(k.imb)) : ""}</div>
   ${f.hist.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="CVD en tiempo real" style="width:100%;height:42px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${f.cvd >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}
   <div class="simflow">${k ? `<div class="tw"><table><tr><th>Compra</th><th>Precio</th><th>Venta</th></tr>${[...k.asks].reverse().map(l => `<tr><td></td><td class="down">${m2(+l.px)}</td><td>${(+l.sz).toFixed(2)}</td></tr>`).join("")}${k.bids.map(l => `<tr><td>${(+l.sz).toFixed(2)}</td><td class="up">${m2(+l.px)}</td><td></td></tr>`).join("")}</table></div>` : ""}
    <div class="tw"><table><tr><th>Hora NY</th><th>Agresor</th><th>Precio</th><th>Tamaño</th></tr>${f.tape.length ? f.tape.map(t => `<tr><td>${hh(t.t)}</td><td class="${t.sg > 0 ? "up" : "down"}">${t.sg > 0 ? "compra" : "venta"}</td><td>${m2(t.px)}</td><td>${t.sz.toFixed(3)}</td></tr>`).join("") : '<tr><td colspan="4" class="dim">Esperando operaciones…</td></tr>'}</table></div></div>
-  <p class="dim" style="font-size:12.5px">Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME.</p>`;
+  <p class="dim" style="font-size:12.5px">${SIM.feedSrc === "local" ? "Flujo que envía tu puente local: operaciones agresivas (CVD y delta) y órdenes en reposo (libro) de la fuente que tú conectaste." : SIM.feedSrc === "demo" ? "<b>Puente en modo demo:</b> son datos de prueba que repiten una sesión guardada. No son el mercado." : "Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME."}</p>`;
+}
+/* ---- Puente local: la misma vista en vivo, alimentada por un programa en el equipo del usuario (bridge/puente.mjs) ---- */
+const SIM_BRIDGE = "ws://127.0.0.1:8765";
+// Solo se acepta una dirección del propio equipo: el puente nunca apunta a otra máquina.
+const simBridgeUrl = u => (/^ws:\/\/(127\.0\.0\.1|localhost)(:\d{2,5})?\/?$/.test(String(u || "").trim()) ? String(u).trim() : SIM_BRIDGE);
+const simLocal = () => simCfg().feed === "local";
+// Velas del puente ({t,o,h,l,c,v}) al formato del gráfico, ordenadas y sin datos rotos.
+function simBridgeBars(raw) {
+  return (Array.isArray(raw) ? raw : []).filter(k => k && +k.t > 0).map(k => { const b = [simNyMin(+k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = Math.floor(+k.t / 60000) * 60000; return b; })
+    .filter(b => b.ts > 0 && b.slice(1, 5).every(x => Number.isFinite(x) && x > 0) && b[2] >= b[3]).sort((a, b) => a.ts - b.ts).slice(-600);
+}
+// Conecta con el puente y resuelve con el historial; después cada operación y cada libro llegan por el mismo canal.
+function simBridgeOpen() {
+  return new Promise((res, rej) => {
+    let ws, ready = false; const sym = SIM.fam; try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
+    const to = setTimeout(() => { if (!ready) { rej(new Error("sin respuesta")); try { ws.close(); } catch (e) { /* ya cerrado */ } } }, 4000);
+    SIM.ws = ws; SIM.flow = { coin: sym, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() }; SIM.book = null;
+    ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sym }));
+    ws.onmessage = e => { if (!SIM || SIM.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || m.symbol !== sym) return; SIM.wsAt = Date.now();
+      if (m.type === "history") { if (ready) return; const bars = simBridgeBars(m.bars); if (bars.length < 5) { clearTimeout(to); rej(new Error("pocas velas")); try { ws.close(); } catch (err) { /* ya cerrado */ } return; } ready = true; clearTimeout(to); SIM.feedSrc = m.source === "demo" ? "demo" : "local"; res(bars); }
+      else if (!ready || !SIM.live) return;
+      else if (m.type === "trade") { const r = simFlowAdd(SIM.flow, [{ coin: sym, side: m.side, px: m.price, sz: m.size, time: +m.time }], sym); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
+      else if (m.type === "book") { const lv = a => (Array.isArray(a) ? a : []).map(l => ({ px: l[0], sz: l[1] })), bids = lv(m.bids), asks = lv(m.asks); SIM.book = { ...simBookStats(bids, asks), bids: bids.slice(0, 5), asks: asks.slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } } };
+    ws.onerror = () => {};
+    ws.onclose = () => { clearTimeout(to); if (!ready) return rej(new Error("cerrado")); if (SIM && SIM.ws === ws) { SIM.ws = null; simBridgeRetry(); } };
+  });
+}
+// El puente se cayó con la práctica en marcha: se reintenta cada 3 segundos y, al volver, se repasa lo ocurrido vela a vela.
+function simBridgeRetry() {
+  setTimeout(() => { if (!SIM || !SIM.live || SIM.ws || !simLocal() || !document.getElementById("sim-cv")) return;
+    simBridgeOpen().then(bars => { const lastTs = SIMLIVE.bars.length ? SIMLIVE.bars[SIMLIVE.bars.length - 1].ts : 0; for (const b of bars) if (b.ts > lastTs) { SIMLIVE.bars.push(b); if (SIM.pos || SIM.pend) simApply(b, " (mientras el puente estaba caído)"); }
+      SIM.i = SIMLIVE.bars.length - 1; simSay("El puente local volvió a conectar."); simPaint(); }, () => simBridgeRetry()); }, 3000);
 }
 async function simLiveStart() {
-  simPause(); const now = Date.now();
+  simPause(); const now = Date.now(), local = simLocal();
   try {
-    const c = await simPost({ type: "candleSnapshot", req: { coin: simCoin(), interval: "1m", startTime: now - 720 * 60000, endTime: now } });
-    const bars = (Array.isArray(c) ? c : []).map(k => { const b = [simNyMin(k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = k.t; return b; }).filter(b => b.slice(1, 5).every(Number.isFinite));
+    let bars;
+    if (local) bars = await simBridgeOpen();
+    else { const c = await simPost({ type: "candleSnapshot", req: { coin: simCoin(), interval: "1m", startTime: now - 720 * 60000, endTime: now } });
+      bars = (Array.isArray(c) ? c : []).map(k => { const b = [simNyMin(k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = k.t; return b; }).filter(b => b.slice(1, 5).every(Number.isFinite)); SIM.feedSrc = "hl"; }
     if (bars.length < 5) throw new Error("sin velas");
     SIMLIVE = { date: "vivo " + new Date(now).toLocaleDateString("en-CA", { timeZone: "America/New_York" }), live: true, bars };
   } catch (e) { SIM.live = false; if (!SIMS.some(s => s.date === SIM.date)) Object.assign(SIM, { date: SIMS[SIMS.length - 1].date, i: 30 });
-    simSay("No se pudo conectar con los precios en vivo. Revisa tu conexión y vuelve a intentarlo; mientras tanto puedes usar la repetición." + (SIM.resume ? " Tu posición en vivo sigue guardada." : ""), false); return false; }
+    if (SIM.ws) { const w = SIM.ws; SIM.ws = null; try { w.close(); } catch (err) { /* ya cerrado */ } }
+    simSay((local ? "No se encontró el puente local en " + simBridgeUrl(simCfg().feedUrl) + " o todavía no tiene cinco minutos de datos. Arráncalo en tu equipo (node bridge/puente.mjs) o cambia la fuente a «Perpetuo» en «Realismo y límites»." : "No se pudo conectar con los precios en vivo. Revisa tu conexión y vuelve a intentarlo.") + " Mientras tanto puedes usar la repetición." + (SIM.resume ? " Tu posición en vivo sigue guardada." : ""), false); return false; }
   if (SIM.resume) { Object.assign(SIM, SIM.resume); delete SIM.resume; }
   SIM.live = true; SIM.date = SIMLIVE.date; SIM.i = SIMLIVE.bars.length - 1;
   if (!SIM.pos && !SIM.pend && simNewDay(SIM.run, now)) SIM.run = now;
@@ -151,9 +186,10 @@ async function simLiveStart() {
   if ((SIM.pos || SIM.pend) && SIM.lastTs) for (const b of SIMLIVE.bars) if (b.ts > SIM.lastTs && (SIM.pos || SIM.pend)) simApply(b, " (mientras no mirabas)");
   SIM.liveErr = 0; SIM.lastTs = now;
   const poll = async () => { if (!document.getElementById("sim-cv") || !SIM.live) return simPause();
+    if (local) { if (!simWsLive() && ++SIM.liveErr === 5) { simSay("El puente local dejó de enviar datos. Tu stop y tu objetivo no se vigilan hasta que vuelva.", false); simInfo(); } else if (simWsLive()) SIM.liveErr = 0; return; } // con el puente nunca se mezclan precios del perpetuo
     try { const m = await simPost({ type: "allMids", dex: "xyz" }), p = +m[simCoin()]; if (!(p > 0)) throw new Error("precio"); SIM.ctx = { other: +m[SIM.fam === "ES" ? SIM_COINS.NQ : SIM_COINS.ES], vix: +m["xyz:VIX"] }; SIM.liveErr = 0; if (simWsLive()) simInfo(); else simLivePrice(p, Date.now()); } // con la transmisión activa, el precio llega por ella
     catch (e) { if (++SIM.liveErr === 5) { simSay("Se perdió la conexión con los precios en vivo. Tu stop y tu objetivo no se vigilan hasta que vuelva.", false); simInfo(); } } };
-  SIM.timer = setInterval(poll, 2000); poll(); simWsOpen(); simSave(); return true;
+  SIM.timer = setInterval(poll, 2000); poll(); if (!local) simWsOpen(); simSave(); return true;
 }
 const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, balance: 50000, tf: 1, setup: SIM_SETUPS[0], ...store.get("nq2.simcfg", {}) });
 const simSes = () => (SIM.live && SIMLIVE.bars.length ? SIMLIVE : SIMS.find(s => s.date === SIM.date) || SIMS[SIMS.length - 1]);
@@ -313,13 +349,14 @@ function sim() {
    <p class="dim" id="sim-risk" style="margin:8px 0 0"></p>
    <div class="row"><button type="button" class="btn" id="sim-buy" style="background:var(--up)">Comprar</button><button type="button" class="btn" id="sim-sell" style="background:var(--down)">Vender</button><button type="button" id="sim-cancel" ${st}>Cancelar orden</button></div>
    <div class="row" style="margin-top:8px"><button type="button" id="sim-close" ${st}>Cerrar todo</button><button type="button" id="sim-half" ${st}>Cerrar la mitad</button><button type="button" id="sim-be" ${st}>Stop a la entrada</button></div>
-   <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}${inp("balance", "Saldo inicial de la cuenta de práctica ($)", cfg.balance)}</form>
+   <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}${inp("balance", "Saldo inicial de la cuenta de práctica ($)", cfg.balance)}<label>Fuente del modo en vivo<select id="sim-feed"><option value="hl" ${cfg.feed === "local" ? "" : "selected"}>Perpetuo en Hyperliquid (sin instalar nada)</option><option value="local" ${cfg.feed === "local" ? "selected" : ""}>Puente local en este equipo</option></select></label><label>Dirección del puente local<input id="sim-feedUrl" value="${esc(simBridgeUrl(cfg.feedUrl))}" spellcheck="false"></label></form>
+   <p class="dim" style="font-size:12.5px">El puente local es un programa que corre en tu equipo (<code>node bridge/puente.mjs</code>, incluido en el repositorio) y le pasa a esta página los datos de la fuente que tú tengas autorizada. Solo acepta direcciones de este equipo. Al cambiar la fuente, vuelve a elegir «En vivo».</p>
     <p class="dim" style="margin:8px 0 0">Una orden límite se ejecuta a su precio cuando una vela posterior lo toca; una stop, cuando lo rompe, con deslizamiento. Si una vela toca stop y objetivo, cuenta el stop. La práctica sigue siendo más benévola que el mercado real: no hay cola de órdenes ni huecos dentro del minuto.</p></details>
    <h2>Tu práctica</h2><div id="sim-stats"></div>
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section></div>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
-  const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), balance: Math.max(0, num("balance")) || 50000, tf: +el("sim-tf").value, setup: el("sim-setup").value });
+  const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), balance: Math.max(0, num("balance")) || 50000, feed: el("sim-feed").value === "local" ? "local" : "hl", feedUrl: simBridgeUrl(el("sim-feedUrl").value), tf: +el("sim-tf").value, setup: el("sim-setup").value });
   const order = dir => {
     if (SIM.pos || SIM.pend) return; saveCfg(); let type = el("sim-type").value; const cfg = simCfg(), px = simBars()[SIM.i][4], price = Math.round(num("price") * 4) / 4;
     const lost = -simPaper().filter(t => t.run === SIM.run).reduce((a, t) => a + simNet(t).usd, 0);

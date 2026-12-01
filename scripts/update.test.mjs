@@ -580,14 +580,14 @@ test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nue
   for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });
 
-test('Lección diaria: todas las preguntas tratan de la lección del día, en las 37 lecciones', () => {
+test('Lección diaria: todas las preguntas tratan de la lección del día, en las 44 lecciones', () => {
   const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
   const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
     '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
-    ['extras.js', 'content3.js', 'extras2.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
+    ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
   const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
-  assert.equal(ALL.length, 37);
+  assert.equal(ALL.length, 44);
   for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
   const counts = [];
   for (const L of ALL) for (let rep = 0; rep < 5; rep++) {
@@ -678,4 +678,31 @@ test('Práctica en vivo: arrastrar no corta el precio y el día nuevo reinicia l
   assert.equal(simNewDay(Date.parse('2026-12-01T15:00:00Z'), Date.parse('2026-12-01T20:00:00Z')), false);
   assert.equal(simNewDay(Date.parse('2026-12-01T15:00:00Z'), Date.parse('2026-12-02T15:00:00Z')), true);
   assert.equal(simNewDay(Date.parse('2026-12-02T03:00:00Z'), Date.parse('2026-12-02T04:30:00Z')), false, 'las 22:00 y las 23:30 de Nueva York son el mismo día');
+});
+
+test('Puente local: valida eventos, construye velas y habla WebSocket', async () => {
+  const { normalize, apply, newState, frame, parseFrames } = await import('../bridge/puente.mjs');
+  assert.equal(normalize({ type: 'trade', symbol: 'CL', price: 70, size: 1, side: 'B' }), null, 'solo NQ y ES');
+  assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 'x', size: 1, side: 'B' }), null); assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 1, size: 1, side: 'C' }), null);
+  assert.equal(normalize({ type: 'trade', symbol: 'mnq', price: 27100, size: 2, side: 'A', time: 60000 }).symbol, 'NQ', 'el micro comparte precio');
+  const st = newState(), t0 = Date.parse('2026-12-01T15:00:00Z');
+  for (const [p, s, dt] of [[27100, 2, 1000], [27104, 1, 20000], [27098, 3, 40000], [27110, 1, 61000]]) apply(st, normalize({ type: 'trade', symbol: 'NQ', price: p, size: s, side: 'B', time: t0 + dt }));
+  assert.deepEqual(st.bars.get('NQ'), [{ t: t0, o: 27100, h: 27104, l: 27098, c: 27098, v: 6 }, { t: t0 + 60000, o: 27110, h: 27110, l: 27110, c: 27110, v: 1 }]);
+  apply(st, normalize({ type: 'bar', symbol: 'NQ', t: t0 - 60000, o: 1, h: 2, l: 1, c: 2, v: 5 })); assert.equal(st.bars.get('NQ')[0].t, t0 - 60000, 'el historial se ordena');
+  assert.equal(normalize({ type: 'bar', symbol: 'ES', t: t0, o: 5, h: 4, l: 6, c: 5 }), null, 'máximo menor que mínimo');
+  assert.deepEqual(normalize({ type: 'book', symbol: 'ES', bids: [[7300, 5], ['x', 1]], asks: [] }).bids, [[7300, 5]]);
+  const f = frame('hola'); assert.deepEqual([...f], [0x81, 4, 104, 111, 108, 97]); assert.equal(frame('x'.repeat(300)).readUInt16BE(2), 300);
+  const mask = Buffer.from([1, 2, 3, 4]), body = Buffer.from('{"a":1}'), masked = Buffer.from(body.map((b, i) => b ^ mask[i & 3])), client = Buffer.concat([Buffer.from([0x81, 0x80 | body.length]), mask, masked]);
+  const r = parseFrames(Buffer.concat([client, client.subarray(0, 3)])); assert.equal(r.out.length, 1); assert.equal(r.out[0].data.toString(), '{"a":1}'); assert.equal(r.rest.length, 3, 'la trama incompleta espera');
+  assert.equal(parseFrames(Buffer.from([0x81, 2, 104, 105])).bad, true, 'un cliente sin máscara se rechaza');
+  const src = fs.readFileSync(new URL('../bridge/puente.mjs', import.meta.url), 'utf8'); assert.match(src, /HOST = '127\.0\.0\.1'/); assert.ok(!/password|token|apikey/i.test(src), 'el puente no maneja credenciales');
+});
+
+test('Práctica: la fuente local solo acepta direcciones del propio equipo y sus velas se limpian', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simBridgeUrl, simBridgeBars } = vm.runInNewContext(source + '\n({simBridgeUrl,simBridgeBars})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  assert.equal(simBridgeUrl('ws://127.0.0.1:9000'), 'ws://127.0.0.1:9000'); assert.equal(simBridgeUrl('ws://localhost:8765/'), 'ws://localhost:8765/');
+  for (const bad of ['wss://evil.example/ws', 'ws://192.168.1.5:8765', 'ws://127.0.0.1.evil.com:8765', 'http://127.0.0.1:8765', '']) assert.equal(simBridgeUrl(bad), 'ws://127.0.0.1:8765', bad);
+  const t = Date.parse('2026-12-01T15:01:30Z'), bars = simBridgeBars([{ t, o: 2, h: 3, l: 1, c: 2, v: 9 }, { t: t - 60000, o: 1, h: 2, l: 1, c: 2 }, { t, o: 1, h: 0, l: 2, c: 1 }, { t: 'x', o: 1, h: 1, l: 1, c: 1 }]);
+  assert.equal(bars.length, 2); assert.ok(bars[0].ts < bars[1].ts); assert.equal(bars[1].ts % 60000, 0); assert.equal(bars[1][5], 9);
 });

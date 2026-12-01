@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Puente local de datos para NQ Flow Academy. Sin dependencias: solo Node 18 o superior.
+// Recibe operaciones, libro y velas de la fuente que tengas en tu equipo y se las pasa a la página por WebSocket.
+// Escucha únicamente en 127.0.0.1: nada sale de tu máquina. No guarda ni pide usuarios, contraseñas o claves.
+//
+//   node bridge/puente.mjs --demo            datos de prueba (repite la última sesión guardada, no es el mercado)
+//   tu_programa | node bridge/puente.mjs     tu programa escribe una línea JSON por evento en la salida estándar
+//   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
+//
+// Eventos de entrada (símbolo: NQ o ES; hora en milisegundos):
+//   {"type":"trade","symbol":"NQ","price":27100.25,"size":3,"side":"B","time":1796000000000}   side: B compra agresiva, A venta agresiva
+//   {"type":"book","symbol":"NQ","bids":[[27100,12],[27099.75,30]],"asks":[[27100.25,9]]}
+//   {"type":"bar","symbol":"NQ","t":1796000000000,"o":27090,"h":27105,"l":27088,"c":27100,"v":812}   vela de 1 minuto (para cargar historial)
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const HOST = '127.0.0.1', MAX_BARS = 720;
+const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173']);
+
+/* ---------- Estado y normalización (funciones puras, con prueba) ---------- */
+export const newState = () => ({ bars: new Map(), book: new Map() });
+const num = x => (typeof x === 'number' || (typeof x === 'string' && x.trim() !== '')) && Number.isFinite(+x) ? +x : NaN;
+const levels = a => (Array.isArray(a) ? a : []).map(l => [num(l?.[0]), num(l?.[1])]).filter(l => l[0] > 0 && l[1] >= 0).slice(0, 20);
+// Valida un evento de entrada y lo devuelve limpio, o null si no sirve.
+export function normalize(m) {
+  if (!m || typeof m !== 'object') return null;
+  const symbol = String(m.symbol || '').toUpperCase().replace(/^M(?=NQ$|ES$)/, ''); // MNQ y MES comparten precio con NQ y ES
+  if (symbol !== 'NQ' && symbol !== 'ES') return null;
+  if (m.type === 'trade') { const price = num(m.price), size = num(m.size), time = num(m.time ?? Date.now()); return price > 0 && size > 0 && time > 0 && (m.side === 'B' || m.side === 'A') ? { type: 'trade', symbol, price, size, side: m.side, time } : null; }
+  if (m.type === 'book') { const bids = levels(m.bids), asks = levels(m.asks); return bids.length || asks.length ? { type: 'book', symbol, bids, asks } : null; }
+  if (m.type === 'bar') { const b = { type: 'bar', symbol, t: Math.floor(num(m.t) / 60000) * 60000, o: num(m.o), h: num(m.h), l: num(m.l), c: num(m.c), v: num(m.v ?? 0) || 0 }; return b.t > 0 && [b.o, b.h, b.l, b.c].every(x => x > 0) && b.h >= b.l ? b : null; }
+  return null;
+}
+// Aplica un evento ya normalizado al estado: las operaciones construyen la vela del minuto.
+export function apply(state, e) {
+  if (e.type === 'book') { state.book.set(e.symbol, e); return; }
+  const bars = state.bars.get(e.symbol) || []; state.bars.set(e.symbol, bars);
+  if (e.type === 'bar') { const i = bars.findIndex(b => b.t === e.t), b = { t: e.t, o: e.o, h: e.h, l: e.l, c: e.c, v: e.v }; if (i >= 0) bars[i] = b; else { bars.push(b); bars.sort((x, y) => x.t - y.t); } }
+  else { const t = Math.floor(e.time / 60000) * 60000, last = bars[bars.length - 1];
+    if (last && last.t === t) { last.h = Math.max(last.h, e.price); last.l = Math.min(last.l, e.price); last.c = e.price; last.v += e.size; }
+    else if (!last || t > last.t) bars.push({ t, o: e.price, h: e.price, l: e.price, c: e.price, v: e.size }); }
+  if (bars.length > MAX_BARS) bars.splice(0, bars.length - MAX_BARS);
+}
+// Trama de texto de WebSocket (servidor a cliente, sin máscara).
+export function frame(text) {
+  const p = Buffer.from(text), n = p.length, h = n < 126 ? Buffer.from([0x81, n]) : n < 65536 ? Buffer.from([0x81, 126, n >> 8, n & 255]) : Buffer.concat([Buffer.from([0x81, 127]), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(n)); return b; })()]);
+  return Buffer.concat([h, p]);
+}
+// Lee las tramas completas de un búfer del cliente (siempre enmascaradas). Devuelve los mensajes y lo que sobra.
+export function parseFrames(buf) {
+  const out = [];
+  while (buf.length >= 2) {
+    const op = buf[0] & 15, masked = buf[1] & 128; let n = buf[1] & 127, off = 2;
+    if (n === 126) { if (buf.length < 4) break; n = buf.readUInt16BE(2); off = 4; } else if (n === 127) { if (buf.length < 10) break; n = Number(buf.readBigUInt64BE(2)); off = 10; }
+    if (!masked || n > 65536) return { out, rest: Buffer.alloc(0), bad: true };
+    if (buf.length < off + 4 + n) break;
+    const mask = buf.subarray(off, off + 4), data = Buffer.from(buf.subarray(off + 4, off + 4 + n)); for (let i = 0; i < n; i++) data[i] ^= mask[i & 3];
+    out.push({ op, data }); buf = buf.subarray(off + 4 + n);
+  }
+  return { out, rest: buf };
+}
+
+/* ---------- Servidor ---------- */
+function main() {
+  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo');
+  const state = newState(), clients = new Set(); let count = 0;
+  const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
+  const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = normalize(m); if (!e) return false;
+    apply(state, e); count++; if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+
+  const server = http.createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/push') { let body = '';
+      if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
+      req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(`Puente local de NQ Flow Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas NQ: ${(state.bars.get('NQ') || []).length} · ES: ${(state.bars.get('ES') || []).length}\n`);
+  });
+  server.on('upgrade', (req, sock) => {
+    const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';
+    if (!key || !ORIGINS.has(origin)) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; } // solo la página de la academia puede leer el puente
+    sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
+    const c = { sock, symbol: '' }; let buf = Buffer.alloc(0); clients.add(c);
+    sock.on('data', d => { const r = parseFrames(Buffer.concat([buf, d])); buf = r.rest; if (r.bad) return sock.destroy();
+      for (const f of r.out) { if (f.op === 8) return sock.end(Buffer.from([0x88, 0])); if (f.op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, f.data.length]), f.data.subarray(0, 125)])); continue; } if (f.op !== 1) continue;
+        let m; try { m = JSON.parse(f.data.toString()); } catch { continue; }
+        if (m.type === 'subscribe' && (m.symbol === 'NQ' || m.symbol === 'ES')) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
+    const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
+  });
+  server.listen(port, HOST, () => console.error(`Puente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`));
+
+  if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);
+  if (demo) startDemo(ingest);
+}
+// Demo: repite la última sesión guardada como si pasara ahora, con operaciones y libro sintéticos. Sirve para probar la conexión.
+function startDemo(ingest) {
+  const R = JSON.parse(fs.readFileSync(new URL('../data/replay.json', import.meta.url), 'utf8'));
+  for (const [symbol, list] of [['NQ', R.sessions], ['ES', R.sessionsES]]) {
+    const bars = (list || []).at(-1)?.bars.map(s => s.split(',').map(Number)); if (!bars || bars.length < 60) continue;
+    const now = Math.floor(Date.now() / 60000) * 60000, hist = bars.slice(0, 120), tick = symbol === 'NQ' ? 0.25 : 0.25;
+    hist.forEach((b, i) => ingest({ type: 'bar', symbol, t: now - (hist.length - i) * 60000, o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }));
+    let i = 120, step = 0, last = hist.at(-1)[4];
+    setInterval(() => { const b = bars[i % bars.length], path = [b[1], b[2], b[3], b[4]], target = path[step % 4], price = Math.round((last + (target - last) * 0.5) / tick) * tick, side = price >= last ? 'B' : 'A';
+      ingest({ type: 'trade', symbol, price, size: 1 + Math.floor(Math.random() * 5), side, time: Date.now() });
+      ingest({ type: 'book', symbol, bids: [0, 1, 2, 3, 4].map(k => [price - (k + 1) * tick, 5 + Math.floor(Math.random() * 40)]), asks: [0, 1, 2, 3, 4].map(k => [price + (k + 1) * tick, 5 + Math.floor(Math.random() * 40)]) });
+      last = price; if (++step % 8 === 0) i++; }, 500);
+  }
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) main();
