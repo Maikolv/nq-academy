@@ -15,6 +15,18 @@ test('Rithmic: sin configuración falla sin emitir eventos ni intentar conectar'
   assert.match(result.stderr, /faltan variables de entorno/);
   assert.match(result.stderr, /permiso escrito de Tradeify/);
 });
+
+test('NinjaTrader: importa el inicio UTC de la vela Minute Last y rechaza filas inválidas', async () => {
+  const { ninjaBar } = await import('../bridge/ninjatrader.mjs');
+  assert.deepEqual(ninjaBar('20261130 143100;100.25;101;100;100.75;17', 'ES'), {
+    type: 'bar', symbol: 'ES', t: Date.parse('2026-11-30T14:30:00Z'), o: 100.25, h: 101, l: 100, c: 100.75, v: 17,
+  });
+  for (const line of ['20260230 143100;100;101;99;100;1', '20261130 143100;100;101;99;103;1',
+    '20261130 143130;100;101;99;100;1', '20261130 143100;100;1,01;99;100;1']) {
+    assert.equal(ninjaBar(line, 'NQ'), null);
+  }
+  assert.equal(ninjaBar('20261130 143100;100;101;99;100;1', 'CL'), null);
+});
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
 const instant = new Date('2026-11-30T15:00:00Z');

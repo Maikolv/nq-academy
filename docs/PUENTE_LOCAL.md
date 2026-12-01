@@ -49,6 +49,20 @@ El punto de entrada `bridge/rithmic.mjs` avisa de las variables que faltan y ter
 
 El comando de integración será `node bridge/rithmic.mjs | node bridge/puente.mjs`. Las primeras pruebas de protocolo usarán mensajes de prueba o capturas autorizadas y anonimizadas. El alcance es datos de mercado de solo lectura, sin órdenes, cuentas ni posiciones.
 
+## Alternativas locales si Tradeify no autoriza Rithmic
+
+Usa tu conexión existente solo si la licencia permite procesar sus datos en una aplicación local. Conserva los archivos exportados fuera del repositorio. Puedes practicar con el puente demo mientras confirmas qué licencia y plataforma tienes.
+
+- **NinjaTrader Desktop:** `Tools → Historical Data → Export`. Selecciona el contrato vigente, `Minute`, `Last` y el intervalo. Exporta a una carpeta privada. NinjaTrader guarda la hora de fin de vela en UTC. El adaptador incluido la convierte al inicio del minuto. La exportación es una instantánea histórica. Para un futuro adaptador en vivo, NinjaScript documenta los eventos de [operaciones y cotizaciones](https://docs.ninjatrader.com/ninjascript/onmarketdata) y [profundidad](https://docs.ninjatrader.com/ninjascript/onmarketdepth). Su disponibilidad depende de tu conexión y de los permisos del proveedor. [Exportación oficial](https://static.ninjatrader.com/support/helpGuides/nt8/exporting.htm).
+- **Sierra Chart:** su servidor DTC rechaza los datos de CME tanto históricos como en vivo, incluso en el propio equipo. No se usa para alimentar el puente. [Restricciones DTC](https://www.sierrachart.com/index.php?page=doc%2FDTCServer.php#Restrictions).
+- **Quantower:** History Exporter guarda archivos CSV históricos. Quantower Algo documenta acceso a [historial](https://help.quantower.com/quantower/quantower-algo/downloading-history) y [libro](https://help.quantower.com/quantower/quantower-algo/level2-data). Un complemento de flujo requiere una conexión autorizada y una prueba en la instalación del usuario. [History Exporter](https://help.quantower.com/quantower/miscellaneous-panels/history-exporter).
+
+```sh
+node bridge/ninjatrader.mjs NQ "C:/datos-locales/nq.Last.txt" ES "C:/datos-locales/es.Last.txt" | node bridge/puente.mjs
+```
+
+Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe hasta 720 velas por símbolo y el puente queda escuchando. El gráfico puede mostrar el historial cargado. El archivo no aporta operaciones nuevas, delta ni profundidad y, por tanto, no permite practicar con un mercado que se esté moviendo. Se verificó la conversión con filas de prueba, sin conectarse a una plataforma con datos de mercado.
+
 ## Límites
 
 - Los datos de CME tienen licencia: son para tu uso personal y no se pueden republicar. Por eso el puente no escribe nada en el repositorio ni en GitHub Pages.
