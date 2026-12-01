@@ -1,9 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+
+test('Rithmic: sin configuración falla sin emitir eventos ni intentar conectar', () => {
+  const result = spawnSync(process.execPath, [new URL('../bridge/rithmic.mjs', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '')], {
+    encoding: 'utf8', env: { ...process.env, RITHMIC_USER: '', RITHMIC_PASSWORD: '', RITHMIC_SYSTEM: '', RITHMIC_GATEWAY: '' },
+  });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /faltan variables de entorno/);
+  assert.match(result.stderr, /permiso escrito de Tradeify/);
+});
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
 const instant = new Date('2026-11-30T15:00:00Z');

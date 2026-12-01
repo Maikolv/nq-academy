@@ -45,7 +45,9 @@ Rithmic ofrece una API (R | Protocol, por WebSocket) que entrega operaciones y l
 1. **Permiso por escrito de Tradeify** para conectar una aplicación propia de solo lectura con tu usuario.
 2. **Acceso de Rithmic** a su API (kit de desarrollo y revisión de conformidad).
 
-Con eso, el adaptador es un programa que inicia sesión en Rithmic con tus credenciales (guardadas en tu equipo, nunca en este repositorio) y escribe los eventos de la tabla. El resto ya está hecho.
+El punto de entrada `bridge/rithmic.mjs` avisa de las variables que faltan y termina con código 1. La implementación de conexión queda pendiente de ambos requisitos. Cuando estén disponibles, el adaptador usará `RITHMIC_USER`, `RITHMIC_PASSWORD`, `RITHMIC_SYSTEM` y `RITHMIC_GATEWAY` de tu equipo. El contrato principal de NQ y ES se resolverá con la referencia autorizada del proveedor. La conexión deberá cargar al menos 120 velas de un minuto por símbolo y reconectar con espera creciente. El único destino previsto es la salida estándar, una línea `trade`, `book` o `bar` por evento.
+
+El comando de integración será `node bridge/rithmic.mjs | node bridge/puente.mjs`. Las primeras pruebas de protocolo usarán mensajes de prueba o capturas autorizadas y anonimizadas. El alcance es datos de mercado de solo lectura, sin órdenes, cuentas ni posiciones.
 
 ## Límites
 
