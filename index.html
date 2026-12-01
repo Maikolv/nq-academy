@@ -2546,6 +2546,7 @@ function hoy() {
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
   <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b style="font-size:14px">${answered}/${N} · ${okQ} bien</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  ${(n => n ? `<h2>Repaso de hoy</h2><div class="verdict no" style="margin-top:0"><b>${n} tema${n === 1 ? "" : "s"} que fallaste toca${n === 1 ? "" : "n"} hoy.</b> Preguntas nuevas de cada uno; si aciertas, se alejan.</div><div class="row"><button class="btn" data-quiz="repaso">Repasar ahora</button></div>` : "")(srsDue(srs, day).length)}
   <h2>Lo que viene</h2><ol class="dynext">${d.pending.slice(done ? 0 : 1, (done ? 0 : 1) + 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
 }
@@ -3315,7 +3316,25 @@ function qHtml(q, sel, attr) {
   return `<div class="q"><p>${q.q}</p>${q.o.map((o, k) => `<label class="${sel == null ? "" : o.good ? "good" : k === sel ? "bad" : ""}" data-${attr}="${k}">${"ABCD"[k]} · ${o.t}</label>`).join("")}
   ${sel != null ? `<div class="ex">${q.o[sel].good ? "<b class='up'>Correcto.</b> " : `<b class='down'>No.</b> ${q.o[sel].why || ""} `}<br>${q.e}</div>` : ""}</div>`;
 }
-function record(q, ok) { if (ok) { if (miss[q.key] > 0) miss[q.key]--; } else miss[q.key] = (miss[q.key] || 0) + 1; store.set("nq2.miss", miss); }
+// Repaso espaciado: un tema fallado vuelve al día siguiente; cada acierto en su fecha lo aleja (1, 3 y 7 días) y al tercero sale de la lista.
+const SRS_DAYS = [1, 3, 7];
+const srsAdd = (day, n) => new Date(Date.parse(day + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+function srsNext(e, ok, today) {
+  if (!ok) return { step: 0, due: srsAdd(today, SRS_DAYS[0]) };
+  if (!e || !(e.due <= today)) return e || null; // acertar antes de su fecha no adelanta el calendario
+  return e.step + 1 < SRS_DAYS.length ? { step: e.step + 1, due: srsAdd(today, SRS_DAYS[e.step + 1]) } : null;
+}
+const srsDue = (s, today) => Object.keys(s).filter(k => s[k] && s[k].due <= today).sort((a, b) => (s[a].due < s[b].due ? -1 : 1));
+// Quien ya tenía fallos apuntados antes de existir el repaso los recibe como pendientes de hoy, una sola vez.
+let srs = store.get("nq2.srs", null); if (!srs) { srs = {}; for (const k in miss) if (miss[k] > 0) srs[k] = { step: 0, due: "0" }; store.set("nq2.srs", srs); }
+// Preguntas nuevas de los temas que tocan hoy (máximo 10). Un tema que ya no existe se retira.
+function srsQuiz() {
+  const out = [];
+  for (const k of srsDue(srs, dyDay()).slice(0, 10)) { const [lv, name] = k.split("."), g = (GEN[lv] || []).find(x => x.name === name), q = g ? fromGen(g, lv) : FACTS[lv] ? fromFacts(lv) : null; if (q) { q.key = k; out.push(q); } else delete srs[k]; }
+  return out;
+}
+function record(q, ok) { if (ok) { if (miss[q.key] > 0) miss[q.key]--; } else miss[q.key] = (miss[q.key] || 0) + 1; store.set("nq2.miss", miss);
+  const n = srsNext(srs[q.key], ok, dyDay()); if (n) srs[q.key] = n; else delete srs[q.key]; store.set("nq2.srs", srs); }
 
 function examen() {
   if (cur.quiz) return quizView();
@@ -3323,21 +3342,25 @@ function examen() {
   const weak = Object.entries(miss).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Cada pregunta se fabrica al momento con números y escenarios al azar, y las opciones incorrectas son errores reales que comete la gente. Si fallas, te explica en qué trampa caíste. Los temas que más fallas salen más seguido. Se aprueba con 80%.</p>
   <div class="grid fill">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
-  ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}</div>
+  ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}
+  ${(() => { const due = srsDue(srs, dyDay()).length, all = Object.keys(srs).length; return `<div class="box"><h3>Repaso espaciado</h3><p>Lo que fallas vuelve a 1, 3 y 7 días<br>Para hoy: <b class="${due ? "am" : "up"}">${due} tema${due === 1 ? "" : "s"}</b><br>En el calendario: ${all}</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="repaso" ${due ? "" : "disabled"}>Repasar ahora</button></div></div>`; })()}</div>
   ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul style="columns:340px">${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
 }
 const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK", breakeven: "acierto mínimo según R", recover: "recuperar una caída", dayLimit: "límite diario de pérdidas" };
 function startQuiz(id) {
   const all = LEVELS.map(l => l.id), practice = id.startsWith("p:"), lv = practice ? id.slice(2) : id;
-  const qs = id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam([lv], practice ? 1 : 10, miss);
+  const qs = id === "repaso" ? srsQuiz() : id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam([lv], practice ? 1 : 10, miss);
+  if (!qs.length) return;
   cur.quiz = { id, lv, practice, i: 0, ok: 0, n: 0, picked: null, qs }; location.hash === "#examen" ? render() : go("examen");
 }
 function quizView() {
   const z = cur.quiz;
   if (!z.practice && z.i >= z.qs.length) {
     const p = Math.round(100 * z.ok / z.qs.length), pass = p >= 80;
-    if (z.id !== "mix") { scores[z.id] = Math.max(scores[z.id] || 0, p); streak[z.id] = pass ? (streak[z.id] || 0) + 1 : 0; store.set("nq2.scores", scores); store.set("nq2.streak", streak); }
+    if (z.id !== "mix" && z.id !== "repaso") { scores[z.id] = Math.max(scores[z.id] || 0, p); streak[z.id] = pass ? (streak[z.id] || 0) + 1 : 0; store.set("nq2.scores", scores); store.set("nq2.streak", streak); }
     cur.quiz = null;
+    if (z.id === "repaso") { const left = Object.keys(srs).length, next = Object.values(srs).map(e => e.due).sort()[0];
+      $("#app").innerHTML = `<h1>Repaso: ${z.ok}/${z.qs.length}</h1><div class="verdict ${z.ok === z.qs.length ? "go" : "no"}">Lo que acertaste se aleja: vuelve a los 3 días y luego a los 7. Lo que fallaste vuelve mañana. ${left ? `Quedan ${left} tema${left === 1 ? "" : "s"} en el calendario; el próximo toca el ${esc(next)}.` : "No queda ningún tema pendiente."}</div><div class="row"><button class="btn" data-go="examen">Volver a exámenes</button></div>`; nav(); return; }
     $("#app").innerHTML = `<h1>Resultado: ${z.ok}/${z.qs.length} · ${p}%</h1><div class="verdict ${pass ? "go" : "no"}">${pass ? (z.id !== "mix" && streak[z.id] >= 2 ? "Aprobado dos veces seguidas: piso dominado." : "Aprobado. Repítelo: el piso se da por dominado con dos aprobados seguidos, y el siguiente examen será distinto.") : "Aún no. El siguiente intento trae preguntas nuevas e insiste en lo que fallaste."}</div>
     <div class="row"><button class="btn" data-quiz="${z.id}">Otro examen distinto</button><button class="btn ghost" data-go="examen">Volver a exámenes</button></div>`; nav(); return;
   }

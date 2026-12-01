@@ -822,3 +822,18 @@ test('Diario: una operación con precio infinito o contratos desmedidos se recha
   assert.equal(tradeCalc(t).r, 2); assert.ok(tradeCalc({ ...t, entry: '1e999', exit: '1e999' }).err); assert.ok(tradeCalc({ ...t, qty: 1e15 }).err); assert.equal(tradeCalc({ ...t, qty: 1000 }).err, undefined);
   assert.match(source, /isNaN\(Date\.parse\(t\.day\)\)/); assert.match(source, /have\.add\(String\(t\.id\)\)/);
 });
+
+test('Repaso espaciado: fallar programa para mañana y cada acierto en fecha lo aleja a 3 y 7 días', () => {
+  const source = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  const cut = source.slice(source.indexOf('const SRS_DAYS'), source.indexOf('// Quien ya tenía fallos'));
+  const { srsNext, srsDue } = vm.runInNewContext(cut + '\n({ srsNext, srsDue })');
+  let e = srsNext(undefined, false, '2026-12-01'); assert.equal(e.due, '2026-12-02'); assert.equal(e.step, 0);
+  assert.equal(srsNext(e, true, '2026-12-01').due, '2026-12-02', 'acertar antes de la fecha no cambia nada');
+  e = srsNext(e, true, '2026-12-02'); assert.equal(e.due, '2026-12-05'); assert.equal(e.step, 1);
+  e = srsNext(e, true, '2026-12-06'); assert.equal(e.due, '2026-12-13'); assert.equal(e.step, 2);
+  assert.equal(srsNext(e, false, '2026-12-13').due, '2026-12-14', 'un fallo lo devuelve al principio');
+  assert.equal(srsNext(e, true, '2026-12-13'), null, 'al tercer acierto en fecha sale de la lista');
+  assert.equal(srsNext(undefined, true, '2026-12-01'), null, 'acertar algo que no estaba pendiente no lo apunta');
+  assert.equal(srsDue({ a: { step: 0, due: '2026-12-03' }, b: { step: 1, due: '2026-12-01' }, c: { step: 0, due: '2026-12-09' }, d: 'roto' }, '2026-12-03').join(), 'b,a');
+  assert.equal(srsNext({ step: 0, due: '2026-12-31' }, true, '2027-01-02').due, '2027-01-05', 'cruza el cambio de año');
+});
