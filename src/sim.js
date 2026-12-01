@@ -56,7 +56,8 @@ function simPause() { clearInterval(SIM.timer); SIM.timer = null; }
 function sim() {
   if (!REPLAY.bars || REPLAY.bars.length < 60) { $("#app").innerHTML = '<h1>Práctica · paper trading</h1><p class="dim">Todavía no hay una sesión guardada para repetir. Se descarga sola después del cierre de cada día hábil.</p>'; return; }
   const cfg = store.get("nq2.simcfg", { c: "MNQ", qty: 1, stop: expectedMove(MARKET.atr14, 5) || 20, target: 2 * (expectedMove(MARKET.atr14, 5) || 20), speed: 600 });
-  if (SIM) simPause(); SIM = { i: 30, pos: null, c: cfg.c, timer: null, msg: "", msgOk: true };
+  if (SIM) simPause();
+  if (!SIM || SIM.date !== REPLAY.date) SIM = { date: REPLAY.date, i: 30, pos: null, c: cfg.c, timer: null, msg: "", msgOk: true }; // misma sesión: se retoma donde estaba
   const inp = (id, l, v) => `<label>${l}<input id="sim-${id}" inputmode="decimal" value="${v}"></label>`, st = 'style="padding:7px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
   $("#app").innerHTML = `<h1>Práctica · paper trading sin dinero</h1>
   <p class="dim">Se repite minuto a minuto la sesión regular de NQ del ${esc(REPLAY.date)} (9:30 a 16:00 de Nueva York). Compras y vendes contratos simulados, con stop y objetivo, y la página lleva la cuenta en R. Nada de esto toca una cuenta real.</p>

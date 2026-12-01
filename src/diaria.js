@@ -14,12 +14,14 @@ function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.s
 const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
 const dyDone = () => dyState().last === dyDay();
 
+const dySave = () => store.set("nq2.dyprog", { day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
   if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
     const n = d.n - (done ? 1 : 0), L = ALL[((n % ALL.length) + ALL.length) % ALL.length], prev = ALL[(((n - 1) % ALL.length) + ALL.length) % ALL.length];
-    DY = { day, n, L, qs: buildExam([...new Set([L.lv, prev.lv])], 3, miss), picked: [null, null, null], heard: done, spoke: done };
+    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && Array.isArray(saved.qs) && saved.qs.length === 3 && !done;
+    DY = { day, n, L, qs: ok ? saved.qs : buildExam([...new Set([L.lv, prev.lv])], 3, miss), picked: ok ? saved.picked : [null, null, null], heard: ok ? !!saved.heard : done, spoke: done };
   }
   const L = DY.L, answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
   const step = !DY.heard ? 1 : answered < 3 ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
@@ -43,9 +45,9 @@ function hoy() {
 document.addEventListener("click", e => {
   if (!DY || !document.querySelector(".hoy")) return;
   const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]");
-  if (b && b.dataset.dy === "heard") { DY.heard = true; vozStop(); hoy(); }
+  if (b && b.dataset.dy === "heard") { DY.heard = true; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
-  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
+  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });
 document.addEventListener("habla", e => {
   if (e.detail.key !== "hoy" || !DY || DY.spoke || !e.detail.ok) return;

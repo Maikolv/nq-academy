@@ -49,6 +49,10 @@ Cada calculadora tiene un botón **Calcular con el mercado** que rellena los cam
 | --- | --- |
 | ![Panel de datos y herramientas](docs/img/panel.png) | ![Lección con columna de preguntas](docs/img/leccion.png) |
 
+| Práctica sin dinero |
+| --- |
+| ![Simulador de práctica sobre una sesión real](docs/img/practica.png) |
+
 | Diario | En pantalla estrecha |
 | --- | --- |
 | ![Diario de operaciones](docs/img/diario.png) | <img src="docs/img/movil.png" alt="Vista en pantalla estrecha" width="320"> |

@@ -495,3 +495,10 @@ test('Sesión: cada versículo trae texto, cita y reflexión, y no hay promesas 
   assert.ok(VERSOS.length >= 10); for (const v of VERSOS) { assert.equal(v.length, 3); assert.ok(v[0].length > 20 && /\d+:\d+/.test(v[1]) && v[2].length > 15); }
   assert.equal(RUNAS.length, 5); assert.ok(!/garantiz|ganar[áa]s|te har[áa] rico/i.test(source));
 });
+
+test('Auditoría: la práctica y la lección diaria conservan su estado; el versículo se retira al navegar', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  assert.match(rd('sim.js'), /SIM\.date !== REPLAY\.date/); assert.match(rd('diaria.js'), /nq2\.dyprog/);
+  assert.match(rd('sesion.js'), /hashchange[^\n]*once: true/); assert.match(rd('sesion.js'), /stale/);
+  assert.ok(fs.readFileSync(new URL('../docs/DATA_SOURCES.md', import.meta.url), 'utf8').includes('data/replay.json'));
+});

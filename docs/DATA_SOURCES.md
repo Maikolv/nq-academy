@@ -192,6 +192,16 @@ TradingView puede ofrecer widgets oficiales bajo sus propias condiciones, pero e
 
 Las vías comerciales posibles son suscripciones API de bróker y Databento con los esquemas de cotización/profundidad apropiados, y cadenas de opciones contratadas a CBOE DataShop u otro proveedor autorizado para una futura estimación GEX. En todos los casos hay que comprobar por separado derechos de publicación pública y de resultados derivados; una licencia de pantalla personal no basta. Un feed en vivo requeriría también un backend y otra frecuencia de actualización: GitHub Pages y Actions no proporcionan streaming. No se contrataron servicios, no se crearon cuentas y no se añadieron secretos para estas opciones.
 
+## 6. Sesión para practicar (F10)
+
+El simulador repite la última sesión regular de NQ ya cerrada (9:30 a 16:00 de Nueva York) en velas de un minuto. El actualizador la toma del mismo endpoint público de Yahoo que el cierre diario (`NQ=F`, `interval=1m`), sin clave ni cuenta, y la guarda en `data/replay.json` con su fecha. Solo acepta sesiones con al menos 300 velas válidas, nunca la del día en curso antes de las 16:15, y no sustituye una sesión por otra más antigua; si la descarga falla conserva el archivo. Son datos históricos del proveedor, no un feed en vivo ni datos oficiales de CME, y su licencia tiene la misma reserva que el cierre diario: no hay permiso expreso de redistribución.
+
+Las órdenes de la práctica son simuladas en el navegador: entran al cierre de la vela visible y salen cuando una vela posterior toca el stop o el objetivo (si toca ambos, se asume el stop). No hay deslizamiento, comisiones ni cola de órdenes, así que el resultado es más favorable que el de una cuenta real.
+
+## 7. Voz y micrófono
+
+Escuchar las lecciones usa `speechSynthesis` y explicarlas hablando usa `SpeechRecognition`, ambas del navegador. No hay clave, servicio propio ni coste, y este sitio no recibe audio ni texto. El reconocimiento de voz de Chrome y Edge envía el audio al servicio del propio navegador para transcribirlo; quien no quiera eso puede escribir la explicación. La comprobación compara palabras clave con la respuesta de referencia: no entiende el sentido. Las voces disponibles dependen del equipo.
+
 ## Ejecución y comprobaciones
 
 En un clon del repositorio con Node 20 o superior:

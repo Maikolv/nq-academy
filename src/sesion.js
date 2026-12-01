@@ -25,6 +25,7 @@ function versoShow() {
   el.innerHTML = `<div class="verso"><div>${runasHtml()}<blockquote>«${v[0]}»</blockquote><p><b>${v[1]}</b> · Reina-Valera 1909</p><p class="dim">${v[2]}</p></div><button type="button" class="btn ghost" id="verso-x" aria-label="Cerrar el versículo">Empezar la sesión</button></div>`;
   document.querySelector("main").before(el);
   document.getElementById("verso-x").addEventListener("click", () => el.remove());
+  window.addEventListener("hashchange", () => el.remove(), { once: true }); // se muestra al entrar, no en cada vista
 }
 versoShow();
 document.querySelectorAll("footer .sig").forEach(s => s.insertAdjacentHTML("beforeend", runasHtml()));
@@ -33,9 +34,11 @@ document.querySelectorAll("footer .sig").forEach(s => s.insertAdjacentHTML("befo
 function monitorHtml() {
   const live = (LIVE.videos || []).filter(v => /^[\w-]{11}$/.test(v.id) && v.live);
   if (!live.length) return '<p class="dim">No hay directos en vivo en la última consulta. Cuando los haya, podrás cargarlos aquí.</p>';
+  const age = (Date.now() - Date.parse(LIVE.updatedAt || "")) / 60000, stale = !(age >= 0 && age < 120);
   const pickId = re => (live.find(v => re.test(v.t) && /NQ|Nasdaq|NDX/i.test(v.t)) || live.find(v => re.test(v.t)) || live[0]).id, saved = store.get("nq2.mon", {});
   const sel = (id, def) => `<label>${id === "a" ? "Ventana 1 · heatmap" : "Ventana 2 · gamma"}<select id="mon-${id}">${live.map(v => `<option value="${v.id}" ${v.id === (saved[id] || def) ? "selected" : ""}>${esc(v.t.slice(0, 70))}</option>`).join("")}</select></label>`;
   return `<form class="calc" onsubmit="return false">${sel("a", pickId(/bookmap|heatmap/i))}${sel("b", pickId(/gex|gamma/i))}<label>&nbsp;<button type="button" class="btn" id="mon-load">Cargar directos</button></label></form>
+  ${stale ? `<div class="verdict no">La lista de directos ${Number.isFinite(age) ? "se consultó hace " + (age >= 120 ? Math.round(age / 60) + " horas" : Math.round(age) + " minutos") : "no tiene fecha de consulta"}: alguno puede haber terminado. Si no carga, revisa el canal.</div>` : ""}
   <div id="mon-frames" class="mon"></div>
   <p class="dim">Los directos son del canal Forex Trading y se ven con la sesión de YouTube de tu navegador. Si uno es solo para miembros y no carga aquí, ábrelo en YouTube con el enlace de la tabla de abajo. El directo llega con unos segundos de retraso: sirve para leer contexto, no para ejecutar al tick.</p>`;
 }
