@@ -10,7 +10,7 @@ El modo en vivo de la práctica (F10) puede recibir los datos de una fuente que 
    node bridge/puente.mjs --demo
    ```
 
-2. Abre la página (GitHub Pages o local), ve a **F10 PRÁCTICA → Realismo y límites → Fuente del modo en vivo → Puente local en este equipo**.
+2. Abre **http://127.0.0.1:8765/#sim**: el propio puente sirve la página desde tu copia del repositorio. Ve a **F10 PRÁCTICA → Realismo y límites → Fuente del modo en vivo → Puente local en este equipo**.
 3. Elige el modo **En vivo**. Debe aparecer la etiqueta «puente · demo».
 
 El modo demo repite una sesión guardada con operaciones y libro inventados. Sirve para comprobar la conexión; **no es el mercado**.
@@ -50,6 +50,8 @@ Con eso, el adaptador es un programa que inicia sesión en Rithmic con tus crede
 ## Límites
 
 - Los datos de CME tienen licencia: son para tu uso personal y no se pueden republicar. Por eso el puente no escribe nada en el repositorio ni en GitHub Pages.
-- Solo aceptan conexión la página publicada (`https://maikolv.github.io`) y la copia local (`http://localhost:4173`).
-- Chrome y Edge permiten que una página `https` hable con `ws://127.0.0.1`. Si tu navegador lo bloquea, abre la copia local de la página.
+- Solo aceptan conexión la página servida por el puente, la publicada (`https://maikolv.github.io`) y la copia de desarrollo (`http://localhost:4173`).
+- Abre la página desde el puente (`http://127.0.0.1:8765/`). Desde la página publicada en `https`, el navegador puede pedir un permiso de «red local» o bloquear la conexión; en la prueba hecha desde GitHub Pages la conexión fue rechazada.
+- La copia que sirve el puente guarda su progreso aparte del de la página publicada (son direcciones distintas para el navegador). Puedes pasar tu diario con exportar e importar en F9.
+- `http://127.0.0.1:8765/estado` muestra cuántos eventos ha recibido el puente.
 - Tu stop y tu objetivo se vigilan mientras la vista esté abierta y el puente envíe datos. Si el puente se cae, la página avisa y reintenta cada 3 segundos.

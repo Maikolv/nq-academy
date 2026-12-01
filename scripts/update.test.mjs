@@ -706,3 +706,9 @@ test('Práctica: la fuente local solo acepta direcciones del propio equipo y sus
   const t = Date.parse('2026-12-01T15:01:30Z'), bars = simBridgeBars([{ t, o: 2, h: 3, l: 1, c: 2, v: 9 }, { t: t - 60000, o: 1, h: 2, l: 1, c: 2 }, { t, o: 1, h: 0, l: 2, c: 1 }, { t: 'x', o: 1, h: 1, l: 1, c: 1 }]);
   assert.equal(bars.length, 2); assert.ok(bars[0].ts < bars[1].ts); assert.equal(bars[1].ts % 60000, 0); assert.equal(bars[1][5], 9);
 });
+
+test('Puente local: sirve solo los archivos de la página', async () => {
+  const { staticFile } = await import('../bridge/puente.mjs');
+  assert.ok(staticFile('/').file.endsWith('index.html')); assert.equal(staticFile('/data/market.json?x=1').type, 'application/json'); assert.ok(staticFile('/assets/logo.svg'));
+  for (const bad of ['/../secreto.json', '/data/../../x.json', '/scripts/update.mjs', '/.git/config', '/data/%2e%2e/x.json', '/bridge/puente.mjs', '/data/x.exe', '/%E0%A4%A']) assert.equal(staticFile(bad), null, bad);
+});

@@ -15,6 +15,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HOST = '127.0.0.1', MAX_BARS = 720;
@@ -43,6 +44,14 @@ export function apply(state, e) {
     if (last && last.t === t) { last.h = Math.max(last.h, e.price); last.l = Math.min(last.l, e.price); last.c = e.price; last.v += e.size; }
     else if (!last || t > last.t) bars.push({ t, o: e.price, h: e.price, l: e.price, c: e.price, v: e.size }); }
   if (bars.length > MAX_BARS) bars.splice(0, bars.length - MAX_BARS);
+}
+// Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+export function staticFile(url) {
+  let p; try { p = decodeURIComponent(String(url).split('?')[0]); } catch { return null; }
+  if (p === '/') p = '/index.html';
+  if (!/^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p) || p.includes('..') || !TYPES[path.extname(p)]) return null;
+  return { file: path.join(ROOT, p), type: TYPES[path.extname(p)] };
 }
 // Trama de texto de WebSocket (servidor a cliente, sin máscara).
 export function frame(text) {
@@ -75,12 +84,15 @@ function main() {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
       if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
       req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
+    const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null;
+    if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
+    if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     res.end(`Puente local de NQ Flow Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas NQ: ${(state.bars.get('NQ') || []).length} · ES: ${(state.bars.get('ES') || []).length}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';
-    if (!key || !ORIGINS.has(origin)) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; } // solo la página de la academia puede leer el puente
+    if (!key || !(ORIGINS.has(origin) || origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`)) { sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; } // solo la página de la academia puede leer el puente
     sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
     const c = { sock, symbol: '' }; let buf = Buffer.alloc(0); clients.add(c);
     sock.on('data', d => { const r = parseFrames(Buffer.concat([buf, d])); buf = r.rest; if (r.bad) return sock.destroy();
@@ -89,7 +101,7 @@ function main() {
         if (m.type === 'subscribe' && (m.symbol === 'NQ' || m.symbol === 'ES')) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
-  server.listen(port, HOST, () => console.error(`Puente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`));
+  server.listen(port, HOST, () => console.error(`Abre la página en http://${HOST}:${port}/#sim\nPuente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`));
 
   if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);
   if (demo) startDemo(ingest);
