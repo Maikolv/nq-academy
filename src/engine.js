@@ -1,12 +1,13 @@
 /* ============ MOTOR DE LA PÁGINA ============ */
 const $ = (s, r = document) => r.querySelector(s);
-const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; return d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+// Las listas guardadas (diario, práctica) solo llevan registros: cualquier otro elemento se descarta al leer.
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; if (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) return d; return Array.isArray(d) ? v.filter(x => x && typeof x === "object") : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
 const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"], ["sim", "F10", "PRÁCTICA"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
-const lvName = id => LEVELS.find(l => l.id === id).name;
+const lvName = id => (LEVELS.find(l => l.id === id) || { name: String(id) }).name; // un piso desconocido en datos guardados no rompe la vista
 const yt = id => "https://www.youtube.com/watch?v=" + id;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const m2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -91,7 +92,7 @@ function record(q, ok) { if (ok) { if (miss[q.key] > 0) miss[q.key]--; } else mi
 function examen() {
   if (cur.quiz) return quizView();
   const card = (id, name, n, extra) => `<div class="box"><h3>${name}</h3><p>${n} preguntas nuevas cada vez<br>Mejor nota: <b class="${(scores[id] || 0) >= 80 ? "up" : "am"}">${scores[id] != null ? scores[id] + "%" : "—"}</b><br>${extra}</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="${id}">Examen</button>${id !== "final" ? `<button class="btn ghost" data-quiz="p:${id}">Práctica sin fin</button>` : ""}</div></div>`;
-  const weak = Object.entries(miss).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const weak = Object.entries(miss).filter(e => e[1] > 0 && LEVELS.some(l => l.id === e[0].split(".")[0])).sort((a, b) => b[1] - a[1]).slice(0, 5);
   $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Cada pregunta se fabrica al momento con números y escenarios al azar, y las opciones incorrectas son errores reales que comete la gente. Si fallas, te explica en qué trampa caíste. Los temas que más fallas salen más seguido. Se aprueba con 80%.</p>
   <div class="grid fill">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
   ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}

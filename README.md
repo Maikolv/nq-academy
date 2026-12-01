@@ -29,17 +29,17 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 
 | Tecla | Vista | Para qué sirve |
 | --- | --- | --- |
-| F0 | **Hoy** | Lección diaria de cinco minutos: un concepto, tres preguntas y explicarlo en voz alta. Lleva racha. |
+| F0 | **Hoy** | Lección diaria de cinco minutos: un concepto, las preguntas de ese concepto (una por pantalla) y explicarlo en voz alta. Lleva racha, avisa del repaso que toca y muestra las lecciones que vienen. |
 | F1 | **Ruta** | Los cinco pisos del temario y tu avance en cada uno. |
 | F2 | **Lecciones** | 44 lecciones (incluye VIX, volatilidad implícita, flujo de opciones filtrado, sentimiento macro, dark pools y barras de rango) con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
-| F3 | **Exámenes** | Preguntas que se fabrican en cada intento con números y escenarios nuevos; cada respuesta incorrecta explica la trampa. |
+| F3 | **Exámenes** | Preguntas que se fabrican en cada intento con números y escenarios nuevos; cada respuesta incorrecta explica la trampa. Repaso espaciado: lo que fallas vuelve a 1, 3 y 7 días. |
 | F4 | **TP/SL** | Calculadora de stop, objetivos en R y contratos por riesgo; promedio de entradas según la hora, las noticias y los festivos. |
 | F5 | **Directo** | Cómo leer un directo de Bookmap en 60 segundos y comprobador de reglas del playbook. |
 | F6 | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
 | F7 | **Glosario** | Los términos del temario, en una frase cada uno. |
 | F8 | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, gamma copiada del directo, calendario, titulares de la Reserva Federal, directos, alertas del bot y estado de cada fuente. |
-| F10 | **Práctica** | Estación de paper trading sin dinero, con dos modos: **en vivo**, con precio, libro de órdenes, CVD y delta llegando al instante, y repetición minuto a minuto de sesiones reales con volumen, VWAP y niveles. Para NQ, MNQ, ES y MES; el gráfico se arrastra y se acerca para repasar sesiones anteriores. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. |
-| F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
+| F10 | **Práctica** | Estación de paper trading sin dinero, con dos modos: **en vivo**, con precio, libro de órdenes, CVD y delta llegando al instante, y repetición minuto a minuto de sesiones reales con volumen, VWAP y niveles. Para NQ, MNQ, ES y MES; el gráfico se arrastra y se acerca para repasar sesiones anteriores. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. Condiciones marcadas antes de cada entrada, resultados por setup, hora, dirección y condición, y un aviso de si tu porcentaje de aciertos se distingue ya de la suerte. |
+| F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. Copia completa de todo tu avance (y su restauración) para pasarlo a otro navegador. |
 
 En F5 hay un **monitor en vivo** que incrusta lado a lado los directos del canal (heatmap y gamma) junto al comprobador de reglas. Al entrar, la página muestra un versículo para empezar con calma, y la marca lleva runas tradicionales de abundancia como adorno.
 

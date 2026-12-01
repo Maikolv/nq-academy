@@ -813,6 +813,7 @@ test('Datos guardados: un valor de otro tipo que el esperado se sustituye por el
   assert.equal(JSON.stringify(store.get('a', [])), '[]'); assert.equal(JSON.stringify(store.get('b', {})), '{}');
   assert.equal(store.get('c', {}).x, 1); assert.equal(store.get('c', null).x, 1); assert.equal(store.get('d', 7), 7);
   assert.equal(store.get('e', {}).length, undefined); assert.equal(store.get('e', ''), 'texto'); assert.equal(store.get('nada', false), false);
+  mem.f = '[1,null,"x",{"id":7},[2]]'; assert.equal(JSON.stringify(store.get('f', [])), '[{"id":7},[2]]', 'de una lista solo quedan los registros');
 });
 
 test('Diario: una operación con precio infinito o contratos desmedidos se rechaza', () => {

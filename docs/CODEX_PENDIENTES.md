@@ -2,6 +2,13 @@
 
 Trabajas en `Maikolv/nq-flow-academy`, rama `main`. Es una página estática en español (GitHub Pages) para estudiar order flow del Nasdaq. Lee primero `README.md`, `docs/DATA_SOURCES.md` y `docs/PUENTE_LOCAL.md`.
 
+## Estado al 1 de diciembre de 2026
+
+- **Hecho:** tareas 3, 4, 5, 7, 8 y 9, y la documentación de la 6. No las rehagas.
+- **Bloqueada:** tarea 1. Tradeify respondió que no permite una aplicación propia sobre R | Protocol API; el punto de entrada `bridge/rithmic.mjs` queda como está.
+- **A medias:** tarea 2. Existe el importador de velas exportadas de NinjaTrader (solo historial). Falta un flujo en vivo desde Quantower, que necesita la instalación y la conexión del usuario.
+- **Añadido después:** repaso espaciado, copia completa, servicio sin conexión (`sw.js`), apuntes de clases con carga diferida, costes en «Mi estrategia», validación del porcentaje de aciertos y condiciones por operación en la práctica.
+
 ## Reglas que no se rompen
 
 1. **Sin secretos en el repositorio.** Usuarios, contraseñas, claves y tokens van en variables de entorno del equipo del usuario o en secretos de GitHub Actions. Nunca en código, pruebas, registros ni mensajes de commit.

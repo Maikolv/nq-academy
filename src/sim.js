@@ -197,7 +197,7 @@ const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip
 const simSes = () => (SIM.live && SIMLIVE.bars.length ? SIMLIVE : SIMS.find(s => s.date === SIM.date) || SIMS[SIMS.length - 1]);
 const simBars = () => simSes().bars;
 const simSave = () => store.set("nq2.simstate", SIM.resume ? { live: true, fam: SIM.fam, date: "vivo", i: 0, run: SIM.run, ...SIM.resume } : { fam: SIM.fam, date: SIM.date, i: SIM.i, pos: SIM.pos, pend: SIM.pend, run: SIM.run, live: !!SIM.live, lastTs: SIM.lastTs || 0 });
-const simPaper = () => store.get("nq2.paper", []);
+const simPaper = () => store.get("nq2.paper", []).filter(t => [t.entry, t.stop, t.exit, t.qty].every(Number.isFinite)); // una operación sin sus precios no se puede calcular
 function simSay(msg, ok) { SIM.msg = msg; SIM.msgOk = ok !== false; }
 function simPause() { if (SIM) { clearInterval(SIM.timer); SIM.timer = null; if (SIM.ws) { const w = SIM.ws; SIM.ws = null; try { w.close(); } catch (e) { /* ya cerrado */ } } } }
 
