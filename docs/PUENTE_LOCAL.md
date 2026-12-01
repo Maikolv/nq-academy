@@ -40,6 +40,8 @@ POST http://127.0.0.1:8765/push
 
 ## Rithmic y Tradeify
 
+Tradeify respondió el 30 de noviembre de 2026 que no concede permiso ni aprobación técnica para que una aplicación propia se conecte directamente a R | Protocol API con una cuenta de Tradeify. Con esa cuenta, el adaptador permanece deshabilitado. Tradeify admite Quantower, Tradesea, Sierra Chart y R|Trader mediante su conexión Rithmic. La conexión incluye el último precio y la mejor compra y venta (nivel 1). [Plataformas admitidas](https://help.tradeify.co/en/articles/10468221-supported-platforms), [alcance de los datos](https://help.tradeify.co/en/articles/10468302-level-2-l2-and-eurex-data-availability-by-broker).
+
 Rithmic ofrece una API (R | Protocol, por WebSocket) que entrega operaciones y libro de CME. Antes de escribir el adaptador hacen falta dos cosas que solo puedes conseguir tú:
 
 1. **Permiso por escrito de Tradeify** para conectar una aplicación propia de solo lectura con tu usuario.
@@ -51,7 +53,7 @@ El comando de integración será `node bridge/rithmic.mjs | node bridge/puente.m
 
 ## Alternativas locales si Tradeify no autoriza Rithmic
 
-Usa tu conexión existente solo si la licencia permite procesar sus datos en una aplicación local. Conserva los archivos exportados fuera del repositorio. Puedes practicar con el puente demo mientras confirmas qué licencia y plataforma tienes.
+Usa tu conexión existente solo si la licencia permite procesar sus datos en una aplicación local. Conserva los archivos exportados fuera del repositorio. Para una cuenta Tradeify Rithmic, el candidato es Quantower. Su exportación histórica está documentada y se pidió confirmación sobre su uso con esa conexión y sobre la disponibilidad de un flujo local de nivel 1. NinjaTrader queda como alternativa para quien ya disponga de una conexión compatible y autorizada. [Configuración oficial de Quantower para Tradeify](https://help.tradeify.co/en/articles/12294317-quantower-setup-guide).
 
 - **NinjaTrader Desktop:** `Tools → Historical Data → Export`. Selecciona el contrato vigente, `Minute`, `Last` y el intervalo. Exporta a una carpeta privada. NinjaTrader guarda la hora de fin de vela en UTC. El adaptador incluido la convierte al inicio del minuto. La exportación es una instantánea histórica. Para un futuro adaptador en vivo, NinjaScript documenta los eventos de [operaciones y cotizaciones](https://docs.ninjatrader.com/ninjascript/onmarketdata) y [profundidad](https://docs.ninjatrader.com/ninjascript/onmarketdepth). Su disponibilidad depende de tu conexión y de los permisos del proveedor. [Exportación oficial](https://static.ninjatrader.com/support/helpGuides/nt8/exporting.htm).
 - **Sierra Chart:** su servidor DTC rechaza los datos de CME tanto históricos como en vivo, incluso en el propio equipo. No se usa para alimentar el puente. [Restricciones DTC](https://www.sierrachart.com/index.php?page=doc%2FDTCServer.php#Restrictions).

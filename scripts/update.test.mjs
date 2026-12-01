@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 
 test('Rithmic: sin configuración falla sin emitir eventos ni intentar conectar', () => {
-  const result = spawnSync(process.execPath, [new URL('../bridge/rithmic.mjs', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '')], {
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../bridge/rithmic.mjs', import.meta.url))], {
     encoding: 'utf8', env: { ...process.env, RITHMIC_USER: '', RITHMIC_PASSWORD: '', RITHMIC_SYSTEM: '', RITHMIC_GATEWAY: '' },
   });
   assert.equal(result.status, 1);
