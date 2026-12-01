@@ -51,6 +51,33 @@ test('Telegram: recibe el reenvío real de control anonimizado y lo descarta sin
 });
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
+test('Práctica: editar condiciones preserva sus operaciones y escapa los nombres', () => {
+  const s = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const names = '{simConditionList,simEditCondition,simByCond,simConditionsHtml,simConditionsEditor}';
+  const c = vm.runInNewContext(s.slice(s.indexOf('const SIM_CONDS ='), s.indexOf('// Intervalo de Wilson')) + '\n(' + names + ')', {
+    esc: x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
+  });
+  const initial = c.simConditionList(null), trades = [{ r: 2, cond: ['vwap'] }, { r: -1, cond: [] }];
+  const original = c.simByCond(trades, initial)[0];
+  const renamed = c.simEditCondition(initial, 'rename', 'vwap', '<b>"Personal"</b>');
+  const changed = c.simByCond(trades, renamed)[0];
+  assert.deepEqual(changed.on, original.on);
+  assert.deepEqual(changed.off, original.off);
+  assert.equal(changed.k, original.k);
+  assert.match(c.simConditionsHtml(renamed), /&lt;b>&quot;Personal&quot;/);
+  assert.match(c.simConditionsEditor(renamed), /&lt;b>&quot;Personal&quot;/);
+  const retired = c.simEditCondition(renamed, 'retire', 'vwap');
+  assert.equal(c.simByCond(trades, retired)[0].label, '<b>"Personal"</b> (retirada)');
+  assert.ok(!c.simConditionsHtml(retired).includes('data-cond="vwap"'));
+  assert.ok(!c.simByCond([], retired).some(g => g.k === 'vwap'));
+  assert.equal(c.simEditCondition(retired, 'add', 'vwap', 'Otro'), null);
+  assert.equal(c.simEditCondition(retired, 'add', 'nuevo', 'x'.repeat(61)), null);
+  const ten = Array.from({ length: 10 }, (_, i) => ['cond-' + i, 'Condición ' + i]);
+  assert.equal(c.simEditCondition(ten, 'add', 'nuevo', 'Otra'), null);
+  assert.equal(c.simConditionList([...ten, ['último', 'Otra']]).length, 10);
+  assert.equal(c.simEditCondition(retired, 'add', 'nuevo', 'Otra').at(-1)[0], 'nuevo');
+});
+
 const instant = new Date('2026-11-30T15:00:00Z');
 const env = { YOUTUBE_API_KEY: 'test-youtube-token', TELEGRAM_BOT_TOKEN: 'test-telegram-token', TELEGRAM_ALLOWED_CHAT_IDS: '42,-100123' };
 const json = body => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
