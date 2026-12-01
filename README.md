@@ -126,14 +126,7 @@ El logo es una escalera de órdenes (ventas arriba en rojo, compras abajo en ver
 | Tipografía | IBM Plex Mono para datos y títulos, IBM Plex Sans para lectura |
 | Lema | Lee el flujo. Opera con reglas. |
 
-### Vista previa social del repositorio
-
-1. Guarda en tu equipo [la imagen `assets/og.png`](assets/og.png).
-2. En GitHub, abre [Settings del repositorio](https://github.com/Maikolv/nq-flow-academy/settings).
-3. En **General**, baja a **Social preview** y pulsa **Edit → Upload an image…**. Selecciona el archivo guardado.
-4. Comprueba la miniatura. Este ajuste corresponde a los enlaces al repositorio. La página de GitHub Pages indica su imagen mediante `og:image`.
-
-[Guía de GitHub para la vista previa del repositorio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
+La vista previa social del repositorio está configurada con [`assets/og.png`](assets/og.png).
 
 ## Licencia
 
