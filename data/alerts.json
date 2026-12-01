@@ -1,11 +1,11 @@
 {
  "source": "Telegram Bot API",
- "updatedAt": "2026-12-01T02:16:51.402Z",
- "nextUpdateId": 417034159,
- "offsetUpdatedAt": "2026-11-30T20:59:22.246Z",
+ "updatedAt": "2026-12-01T04:10:49.505Z",
+ "nextUpdateId": 417034161,
+ "offsetUpdatedAt": "2026-12-01T04:10:49.505Z",
  "lastPoll": {
   "accepted": 0,
-  "discardedFormat": 0,
+  "discardedFormat": 2,
   "discardedUnauthorized": 0,
   "ignoredUpdates": 0
  },
