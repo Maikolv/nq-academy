@@ -298,6 +298,18 @@ function simInfo() {
   const md = document.getElementById("sim-mode"); if (md && document.activeElement !== md) md.value = SIM.live ? "live" : "replay";
   simFlow();
 }
+// Intervalo de Wilson al 95 % para un porcentaje de aciertos: entre qué valores puede estar el real con esta muestra.
+function simWinCI(w, n) {
+  if (!(n > 0)) return null; const z = 1.96, p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return { p, lo: Math.max(0, c - h), hi: Math.min(1, c + h) };
+}
+// Lo que dice la muestra frente al acierto mínimo para no perder: pérdida media ÷ (ganancia media + pérdida media), en R ya con comisiones.
+function simEdge(rs) {
+  const wins = rs.filter(r => r > 0), rest = rs.filter(r => r <= 0), avg = a => a.reduce((x, y) => x + y, 0) / a.length; if (!wins.length || !rest.length) return null;
+  const aw = avg(wins), al = -avg(rest); if (!(al > 0)) return null;
+  const be = al / (aw + al), ci = simWinCI(wins.length, rs.length), gap = Math.abs(ci.p - be);
+  return { be, ci, aw, al, state: ci.lo > be ? "sobre" : ci.hi < be ? "bajo" : "duda", need: gap > 0.005 ? Math.ceil(1.96 * 1.96 * ci.p * (1 - ci.p) / (gap * gap)) : Infinity };
+}
 // Agrupa operaciones (con su R ya calculado) y resume cada grupo: cuántas, aciertos, total y esperanza en R.
 function simGroups(rows, key) {
   const by = new Map(); for (const t of rows) { const k = key(t); if (k == null) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(t.r); }
@@ -310,7 +322,8 @@ function simStats() {
   const block = (rows, title) => { if (!rows.length) return ""; const m = simMetrics(rows.map(t => t.r)), wins = rows.filter(t => t.r > 0).length, usd = rows.reduce((a, t) => a + t.usd, 0), hold = rows.reduce((a, t) => a + Math.max(0, (t.t1 || 0) - (t.t0 || 0)), 0) / rows.length;
     const mn = Math.min(0, ...m.curve), mx = Math.max(0, ...m.curve), pts = m.curve.map((v, i) => `${(i / Math.max(1, m.curve.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
     return `<h3 style="margin:14px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">${title}</h3><div class="out" style="margin-top:0">${b("Operaciones", rows.length)}${b("Aciertos", Math.round(100 * wins / rows.length) + "%")}${b("Esperanza", r2(m.total / rows.length), sg(m.total))}${b("Total", r2(m.total), sg(m.total))}${b("Neto simulado", "$" + m2(usd), sg(usd))}${b("Factor de beneficio", isFinite(m.pf) ? m.pf.toFixed(2) : "∞")}${b("Peor caída", "−" + m.maxDD.toFixed(2) + "R")}${b("Duración media", Math.round(hold) + " min")}</div>
-    ${rows.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="Curva de resultado acumulado en R" style="width:100%;height:46px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${m.total >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}`; };
+    ${rows.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="Curva de resultado acumulado en R" style="width:100%;height:46px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${m.total >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}${(e => { if (!e) return ""; const pc = x => Math.round(100 * x) + "%";
+      return `<p class="dim" style="font-size:12.5px;margin:6px 0 0">Aciertos ${pc(e.ci.p)} en ${rows.length} operaciones: con esta muestra el valor real puede estar entre ${pc(e.ci.lo)} y ${pc(e.ci.hi)} (95 %). Con tu ganancia media (+${e.aw.toFixed(2)}R) y tu pérdida media (−${e.al.toFixed(2)}R) hace falta más de ${pc(e.be)} para no perder. ${e.state === "sobre" ? "Todo el intervalo queda por encima: en esta muestra el resultado se distingue de la suerte." : e.state === "bajo" ? "Todo el intervalo queda por debajo: con estas reglas la práctica pierde y no parece casualidad." : "El intervalo cruza ese mínimo: todavía no se distingue de la suerte." + (isFinite(e.need) && e.need > rows.length ? ` Con esta diferencia harían falta unas ${e.need} operaciones para saberlo.` : "")}</p>`; })(simEdge(rows.map(t => t.r)))}`; };
   const tbl = (title, head, g) => `<div class="tw"><table><caption style="text-align:left;color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:0 0 6px">${title}</caption><tr><th>${head}</th><th>Ops.</th><th>Aciertos</th><th>Esperanza</th><th>Total R</th></tr>${g.map(x => `<tr${x.n < SIM_MIN_N ? ' class="dim"' : ""}><td>${esc(x.k)}</td><td>${x.n}</td><td>${Math.round(100 * x.win)}%</td><td class="${x.n < SIM_MIN_N ? "" : sg(x.exp)}">${r2(x.exp)}</td><td class="${x.n < SIM_MIN_N ? "" : sg(x.total)}">${r2(x.total)}</td></tr>`).join("")}</table></div>`;
   const bySetup = simGroups(list, t => t.setup || "Sin etiqueta").sort((a, c) => c.n - a.n), byHour = simGroups(list, t => (t.t0 ? String(Math.floor(t.t0 / 60)).padStart(2, "0") + ":00" : null)).sort((a, c) => (a.k < c.k ? -1 : 1)), byDir = simGroups(list, t => (t.dir === "short" ? "Cortos" : "Largos"));
   el.innerHTML = !list.length ? '<p class="dim">Aún no hay operaciones de práctica. Las métricas aparecen con la primera.</p>'

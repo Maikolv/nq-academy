@@ -5,28 +5,29 @@
 const STRAT_DEF = { goal: 600, maxLoss: 300, c: "MNQ", risk: 100, stopMode: "fijo", stopPts: 20, rr: 2, win: 45, maxTrades: 5, stopAtGoal: "si", setup: "Sin etiqueta", from: "09:30", to: "11:30" };
 const stratGet = () => ({ ...STRAT_DEF, ...store.get("nq2.strategy", {}) });
 // Cuentas de la estrategia. val = valor del punto, autoStop = movimiento típico de 5 minutos del índice elegido, balance = saldo de práctica.
-function strategyPlan(s, val, autoStop, balance) {
+// cost = dólares por contrato y operación (comisión + deslizamiento): la práctica los cobra, así que el plan también.
+function strategyPlan(s, val, autoStop, balance, cost = 0) {
   const stop = s.stopMode === "auto" ? autoStop : s.stopPts, p = s.win / 100, warn = [];
   const qty = stop > 0 && val > 0 ? Math.floor(s.risk / (stop * val)) : 0, riskUsd = qty * stop * val, target = Math.round(stop * s.rr * 4) / 4;
-  const exp = riskUsd * (p * s.rr - (1 - p)), tradesToGoal = exp > 0 ? Math.ceil(s.goal / exp) : Infinity;
-  const winsToGoal = riskUsd > 0 && s.rr > 0 ? Math.ceil(s.goal / (riskUsd * s.rr)) : Infinity, lossesToLimit = riskUsd > 0 ? Math.floor(s.maxLoss / riskUsd) : 0;
+  const costUsd = qty * cost, exp = riskUsd * (p * s.rr - (1 - p)) - costUsd, beWin = riskUsd > 0 ? 100 * (riskUsd + costUsd) / (riskUsd * (1 + s.rr)) : 0, tradesToGoal = exp > 0 ? Math.ceil(s.goal / exp) : Infinity;
+  const winsToGoal = riskUsd * s.rr - costUsd > 0 ? Math.ceil(s.goal / (riskUsd * s.rr - costUsd)) : Infinity, lossesToLimit = riskUsd > 0 ? Math.floor(s.maxLoss / riskUsd) : 0;
   if (qty < 1) warn.push(`Con $${s.risk} de riesgo y un stop de ${stop} puntos no cabe ni un contrato de ${s.c} ($${stop * val} por contrato). Cabe con un contrato más pequeño, un stop más corto o más riesgo por operación.`);
   else {
-    if (exp <= 0) warn.push(`Con ${s.win}% de aciertos y objetivo de ${s.rr}R la esperanza por operación es $${exp.toFixed(2)}: de media no se llega a la meta. El acierto mínimo para no perder con ${s.rr}R es ${(100 / (1 + s.rr)).toFixed(1)}%.`);
+    if (exp <= 0) warn.push(`Con ${s.win}% de aciertos y objetivo de ${s.rr}R la esperanza por operación es $${exp.toFixed(2)}: de media no se llega a la meta. El acierto mínimo para no perder con ${s.rr}R${costUsd ? " y tus costes" : ""} es ${beWin.toFixed(1)}%.`);
     else if (s.maxTrades > 0 && tradesToGoal > s.maxTrades) warn.push(`De media harían falta ${tradesToGoal} operaciones para sumar $${s.goal}, más que tu máximo de ${s.maxTrades} al día. Con tus números, la meta se alcanza los días buenos, no todos.`);
     if (s.maxTrades > 0 && winsToGoal > s.maxTrades) warn.push(`Aunque ganaras todas, necesitarías ${winsToGoal} operaciones para la meta y tu máximo es ${s.maxTrades}.`);
     if (lossesToLimit < 2) warn.push(`Tu pérdida máxima ($${s.maxLoss}) se alcanza con ${lossesToLimit} pérdida${lossesToLimit === 1 ? "" : "s"} completa${lossesToLimit === 1 ? "" : "s"}.`);
   }
   if (balance > 0 && s.goal / balance > 0.02) warn.push(`La meta de $${s.goal} es el ${(100 * s.goal / balance).toFixed(1)}% del saldo de práctica ($${balance}) cada día.`);
-  return { stop, qty, riskUsd, target, exp, tradesToGoal, winsToGoal, lossesToLimit, warn };
+  return { stop, qty, riskUsd, target, exp, tradesToGoal, winsToGoal, lossesToLimit, costUsd, beWin, warn };
 }
 function stratContext(c) {
   const fam = simFam(c), val = SIM_VAL[c] || 2, nq = expectedMove(MARKET.atr14, 5) || 20;
   let auto = nq; if (fam === "ES") { const es = simSessions(REPLAY, "ES").pop(), last = es && es.bars[es.bars.length - 1][4]; auto = last && MARKET.last ? Math.max(0.25, Math.round(nq * last / MARKET.last * 4) / 4) : Math.round(nq * 0.27 * 4) / 4; }
-  return { val, auto, balance: simCfg().balance };
+  const cfg = simCfg(); return { val, auto, balance: cfg.balance, cost: (+cfg.fee || 0) + (+cfg.slip || 0) * 0.25 * val };
 }
 function stratHtml() {
-  const s = stratGet(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance), applied = store.get("nq2.strategyOn", false);
+  const s = stratGet(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance, x.cost), applied = store.get("nq2.strategyOn", false);
   const inp = (k, l, extra) => `<label>${l}<input id="st-${k}" inputmode="decimal" value="${esc(s[k])}" ${extra || ""}></label>`, sel = (k, l, opts) => `<label>${l}<select id="st-${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(s[k]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   const b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
   return `<details class="box" id="strat" ${applied ? "" : "open"} style="margin-bottom:14px"><summary style="cursor:pointer;color:var(--amber);font-weight:700;letter-spacing:.06em">MI ESTRATEGIA ${applied ? '<span class="tag">aplicada a la práctica</span>' : '<span class="tag lock">sin aplicar</span>'}</summary>
@@ -39,9 +40,9 @@ function stratHtml() {
    ${inp("maxTrades", "¿Cuántas operaciones como máximo al día?")}${sel("stopAtGoal", "Al llegar a la meta…", [["si", "Dejo de operar"], ["no", "Sigo operando"]])}
    ${sel("setup", "¿Qué setup operas sobre todo?", SIM_SETUPS.map(v => [v, v]))}<label>¿En qué horario operas? (Nueva York)<span style="display:flex;gap:6px"><input id="st-from" type="time" value="${esc(s.from)}" aria-label="Desde"><input id="st-to" type="time" value="${esc(s.to)}" aria-label="Hasta"></span></label>
   </form>
-  <div class="out">${b("Contratos por operación", r.qty)}${b("Stop", r.stop + " pts")}${b("Objetivo", r.target + " pts · " + s.rr + "R")}${b("Riesgo real por operación", "$" + m2(r.riskUsd))}${b("Esperanza por operación", "$" + m2(r.exp), r.exp > 0 ? "up" : "down")}${b("Operaciones para la meta, de media", isFinite(r.tradesToGoal) ? r.tradesToGoal : "no se alcanza")}${b("Ganadoras seguidas para la meta", isFinite(r.winsToGoal) ? r.winsToGoal : "—")}${b("Pérdidas hasta el límite", r.lossesToLimit)}</div>
+  <div class="out">${b("Contratos por operación", r.qty)}${b("Stop", r.stop + " pts")}${b("Objetivo", r.target + " pts · " + s.rr + "R")}${b("Riesgo real por operación", "$" + m2(r.riskUsd))}${b("Comisión y deslizamiento", "$" + m2(r.costUsd))}${b("Acierto mínimo para no perder", r.qty ? r.beWin.toFixed(1) + "%" : "—")}${b("Esperanza por operación", "$" + m2(r.exp), r.exp > 0 ? "up" : "down")}${b("Operaciones para la meta, de media", isFinite(r.tradesToGoal) ? r.tradesToGoal : "no se alcanza")}${b("Ganadoras seguidas para la meta", isFinite(r.winsToGoal) ? r.winsToGoal : "—")}${b("Pérdidas hasta el límite", r.lossesToLimit)}</div>
   ${r.warn.map(w => `<div class="verdict no">${w}</div>`).join("")}
-  <p class="dim" style="margin:8px 0 0">Esperanza = riesgo × (aciertos × R − fallos). Operaciones para la meta = meta ÷ esperanza. Son cuentas con tus propias cifras; el porcentaje de aciertos real lo dirá tu práctica, en «Tu práctica».</p>
+  <p class="dim" style="margin:8px 0 0">Esperanza = riesgo × (aciertos × R − fallos) − comisión y deslizamiento (los de «Realismo y límites»). Acierto mínimo = (riesgo + costes) ÷ (riesgo × (1 + R)). Operaciones para la meta = meta ÷ esperanza. Son cuentas con tus propias cifras; el porcentaje de aciertos real lo dirá tu práctica, en «Tu práctica».</p>
   <div class="row"><button type="button" class="btn" id="st-apply" ${r.qty < 1 ? "disabled" : ""}>Aplicar a la práctica</button><button type="button" class="btn ghost" id="st-off">Quitar mi estrategia</button></div></details>`;
 }
 function stratWire() {
@@ -52,7 +53,7 @@ function stratWire() {
   form.addEventListener("change", () => { store.set("nq2.strategy", read()); store.set("nq2.strategyOn", false); redraw(); });
   document.getElementById("st-apply").addEventListener("click", () => {
     if (SIM && (SIM.pos || SIM.pend)) { simSay("Cierra la posición o cancela la orden antes de aplicar tu estrategia.", false); return simPaint(); }
-    const s = read(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance); if (r.qty < 1) return;
+    const s = read(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance, x.cost); if (r.qty < 1) return;
     store.set("nq2.strategy", s); store.set("nq2.strategyOn", true);
     store.set("nq2.simcfg", { ...simCfg(), c: s.c, qty: r.qty, stop: r.stop, target: r.target, limit: s.maxLoss, setup: s.setup });
     const ck = store.get("nq2.check", {}); store.set("nq2.check", { ...ck, items: ck.items || {}, limit: s.maxLoss, maxTrades: s.maxTrades }); // la checklist del diario usa los mismos límites

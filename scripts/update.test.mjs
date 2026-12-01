@@ -881,3 +881,22 @@ test('Sin conexión: red primero, copia guardada si falla, y lo ajeno no se inte
   assert.equal(await ask('https://api.hyperliquid.xyz/info'), undefined, 'los precios en vivo no pasan por el servicio');
   assert.equal(await ask(page, { method: 'POST' }), undefined);
 });
+
+test('Mi estrategia: la comisión y el deslizamiento bajan la esperanza y suben el acierto mínimo', () => {
+  const src = fs.readFileSync(new URL('../src/estrategia.js', import.meta.url), 'utf8');
+  const strategyPlan = vm.runInNewContext(src.slice(src.indexOf('function strategyPlan'), src.indexOf('function stratContext')) + ';strategyPlan');
+  const s = { goal: 600, maxLoss: 300, c: 'MNQ', risk: 100, stopMode: 'fijo', stopPts: 20, rr: 2, win: 45, maxTrades: 5 };
+  const free = strategyPlan(s, 2, 60, 50000), paid = strategyPlan(s, 2, 60, 50000, 2);
+  assert.equal(free.qty, 2); assert.equal(free.riskUsd, 80); assert.equal(Math.round(free.exp), 28); assert.equal(free.beWin.toFixed(1), '33.3');
+  assert.equal(paid.costUsd, 4); assert.equal(Math.round(paid.exp), 24); assert.equal(paid.beWin.toFixed(1), '35.0'); assert.equal(paid.tradesToGoal, 25); assert.equal(free.tradesToGoal, 22);
+  assert.equal(paid.winsToGoal, 4); assert.equal(strategyPlan({ ...s, win: 34 }, 2, 60, 50000, 2).tradesToGoal, Infinity, 'con 34 % ya no compensa los costes');
+});
+test('Práctica: el intervalo de aciertos y el veredicto frente al mínimo para no perder', () => {
+  const src = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const { simWinCI, simEdge } = vm.runInNewContext(src.slice(src.indexOf('function simWinCI'), src.indexOf('// Agrupa operaciones')) + '\n({ simWinCI, simEdge })');
+  const ci = simWinCI(5, 10); assert.equal(ci.p, 0.5); assert.equal(ci.lo.toFixed(3), '0.237'); assert.equal(ci.hi.toFixed(3), '0.763'); assert.equal(simWinCI(0, 0), null);
+  const few = simEdge([2, -1, 2, -1, -1, 2]); assert.equal(few.be.toFixed(3), '0.333'); assert.equal(few.state, 'duda'); assert.ok(few.need > 6);
+  const many = simEdge([...Array(70).fill(2), ...Array(30).fill(-1)]); assert.equal(many.state, 'sobre');
+  const bad = simEdge([...Array(20).fill(1), ...Array(80).fill(-1)]); assert.equal(bad.state, 'bajo'); assert.equal(bad.be, 0.5);
+  assert.equal(simEdge([1, 2, 3]), null, 'sin pérdidas no hay mínimo que calcular'); assert.equal(simEdge([]), null);
+});
