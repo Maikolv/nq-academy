@@ -133,6 +133,12 @@ El logo es una escalera de órdenes (ventas arriba en rojo, compras abajo en ver
 
 [Guía de GitHub para la vista previa del repositorio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
 
+## Licencia
+
+El código original de NQ Flow Academy se publica con la [licencia MIT](LICENSE). Incluye el motor y la interfaz del sitio, los scripts de compilación y actualización, las pruebas y el software del puente local.
+
+El alcance de MIT se limita al software original, incluso cuando aparece en archivos que también contienen otros materiales, como `index.html`. Las lecciones, los apuntes, el logotipo y demás elementos de marca, los datos y el material de terceros quedan fuera de esta licencia y conservan los derechos y términos que les correspondan. Los términos de las fuentes se documentan en [Fuentes de datos](docs/DATA_SOURCES.md).
+
 ## Aviso
 
 Material educativo. No es asesoría de inversión ni emite señales de compra o venta. Operar futuros puede hacerte perder más de lo que depositas: practica en simulador antes de arriesgar dinero.
