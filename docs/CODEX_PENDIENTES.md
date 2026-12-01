@@ -9,7 +9,7 @@ Trabajas en `Maikolv/nq-flow-academy`, rama `main`. Es una página estática en 
 3. **Solo fuentes gratuitas** o que el usuario ya tenga contratadas y autorizadas. Los datos de CME no se publican: ni en `data/`, ni en Pages.
 4. **No cambies el texto de las lecciones existentes**, salvo las correcciones de la tarea 3, cada una con su fuente.
 5. **Diseño:** sin espacios en blanco en escritorio (ancho completo, columnas); los flujos por pasos van como diapositivas, una por pantalla; todo debe funcionar a 1440 px y a 375 px sin desbordes horizontales.
-6. **Flujo de trabajo:** la página se compila con `node scripts/build.mjs` a partir de `src/`. Después de cada cambio: `node --test scripts/update.test.mjs` (hoy pasan 71), compila, haz commit de `index.html` junto con `src/`, y comprueba que la página publicada es idéntica byte a byte al `index.html` local.
+6. **Flujo de trabajo:** la página se compila con `node scripts/build.mjs` a partir de `src/`. Después de cada cambio: `node --test scripts/update.test.mjs` (hoy pasan 72), compila, haz commit de `index.html` junto con `src/`, y comprueba que la página publicada es idéntica byte a byte al `index.html` local.
 7. Cada función nueva con lógica lleva una prueba en `scripts/update.test.mjs`.
 8. Si una tarea necesita algo que solo el usuario puede dar (un permiso, una credencial, una decisión), **detente en esa tarea, dilo y sigue con las demás**. No inventes datos ni simules que funciona.
 

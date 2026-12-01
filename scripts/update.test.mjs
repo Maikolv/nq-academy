@@ -862,3 +862,22 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
   assert.equal(Object.keys(back).sort().join(), 'nq.done,nq2.daily,nq2.srs');
   assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));
 });
+
+test('Sin conexión: red primero, copia guardada si falla, y lo ajeno no se intercepta', async () => {
+  const store = new Map(), handlers = {};
+  const cache = { put: async (k, v) => { store.set(typeof k === 'string' ? k : k.url, v); }, add: async () => {} };
+  const caches = { open: async () => cache, match: async k => store.get(typeof k === 'string' ? k : k.url), keys: async () => [] };
+  let online = true;
+  const res = body => ({ ok: true, type: 'basic', body, clone() { return res(body); } });
+  const ctx = { self: { location: new URL('https://maikolv.github.io/nq-flow-academy/sw.js'), addEventListener: (n, f) => { handlers[n] = f; }, skipWaiting() {}, clients: { claim() {} } }, caches, URL, Response: { error: () => ({ ok: false, error: true }) }, Promise,
+    fetch: async r => { if (!online) throw new Error('sin red'); return res('red:' + r.url); } };
+  vm.runInNewContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), ctx);
+  const ask = async (url, extra = {}) => { let out; handlers.fetch({ request: { method: 'GET', url, mode: 'cors', ...extra }, respondWith: p => { out = p; } }); return out && (await out); };
+  const page = 'https://maikolv.github.io/nq-flow-academy/data/market.json';
+  assert.equal((await ask(page + '?t=1')).body, 'red:' + page + '?t=1'); await new Promise(r => setTimeout(r, 5));
+  online = false;
+  assert.equal((await ask(page + '?t=2')).body, 'red:' + page + '?t=1', 'sin red sirve la copia, sin importar el parámetro');
+  assert.equal((await ask('https://maikolv.github.io/nq-flow-academy/data/nunca.json')).error, true);
+  assert.equal(await ask('https://api.hyperliquid.xyz/info'), undefined, 'los precios en vivo no pasan por el servicio');
+  assert.equal(await ask(page, { method: 'POST' }), undefined);
+});

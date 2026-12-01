@@ -104,6 +104,8 @@ node scripts/build.mjs                # arma index.html
 
 Después de cambiar algo en `src/`, ejecuta el build y sube también `index.html`: la versión publicada es ese archivo.
 
+La página se puede instalar como aplicación y abre sin conexión: `sw.js` guarda la página y los datos la primera vez que se visita con internet, y con red siempre sirve lo último publicado.
+
 La [lista de pruebas manuales](docs/PRUEBAS_MANUALES.md) cubre el sonido, el micrófono, las copias del diario, los directos y los gestos en un teléfono.
 
 ## Identidad

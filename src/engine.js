@@ -245,3 +245,8 @@ render();
 /* Datos que se actualizan solos (solo en el sitio; en otros sitios se usa la copia incluida). */
 Promise.all([fetch("data/market.json").then(r => r.ok ? r.json() : null), fetch("data/feed.json").then(r => r.ok ? r.json() : null)])
   .then(([m, f]) => { if (m && m.last) MARKET = m; if (f && f.videos) FEED = f; if (!cur.quiz) { nav(); if (view() === "biblioteca" || view() === "inicio" || (view() === "tpsl" && !["INPUT", "SELECT"].includes(document.activeElement && document.activeElement.tagName))) render(); } }).catch(() => {});
+
+/* Sin conexión: el servicio (sw.js) guarda la página y los datos la primera vez; después abre sin internet. En el artefacto privado no existe sw.js y el registro simplemente no ocurre. */
+const netTag = () => { const el = $("#net"); if (el) el.hidden = navigator.onLine !== false; };
+addEventListener("online", netTag); addEventListener("offline", netTag); netTag();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
