@@ -720,3 +720,13 @@ test('Auditoría: el progreso diario guarda su lección y el glosario queda orde
   const names = GLOSS.map(g => g[0]); assert.equal(names.join('|'), [...names].sort((a, b) => a.localeCompare(b, 'es')).join('|')); assert.equal(new Set(names.map(n => n.toLowerCase())).size, names.length, 'sin términos repetidos');
   assert.ok(names.includes('VIX') && names.includes('Dark pool'));
 });
+
+test('Práctica: el eje de precios se desplaza y se estira sin perder el centro', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simYView } = vm.runInNewContext(source + '\n({simYView})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  let v = simYView(110, 90, 0, 1); assert.equal(v.hi, 110); assert.equal(v.lo, 90);
+  v = simYView(110, 90, 25, 1); assert.equal(v.hi, 135); assert.equal(v.lo, 115);
+  v = simYView(110, 90, 0, 2); assert.equal(v.hi, 120); assert.equal(v.lo, 80);
+  v = simYView(110, 90, -5, 100); assert.equal(v.hi - v.lo, 160, 'el estirado tiene tope');
+  assert.match(source, /touchAction = "none"/); assert.match(source, /SIM\.yoff = pan\.yoff \+ dy \* pan\.unit/);
+});

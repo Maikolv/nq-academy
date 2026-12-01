@@ -227,6 +227,11 @@ function simAdvance() {
 }
 
 // ---------- Dibujo ----------
+// Eje de precios tras el ajuste manual: yzoom estira o encoge el rango alrededor de su centro y yoff lo desplaza (en puntos).
+function simYView(hi, lo, yoff, yzoom) {
+  const z = Math.max(0.2, Math.min(8, yzoom || 1)), mid = (hi + lo) / 2 + (yoff || 0), half = (hi - lo) / 2 * z;
+  return { hi: mid + half, lo: mid - half };
+}
 function simDraw() {
   const cv = document.getElementById("sim-cv"); if (!cv || !SIM) return;
   const all = simBars(), seen = all.slice(0, SIM.i + 1), tf = simCfg().tf, cur = simAgg(seen, tf), dpr = window.devicePixelRatio || 1;
@@ -243,6 +248,7 @@ function simDraw() {
   let hi = Math.max(...view.map(b => b[2])), lo = Math.min(...view.map(b => b[3]));
   for (const v of [p && p.entry, p && p.stop, p && p.target, o && o.price]) if (v > 0) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
   const pad = (hi - lo) * 0.08 || 1; hi += pad; lo -= pad;
+  if (SIM.yoff || (SIM.yzoom && SIM.yzoom !== 1)) ({ hi, lo } = simYView(hi, lo, SIM.yoff, SIM.yzoom));
   const PW = W - 74, VH = 46, CH = H - VH - 20, y = v => 6 + (hi - v) / (hi - lo) * CH, bw = PW / n, maxV = Math.max(1, ...view.map(b => b[5] || 0));
   g.fillStyle = css("--panel"); g.fillRect(0, 0, W, H); g.font = "11px monospace"; g.textBaseline = "middle";
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(0, y(v)); g.lineTo(PW, y(v)); g.stroke(); g.fillStyle = css("--dim"); g.fillText(v.toFixed(2), PW + 6, y(v)); }
@@ -283,7 +289,7 @@ function simInfo() {
    <div><small>Realizado en esta práctica</small><b class="${tone(acc.today)}">${money(acc.today)}</b></div><div><small>Realizado total</small><b class="${tone(acc.realized)}">${money(acc.realized)}</b></div>
    <div><small>Saldo de la cuenta de práctica</small><b class="${tone(acc.equity - acc.start)}">$${m2(acc.equity)}</b></div>${store.get("nq2.strategyOn", false) && stratGet().goal > 0 ? `<div><small>Meta diaria · $${m2(stratGet().goal)}</small><b class="${tone(acc.today)}">${Math.max(0, Math.round(100 * acc.today / stratGet().goal))}%</b><div class="bar" style="margin-top:4px"><i style="width:${Math.max(0, Math.min(100, 100 * acc.today / stratGet().goal)).toFixed(0)}%"></i></div></div>` : ""}</div>`;
   const dis = (id, v) => { const e = document.getElementById(id); if (e) e.disabled = v; };
-  dis("sim-now", !SIM.off);
+  dis("sim-now", !SIM.off && !SIM.yoff && (SIM.yzoom || 1) === 1);
   dis("sim-buy", !!p || !!o); dis("sim-sell", !!p || !!o); dis("sim-close", !p); dis("sim-half", !p || p.qty < 2); dis("sim-be", !p); dis("sim-cancel", !o);
   for (const id of ["sim-play", "sim-next", "sim-skip", "sim-reset", "sim-rand", "sim-date"]) dis(id, !!SIM.live);
   document.getElementById("sim-play").textContent = SIM.live ? "● En vivo" : SIM.timer ? "⏸ Pausa" : "▶ Reproducir";
@@ -338,7 +344,7 @@ function sim() {
    <div id="sim-pnl" aria-live="polite"></div>
    <canvas id="sim-cv" style="width:100%;height:420px;display:block;border:1px solid var(--line)" role="img" aria-label="Gráfico de velas de la sesión repetida, con volumen, VWAP y niveles"></canvas>
    <div class="bar" style="margin-top:4px" aria-hidden="true"><i id="sim-prog" style="width:0"></i></div>
-   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<button type="button" id="sim-zin" aria-label="Acercar" ${st}>＋</button><button type="button" id="sim-zout" aria-label="Alejar" ${st}>－</button><button type="button" id="sim-now" ${st}>Ir al presente</button><span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico para ver sesiones anteriores y usa la rueda o ＋ － para acercar; las líneas de stop, objetivo y orden también se arrastran.</span></div>
+   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<button type="button" id="sim-zin" aria-label="Acercar" ${st}>＋</button><button type="button" id="sim-zout" aria-label="Alejar" ${st}>－</button><button type="button" id="sim-now" ${st}>Centrar · ir al presente</button><span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico en cualquier dirección: a los lados para ver sesiones anteriores, arriba y abajo para mover los precios. La rueda o ＋ － acercan; Mayús + rueda estira el eje de precios; doble clic lo centra. Las líneas de stop, objetivo y orden también se arrastran.</span></div>
    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="sim-play">▶ Reproducir</button><button type="button" id="sim-next" ${st}>Siguiente vela</button><button type="button" id="sim-skip" ${st}>+15 min</button><button type="button" id="sim-reset" ${st}>Reiniciar sesión</button>
     <select id="sim-speed" aria-label="Velocidad" ${st}>${opt([[1000, "1 vela por segundo"], [600, "Rápido"], [250, "Muy rápido"], [80, "Máximo"]], cfg.speed)}</select></div>
    <div id="sim-info"></div><div id="sim-flow"></div>
@@ -400,7 +406,7 @@ function sim() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + [["sesion", "entrada_hora", "salida_hora", "contrato", "direccion", "setup", "entrada", "stop_inicial", "salida", "contratos", "puntos", "R", "usd_neto", "motivo"], ...rows].map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "practica-nq.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   // Herramientas de gráfico: un clic fija la entrada, el stop o el objetivo. Con posición abierta, mueve su stop u objetivo.
   const setTool = k => { SIM.tool = SIM.tool === k ? null : k; document.querySelectorAll("[data-simtool]").forEach(b => { const on2 = b.dataset.simtool === SIM.tool; b.setAttribute("aria-pressed", on2); b.style.borderColor = on2 ? "var(--amber)" : ""; b.style.color = on2 ? "var(--amber)" : ""; });
-    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico para ver sesiones anteriores y usa la rueda o ＋ － para acercar; las líneas de stop, objetivo y orden también se arrastran."; };
+    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico en cualquier dirección: a los lados para ver sesiones anteriores, arriba y abajo para mover los precios. La rueda o ＋ － acercan; Mayús + rueda estira el eje de precios; doble clic lo centra. Las líneas de stop, objetivo y orden también se arrastran."; };
   document.querySelectorAll("[data-simtool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.simtool)));
   el("sim-cv").addEventListener("click", e => {
     if (!SIM.tool || !SIM.view) return; const r = el("sim-cv").getBoundingClientRect(), v = SIM.view, price = Math.round((v.hi - (e.clientY - r.top - 6) / v.CH * (v.hi - v.lo)) * 4) / 4, px = simBars()[SIM.i][4], p = SIM.pos, tool = SIM.tool;
@@ -419,10 +425,12 @@ function sim() {
     return (cands.filter(c => c[1] > 0 && Math.abs(yOf(c[1]) - yy) <= 8).sort((a, b) => Math.abs(yOf(a[1]) - yy) - Math.abs(yOf(b[1]) - yy))[0] || [null])[0]; };
   let drag = null, pan = null;
   const zoomBy = f => { SIM.zoom = Math.max(20, Math.min(600, Math.round((SIM.zoom || 120) * f))); SIM.zoomSet = true; simDraw(); };
-  cvEl.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
-  on("sim-zin", () => zoomBy(0.75)); on("sim-zout", () => zoomBy(1.33)); on("sim-now", () => { SIM.off = 0; simDraw(); simInfo(); });
-  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) { if (!SIM.tool) { pan = { x: e.clientX, off: SIM.off || 0, moved: false }; try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético */ } } return; } drag = k; if (!SIM.live) simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
-  cvEl.addEventListener("pointermove", e => { if (pan) { const d = Math.round((e.clientX - pan.x) / (SIM.bw || 6)); if (d) pan.moved = true; SIM.off = Math.max(0, Math.min(Math.max(0, (SIM.total || 0) - 10), pan.off + d)); cvEl.style.cursor = "grabbing"; return simDraw(); }
+  cvEl.addEventListener("wheel", e => { e.preventDefault(); if (e.shiftKey) { SIM.yzoom = Math.max(0.2, Math.min(8, (SIM.yzoom || 1) * ((e.deltaY || e.deltaX) > 0 ? 1.15 : 0.87))); simDraw(); return simInfo(); } zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
+  cvEl.style.touchAction = "none"; // en pantalla táctil el dedo mueve el gráfico, no la página
+  cvEl.addEventListener("dblclick", () => { SIM.yoff = 0; SIM.yzoom = 1; simDraw(); simInfo(); });
+  on("sim-zin", () => zoomBy(0.75)); on("sim-zout", () => zoomBy(1.33)); on("sim-now", () => { SIM.off = 0; SIM.yoff = 0; SIM.yzoom = 1; simDraw(); simInfo(); });
+  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) { if (!SIM.tool) { pan = { x: e.clientX, y: e.clientY, off: SIM.off || 0, yoff: SIM.yoff || 0, unit: (SIM.view.hi - SIM.view.lo) / SIM.view.CH, moved: false }; try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético */ } } return; } drag = k; if (!SIM.live) simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
+  cvEl.addEventListener("pointermove", e => { if (pan) { const d = Math.round((e.clientX - pan.x) / (SIM.bw || 6)), dy = e.clientY - pan.y; if (d || Math.abs(dy) > 3) pan.moved = true; if (Math.abs(dy) > 3 || SIM.yoff !== pan.yoff) SIM.yoff = pan.yoff + dy * pan.unit; SIM.off = Math.max(0, Math.min(Math.max(0, (SIM.total || 0) - 10), pan.off + d)); cvEl.style.cursor = "grabbing"; return simDraw(); }
     if (!drag) { cvEl.style.cursor = SIM.tool ? "crosshair" : nearLine(e) ? "ns-resize" : ""; return; }
     const price = priceAt(e), px = simBars()[SIM.i][4], p = SIM.pos, o = SIM.pend;
     if (drag === "entry" && o) { if (simDragOk("entry", price, px, o.dir, o.type)) o.price = price; }

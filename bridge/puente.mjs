@@ -111,7 +111,7 @@ function startDemo(ingest) {
   const R = JSON.parse(fs.readFileSync(new URL('../data/replay.json', import.meta.url), 'utf8'));
   for (const [symbol, list] of [['NQ', R.sessions], ['ES', R.sessionsES]]) {
     const bars = (list || []).at(-1)?.bars.map(s => s.split(',').map(Number)); if (!bars || bars.length < 60) continue;
-    const now = Math.floor(Date.now() / 60000) * 60000, hist = bars.slice(0, 120), tick = symbol === 'NQ' ? 0.25 : 0.25;
+    const now = Math.floor(Date.now() / 60000) * 60000, hist = bars.slice(0, 120), tick = 0.25;
     hist.forEach((b, i) => ingest({ type: 'bar', symbol, t: now - (hist.length - i) * 60000, o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }));
     let i = 120, step = 0, last = hist.at(-1)[4];
     setInterval(() => { const b = bars[i % bars.length], path = [b[1], b[2], b[3], b[4]], target = path[step % 4], price = Math.round((last + (target - last) * 0.5) / tick) * tick, side = price >= last ? 'B' : 'A';
