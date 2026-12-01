@@ -1,6 +1,7 @@
 // Une las piezas de src/ en una sola página. Uso: node scripts/build.mjs
 import fs from 'node:fs';
-const r = f => fs.readFileSync(f, 'utf8');
+// Conserva el mismo HTML al compilar con un checkout CRLF de Windows o LF de CI.
+const r = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const j = (f, d) => { try { return JSON.parse(r(f)); } catch { return d; } };
 // Apuntes y afirmaciones extra sacados de las listas (data/notes.json)
 function extra() { const n = j('data/notes.json', { videos: [], facts: [] });
