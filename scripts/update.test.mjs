@@ -1056,3 +1056,14 @@ test('Agenda del taller: 20 sesiones de lunes a viernes, del 4 al 29 de enero', 
   for (let i = 1; i <= 20; i++) { const wd = new Date(agendaDate(i) + 'T12:00:00Z').getUTCDay(); assert.ok(wd >= 1 && wd <= 5, 'sesión ' + i + ' cae en día hábil'); }
   assert.equal(AGENDA.weeks.length, 4); assert.equal(Object.keys(AGENDA.due).join(), '7,11,15,20');
 });
+
+test('Código personal: se genera con 16 caracteres sin ambiguos y se reconoce aunque se escriba con guiones o minúsculas', () => {
+  const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8');
+  const { syncNewCode, syncParse, syncShow } = vm.runInNewContext(src.slice(src.indexOf('const SYNC_ABC'), src.indexOf('const syncState')) + '\n({ syncNewCode, syncParse, syncShow })');
+  const code = syncNewCode(Uint8Array.from({ length: 16 }, (_, i) => i * 17 + 3));
+  assert.match(code, /^[A-HJ-NP-Z2-9]{16}$/); assert.equal(syncParse(code), code);
+  assert.equal(syncShow('ABCDEFGH23456789'), 'ABCD-EFGH-2345-6789'); assert.equal(syncParse(' abcd-efgh 2345-6789 '), 'ABCDEFGH23456789');
+  assert.equal(syncParse('ABCD'), ''); assert.equal(syncParse('ABCDEFGH2345678901'), ''); assert.equal(syncParse('ABCDEFGH2345678!0'), '', 'el 0 no forma parte del alfabeto'); assert.equal(syncParse(null), '');
+  assert.notEqual(syncNewCode(new Uint8Array(16).fill(1)), syncNewCode(new Uint8Array(16).fill(2)));
+  assert.doesNotMatch(src, /service_role|sb_secret_/, 'en la página solo va la clave publicable');
+});

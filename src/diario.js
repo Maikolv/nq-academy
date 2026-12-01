@@ -134,10 +134,11 @@ function diario() {
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
   <h2>Operaciones</h2><div id="d-table"></div>
+  <h2>Tu avance en cualquier equipo</h2><div id="d-sync"></div>
   <h2>Agenda · taller de apps con IA</h2><div id="d-agenda"></div>
   <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia del diario (JSON)</button><button type="button" id="j-all" ${btn}>Copia completa · todo tu avance</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
   const num = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
-  const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda();
+  const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda(); if (typeof syncWire === "function") syncWire();
   $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-table").innerHTML = dTable(); check(); };
   const check = () => { $("#d-check").innerHTML = dChecklist();

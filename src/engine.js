@@ -1,7 +1,7 @@
 /* ============ MOTOR DE LA PÁGINA ============ */
 const $ = (s, r = document) => r.querySelector(s);
 // Las listas guardadas (diario, práctica) solo llevan registros: cualquier otro elemento se descarta al leer.
-const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; if (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) return d; return Array.isArray(d) ? v.filter(x => x && typeof x === "object") : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; if (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) return d; return Array.isArray(d) ? v.filter(x => x && typeof x === "object") : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (k !== "nq2.sync" && typeof syncSoon === "function") syncSoon(); } };
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));

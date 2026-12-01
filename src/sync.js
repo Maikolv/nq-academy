@@ -1,0 +1,68 @@
+/* ============ Avance en cualquier equipo, con un código personal ============
+   GitHub Pages no tiene servidor ni cuentas: el avance se guarda en una base de datos externa (Supabase) bajo un código largo y aleatorio.
+   Quien tiene el código puede leer y cambiar ese avance; por eso no se muestra a nadie más ni viaja en la dirección de la página.
+   La clave de abajo es la «publicable»: está hecha para ir en la página y solo permite llamar a las dos funciones de guardar y leer. */
+const SYNC_URL = "https://lndfsdcndjfyywchiztw.supabase.co/rest/v1/rpc/", SYNC_KEY = "sb_publishable_wu0aPJTifFEasfK1E7AZyw_CzDw9Kxj";
+const SYNC_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin I, O, 0 ni 1, que se confunden al copiarlo a mano
+function syncNewCode(bytes) { return [...bytes].slice(0, 16).map(b => SYNC_ABC[b % 32]).join(""); }
+function syncParse(t) { const c = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return /^[A-Z2-9]{16}$/.test(c) ? c : ""; }
+const syncShow = c => c.replace(/(.{4})(?=.)/g, "$1-");
+
+const syncState = () => { const s = store.get("nq2.sync", {}); return syncParse(s.code) ? s : {}; };
+const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // directo: guardar el propio estado de la copia no cuenta como cambio pendiente
+const syncCall = (fn, body) => fetch(SYNC_URL + fn, { method: "POST", headers: { "content-type": "application/json", apikey: SYNC_KEY }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("servidor " + r.status); return r.json(); });
+function syncData() { const d = backupMake(localStorage, "").data; delete d["nq2.sync"]; return d; }
+async function syncPush() {
+  const s = syncState(); if (!s.code) return false;
+  const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
+}
+const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
+// Sustituye lo guardado en este navegador por lo que hay en el servidor para ese código.
+function syncApply(code, r) {
+  const data = backupRead({ app: BK_APP, data: r.data });
+  for (const k of Object.keys(localStorage)) if (BK_KEY.test(k)) localStorage.removeItem(k);
+  for (const k of Object.keys(data)) if (k !== "nq2.sync") localStorage.setItem(k, JSON.stringify(data[k]));
+  syncSet({ code, at: r.updated_at, dirty: false });
+}
+// Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
+let syncTimer = 0;
+function syncSoon() {
+  const s = syncState(); if (!s.code) return;
+  if (!s.dirty) syncSet({ ...s, dirty: true });
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => syncPush().catch(() => {}), 15000);
+}
+addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
+// Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
+(async () => {
+  const s = syncState(); if (!s.code) return;
+  if (s.dirty) return void syncPush().catch(() => {});
+  if (sessionStorage.getItem("nq.pulled")) return;
+  try { const r = await syncPull(s.code); if (r && r.updated_at > (s.at || "")) { sessionStorage.setItem("nq.pulled", "1"); syncApply(s.code, r); location.reload(); } } catch (e) { /* sin red: se sigue con lo local */ }
+})();
+
+function syncHtml() {
+  const s = syncState(), btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
+  return `<p class="dim">Como en Duolingo: con tu código, tu avance, tu racha, tu repaso, tu diario y tu práctica te siguen a cualquier equipo. Se guardan en un servidor externo (Supabase) bajo ese código. <b>Quien tenga el código puede ver y cambiar tus datos: no lo compartas.</b></p>
+  ${s.code ? `<div class="out fill" style="margin-top:0"><div><small>Tu código</small><b class="am" style="font-size:15px;letter-spacing:.06em">${syncShow(s.code)}</b></div><div><small>Última copia en el servidor</small><b style="font-size:14px">${s.at ? esc(new Date(s.at).toLocaleString("es")) : "todavía no"}</b></div><div><small>Estado</small><b class="${s.dirty ? "am" : "up"}" style="font-size:14px">${s.dirty ? "Cambios por subir" : "Al día"}</b></div></div>
+  <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="sync-save" ${btn}>Guardar ahora</button><button type="button" id="sync-copy" ${btn}>Copiar el código</button><button type="button" id="sync-off" ${btn}>Dejar de sincronizar este equipo</button></p>`
+  : `<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn" id="sync-new">Crear mi código</button><span class="dim">o, si ya tienes uno:</span><input id="sync-code" aria-label="Tu código" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" style="flex:1 1 220px;min-width:0;max-width:280px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;text-transform:uppercase"><button type="button" id="sync-load" ${btn}>Recuperar mi avance</button></p>`}
+  <div id="sync-msg" aria-live="polite"></div>`;
+}
+function syncWire() {
+  const box = $("#d-sync"); if (!box) return;
+  const draw = msg => { box.innerHTML = syncHtml(); if (msg) $("#sync-msg").innerHTML = msg; wire(); }, bad = t => `<div class="verdict no">${t}</div>`, ok = t => `<div class="verdict go">${t}</div>`;
+  const on = (id, fn) => { const el = $("#" + id); if (el) el.addEventListener("click", () => fn().catch(() => draw(bad("No se pudo conectar con el servidor. Tu avance sigue guardado en este navegador; inténtalo de nuevo con conexión.")))); };
+  const wire = () => {
+    on("sync-new", async () => { syncSet({ code: syncNewCode(crypto.getRandomValues(new Uint8Array(16))), dirty: true }); await syncPush(); draw(ok("Código creado y avance guardado. Apúntalo en un lugar seguro: es la única forma de recuperarlo.")); });
+    on("sync-save", async () => { await syncPush(); draw(ok("Avance guardado en el servidor.")); });
+    on("sync-copy", async () => { await navigator.clipboard.writeText(syncShow(syncState().code)); draw(ok("Código copiado.")); });
+    on("sync-off", async () => { if (!confirm("Este equipo dejará de subir tu avance. Lo ya guardado en el servidor no se borra y tu código sigue sirviendo. ¿Continuar?")) return; localStorage.removeItem("nq2.sync"); draw(); });
+    on("sync-load", async () => {
+      const code = syncParse($("#sync-code").value); if (!code) return draw(bad("Ese código no es válido: son 16 letras y números."));
+      const r = await syncPull(code); if (!r) return draw(bad("No hay ningún avance guardado con ese código."));
+      if (!confirm(`Vas a sustituir TODO lo guardado en este navegador por el avance del ${new Date(r.updated_at).toLocaleString("es")}. No se puede deshacer. ¿Continuar?`)) return;
+      syncApply(code, r); location.reload();
+    });
+  };
+  draw();
+}
