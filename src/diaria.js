@@ -1,5 +1,5 @@
 /* ============ HOY (F0): la lección diaria, corta y obligatoria ============
-   Un concepto al día en orden, tres preguntas y explicarlo en voz alta. La racha no se rompe por el fin de semana. */
+   Un concepto al día en orden, las preguntas de ese concepto y explicarlo en voz alta. La racha no se rompe por el fin de semana. */
 const dyDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 // Racha después de completar el día `today`. Los sábados y domingos saltados no la rompen.
 function streakAfter(prev, today) {
@@ -14,22 +14,66 @@ function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.s
 const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
 const dyDone = () => dyState().last === dyDay();
 
-const dySave = () => store.set("nq2.dyprog", { day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
+const dySave = () => store.set("nq2.dyprog", { v: 2, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
+/* Preguntas de la lección diaria: todas salen del tema de ESA lección, nunca del piso entero al azar.
+   1) la idea y el error típico de la lección, contra los de otras lecciones del mismo piso;
+   2) los generadores numéricos que practican ese tema (con números nuevos cada vez);
+   3) las afirmaciones de verdadero o falso que comparten vocabulario con la lección. */
+const DY_GEN = { contrato: ["pnl", "ticks", "symbol"], ordenes: ["aggressor"], datos: ["levelsData"],
+  amt: ["state", "accept"], vp: ["poc"], acepta: ["accept", "state"], vwap: ["vwap", "band"],
+  regla: ["effort"], footprint: ["imbalance", "delta"], delta: ["delta", "cvd"], imbalance: ["imbalance"], absorcion: ["effort", "wall"], heatmap: ["wall"], iceberg: ["hidden"], stoprun: ["stoprun", "sweep"], cinco: ["hidden", "stoprun"], bigtrades: ["sweep", "effort"], tick: ["tickRead"],
+  griegas: ["greekHedge", "greekWhich"], gex: ["gamma", "netgex"], state: ["netgex", "node", "dex"], leergex: ["node", "midrange", "conv"], estrellas: ["node", "midrange"], vanna: ["vanna"], flow: ["dex"],
+  framework: ["playbook"], clc: ["playbook"], playbook: ["playbook"], sltp: ["sl", "rmult"], riesgo: ["size", "expect", "breakeven", "recover", "dayLimit"], condiciones: ["dayLimit"], mente: ["expect", "recover"] };
+const dyPlain = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+// Primera frase de un texto (dos si la primera es muy corta), para usarla como opción de respuesta.
+const dyLead = s => { const p = dyPlain(s).split(/(?<=[.!?])\s+/); return (p[0].length < 45 && p[1] ? p[0] + " " + p[1] : p[0]).slice(0, 240); };
+function lessonQuiz(L, max = 8) {
+  const mates = ALL.filter(x => x.lv === L.lv && x.id !== L.id), out = [], seen = new Set(), add = q => { const k = q && q.o.find(o => o.good).t; if (q && !seen.has(k) && out.length < max) { seen.add(k); out.push(q); } };
+  const versus = (key, q, mine, others, e) => { const opts = others.filter(o => o.t && o.t !== mine).slice(0, 3); if (opts.length === 3 && mine) add({ key: L.lv + ".leccion", lv: L.lv, q, e, o: shuffle([{ t: mine, good: true }, ...opts]) }); };
+  // 1) Idea central y error típico de esta lección frente a los de sus vecinas
+  versus("idea", `¿Cuál de estas frases resume la lección <b>«${L.t}»</b>?`, dyLead(L.s), sample(mates, 6).map(x => ({ t: dyLead(x.s), why: `Eso es cierto, pero es la idea de otra lección: «${x.t}».` })), "En simple: " + dyPlain(L.s));
+  versus("error", `En <b>«${L.t}»</b>, ¿cuál es el error típico?`, dyLead(L.err), sample(mates, 6).map(x => ({ t: dyLead(x.err), why: `Ese error es real, pero corresponde a «${x.t}».` })), "El error típico de esta lección: " + dyPlain(L.err));
+  if (MNEMO[L.id]) versus("mnemo", `¿Qué regla para recordar pertenece a <b>«${L.t}»</b>?`, dyLead(MNEMO[L.id]), sample(mates.filter(x => MNEMO[x.id]), 6).map(x => ({ t: dyLead(MNEMO[x.id]), why: `Esa regla es de «${x.t}».` })), "Para recordarlo: " + dyPlain(MNEMO[L.id]));
+  // 2) Práctica numérica del tema: cada generador ligado a la lección, con números nuevos cada vez
+  const gens = (DY_GEN[L.id] || []).map(n => GEN[L.lv].find(g => g.name === n)).filter(Boolean);
+  for (const g of shuffle(gens)) add(fromGen(g, L.lv));
+  versus("haz", `¿Qué ejercicio propone <b>«${L.t}»</b> para practicar?`, dyLead(L.haz), sample(mates, 6).map(x => ({ t: dyLead(x.haz), why: `Ese ejercicio es de «${x.t}».` })), "Hazlo tú: " + dyPlain(L.haz));
+  // Términos del glosario que esta lección usa: qué significa cada uno, contra definiciones de otros términos
+  const body = " " + vozNorm(L.t + " " + L.s + " " + L.h + " " + L.err) + " ", inLead = " " + vozNorm(L.t + " " + L.s) + " ", terms = shuffle(GLOSS.filter(g => g[0].split(/\s*\/\s*/).some(w => vozNorm(w).trim().length >= 3 && body.includes(" " + vozNorm(w).trim() + " "))));
+  // primero los términos que están en el título o en la idea; de los que solo se mencionan de pasada, uno como mucho
+  const lead = terms.filter(g => g[0].split(/\s*\/\s*/).some(w => inLead.includes(" " + vozNorm(w).trim() + " "))), aside = terms.filter(g => !lead.includes(g));
+  for (const g of [...lead.slice(0, 3), ...aside.slice(0, lead.length ? 0 : 1)]) add({ key: L.lv + ".leccion", lv: L.lv, q: `En <b>«${L.t}»</b> aparece el término <b>${g[0]}</b>. ¿Qué significa?`, e: `${g[0]}: ${g[1]}`,
+    o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => x[0] !== g[0]), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
+  // 2) Práctica numérica del tema: cada generador ligado a la lección, hasta dos veces con números distintos
+  for (const g of shuffle(gens)) add(fromGen(g, L.lv)); // segunda vuelta con otros números
+  // 3) Afirmaciones que hablan de lo mismo: comparten al menos dos raíces de palabra con la lección
+  const GENERIC = new Set("merca preci orden nivel opera trade contr compr vende venta sesio leer todo cinco cuatr dato mapa regla setup clasi fondo minut punto donde poner cuand proce compl plan".split(" "));
+  const tRoots = new Set(vozNorm(L.t).split(/\s+/).filter(w => w.length >= 3 && !VOZ_STOP.has(w)).map(w => w.slice(0, 5)).filter(r => !GENERIC.has(r)));
+  const roots = new Set(vozKeys(L.t + " " + dyPlain(L.s) + " " + dyPlain(L.err), 60).map(w => w.slice(0, 5)));
+  const rel = t => { const w = new Set(vozNorm(t).split(/\s+/).filter(x => x.length >= 3).map(x => x.slice(0, 5))); return [...w].some(r => tRoots.has(r)) ? [...w].filter(r => roots.has(r) || tRoots.has(r)).length : 0; };
+  const P = FACTS[L.lv], V = shuffle(P.V.filter(t => rel(t) >= 2)), F = shuffle(P.F.filter(f => rel(f[0]) >= 2));
+  for (let k = 0; k < 4 && out.length < max; k++) {
+    if (k % 2 === 0 && F[k / 2] && V.length >= 3) { const f = F[k / 2]; add({ key: L.lv + ".facts", lv: L.lv, q: `Sobre <b>«${L.t}»</b>: tres de estas afirmaciones son correctas. ¿Cuál es la <b>FALSA</b>?`, e: "Corrección: " + f[1], o: shuffle([{ t: f[0], good: true }, ...sample(V, 3).map(t => ({ t, why: "Esta es correcta. La falsa era otra." }))]) }); }
+    else if (k % 2 === 1 && V[(k - 1) / 2] && F.length >= 3) { const v = V[(k - 1) / 2]; add({ key: L.lv + ".facts", lv: L.lv, q: `Sobre <b>«${L.t}»</b>: solo una de estas afirmaciones es <b>correcta</b>. ¿Cuál?`, e: "La correcta: " + v, o: shuffle([{ t: v, good: true }, ...sample(F, 3).map(f => ({ t: f[0], why: f[1] }))]) }); }
+  }
+  return out;
+}
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
   if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
     const n = d.n - (done ? 1 : 0), L = ALL[((n % ALL.length) + ALL.length) % ALL.length], prev = ALL[(((n - 1) % ALL.length) + ALL.length) % ALL.length];
-    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && Array.isArray(saved.qs) && saved.qs.length === 3 && !done;
-    DY = { day, n, L, qs: ok ? saved.qs : buildExam([...new Set([L.lv, prev.lv])], 3, miss), picked: ok ? saved.picked : [null, null, null], heard: ok ? !!saved.heard : done, spoke: done };
+    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
+    const qs = ok ? saved.qs : lessonQuiz(L);
+    DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
   }
   const L = DY.L, answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
-  const step = !DY.heard ? 1 : answered < 3 ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
+  const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
   const week = [...Array(7)].map((_, i) => { const t = new Date(Date.parse(day + "T12:00:00Z") - (6 - i) * 86400000), k = t.toISOString().slice(0, 10); return `<div style="text-align:center;border:1px solid var(--line);padding:6px 0;background:var(--panel)"><small class="dim">${"DLMXJVS"[t.getUTCDay()]}</small><br><b class="${(d.days || []).includes(k) ? "up" : "dim"}">${(d.days || []).includes(k) ? "■" : "□"}</b></div>`; }).join("");
   const text = `${L.t}. ${vozPlain(L.s)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Error típico: ${vozPlain(L.err)}`;
   const head = (n, t) => `<h2>${step > n ? '<span class="up">✓</span> ' : ""}${n} · ${t}</h2>`;
   $("#app").innerHTML = `<div class="hoy"><section><h1>Lección de hoy</h1>
-  <p class="dim">Cinco minutos al día: un concepto, tres preguntas y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
+  <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
   ${head(1, "Escucha o lee el concepto")}
   <span class="tag">${lvName(L.lv)}</span><h3 style="margin:8px 0 0;color:var(--amber);font-size:17px">${L.t}</h3>
   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}<div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
@@ -37,10 +81,10 @@ function hoy() {
   <div class="row">${step === 1 ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : ""}<button class="btn ghost" data-dy="full">Ver la lección completa</button></div></section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  ${step === 1 ? '<h2>2 · Tres preguntas</h2><p class="dim">Se abren cuando pulses «Entendido». Si fallas, te explican por qué.</p><h2>3 · Dilo en voz alta</h2><p class="dim">Explicas el concepto con el micrófono o por escrito, y se compara con la respuesta de referencia.</p>' : ""}
-  ${step >= 2 ? `${head(2, "Tres preguntas")}${DY.qs.map((q, i) => (i === 0 || DY.picked[i - 1] != null) ? `<div data-dyq="${i}">${qHtml(q, DY.picked[i], "dyo")}</div>` : "").join("")}` : ""}
+  ${step === 1 ? `<h2>2 · ${DY.qs.length} preguntas sobre esta lección</h2><p class="dim">Todas tratan de «${esc(L.t)}»: su idea central, su error típico, práctica con números y afirmaciones del tema. Se abren cuando pulses «Entendido»; si fallas, te explican por qué.</p>` + '<h2>3 · Dilo en voz alta</h2><p class="dim">Explicas el concepto con el micrófono o por escrito, y se compara con la respuesta de referencia.</p>' : ""}
+  ${step >= 2 ? `${head(2, `${DY.qs.length} preguntas sobre esta lección · ${answered}/${DY.qs.length}`)}${DY.qs.map((q, i) => (i === 0 || DY.picked[i - 1] != null) ? `<div data-dyq="${i}">${qHtml(q, DY.picked[i], "dyo")}</div>` : "").join("")}` : ""}
   ${step >= 3 ? `${head(3, "Dilo en voz alta")}${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}` : ""}
-  ${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/3 en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}</section></div>`;
+  ${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${DY.qs.length} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}</section></div>`;
 }
 document.addEventListener("click", e => {
   if (!DY || !document.querySelector(".hoy")) return;

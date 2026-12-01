@@ -579,3 +579,62 @@ test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nue
   simLiveTick(bars, 26000, t0 - 120000, 598); assert.equal(bars.length, 2, 'un precio atrasado no crea velas');
   for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });
+
+test('Lección diaria: todas las preguntas tratan de la lección del día, en las 37 lecciones', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
+  const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
+    '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
+    ['extras.js', 'content3.js', 'extras2.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
+  const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
+  assert.equal(ALL.length, 37);
+  for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
+  const counts = [];
+  for (const L of ALL) for (let rep = 0; rep < 5; rep++) {
+    const qs = lessonQuiz(L); counts.push(qs.length);
+    assert.ok(qs.length >= 5 && qs.length <= 8, L.id + ': ' + qs.length + ' preguntas');
+    assert.ok(qs[0].q.includes(L.t) && qs[1].q.includes(L.t), L.id + ': empieza por la idea y el error de la lección');
+    const allowed = new Set((DY_GEN[L.id] || []).map(n => L.lv + '.' + n).concat([L.lv + '.leccion', L.lv + '.facts']));
+    for (const q of qs) { assert.ok(allowed.has(q.key), L.id + ': pregunta ajena ' + q.key); assert.equal(q.o.length, 4, L.id); assert.equal(q.o.filter(o => o.good).length, 1, L.id);
+      assert.equal(new Set(q.o.map(o => o.t)).size, 4, L.id + ': opciones repetidas'); assert.ok(q.key.endsWith('.leccion') || q.key.endsWith('.facts') ? q.q.includes(L.t) : true, L.id + ': la pregunta nombra la lección'); }
+    assert.equal(new Set(qs.map(q => q.o.find(o => o.good).t)).size, qs.length, L.id + ': respuestas repetidas');
+  }
+  assert.ok(counts.reduce((a, b) => a + b, 0) / counts.length >= 6, 'media de preguntas por lección');
+  // Una afirmación de verdadero o falso solo entra si nombra una palabra propia del título de la lección
+  const vwap = ALL.find(x => x.id === 'vwap'); for (let i = 0; i < 30; i++) for (const q of lessonQuiz(vwap).filter(q => q.key.endsWith('.facts'))) assert.match(q.o.find(o => o.good).t, /vwap|banda|anclad/i);
+});
+
+test('Práctica: valor del punto de micros y minis de NQ y ES, y sesiones por índice', () => {
+  const { simNet, simSessions } = simFns();
+  const t = c => simNet({ dir: 'long', c, entry: 100, stop: 90, exit: 110, qty: 1, fee: 0 });
+  assert.equal(t('MNQ').usd, 20); assert.equal(t('NQ').usd, 200); assert.equal(t('MES').usd, 50); assert.equal(t('ES').usd, 500);
+  for (const c of ['MNQ', 'NQ', 'MES', 'ES']) assert.equal(t(c).r, 1, c + ': el R no depende del contrato');
+  const R = { sessions: [{ date: '2026-11-30', bars: Array(60).fill('570,27000,27001,26999,27000,5') }], sessionsES: [{ date: '2026-11-30', bars: Array(60).fill('570,7350,7351,7349,7350,5') }] };
+  assert.equal(simSessions(R)[0].bars[0][1], 27000); assert.equal(simSessions(R, 'ES')[0].bars[0][1], 7350); assert.equal(simSessions({ sessions: R.sessions }, 'ES').length, 0);
+});
+
+test('Práctica: el actualizador guarda también las sesiones de ES y las conserva si su descarga falla', async t => {
+  const mk = (day, n) => Array.from({ length: n }, (_, i) => Date.parse(day + 'T14:30:00Z') / 1000 + i * 60), ts = mk('2026-11-25', 390);
+  const chart = base => json({ chart: { result: [{ timestamp: ts, indicators: { quote: [{ open: ts.map(() => base), high: ts.map(() => base + 2), low: ts.map(() => base - 2), close: ts.map(() => base), volume: ts.map(() => 7) }] } }] } });
+  const f = fixture(t, url => chart(url.includes('ES%3DF') ? 7350 : 27000));
+  await f.replay(); const out = f.get('replay.json');
+  assert.equal(out.sessions[0].bars[0], '570,27000,27002,26998,27000,7'); assert.equal(out.sessionsES[0].bars[0], '570,7350,7352,7348,7350,7'); assert.equal(out.sessionsES[0].date, '2026-11-25');
+  const g = fixture(t, url => url.includes('ES%3DF') ? json({ error: 'x' }) : chart(27000));
+  g.put('replay.json', { sessionsES: [{ date: '2026-11-20', bars: ['570,7300,7301,7299,7300,1'] }] }); await g.replay();
+  assert.equal(g.get('replay.json').sessionsES[0].date, '2026-11-20', 'las sesiones de ES guardadas se conservan'); assert.equal(g.get('replay.json').sessions.length, 1);
+});
+
+test('Práctica: el gráfico se puede desplazar y acercar, y muestra sesiones anteriores', () => {
+  const src = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  for (const k of ['addEventListener("wheel"', 'sim-zin', 'sim-now', 'SIM.off', 'c.prev = s.date', 'Viendo el pasado']) assert.ok(src.includes(k), k);
+});
+
+test('Práctica: la cuenta suma lo realizado y la posición abierta al precio actual', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simAccount } = vm.runInNewContext(source + '\n({simAccount})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  const trades = [{ run: 1, dir: 'long', c: 'MNQ', entry: 100, stop: 90, exit: 110, qty: 1, fee: 1.5 }, { run: 2, dir: 'short', c: 'ES', entry: 100, stop: 102, exit: 102, qty: 1, fee: 0 }];
+  const pos = { dir: 'long', c: 'NQ', qty: 2, entry: 27000, stop: 27000, stop0: 26980 };
+  const a = simAccount(50000, trades, pos, 26990, 2);
+  assert.equal(a.realized, 18.5 - 100); assert.equal(a.today, -100); assert.equal(a.open.usd, -400); assert.equal(a.open.r, -0.5, 'el R abierto usa el stop inicial'); assert.equal(a.equity, 50000 - 81.5 - 400);
+  const flat = simAccount(50000, [], null, 27000, 1); assert.equal(flat.open, null); assert.equal(flat.equity, 50000);
+});

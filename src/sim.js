@@ -32,9 +32,11 @@ function simMetrics(rs) {
   for (const r of rs) { eq += r; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); if (r > 0) win += r; else loss -= r; curve.push(eq); }
   return { curve, maxDD: dd, pf: loss > 0 ? win / loss : win > 0 ? Infinity : 0, total: eq };
 }
+// Valor del punto de cada contrato y familia de precio a la que pertenece (el micro y el mini comparten gráfico).
+const SIM_VAL = { NQ: 20, MNQ: 2, ES: 50, MES: 5 }, simFam = c => (c === "ES" || c === "MES" ? "ES" : "NQ");
 // Resultado neto de una operación de práctica: puntos, dólares netos de comisión y R sobre el riesgo inicial.
 function simNet(t) {
-  const s = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, pts = (t.exit - t.entry) * s, risk = Math.abs(t.entry - t.stop) * val * t.qty, usd = pts * val * t.qty - (t.fee || 0) * t.qty;
+  const s = t.dir === "short" ? -1 : 1, val = SIM_VAL[t.c] || 2, pts = (t.exit - t.entry) * s, risk = Math.abs(t.entry - t.stop) * val * t.qty, usd = pts * val * t.qty - (t.fee || 0) * t.qty;
   return { pts, usd, r: risk > 0 ? usd / risk : 0, risk };
 }
 // Mover una línea arrastrándola. kind: "stop" | "target" de una posición, o "entry" de una orden pendiente.
@@ -46,11 +48,17 @@ function simDragOk(kind, price, px, dir, type) {
   if (kind === "target") return long ? price > px : price < px;
   return type === "limit" ? (long ? price < px : price > px) : (long ? price > px : price < px);
 }
+// Estado de la cuenta de práctica: lo ya cerrado (neto de comisiones) más la posición abierta al precio actual.
+function simAccount(start, trades, pos, price, run) {
+  const nets = trades.map(t => ({ run: t.run, usd: simNet(t).usd })), realized = nets.reduce((a, t) => a + t.usd, 0), today = nets.filter(t => t.run === run).reduce((a, t) => a + t.usd, 0);
+  const open = pos ? simNet({ ...pos, stop: pos.stop0 ?? pos.stop, exit: price, fee: 0 }) : null;
+  return { start, realized, today, open, equity: start + realized + (open ? open.usd : 0) };
+}
 const simClock = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 // Sesiones disponibles, de más antigua a más reciente. Acepta el formato antiguo (una sola) y velas como texto "m,o,h,l,c,v".
-function simSessions(R) {
+function simSessions(R, fam) {
   const parse = b => typeof b === "string" ? b.split(",").map(Number) : b;
-  const list = Array.isArray(R && R.sessions) ? R.sessions : R && Array.isArray(R.bars) ? [{ date: R.date, bars: R.bars }] : [];
+  const list = fam === "ES" ? (R && Array.isArray(R.sessionsES) ? R.sessionsES : []) : Array.isArray(R && R.sessions) ? R.sessions : R && Array.isArray(R.bars) ? [{ date: R.date, bars: R.bars }] : [];
   return list.filter(s => s && Array.isArray(s.bars) && s.bars.length >= 60).map(s => ({ date: s.date, bars: s.bars.map(parse) })).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
@@ -61,7 +69,7 @@ let SIM = null, SIMS = [];
 // ---------- Modo en vivo ----------
 // Precio en tiempo real del XYZ100, un perpetuo del Nasdaq-100 que cotiza las 24 horas en Hyperliquid (API pública, sin clave).
 // No es el futuro NQ de CME: suele ir a pocos puntos y sirve para practicar la ejecución a la velocidad real del mercado.
-const SIM_API = "https://api.hyperliquid.xyz/info", SIM_COIN = "xyz:XYZ100";
+const SIM_API = "https://api.hyperliquid.xyz/info", SIM_COINS = { NQ: "xyz:XYZ100", ES: "xyz:SP500" }, simCoin = () => SIM_COINS[SIM.fam] || SIM_COINS.NQ;
 let SIMLIVE = { date: "", bars: [] };
 const simNyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 const simPost = body => fetch(SIM_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
@@ -86,7 +94,7 @@ function simLivePrice(price, ms) {
 async function simLiveStart() {
   simPause(); const now = Date.now();
   try {
-    const c = await simPost({ type: "candleSnapshot", req: { coin: SIM_COIN, interval: "1m", startTime: now - 240 * 60000, endTime: now } });
+    const c = await simPost({ type: "candleSnapshot", req: { coin: simCoin(), interval: "1m", startTime: now - 720 * 60000, endTime: now } });
     const bars = (Array.isArray(c) ? c : []).map(k => { const b = [simNyMin(k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = k.t; return b; }).filter(b => b.slice(1, 5).every(Number.isFinite));
     if (bars.length < 5) throw new Error("sin velas");
     SIMLIVE = { date: "vivo " + new Date(now).toLocaleDateString("en-CA", { timeZone: "America/New_York" }), live: true, bars };
@@ -98,14 +106,14 @@ async function simLiveStart() {
   if ((SIM.pos || SIM.pend) && SIM.lastTs) for (const b of SIMLIVE.bars) if (b.ts > SIM.lastTs && (SIM.pos || SIM.pend)) simApply(b, " (mientras no mirabas)");
   SIM.liveErr = 0; SIM.lastTs = now;
   const poll = async () => { if (!document.getElementById("sim-cv") || !SIM.live) return simPause();
-    try { const m = await simPost({ type: "allMids", dex: "xyz" }), p = +m[SIM_COIN]; if (!(p > 0)) throw new Error("precio"); SIM.ctx = { sp: +m["xyz:SP500"], vix: +m["xyz:VIX"] }; SIM.liveErr = 0; simLivePrice(p, Date.now()); }
+    try { const m = await simPost({ type: "allMids", dex: "xyz" }), p = +m[simCoin()]; if (!(p > 0)) throw new Error("precio"); SIM.ctx = { other: +m[SIM.fam === "ES" ? SIM_COINS.NQ : SIM_COINS.ES], vix: +m["xyz:VIX"] }; SIM.liveErr = 0; simLivePrice(p, Date.now()); }
     catch (e) { if (++SIM.liveErr === 5) { simSay("Se perdió la conexión con los precios en vivo. Tu stop y tu objetivo no se vigilan hasta que vuelva.", false); simInfo(); } } };
   SIM.timer = setInterval(poll, 2000); poll(); simSave(); return true;
 }
-const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, tf: 1, setup: SIM_SETUPS[0], ...store.get("nq2.simcfg", {}) });
+const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, balance: 50000, tf: 1, setup: SIM_SETUPS[0], ...store.get("nq2.simcfg", {}) });
 const simSes = () => (SIM.live && SIMLIVE.bars.length ? SIMLIVE : SIMS.find(s => s.date === SIM.date) || SIMS[SIMS.length - 1]);
 const simBars = () => simSes().bars;
-const simSave = () => store.set("nq2.simstate", SIM.resume ? { live: true, date: "vivo", i: 0, run: SIM.run, ...SIM.resume } : { date: SIM.date, i: SIM.i, pos: SIM.pos, pend: SIM.pend, run: SIM.run, live: !!SIM.live, lastTs: SIM.lastTs || 0 });
+const simSave = () => store.set("nq2.simstate", SIM.resume ? { live: true, fam: SIM.fam, date: "vivo", i: 0, run: SIM.run, ...SIM.resume } : { fam: SIM.fam, date: SIM.date, i: SIM.i, pos: SIM.pos, pend: SIM.pend, run: SIM.run, live: !!SIM.live, lastTs: SIM.lastTs || 0 });
 const simPaper = () => store.get("nq2.paper", []);
 function simSay(msg, ok) { SIM.msg = msg; SIM.msgOk = ok !== false; }
 function simPause() { if (SIM) { clearInterval(SIM.timer); SIM.timer = null; } }
@@ -138,7 +146,12 @@ function simAdvance() {
 // ---------- Dibujo ----------
 function simDraw() {
   const cv = document.getElementById("sim-cv"); if (!cv || !SIM) return;
-  const all = simBars(), seen = all.slice(0, SIM.i + 1), tf = simCfg().tf, agg = simAgg(seen, tf), n = Math.min(120, Math.max(45, agg.length)), view = agg.slice(-n), dpr = window.devicePixelRatio || 1;
+  const all = simBars(), seen = all.slice(0, SIM.i + 1), tf = simCfg().tf, cur = simAgg(seen, tf), dpr = window.devicePixelRatio || 1;
+  // A la izquierda de la sesión que se repite quedan las sesiones anteriores completas: se llega a ellas arrastrando el gráfico.
+  const prior = SIM.live ? [] : SIMS.filter(s => s.date < SIM.date).flatMap(s => simAgg(s.bars, tf).map((b, k) => { const c = [...b]; c.prev = s.date; c.first = k === 0; return c; }));
+  const agg = prior.length ? [...prior, ...cur] : cur, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  SIM.zoom = clamp(SIM.zoom || 120, 20, 600); SIM.off = clamp(SIM.off || 0, 0, Math.max(0, agg.length - 10)); SIM.total = agg.length;
+  const n = SIM.off || SIM.zoomSet ? SIM.zoom : Math.min(SIM.zoom, Math.max(45, cur.length)), end = agg.length - SIM.off, view = agg.slice(Math.max(0, end - n), end);
   const W = cv.clientWidth, H = cv.clientHeight || 420; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr);
   const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim(), p = SIM.pos, o = SIM.pend;
   const vw = simVwap(seen), prev = SIM.live ? null : SIMS[SIMS.findIndex(s => s.date === SIM.date) - 1], or = seen.filter(b => b[0] < 600), levels = [];
@@ -156,15 +169,21 @@ function simDraw() {
   if (plan) { const zone = (a, b, col) => { if (!(a > 0 && b > 0)) return; const y1 = Math.max(6, Math.min(y(a), y(b))), y2 = Math.min(6 + CH, Math.max(y(a), y(b))); if (y2 > y1) { g.globalAlpha = 0.13; g.fillStyle = col; g.fillRect(0, y1, PW, y2 - y1); g.globalAlpha = 1; } };
     zone(plan.e, plan.s, css("--down")); zone(plan.e, plan.t, css("--up")); }
   for (const [v, label, col] of levels) line(v, col, label, [2, 5]);
-  view.forEach((b, k) => { const x = k * bw + bw / 2, up = b[4] >= b[1]; g.strokeStyle = g.fillStyle = css(up ? "--up" : "--down");
+  SIM.bw = bw;
+  view.forEach((b, k) => { const newDay = b.first || (!b.prev && k > 0 && view[k - 1].prev); // separador entre sesiones
+    if (newDay) { g.strokeStyle = css("--amber-dim"); g.setLineDash([3, 4]); g.beginPath(); g.moveTo(k * bw, 0); g.lineTo(k * bw, H - 16); g.stroke(); g.setLineDash([]); g.fillStyle = css("--dim"); g.fillText(b.prev || SIM.date, k * bw + 4, 12); } });
+  view.forEach((b, k) => { const x = k * bw + bw / 2, up = b[4] >= b[1]; g.strokeStyle = g.fillStyle = css(up ? "--up" : "--down"); g.globalAlpha = b.prev ? 0.6 : 1;
     g.beginPath(); g.moveTo(x, y(b[2])); g.lineTo(x, y(b[3])); g.stroke(); g.fillRect(x - bw * 0.35, Math.min(y(b[1]), y(b[4])), bw * 0.7, Math.max(1, Math.abs(y(b[1]) - y(b[4]))));
-    g.globalAlpha = 0.45; const vh = (b[5] || 0) / maxV * VH; g.fillRect(x - bw * 0.35, H - 16 - vh, bw * 0.7, vh); g.globalAlpha = 1; });
+    g.globalAlpha = b.prev ? 0.25 : 0.45; const vh = (b[5] || 0) / maxV * VH; g.fillRect(x - bw * 0.35, H - 16 - vh, bw * 0.7, vh); g.globalAlpha = 1; });
+  if (SIM.off > 0) { g.fillStyle = css("--amber"); g.fillText(`Viendo el pasado · ${SIM.off} velas atrás`, PW - 210, H - 24); }
   // VWAP: un punto por vela visible, tomado del último minuto de cada vela agregada
   const idxOf = new Map(seen.map((b, k) => [b[0], k])), lastSeen = seen[seen.length - 1][0];
   g.strokeStyle = css("--amber"); g.lineWidth = 1.5; g.beginPath(); let started = false;
-  view.forEach((b, k) => { const v = vw[idxOf.get(Math.min(b[0] + tf - 1, lastSeen)) ?? seen.length - 1], x = k * bw + bw / 2; if (v > lo && v < hi) { if (started) g.lineTo(x, y(v)); else g.moveTo(x, y(v)); started = true; } });
+  view.forEach((b, k) => { if (b.prev) return; const v = vw[idxOf.get(Math.min(b[0] + tf - 1, lastSeen)) ?? seen.length - 1], x = k * bw + bw / 2; if (v > lo && v < hi) { if (started) g.lineTo(x, y(v)); else g.moveTo(x, y(v)); started = true; } });
   g.stroke(); g.lineWidth = 1; const lastV = vw[vw.length - 1]; if (lastV > lo && lastV < hi) { g.fillStyle = css("--amber"); g.fillText("VWAP", PW - 38, y(lastV) - 8); }
-  if (p) { line(p.entry, css("--fg"), "entrada " + p.entry.toFixed(2)); line(p.stop, css("--down"), "stop " + p.stop.toFixed(2)); line(p.target, css("--up"), "objetivo " + p.target.toFixed(2)); }
+  if (p) { const live = simNet({ ...p, stop: p.stop0, exit: seen[seen.length - 1][4], fee: 0 }), col = css(live.usd > 0 ? "--up" : live.usd < 0 ? "--down" : "--dim"), txt = `${live.usd >= 0 ? "+" : "−"}$${Math.abs(live.usd).toFixed(2)} · ${live.pts >= 0 ? "+" : ""}${live.pts.toFixed(2)} pts · ${live.r.toFixed(2)}R`;
+    if (p.entry > lo && p.entry < hi) { g.font = "bold 12px monospace"; const tw = g.measureText(txt).width + 12; g.fillStyle = col; g.fillRect(PW - tw - 4, y(p.entry) - 9, tw, 18); g.fillStyle = "#000"; g.fillText(txt, PW - tw + 2, y(p.entry)); g.font = "11px monospace"; }
+    line(p.entry, css("--fg"), "entrada " + p.entry.toFixed(2)); line(p.stop, css("--down"), "stop " + p.stop.toFixed(2)); line(p.target, css("--up"), "objetivo " + p.target.toFixed(2)); }
   if (o) { line(o.price, css("--amber"), `${o.type === "limit" ? "límite" : "stop"} ${o.dir === "short" ? "venta" : "compra"} ${o.price.toFixed(2)}`); line(plan.s, css("--down"), "stop " + plan.s.toFixed(2)); line(plan.t, css("--up"), "objetivo " + plan.t.toFixed(2)); }
   if (plan && plan.t > 0) { g.fillStyle = css("--fg"); g.fillText(`R:B 1 : ${(Math.abs(plan.t - plan.e) / Math.abs(plan.e - plan.s)).toFixed(2)}`, PW - 92, 14); }
   g.fillStyle = css("--dim"); g.textBaseline = "alphabetic"; [0, Math.floor(view.length / 2), view.length - 1].forEach(k => g.fillText(simClock(view[k][0]), Math.min(PW - 30, k * bw), H - 3));
@@ -174,8 +193,14 @@ function simInfo() {
   let extra = box("Posición", "Sin posición");
   if (p) { const n = simNet({ ...p, stop: p.stop0, exit: b[4], fee: 0 }); extra = box("Posición", `${p.dir === "short" ? "Corto" : "Largo"} ${p.qty} ${p.c} · ${m2(p.entry)}`) + box("Resultado abierto", `${n.pts >= 0 ? "+" : ""}${m2(n.pts)} pts · ${n.r.toFixed(2)}R · $${m2(n.usd)}`, n.pts > 0 ? "up" : n.pts < 0 ? "down" : ""); }
   else if (o) extra = box("Orden pendiente", `${o.type === "limit" ? "Límite" : "Stop"} de ${o.dir === "short" ? "venta" : "compra"} · ${o.qty} ${o.c} en ${m2(o.price)}`, "am");
-  document.getElementById("sim-info").innerHTML = `<div class="out" style="margin-top:8px">${SIM.live ? box("Modo", SIM.liveErr >= 5 ? "Sin conexión" : "● En vivo", SIM.liveErr >= 5 ? "down" : "up") : ""}${box("Hora de Nueva York", simClock(b[0]))}${box(SIM.live ? "Precio XYZ100" : "Precio", m2(b[4]))}${SIM.live && SIM.ctx && SIM.ctx.sp > 0 ? box("S&P 500 (perpetuo)", m2(SIM.ctx.sp)) + (SIM.ctx.vix > 0 ? box("VIX (perpetuo)", m2(SIM.ctx.vix)) : "") : ""}${box("VWAP", m2(vw))}${box("Frente al VWAP", (b[4] >= vw ? "+" : "") + m2(b[4] - vw) + " pts", b[4] >= vw ? "up" : "down")}${extra}</div>${SIM.msg ? `<div class="verdict ${SIM.msgOk ? "go" : "no"}" role="status">${SIM.msg}</div>` : ""}`;
+  document.getElementById("sim-info").innerHTML = `<div class="out" style="margin-top:8px">${SIM.live ? box("Modo", SIM.liveErr >= 5 ? "Sin conexión" : "● En vivo", SIM.liveErr >= 5 ? "down" : "up") : ""}${box("Hora de Nueva York", simClock(b[0]))}${box(SIM.live ? (SIM.fam === "ES" ? "Precio S&P 500 (perp.)" : "Precio Nasdaq-100 (perp.)") : `Precio ${SIM.fam}`, m2(b[4]))}${SIM.live && SIM.ctx && SIM.ctx.other > 0 ? box(SIM.fam === "ES" ? "Nasdaq-100 (perp.)" : "S&P 500 (perp.)", m2(SIM.ctx.other)) + (SIM.ctx.vix > 0 ? box("VIX (perp.)", m2(SIM.ctx.vix)) : "") : ""}${box("VWAP", m2(vw))}${box("Frente al VWAP", (b[4] >= vw ? "+" : "") + m2(b[4] - vw) + " pts", b[4] >= vw ? "up" : "down")}${extra}</div>${SIM.msg ? `<div class="verdict ${SIM.msgOk ? "go" : "no"}" role="status">${SIM.msg}</div>` : ""}`;
+  const acc = simAccount(simCfg().balance, simPaper(), p, b[4], SIM.run), money = v => `${v >= 0 ? "+" : "−"}$${m2(Math.abs(v))}`, tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const pnl = document.getElementById("sim-pnl");
+  if (pnl) pnl.innerHTML = `<div class="simpnl"><div class="big ${acc.open ? tone(acc.open.usd) : ""}"><small>Resultado abierto</small><b>${acc.open ? money(acc.open.usd) : "Sin posición"}</b>${acc.open ? `<span>${acc.open.pts >= 0 ? "+" : ""}${m2(acc.open.pts)} pts · ${acc.open.r.toFixed(2)}R</span>` : ""}</div>
+   <div><small>Realizado en esta práctica</small><b class="${tone(acc.today)}">${money(acc.today)}</b></div><div><small>Realizado total</small><b class="${tone(acc.realized)}">${money(acc.realized)}</b></div>
+   <div><small>Saldo de la cuenta de práctica</small><b class="${tone(acc.equity - acc.start)}">$${m2(acc.equity)}</b></div></div>`;
   const dis = (id, v) => { const e = document.getElementById(id); if (e) e.disabled = v; };
+  dis("sim-now", !SIM.off);
   dis("sim-buy", !!p || !!o); dis("sim-sell", !!p || !!o); dis("sim-close", !p); dis("sim-half", !p || p.qty < 2); dis("sim-be", !p); dis("sim-cancel", !o);
   for (const id of ["sim-play", "sim-next", "sim-skip", "sim-reset", "sim-rand", "sim-date"]) dis(id, !!SIM.live);
   document.getElementById("sim-play").textContent = SIM.live ? "● En vivo" : SIM.timer ? "⏸ Pausa" : "▶ Reproducir";
@@ -197,23 +222,26 @@ function simStats() {
 }
 function simRisk() {
   const el = document.getElementById("sim-risk"); if (!el) return; const v = id => parseFloat(String(document.getElementById("sim-" + id).value).replace(/,/g, "")) || 0;
-  const val = document.getElementById("sim-c").value === "NQ" ? 20 : 2, qty = Math.floor(v("qty")), risk = v("stop") * val * qty, cfg = simCfg();
+  const val = SIM_VAL[document.getElementById("sim-c").value] || 2, qty = Math.floor(v("qty")), risk = v("stop") * val * qty, cfg = simCfg();
   el.innerHTML = qty >= 1 && v("stop") > 0 ? `Riesgo de esta orden: <b>$${m2(risk)}</b>${v("target") > 0 ? ` · objetivo a <b>${(v("target") / v("stop")).toFixed(2)}R</b>` : " · sin objetivo"} · comisión $${m2(cfg.fee * qty)}.` : "Pon contratos y un stop para ver el riesgo.";
 }
 function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // ---------- Vista ----------
 function sim() {
-  SIMS = simSessions(REPLAY);
+  const fam = simFam(simCfg().c);
+  SIMS = simSessions(REPLAY, fam);
+  if (!SIMS.length && fam === "ES") { store.set("nq2.simcfg", { ...simCfg(), c: "MNQ" }); return sim(); } // aún no hay sesiones de ES guardadas
+  if (SIM && SIM.fam !== fam) { simPause(); SIM = null; SIMLIVE = { date: "", bars: [] }; }
   if (!SIMS.length) { $("#app").innerHTML = '<h1>Práctica · paper trading</h1><p class="dim">Todavía no hay una sesión guardada para repetir. Se descarga sola después del cierre de cada día hábil.</p>'; return; }
-  const cfg = simCfg(), saved = store.get("nq2.simstate", null);
+  const cfg = simCfg(), saved0 = store.get("nq2.simstate", null), saved = saved0 && (saved0.fam || "NQ") === fam ? saved0 : null;
   if (SIM) simPause();
   const wantLive = SIM ? !!SIM.live || !!SIM.resume : !!(saved && saved.live);
   if (!SIM && saved && saved.live) SIM = { date: SIMS[SIMS.length - 1].date, i: 30, pos: null, pend: null, run: saved.run || Date.now(), timer: null, msg: "", msgOk: true, resume: { pos: saved.pos || null, pend: saved.pend || null, lastTs: saved.lastTs || 0 } };
   if (SIM && SIM.live && !SIMLIVE.bars.length) SIM.live = false;
   if (!SIM) { const ok = saved && SIMS.some(s => s.date === saved.date); SIM = ok ? { ...saved, timer: null, msg: saved.pos || saved.pend ? "Retomas la práctica donde la dejaste." : "", msgOk: true } : { date: SIMS[SIMS.length - 1].date, i: 30, pos: null, pend: null, run: Date.now(), timer: null, msg: "", msgOk: true }; }
   if (!SIM.live && !SIMS.some(s => s.date === SIM.date)) Object.assign(SIM, { date: SIMS[SIMS.length - 1].date, i: 30, pos: null, pend: null });
-  SIM.i = Math.max(0, Math.min(SIM.i, simBars().length - 1));
+  SIM.fam = fam; SIM.i = Math.max(0, Math.min(SIM.i, simBars().length - 1));
   const inp = (id, l, v, extra) => `<label>${l}<input id="sim-${id}" inputmode="decimal" value="${v}" ${extra || ""}></label>`, st = 'style="padding:7px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
   const opt = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("");
   $("#app").innerHTML = `<h1>Práctica · paper trading sin dinero</h1>
@@ -223,28 +251,29 @@ function sim() {
     <label class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Sesión <select id="sim-date" ${st}>${opt(SIMS.map(s => [s.date, `${s.date} · ${s.bars.length} min`]).reverse(), SIM.date)}</select></label>
     <label class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Velas <select id="sim-tf" ${st}>${opt([[1, "1 minuto"], [5, "5 minutos"], [15, "15 minutos"]], cfg.tf)}</select></label>
     <button type="button" id="sim-rand" ${st}>Empezar en un punto al azar</button></div>
+   <div id="sim-pnl" aria-live="polite"></div>
    <canvas id="sim-cv" style="width:100%;height:420px;display:block;border:1px solid var(--line)" role="img" aria-label="Gráfico de velas de la sesión repetida, con volumen, VWAP y niveles"></canvas>
    <div class="bar" style="margin-top:4px" aria-hidden="true"><i id="sim-prog" style="width:0"></i></div>
-   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Las líneas de stop, objetivo y orden también se pueden arrastrar.</span></div>
+   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<button type="button" id="sim-zin" aria-label="Acercar" ${st}>＋</button><button type="button" id="sim-zout" aria-label="Alejar" ${st}>－</button><button type="button" id="sim-now" ${st}>Ir al presente</button><span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico para ver sesiones anteriores y usa la rueda o ＋ － para acercar; las líneas de stop, objetivo y orden también se arrastran.</span></div>
    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="sim-play">▶ Reproducir</button><button type="button" id="sim-next" ${st}>Siguiente vela</button><button type="button" id="sim-skip" ${st}>+15 min</button><button type="button" id="sim-reset" ${st}>Reiniciar sesión</button>
     <select id="sim-speed" aria-label="Velocidad" ${st}>${opt([[1000, "1 vela por segundo"], [600, "Rápido"], [250, "Muy rápido"], [80, "Máximo"]], cfg.speed)}</select></div>
    <div id="sim-info"></div>
-   <p class="dim" style="font-size:12.5px"><b>En vivo</b> el precio es el del XYZ100, un perpetuo del Nasdaq-100 que cotiza las 24 horas en Hyperliquid; se consulta cada 2 segundos. No es el futuro NQ de CME: suele ir a pocos puntos. Tu stop y tu objetivo se vigilan mientras esta vista esté abierta; al volver, se repasa lo que ocurrió entretanto. Línea ámbar: VWAP de la sesión. Punteadas azules: máximo y mínimo de los primeros 30 minutos. Punteadas grises: máximo, mínimo y cierre de la sesión anterior. Barras de abajo: volumen.</p></section>
+   <p class="dim" style="font-size:12.5px"><b>En vivo</b> el precio es el de un perpetuo que cotiza las 24 horas en Hyperliquid (Nasdaq-100 para NQ y MNQ, S&P 500 para ES y MES); se consulta cada 2 segundos. No son los futuros de CME: suelen ir a pocos puntos. El micro y el mini de cada índice comparten gráfico; cambia el valor del punto. Tu stop y tu objetivo se vigilan mientras esta vista esté abierta; al volver, se repasa lo que ocurrió entretanto. Línea ámbar: VWAP de la sesión. Punteadas azules: máximo y mínimo de los primeros 30 minutos. Punteadas grises: máximo, mínimo y cierre de la sesión anterior. Barras de abajo: volumen.</p></section>
   <section><h2 style="margin-top:0">Orden simulada</h2>
    <div class="row" style="margin:0 0 8px"><button type="button" class="btn" data-auto="sim">⚙ Calcular con el mercado</button></div><div data-auto-out="sim" role="status"></div>
-   <form class="calc" id="sim-form" onsubmit="return false"><label>Setup<select id="sim-setup">${opt(SIM_SETUPS.map(s => [s, s]), cfg.setup)}</select></label><label>Contrato<select id="sim-c">${opt([["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"]], cfg.c)}</select></label>
+   <form class="calc" id="sim-form" onsubmit="return false"><label>Setup<select id="sim-setup">${opt(SIM_SETUPS.map(s => [s, s]), cfg.setup)}</select></label><label>Contrato<select id="sim-c">${opt([["MNQ", "MNQ · micro Nasdaq · $2 por punto"], ["NQ", "NQ · mini Nasdaq · $20 por punto"], ["MES", "MES · micro S&P 500 · $5 por punto"], ["ES", "ES · mini S&P 500 · $50 por punto"]], cfg.c)}</select></label>
     ${inp("qty", "Contratos", cfg.qty)}${inp("stop", "Stop (puntos)", cfg.stop)}${inp("target", "Objetivo (puntos, 0 = sin objetivo)", cfg.target)}
     <label>Tipo de orden<select id="sim-type">${opt([["market", "A mercado"], ["auto", "En el precio marcado"], ["limit", "Límite (mejor precio)"], ["stop", "Stop (ruptura)"]], "market")}</select></label>${inp("price", "Precio de la orden", "", 'placeholder="solo límite o stop"')}</form>
    <p class="dim" id="sim-risk" style="margin:8px 0 0"></p>
    <div class="row"><button type="button" class="btn" id="sim-buy" style="background:var(--up)">Comprar</button><button type="button" class="btn" id="sim-sell" style="background:var(--down)">Vender</button><button type="button" id="sim-cancel" ${st}>Cancelar orden</button></div>
    <div class="row" style="margin-top:8px"><button type="button" id="sim-close" ${st}>Cerrar todo</button><button type="button" id="sim-half" ${st}>Cerrar la mitad</button><button type="button" id="sim-be" ${st}>Stop a la entrada</button></div>
-   <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}</form>
+   <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}${inp("balance", "Saldo inicial de la cuenta de práctica ($)", cfg.balance)}</form>
     <p class="dim" style="margin:8px 0 0">Una orden límite se ejecuta a su precio cuando una vela posterior lo toca; una stop, cuando lo rompe, con deslizamiento. Si una vela toca stop y objetivo, cuenta el stop. La práctica sigue siendo más benévola que el mercado real: no hay cola de órdenes ni huecos dentro del minuto.</p></details>
    <h2>Tu práctica</h2><div id="sim-stats"></div>
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section></div>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
-  const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), tf: +el("sim-tf").value, setup: el("sim-setup").value });
+  const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), balance: Math.max(0, num("balance")) || 50000, tf: +el("sim-tf").value, setup: el("sim-setup").value });
   const order = dir => {
     if (SIM.pos || SIM.pend) return; saveCfg(); let type = el("sim-type").value; const cfg = simCfg(), px = simBars()[SIM.i][4], price = Math.round(num("price") * 4) / 4;
     const lost = -simPaper().filter(t => t.run === SIM.run).reduce((a, t) => a + simNet(t).usd, 0);
@@ -275,13 +304,17 @@ function sim() {
   if (wantLive) simLiveStart().then(() => simPaint());
   el("sim-date").addEventListener("change", e => restart(30, e.target.value)); el("sim-tf").addEventListener("change", () => { saveCfg(); simDraw(); });
   el("sim-speed").addEventListener("change", () => { saveCfg(); if (SIM.timer) { simPause(); toggle(); } });
+  el("sim-c").addEventListener("change", e => { const next = simFam(e.target.value); if (next === SIM.fam) return;
+    if (SIM.pos || SIM.pend) { e.target.value = simCfg().c; simSay("Cierra la posición o cancela la orden antes de cambiar de índice.", false); return simPaint(); }
+    if (next === "ES" && !simSessions(REPLAY, "ES").length && !SIM.live) { e.target.value = simCfg().c; simSay("Todavía no hay sesiones de ES guardadas para repetir (se descargan tras el cierre). En vivo sí puedes practicar ES.", false); return simPaint(); }
+    const wasLive = SIM.live; saveCfg(); simPause(); store.set("nq2.simstate", { fam: next, live: wasLive }); SIM = null; SIMLIVE = { date: "", bars: [] }; sim(); });
   el("sim-form").addEventListener("input", simRisk); el("sim-cfg").addEventListener("change", () => { saveCfg(); simRisk(); });
   on("sim-wipe", () => { if (confirm("¿Borrar todas las operaciones de práctica?")) { store.set("nq2.paper", []); simStats(); } });
   on("sim-csv", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"', rows = simPaper().map(t => { const n = simNet(t); return [t.day, t.t0 ? simClock(t.t0) : "", t.t1 ? simClock(t.t1) : "", t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, n.pts, n.r.toFixed(2), n.usd.toFixed(2), t.note || ""]; });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + [["sesion", "entrada_hora", "salida_hora", "contrato", "direccion", "setup", "entrada", "stop_inicial", "salida", "contratos", "puntos", "R", "usd_neto", "motivo"], ...rows].map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "practica-nq.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   // Herramientas de gráfico: un clic fija la entrada, el stop o el objetivo. Con posición abierta, mueve su stop u objetivo.
   const setTool = k => { SIM.tool = SIM.tool === k ? null : k; document.querySelectorAll("[data-simtool]").forEach(b => { const on2 = b.dataset.simtool === SIM.tool; b.setAttribute("aria-pressed", on2); b.style.borderColor = on2 ? "var(--amber)" : ""; b.style.color = on2 ? "var(--amber)" : ""; });
-    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico. Las líneas de stop, objetivo y orden también se pueden arrastrar."; };
+    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico para ver sesiones anteriores y usa la rueda o ＋ － para acercar; las líneas de stop, objetivo y orden también se arrastran."; };
   document.querySelectorAll("[data-simtool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.simtool)));
   el("sim-cv").addEventListener("click", e => {
     if (!SIM.tool || !SIM.view) return; const r = el("sim-cv").getBoundingClientRect(), v = SIM.view, price = Math.round((v.hi - (e.clientY - r.top - 6) / v.CH * (v.hi - v.lo)) * 4) / 4, px = simBars()[SIM.i][4], p = SIM.pos, tool = SIM.tool;
@@ -298,14 +331,18 @@ function sim() {
   const nearLine = e => { if (!SIM.view || SIM.tool) return null; const r = cvEl.getBoundingClientRect(), v = SIM.view, yOf = p => 6 + (v.hi - p) / (v.hi - v.lo) * v.CH, yy = e.clientY - r.top;
     const cands = SIM.pos ? [["stop", SIM.pos.stop], ["target", SIM.pos.target]] : SIM.pend ? [["entry", SIM.pend.price]] : [];
     return (cands.filter(c => c[1] > 0 && Math.abs(yOf(c[1]) - yy) <= 8).sort((a, b) => Math.abs(yOf(a[1]) - yy) - Math.abs(yOf(b[1]) - yy))[0] || [null])[0]; };
-  let drag = null;
-  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) return; drag = k; simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
-  cvEl.addEventListener("pointermove", e => { if (!drag) { cvEl.style.cursor = SIM.tool ? "crosshair" : nearLine(e) ? "ns-resize" : ""; return; }
+  let drag = null, pan = null;
+  const zoomBy = f => { SIM.zoom = Math.max(20, Math.min(600, Math.round((SIM.zoom || 120) * f))); SIM.zoomSet = true; simDraw(); };
+  cvEl.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
+  on("sim-zin", () => zoomBy(0.75)); on("sim-zout", () => zoomBy(1.33)); on("sim-now", () => { SIM.off = 0; simDraw(); simInfo(); });
+  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) { if (!SIM.tool) { pan = { x: e.clientX, off: SIM.off || 0, moved: false }; try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético */ } } return; } drag = k; simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
+  cvEl.addEventListener("pointermove", e => { if (pan) { const d = Math.round((e.clientX - pan.x) / (SIM.bw || 6)); if (d) pan.moved = true; SIM.off = Math.max(0, Math.min(Math.max(0, (SIM.total || 0) - 10), pan.off + d)); cvEl.style.cursor = "grabbing"; return simDraw(); }
+    if (!drag) { cvEl.style.cursor = SIM.tool ? "crosshair" : nearLine(e) ? "ns-resize" : ""; return; }
     const price = priceAt(e), px = simBars()[SIM.i][4], p = SIM.pos, o = SIM.pend;
     if (drag === "entry" && o) { if (simDragOk("entry", price, px, o.dir, o.type)) o.price = price; }
     else if (p && simDragOk(drag, price, px, p.dir)) p[drag] = price;
     simDraw(); });
-  const endDrag = () => { if (!drag) return; const what = drag === "stop" ? "Stop" : drag === "target" ? "Objetivo" : "Entrada", v = drag === "entry" ? SIM.pend && SIM.pend.price : SIM.pos && SIM.pos[drag];
+  const endDrag = () => { if (pan) { pan = null; cvEl.style.cursor = ""; simInfo(); } if (!drag) return; const what = drag === "stop" ? "Stop" : drag === "target" ? "Objetivo" : "Entrada", v = drag === "entry" ? SIM.pend && SIM.pend.price : SIM.pos && SIM.pos[drag];
     drag = null; if (v > 0) simSay(`${what} movido a ${m2(v)} arrastrando la línea.`); simSave(); simPaint(); };
   cvEl.addEventListener("pointerup", endDrag); cvEl.addEventListener("pointercancel", endDrag);
   cvEl.style.touchAction = "none"; // en pantallas táctiles el dedo arrastra la línea en vez de desplazar la página

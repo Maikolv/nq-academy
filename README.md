@@ -38,7 +38,7 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 | F6 | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
 | F7 | **Glosario** | Los términos del temario, en una frase cada uno. |
 | F8 | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, gamma copiada del directo, calendario, titulares de la Reserva Federal, directos, alertas del bot y estado de cada fuente. |
-| F10 | **Práctica** | Estación de paper trading sin dinero, con dos modos: **en vivo**, con el gráfico moviéndose en tiempo real, y repetición minuto a minuto de sesiones reales de NQ con volumen, VWAP y niveles. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. |
+| F10 | **Práctica** | Estación de paper trading sin dinero, con dos modos: **en vivo**, con el gráfico moviéndose en tiempo real, y repetición minuto a minuto de sesiones reales con volumen, VWAP y niveles. Para NQ, MNQ, ES y MES; el gráfico se arrastra y se acerca para repasar sesiones anteriores. Órdenes a mercado, límite y stop; entrada, stop loss y take profit marcados sobre el gráfico; deslizamiento, comisiones y métricas en R. |
 | F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
 
 En F5 hay un **monitor en vivo** que incrusta lado a lado los directos del canal (heatmap y gamma) junto al comprobador de reglas. Al entrar, la página muestra un versículo para empezar con calma, y la marca lleva runas tradicionales de abundancia como adorno.

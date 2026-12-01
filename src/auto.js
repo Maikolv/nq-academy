@@ -31,7 +31,9 @@ const autoFire = (sel, type) => { const e = document.querySelector(sel); if (e) 
 const autoNote = (id, p, lines) => { const o = document.querySelector(`[data-auto-out="${id}"]`); if (o) o.innerHTML = `<div class="verdict ${p.mult > 0 ? "go" : "no"}" style="margin-bottom:10px"><b>Calculado con:</b><ul style="margin:6px 0 0">${[`Precio: ${m2(p.px)}, ${p.pxNote}.`, `Volatilidad: rango diario medio de ${MARKET.atr14} puntos → movimiento típico en ${p.minutes} min ≈ ${p.noise} puntos (rango × √(${p.minutes} ÷ 1380)).`, `Sesión: ${esc(p.phase)}. Factor de tamaño × ${p.mult.toFixed(2)}.`, ...p.reasons.map(esc), p.gamma ? `Gamma: precio ${p.gamma === "pos" ? "por encima" : "por debajo"} del zero gamma que copiaste hoy.` : "Gamma: no hay niveles copiados hoy en el panel; se deja como estaba.", ...lines].map(x => `<li>${x}</li>`).join("")}</ul></div>`; };
 
 const AUTO = {
-  sim() { const p = marketParams(5); autoSet("sim-stop", p.noise); autoSet("sim-target", p.noise * 2);
+  sim() { const p = marketParams(5), es = SIM && SIM.fam === "ES" && MARKET.last > 0;
+    if (es) p.noise = Math.max(0.25, Math.round(p.noise * simBars()[SIM.i][4] / MARKET.last * 4) / 4); // el rango de ES se escala por su precio frente al de NQ
+    autoSet("sim-stop", p.noise); autoSet("sim-target", p.noise * 2);
     const o = document.querySelector('[data-auto-out="sim"]'); if (o) o.innerHTML = `<div class="verdict go" style="margin-bottom:10px">Stop de ${p.noise} puntos: el movimiento típico de 5 minutos con un rango diario medio de ${MARKET.atr14} puntos (rango × √(5 ÷ 1380)). Objetivo al doble: 2R.</div>`; },
   tpsl() { const p = marketParams(5), dir = document.getElementById("c-dir").value, s = dir === "short" ? -1 : 1, t = targetsFrom(knownLevels(MARKET), p.px, dir, p.noise * 1.5);
     autoSet("c-entry", p.px); autoSet("c-inv", p.px - s * p.noise); if (p.gamma) autoSet("c-gamma", p.gamma); autoSet("c-tp1", t[0]); autoSet("c-tp2", t[1]); autoFire("#calc", "input");

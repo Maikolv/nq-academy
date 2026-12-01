@@ -306,31 +306,42 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     } catch { keep('Calendario'); }
   }
 
-  // Última sesión regular completa de NQ en velas de un minuto, para el simulador de práctica (F10).
+  // Sesiones regulares ya cerradas de NQ y ES en velas de un minuto, para la práctica (F10).
+  async function minutesOf(sym) {
+    try {
+      const j = await (await request(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1m`)).json();
+      const r = j.chart?.result?.[0], q = r?.indicators?.quote?.[0];
+      if (j.chart?.error || !Array.isArray(r?.timestamp) || !q) throw new Error('Serie inválida');
+      return { ts: r.timestamp, q };
+    } catch { return null; }
+  }
+  function rthSessions(mins) {
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const parts = ms => Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+    const n = parts(now().getTime()), today = `${n.year}-${n.month}-${n.day}`, closed = +n.hour * 60 + +n.minute >= 975; // 16:15 NY
+    const days = new Map(), r4 = x => Math.round(x * 4) / 4, q = mins.q;
+    mins.ts.forEach((t, i) => {
+      const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]]; if (!v.every(Number.isFinite) || v[1] < v[2]) return;
+      const vol = Number.isFinite(q.volume?.[i]) && q.volume[i] > 0 ? Math.round(q.volume[i]) : 0;
+      const p = parts(t * 1000), d = `${p.year}-${p.month}-${p.day}`, m = +p.hour * 60 + +p.minute;
+      if (m < 570 || m >= 960 || d > today || (d === today && !closed)) return; // solo 9:30–16:00 NY de sesiones ya cerradas
+      if (!days.has(d)) days.set(d, []); days.get(d).push([m, ...v.map(r4), vol].join(','));
+    });
+    return new Map([...days].filter(([, b]) => b.length >= 180)); // 180 velas: admite las medias sesiones de festivo
+  }
   async function replay() {
     try {
       const mins = await minutes(); if (!mins) throw new Error('Serie inválida');
-      const r = { timestamp: mins.ts }, q = mins.q;
-      const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      const parts = ms => Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
-      const n = parts(now().getTime()), today = `${n.year}-${n.month}-${n.day}`, closed = +n.hour * 60 + +n.minute >= 975; // 16:15 NY
-      const days = new Map(), r4 = x => Math.round(x * 4) / 4;
-      r.timestamp.forEach((t, i) => {
-        const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]]; if (!v.every(Number.isFinite) || v[1] < v[2]) return;
-        const vol = Number.isFinite(q.volume?.[i]) && q.volume[i] > 0 ? Math.round(q.volume[i]) : 0;
-        const p = parts(t * 1000), d = `${p.year}-${p.month}-${p.day}`, m = +p.hour * 60 + +p.minute;
-        if (m < 570 || m >= 960 || d > today || (d === today && !closed)) return; // solo 9:30–16:00 NY de sesiones ya cerradas
-        if (!days.has(d)) days.set(d, []); days.get(d).push([m, ...v.map(r4), vol].join(','));
-      });
-      const fresh2 = [...days].filter(([, b]) => b.length >= 180); // 180 velas: admite las medias sesiones de festivo
-      if (!fresh2.length) throw new Error('Sin sesión completa');
-      const prev = read('replay.json', {}), old = Array.isArray(prev.sessions) ? prev.sessions.filter(s => s && typeof s.date === 'string' && Array.isArray(s.bars) && typeof s.bars[0] === 'string') : [];
-      const all = new Map(old.map(s => [s.date, s.bars])); let added = 0;
-      for (const [d, b] of fresh2) if (!all.has(d)) { all.set(d, b); added++; } // una sesión ya guardada no se reescribe
-      const sessions = [...all].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-10).map(([date, bars]) => ({ date, bars }));
-      if (!added && old.length) return log(`Práctica: sin sesiones nuevas; se conservan ${old.length}.`);
-      write('replay.json', { source: 'Yahoo Finance · NQ=F en velas de 1 minuto, sesión regular', format: 'minuto de NY,apertura,máximo,mínimo,cierre,volumen', date: sessions.at(-1).date, updatedAt: now().toISOString(), sessions });
-      log(`Práctica: ${sessions.length} sesiones guardadas; la última, ${sessions.at(-1).date}.`);
+      const prev = read('replay.json', {});
+      // Una sesión ya guardada no se reescribe; se conservan las diez más recientes.
+      const merge = (oldList, fresh) => { const old = Array.isArray(oldList) ? oldList.filter(x => x && typeof x.date === 'string' && Array.isArray(x.bars) && typeof x.bars[0] === 'string') : [];
+        const all = new Map(old.map(x => [x.date, x.bars])); let added = 0; for (const [d, b] of fresh) if (!all.has(d)) { all.set(d, b); added++; }
+        return { added, had: old.length, sessions: [...all].sort((x, y) => (x[0] < y[0] ? -1 : 1)).slice(-10).map(([date, bars]) => ({ date, bars })) }; };
+      const nq = merge(prev.sessions, rthSessions(mins)); if (!nq.sessions.length) throw new Error('Sin sesión completa');
+      const esMins = await minutesOf('ES=F'), es = merge(prev.sessionsES, esMins ? rthSessions(esMins) : new Map()); // si ES falla se conservan las suyas
+      if (!nq.added && !es.added && nq.had) return log(`Práctica: sin sesiones nuevas; se conservan ${nq.had} de NQ y ${es.had} de ES.`);
+      write('replay.json', { source: 'Yahoo Finance · NQ=F y ES=F en velas de 1 minuto, sesión regular', format: 'minuto de NY,apertura,máximo,mínimo,cierre,volumen', date: nq.sessions.at(-1).date, updatedAt: now().toISOString(), sessions: nq.sessions, sessionsES: es.sessions });
+      log(`Práctica: ${nq.sessions.length} sesiones de NQ y ${es.sessions.length} de ES; la última, ${nq.sessions.at(-1).date}.`);
     } catch { keep('Práctica'); }
   }
 
