@@ -124,6 +124,7 @@ function hoy() {
   const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
   $("#app").innerHTML = `<div class="hoy"><section><h1>Lección de hoy</h1>
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
+  ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
   ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
   <span class="tag">${lvName(L.lv)}</span><h3 style="margin:8px 0 0;color:var(--amber);font-size:17px">${L.t}</h3>
