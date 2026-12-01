@@ -2209,8 +2209,8 @@ const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America
 // Resultado de una operación: puntos, dólares y múltiplo de R (riesgo inicial = distancia entrada-stop).
 function tradeCalc(t) {
   const dir = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, risk = (t.entry - t.stop) * dir;
-  if (!(t.entry > 0 && t.stop > 0 && t.exit > 0)) return { err: "Entrada, stop y salida deben ser precios mayores que cero." };
-  if (!(Number.isInteger(t.qty) && t.qty >= 1)) return { err: "Los contratos deben ser un número entero, mínimo 1." };
+  if (![t.entry, t.stop, t.exit].every(x => x > 0 && isFinite(x))) return { err: "Entrada, stop y salida deben ser precios mayores que cero." };
+  if (!(Number.isInteger(t.qty) && t.qty >= 1 && t.qty <= 1000)) return { err: "Los contratos deben ser un número entero entre 1 y 1000." };
   if (!(risk > 0)) return { err: t.dir === "short" ? "En un corto el stop va por encima de la entrada." : "En un largo el stop va por debajo de la entrada." };
   const pts = (t.exit - t.entry) * dir;
   return { pts, usd: pts * val * t.qty, r: pts / risk, riskUsd: risk * val * t.qty };
@@ -2288,9 +2288,9 @@ function diario() {
     down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || ""])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
   $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
     const inc = JSON.parse(txt); if (!Array.isArray(inc)) throw new Error("formato");
-    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day)).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
-    const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)));
-    store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaciones nuevas${inc.length - ok.length ? `, ${inc.length - ok.length} descartadas por datos inválidos` : ""}.</div>`; draw();
+    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
+    const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)) && have.add(String(t.id))); // también descarta identificadores repetidos dentro del archivo
+    store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaci${add.length === 1 ? "ón nueva" : "ones nuevas"}${inc.length - ok.length ? `, ${inc.length - ok.length} descartada${inc.length - ok.length === 1 ? "" : "s"} por datos inválidos` : ""}.</div>`; draw();
   }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario.</div>'; }); e.target.value = ""; });
   draw();
 }

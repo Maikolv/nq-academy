@@ -814,3 +814,11 @@ test('Datos guardados: un valor de otro tipo que el esperado se sustituye por el
   assert.equal(store.get('c', {}).x, 1); assert.equal(store.get('c', null).x, 1); assert.equal(store.get('d', 7), 7);
   assert.equal(store.get('e', {}).length, undefined); assert.equal(store.get('e', ''), 'texto'); assert.equal(store.get('nada', false), false);
 });
+
+test('Diario: una operación con precio infinito o contratos desmedidos se rechaza', () => {
+  const source = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const tradeCalc = vm.runInNewContext(source.slice(source.indexOf('function tradeCalc'), source.indexOf('// Estadísticas del diario')) + ';tradeCalc');
+  const t = { dir: 'long', c: 'MNQ', entry: 27000, stop: 26980, exit: 27040, qty: 1 };
+  assert.equal(tradeCalc(t).r, 2); assert.ok(tradeCalc({ ...t, entry: '1e999', exit: '1e999' }).err); assert.ok(tradeCalc({ ...t, qty: 1e15 }).err); assert.equal(tradeCalc({ ...t, qty: 1000 }).err, undefined);
+  assert.match(source, /isNaN\(Date\.parse\(t\.day\)\)/); assert.match(source, /have\.add\(String\(t\.id\)\)/);
+});
