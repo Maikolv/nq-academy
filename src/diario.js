@@ -112,6 +112,20 @@ function dTable() {
   return `<div class="tw"><table><tr><th>Fecha</th><th>Hora NY</th><th>Operación</th><th>Setup</th><th>Entrada</th><th>Stop</th><th>Salida</th><th>Puntos</th><th>R</th><th>$</th><th>Plan</th><th>Nota</th><th></th></tr>${rows.map(t => `<tr><td style="white-space:nowrap">${esc(t.day)}</td><td>${journalTime(t.time) || "—"}</td><td style="white-space:nowrap">${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${esc(t.setup)}</td><td>${m2(t.entry)}</td><td>${m2(t.stop)}</td><td>${m2(t.exit)}</td><td class="${t.pts > 0 ? "up" : t.pts < 0 ? "down" : ""}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td>${m2(t.usd)}</td><td>${t.plan ? "sí" : '<span class="down">no</span>'}</td><td>${esc(t.note || "")}</td><td><button type="button" data-del="${t.id}" aria-label="Borrar la operación del ${esc(t.day)}" style="border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:2px 8px">×</button></td></tr>`).join("")}</table></div>`;
 }
 
+/* Agenda personal: taller «20 sesiones para publicar tu app con IA» (DataFox Academy). Lunes a viernes, del 4 al 29 de enero de 2027; cada sesión dura 2 horas. */
+const AGENDA = { start: "2027-01-04", weeks: [
+  ["Fundamentos y agentes", ["Cómo funcionan los LLM y qué modelo usar: iPhone, Private Cloud Compute o Claude", "Claude Code y Claude en Xcode: CLAUDE.md, plan mode, skills, subagentes y hooks", "Primer build en TestFlight"]],
+  ["Specs, pruebas y app heredada", ["Specs con criterios de aceptación y TDD con Swift Testing", "Arquitectura con @Observable, SwiftData y concurrencia de Swift 6", "Llevar una app de iOS 18 a Liquid Glass y al iPhone Duo sin romperla"]],
+  ["IA dentro de tu app", ["Verificar la app heredada en iOS 18, iOS 27 y el iPhone Duo", "Foundation Models: sesiones, @Generable, tools e imágenes", "Búsqueda semántica, RAG con citas y evals"]],
+  ["Siri, Spotlight y App Store", ["App Intents, Siri y Spotlight", "Seguridad, privacidad y consentimiento al usar Claude", "Capturas ES/EN, App Store Connect y envío a revisión"]]
+], due: { 7: "Entrega 1 · tu app guiada por specs", 11: "Entrega 2 · la app heredada, modernizada", 15: "Entrega 3 · tu app con IA", 20: "Entrega 4 · tu app en revisión" } };
+// Fecha de la sesión n (1 a 20): cinco por semana, de lunes a viernes.
+function agendaDate(n, start = AGENDA.start) { return new Date(Date.parse(start + "T12:00:00Z") + (Math.floor((n - 1) / 5) * 7 + (n - 1) % 5) * 86400000).toISOString().slice(0, 10); }
+function agendaHtml(today) {
+  const done = store.get("nq2.agenda", {}), n = Object.keys(done).filter(k => done[k]).length, next = [...Array(20)].map((_, i) => i + 1).find(i => !done[i]);
+  return `<p class="dim">Taller de DataFox Academy · 20 sesiones de 2 horas (20 min de concepto, 25 de demo, 55 de laboratorio y 20 de revisión). Hechas: <b>${n}/20</b>${next ? ` · siguiente: sesión ${next}, el ${agendaDate(next)}` : " · taller completo"}. Se guarda solo en este navegador.</p>
+  <div class="grid fill">${AGENDA.weeks.map(([t, pts], w) => `<div class="box"><h3>Semana ${w + 1} · ${esc(t)}</h3><ul style="margin:6px 0 8px;padding-left:18px">${pts.map(p => `<li>${esc(p)}</li>`).join("")}</ul>${[1, 2, 3, 4, 5].map(k => { const i = w * 5 + k, d = agendaDate(i); return `<label style="display:flex;gap:8px;align-items:baseline;padding:3px 0;cursor:pointer"><input type="checkbox" data-ag="${i}" ${done[i] ? "checked" : ""}><span class="${done[i] ? "dim" : d === today ? "am" : ""}">Sesión ${i} · ${d}${AGENDA.due[i] ? ` <span class="tag">${esc(AGENDA.due[i])}</span>` : ""}</span></label>`; }).join("")}</div>`).join("")}</div>`;
+}
 function diario() {
   const btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
   $("#app").innerHTML = `<h1>Diario · checklist previa y registro</h1>
@@ -120,8 +134,11 @@ function diario() {
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
   <h2>Operaciones</h2><div id="d-table"></div>
+  <h2>Agenda · taller de apps con IA</h2><div id="d-agenda"></div>
   <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia del diario (JSON)</button><button type="button" id="j-all" ${btn}>Copia completa · todo tu avance</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
   const num = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
+  const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda();
+  $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-table").innerHTML = dTable(); check(); };
   const check = () => { $("#d-check").innerHTML = dChecklist();
     const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };

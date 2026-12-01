@@ -1047,3 +1047,12 @@ test('Práctica: resultados con y sin cada condición marcada al entrar', () => 
   assert.equal(n.on.n, 2); assert.equal(n.on.exp, 0.5); assert.equal(n.off.n, 3);
   assert.equal(x.on.n, 0); assert.equal(x.on.exp, 0); assert.equal(x.off.n, 5, 'la operación antigua sin casillas no cuenta en ningún lado');
 });
+
+test('Agenda del taller: 20 sesiones de lunes a viernes, del 4 al 29 de enero', () => {
+  const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const { agendaDate, AGENDA } = vm.runInNewContext(src.slice(src.indexOf('const AGENDA'), src.indexOf('function agendaHtml')) + '\n({ agendaDate, AGENDA })');
+  assert.equal(agendaDate(1), '2027-01-04'); assert.equal(agendaDate(5), '2027-01-08'); assert.equal(agendaDate(6), '2027-01-11'); assert.equal(agendaDate(7), '2027-01-12');
+  assert.equal(agendaDate(11), '2027-01-18'); assert.equal(agendaDate(15), '2027-01-22'); assert.equal(agendaDate(20), '2027-01-29');
+  for (let i = 1; i <= 20; i++) { const wd = new Date(agendaDate(i) + 'T12:00:00Z').getUTCDay(); assert.ok(wd >= 1 && wd <= 5, 'sesión ' + i + ' cae en día hábil'); }
+  assert.equal(AGENDA.weeks.length, 4); assert.equal(Object.keys(AGENDA.due).join(), '7,11,15,20');
+});
