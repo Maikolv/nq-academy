@@ -298,6 +298,12 @@ function simInfo() {
   const md = document.getElementById("sim-mode"); if (md && document.activeElement !== md) md.value = SIM.live ? "live" : "replay";
   simFlow();
 }
+// Agrupa operaciones (con su R ya calculado) y resume cada grupo: cuántas, aciertos, total y esperanza en R.
+function simGroups(rows, key) {
+  const by = new Map(); for (const t of rows) { const k = key(t); if (k == null) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(t.r); }
+  return [...by].map(([k, a]) => { const total = a.reduce((x, y) => x + y, 0); return { k, n: a.length, win: a.filter(x => x > 0).length / a.length, total, exp: total / a.length }; });
+}
+const SIM_MIN_N = 5; // con menos operaciones un grupo todavía no dice nada
 function simStats() {
   const list = simPaper().map(t => ({ ...t, ...simNet(t) })), run = list.filter(t => t.run === SIM.run), el = document.getElementById("sim-stats"); if (!el) return;
   const b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}">${v}</b></div>`, sg = x => (x > 0 ? "up" : x < 0 ? "down" : ""), r2 = x => (x > 0 ? "+" : "") + x.toFixed(2) + "R";
@@ -305,10 +311,12 @@ function simStats() {
     const mn = Math.min(0, ...m.curve), mx = Math.max(0, ...m.curve), pts = m.curve.map((v, i) => `${(i / Math.max(1, m.curve.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
     return `<h3 style="margin:14px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">${title}</h3><div class="out" style="margin-top:0">${b("Operaciones", rows.length)}${b("Aciertos", Math.round(100 * wins / rows.length) + "%")}${b("Esperanza", r2(m.total / rows.length), sg(m.total))}${b("Total", r2(m.total), sg(m.total))}${b("Neto simulado", "$" + m2(usd), sg(usd))}${b("Factor de beneficio", isFinite(m.pf) ? m.pf.toFixed(2) : "∞")}${b("Peor caída", "−" + m.maxDD.toFixed(2) + "R")}${b("Duración media", Math.round(hold) + " min")}</div>
     ${rows.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="Curva de resultado acumulado en R" style="width:100%;height:46px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${m.total >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}`; };
-  const by = {}; for (const t of list) (by[t.setup || "Sin etiqueta"] = by[t.setup || "Sin etiqueta"] || []).push(t);
+  const tbl = (title, head, g) => `<div class="tw"><table><caption style="text-align:left;color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:0 0 6px">${title}</caption><tr><th>${head}</th><th>Ops.</th><th>Aciertos</th><th>Esperanza</th><th>Total R</th></tr>${g.map(x => `<tr${x.n < SIM_MIN_N ? ' class="dim"' : ""}><td>${esc(x.k)}</td><td>${x.n}</td><td>${Math.round(100 * x.win)}%</td><td class="${x.n < SIM_MIN_N ? "" : sg(x.exp)}">${r2(x.exp)}</td><td class="${x.n < SIM_MIN_N ? "" : sg(x.total)}">${r2(x.total)}</td></tr>`).join("")}</table></div>`;
+  const bySetup = simGroups(list, t => t.setup || "Sin etiqueta").sort((a, c) => c.n - a.n), byHour = simGroups(list, t => (t.t0 ? String(Math.floor(t.t0 / 60)).padStart(2, "0") + ":00" : null)).sort((a, c) => (a.k < c.k ? -1 : 1)), byDir = simGroups(list, t => (t.dir === "short" ? "Cortos" : "Largos"));
   el.innerHTML = !list.length ? '<p class="dim">Aún no hay operaciones de práctica. Las métricas aparecen con la primera.</p>'
     : `${block(run, "Esta repetición")}${block(list, "Toda tu práctica")}
-    <div class="tw" style="margin-top:10px"><table><tr><th>Setup</th><th>Ops.</th><th>Aciertos</th><th>Total R</th></tr>${Object.entries(by).sort((a, c) => c[1].length - a[1].length).map(([k, a]) => { const tot = a.reduce((s, t) => s + t.r, 0); return `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${Math.round(100 * a.filter(t => t.r > 0).length / a.length)}%</td><td class="${sg(tot)}">${r2(tot)}</td></tr>`; }).join("")}</table></div>
+    <div class="grid fill" style="margin-top:12px;align-items:flex-start">${tbl("Por setup", "Setup", bySetup)}${byHour.length ? tbl("Por hora de entrada · Nueva York", "Hora", byHour) : ""}${tbl("Por dirección", "Dirección", byDir)}</div>
+    <p class="dim" style="font-size:12.5px;margin:6px 0 0">Esperanza = R medio por operación, ya con comisiones. Las filas atenuadas tienen menos de ${SIM_MIN_N} operaciones: todavía no dicen nada. Son resultados de práctica simulada, no una predicción.</p>
     <div class="tw" style="margin-top:10px"><table><tr><th>Sesión</th><th>Hora</th><th>Operación</th><th>Entrada</th><th>Salida</th><th>Puntos</th><th>R</th><th>$ neto</th><th>Motivo</th></tr>${list.slice(-10).reverse().map(t => `<tr><td>${esc(t.day)}</td><td>${t.t0 ? simClock(t.t0) : ""}</td><td>${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${m2(t.entry)}</td><td>${m2(t.exit)}</td><td class="${sg(t.pts)}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td class="${sg(t.usd)}">${m2(t.usd)}</td><td>${esc(t.note || "")}</td></tr>`).join("")}</table></div>`;
 }
 function simRisk() {

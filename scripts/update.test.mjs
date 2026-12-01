@@ -837,3 +837,16 @@ test('Repaso espaciado: fallar programa para mañana y cada acierto en fecha lo 
   assert.equal(srsDue({ a: { step: 0, due: '2026-12-03' }, b: { step: 1, due: '2026-12-01' }, c: { step: 0, due: '2026-12-09' }, d: 'roto' }, '2026-12-03').join(), 'b,a');
   assert.equal(srsNext({ step: 0, due: '2026-12-31' }, true, '2027-01-02').due, '2027-01-05', 'cruza el cambio de año');
 });
+
+test('Práctica: el resumen por grupo cuenta, promedia y suma bien', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const cut = source.slice(source.indexOf('function simGroups'), source.indexOf('const SIM_MIN_N'));
+  const simGroups = vm.runInNewContext(cut + '\nsimGroups');
+  const rows = [{ s: 'A', r: 2, t0: 575 }, { s: 'A', r: -1, t0: 610 }, { s: 'B', r: -1, t0: 615 }, { s: 'A', r: 0.5 }];
+  const g = simGroups(rows, t => t.s), a = g.find(x => x.k === 'A'), b = g.find(x => x.k === 'B');
+  assert.equal(a.n, 3); assert.equal(a.total, 1.5); assert.equal(a.exp, 0.5); assert.equal(Math.round(a.win * 100), 67);
+  assert.equal(b.n, 1); assert.equal(b.win, 0); assert.equal(b.exp, -1);
+  const h = simGroups(rows, t => (t.t0 ? Math.floor(t.t0 / 60) : null));
+  assert.equal(h.length, 2, 'la operación sin hora queda fuera'); assert.equal(h.find(x => x.k === 10).n, 2); assert.equal(h.find(x => x.k === 9).total, 2);
+  assert.equal(simGroups([], t => t.s).length, 0);
+});
