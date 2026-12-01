@@ -256,14 +256,14 @@ test('Mercado: la semana de NQ conserva la sesión festiva aunque QQQ no tenga e
   await f.market(); const out = f.get('market.json');
   assert.equal(out.date, '2026-11-27'); assert.equal(out.previousWeek.high, 27000); assert.equal(out.previousWeek.low, 25000);
   assert.deepEqual(out.previousWeek.datesUsed, ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
-  assert.equal(f.calls.length, 2, 'reutiliza las dos descargas diarias existentes');
+  assert.equal(f.calls.length, 3, 'dos descargas diarias y una de velas de un minuto para fijar el cierre');
 });
 
 const holidays = JSON.parse(fs.readFileSync(new URL('../data/holidays.json', import.meta.url)));
 function panelFunctions(extra = {}) {
   const source = fs.readFileSync(new URL('../src/panel.js', import.meta.url), 'utf8');
   return vm.runInNewContext(source + '\n({sessionInfo,sourceFreshness,pLevels,pAlerts,pGamma,pChart,pWhen})', {
-    HOLIDAYS: holidays, esc: s => String(s), m2: x => Number(x).toFixed(2), store: { get: () => ({}) }, ...extra,
+    HOLIDAYS: holidays, REPLAY: {}, esc: s => String(s), m2: x => Number(x).toFixed(2), store: { get: () => ({}) }, ...extra,
   });
 }
 
@@ -313,7 +313,7 @@ test('Sesión CME: Navidad 2026 y Año Nuevo 2027; fuera del calendario no afirm
 
 test('Estado de fuentes: umbrales exactos y ninguna fecha de descarga oculta una vela vieja', () => {
   const { sourceFreshness, pWhen } = panelFunctions();
-  for (const [kind, hours] of Object.entries({ market: 120, calendar: 192, news: 24, streams: 2, alerts: 24 })) {
+  for (const [kind, hours] of Object.entries({ market: 120, calendar: 192, news: 24, streams: 2, alerts: 24, replay: 120 })) {
     const data = { date: '2026-11-30', updatedAt: '2026-11-30T00:00:00Z' }, stamp = Date.parse('2026-11-30T00:00:00Z');
     assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000).state, 'al día', kind);
     assert.equal(sourceFreshness(kind, data, stamp + hours * 3600000 + 1).state, 'viejo', kind);
@@ -527,4 +527,34 @@ test('Práctica: el actualizador acumula sesiones cerradas con volumen y no rees
   f.put('replay.json', { sessions: [{ date: '2026-11-20', bars: ['570,1,2,0,1,5'] }, { date: '2026-11-25', bars: ['570,9,9,9,9,9'] }] }); await f.replay();
   const merged = f.get('replay.json'); assert.equal(merged.sessions.map(s => s.date).join(), '2026-11-20,2026-11-25,2026-11-27'); assert.equal(merged.sessions[1].bars[0], '570,9,9,9,9,9', 'la sesión guardada se respeta');
   const g = fixture(t, () => json({ error: 'x' })); g.put('replay.json', { sessions: [] }); const b2 = g.raw('replay.json'); await g.replay(); assert.equal(g.raw('replay.json'), b2);
+});
+
+test('Práctica: una línea arrastrada solo se acepta del lado correcto del precio', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simDragOk } = vm.runInNewContext(source + '\n({simDragOk})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  assert.equal(simDragOk('stop', 99, 100, 'long'), true); assert.equal(simDragOk('stop', 101, 100, 'long'), false); assert.equal(simDragOk('stop', 101, 100, 'short'), true);
+  assert.equal(simDragOk('target', 101, 100, 'long'), true); assert.equal(simDragOk('target', 99, 100, 'long'), false); assert.equal(simDragOk('target', 99, 100, 'short'), true);
+  assert.equal(simDragOk('entry', 99, 100, 'long', 'limit'), true); assert.equal(simDragOk('entry', 101, 100, 'long', 'limit'), false, 'una límite de compra no cruza el precio');
+  assert.equal(simDragOk('entry', 101, 100, 'long', 'stop'), true); assert.equal(simDragOk('entry', 99, 100, 'short', 'stop'), true); assert.equal(simDragOk('entry', 101, 100, 'short', 'stop'), false);
+  assert.equal(simDragOk('stop', 100, 100, 'long'), false); assert.equal(simDragOk('stop', 0, 100, 'long'), false);
+});
+
+test('Mercado: el cierre sale de la sesión terminada, los extremos contaminados se descartan y un cierre publicado no se reescribe', async t => {
+  const evening = new Date('2026-12-01T02:00:00Z'); // 21:00 NY del 30: ya corre la sesión del 1 de diciembre
+  const days = Array.from({ length: 20 }, (_, i) => Date.parse('2026-11-01T05:00:00Z') / 1000 + i * 86400).concat(Date.parse('2026-11-30T05:00:00Z') / 1000);
+  const dc = days.map((_, i) => 26000 + i), daily = isNq => { const c = isNq ? [...dc.slice(0, -1), 27100.5] : dc.map(x => x / 40), h = c.map(x => x + 10), l = c.map(x => x - 10);
+    if (isNq) { h[h.length - 1] = 27300; l[l.length - 1] = 26768.25; } // el máximo 27300 lo hizo la sesión nocturna; el mínimo es legítimo
+    return json({ chart: { result: [{ meta: {}, timestamp: days, indicators: { quote: [{ open: c, high: h, low: l, close: c }] } }] } }); };
+  const s0 = Date.parse('2026-11-29T23:00:00Z') / 1000, sess = Array.from({ length: 700 }, (_, i) => s0 + i * 60), night = Array.from({ length: 60 }, (_, i) => Date.parse('2026-11-30T23:00:00Z') / 1000 + i * 60);
+  const mts = [...sess, ...night], mc = [...sess.map((_, i) => 27000 + (i % 50)), ...night.map(() => 27290)]; mc[699] = 27085.25;
+  const minute = json({ chart: { result: [{ timestamp: mts, indicators: { quote: [{ open: mc, high: mc.map((x, i) => (i < 700 ? x + 5 : 27300)), low: mc.map(x => x - 5), close: mc, volume: mc.map(() => 1) }] } }] } });
+  const f = fixture(t, url => url.includes('interval=1m') ? minute.clone() : daily(url.includes('NQ%3DF')), { now: () => evening });
+  await f.market(); const out = f.get('market.json');
+  assert.equal(out.date, '2026-11-30'); assert.equal(out.last, 27085.25, 'cierre de la sesión, no el precio nocturno'); assert.match(out.closeBasis, /sesión terminada/);
+  assert.equal(out.high, 27090.25, 'el máximo nocturno se descarta'); assert.equal(out.low, 26768.25, 'el mínimo legítimo se conserva');
+  const before = f.raw('market.json'); await f.market(); assert.equal(f.raw('market.json'), before); assert.ok(f.logs.some(l => /ya está publicado/.test(l)));
+});
+
+test('Workflow: hay ejecuciones dentro de la pausa de 17:00 a 18:00 de Nueva York en invierno y en verano', () => {
+  assert.match(fs.readFileSync(new URL('../.github/workflows/update.yml', import.meta.url), 'utf8'), /cron: "20 21,22 \* \* 1-5"/);
 });

@@ -229,6 +229,33 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
       .filter(b => !(b.t === liveT && nyHour(b.t) >= 18) && [b.o, b.h, b.l, b.c].every(Number.isFinite) && b.h >= b.l && (b.d < todayNY || (b.d === todayNY && +ny.hour >= 18)));
   }
 
+  // Velas de un minuto de NQ (5 días): las comparten el cierre diario y la práctica. null si la descarga falla.
+  let minuteCache;
+  async function minutes() {
+    if (minuteCache !== undefined) return minuteCache;
+    try {
+      const j = await (await request('https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?range=5d&interval=1m')).json();
+      const r = j.chart?.result?.[0], q = r?.indicators?.quote?.[0];
+      if (j.chart?.error || !Array.isArray(r?.timestamp) || !q) throw new Error('Serie inválida');
+      minuteCache = { ts: r.timestamp, q };
+    } catch { minuteCache = null; }
+    return minuteCache;
+  }
+  // Sesiones de Globex (18:00 del día anterior a 17:00, hora de NY) reconstruidas con las velas de un minuto.
+  // Una sesión terminada ya no cambia, a diferencia de la vela diaria del proveedor, que sigue moviéndose de noche.
+  function sessionsFromMinutes(mins) {
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const parts = ms => Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p => [p.type, p.value])), next = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const tradeDate = ms => { const p = parts(ms), m = +p.hour * 60 + +p.minute, d = `${p.year}-${p.month}-${p.day}`; return m >= 1020 && m < 1080 ? null : m >= 1080 ? next(d) : d; };
+    const out = new Map(), n = parts(now().getTime()), nowMin = +n.hour * 60 + +n.minute, today = `${n.year}-${n.month}-${n.day}`, current = nowMin >= 1080 ? next(today) : today;
+    mins.ts.forEach((t, i) => { const v = [mins.q.open?.[i], mins.q.high?.[i], mins.q.low?.[i], mins.q.close?.[i]]; if (!v.every(Number.isFinite) || v[1] < v[2]) return;
+      const d = tradeDate(t * 1000); if (!d) return; const s = out.get(d) || { o: v[0], h: -Infinity, l: Infinity, c: v[3], n: 0 };
+      s.h = Math.max(s.h, v[1]); s.l = Math.min(s.l, v[2]); s.c = v[3]; s.n++; out.set(d, s); });
+    // Terminada: su fecha ya pasó, o es hoy y estamos en la pausa de las 17:00.
+    for (const [d, s] of out) s.done = d < current && !(d === today && nowMin < 1020);
+    return { sessions: out, halt: nowMin >= 1020 && nowMin < 1080, next };
+  }
+
   async function market() {
     try {
       const nqAll = await daily('NQ=F'), qqqAll = await daily('QQQ');
@@ -237,13 +264,24 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
       // La razón usa la misma fecha; el ATR y la vela anterior conservan las sesiones NQ
       // que existan aunque QQQ no haya negociado (p. ej. un festivo de acciones).
       const nq = nqAll.filter(b => b.d <= lastAligned.d);
+      const prevFile = read('market.json', {});
+      // Un cierre ya publicado no se reescribe: el proveedor sigue moviendo esa vela con la sesión nocturna.
+      if (typeof prevFile.date === 'string' && prevFile.date === nq.at(-1)?.d && prevFile.last > 0) { log(`Mercado: el cierre del ${prevFile.date} ya está publicado; no se reescribe.`); return; }
+      const mins = await minutes(), ms = mins ? sessionsFromMinutes(mins) : null, ses = ms?.sessions.get(nq.at(-1)?.d);
+      let closeBasis = 'vela diaria del proveedor';
+      if (ses && ses.done && ses.n >= 600) { // cierre de la sesión terminada; los extremos diarios solo se descartan si la sesión siguiente ya los alcanzó
+        const bar = nq.at(-1), after = ms.sessions.get(ms.next(bar.d)), halt = ms.halt && !after;
+        bar.c = ses.c;
+        if (!halt && after) { if (after.h >= bar.h) bar.h = Math.max(ses.h, bar.c); if (after.l <= bar.l) bar.l = Math.min(ses.l, bar.c); }
+        closeBasis = 'último precio de la sesión terminada (velas de 1 minuto, 18:00–17:00 NY)';
+      }
       if (nq.length < 15) throw new Error('Historial insuficiente');
       const last = nq.at(-1), prev = nq.at(-2), qqq = qqqAll.find(b => b.d === last.d), r2 = x => Math.round(x * 4) / 4;
       const tail = nq.slice(-15), tr = tail.slice(1).map((b, i) => Math.max(b.h - b.l, Math.abs(b.h - tail[i].c), Math.abs(b.l - tail[i].c)));
       const out = { date: last.d, last: r2(last.c), high: r2(last.h), low: r2(last.l), prevHigh: r2(prev.h), prevLow: r2(prev.l), prevClose: r2(prev.c),
         atr14: Math.round(tr.reduce((a, b) => a + b, 0) / tr.length), qqq: +qqq.c.toFixed(2), ratio: +(last.c / qqq.c).toFixed(3),
         updatedAt: now().toISOString(), previousWeek: previousWeekLevels(nqAll, nyDate(now())),
-        source: 'Yahoo Finance · serie diaria NQ=F/QQQ existente', priceType: 'daily_close', realtime: false };
+        source: 'Yahoo Finance · serie diaria NQ=F/QQQ existente', closeBasis, priceType: 'daily_close', realtime: false };
       if (!(out.last > 1000 && out.qqq > 0 && out.atr14 > 0 && Number.isFinite(out.ratio))) throw new Error('Datos fuera de rango');
       // El proveedor a veces deja vacía la vela de ayer durante unas horas: nunca se sustituye un cierre por otro más antiguo.
       const prevDate = read('market.json', {}).date;
@@ -267,9 +305,8 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
   // Última sesión regular completa de NQ en velas de un minuto, para el simulador de práctica (F10).
   async function replay() {
     try {
-      const j = await (await request('https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?range=5d&interval=1m')).json();
-      const r = j.chart?.result?.[0], q = r?.indicators?.quote?.[0];
-      if (j.chart?.error || !Array.isArray(r?.timestamp) || !q) throw new Error('Serie inválida');
+      const mins = await minutes(); if (!mins) throw new Error('Serie inválida');
+      const r = { timestamp: mins.ts }, q = mins.q;
       const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
       const parts = ms => Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
       const n = parts(now().getTime()), today = `${n.year}-${n.month}-${n.day}`, closed = +n.hour * 60 + +n.minute >= 975; // 16:15 NY

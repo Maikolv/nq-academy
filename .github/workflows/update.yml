@@ -2,6 +2,7 @@ name: Actualizar datos
 on:
   schedule:
     - cron: "30 11 * * 1-5"   # antes de la apertura de NY
+    - cron: "20 21,22 * * 1-5"   # pausa de 17:00–18:00 NY (verano e invierno): el cierre del día ya es definitivo
     - cron: "30 23 * * 1-5"   # después de 18:00 NY, también con horario de verano
     - cron: "5,35 13-20 * * 1-5"  # durante la sesión: enlaces de directos
     - cron: "35 0,6 * * *"   # también fin de semana: Telegram retiene updates 24 h

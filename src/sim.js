@@ -37,6 +37,15 @@ function simNet(t) {
   const s = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, pts = (t.exit - t.entry) * s, risk = Math.abs(t.entry - t.stop) * val * t.qty, usd = pts * val * t.qty - (t.fee || 0) * t.qty;
   return { pts, usd, r: risk > 0 ? usd / risk : 0, risk };
 }
+// Mover una línea arrastrándola. kind: "stop" | "target" de una posición, o "entry" de una orden pendiente.
+// El stop solo puede quedar del lado de la pérdida y el objetivo del lado de la ganancia respecto al precio actual;
+// una orden límite no puede cruzar el precio (pasaría a ser otra orden).
+function simDragOk(kind, price, px, dir, type) {
+  const long = dir !== "short"; if (!(price > 0) || price === px) return false;
+  if (kind === "stop") return long ? price < px : price > px;
+  if (kind === "target") return long ? price > px : price < px;
+  return type === "limit" ? (long ? price < px : price > px) : (long ? price > px : price < px);
+}
 const simClock = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 // Sesiones disponibles, de más antigua a más reciente. Acepta el formato antiguo (una sola) y velas como texto "m,o,h,l,c,v".
 function simSessions(R) {
@@ -164,7 +173,7 @@ function sim() {
     <button type="button" id="sim-rand" ${st}>Empezar en un punto al azar</button></div>
    <canvas id="sim-cv" style="width:100%;height:420px;display:block;border:1px solid var(--line)" role="img" aria-label="Gráfico de velas de la sesión repetida, con volumen, VWAP y niveles"></canvas>
    <div class="bar" style="margin-top:4px" aria-hidden="true"><i id="sim-prog" style="width:0"></i></div>
-   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico.</span></div>
+   <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Las líneas de stop, objetivo y orden también se pueden arrastrar.</span></div>
    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="sim-play">▶ Reproducir</button><button type="button" id="sim-next" ${st}>Siguiente vela</button><button type="button" id="sim-skip" ${st}>+15 min</button><button type="button" id="sim-reset" ${st}>Reiniciar sesión</button>
     <select id="sim-speed" aria-label="Velocidad" ${st}>${opt([[1000, "1 vela por segundo"], [600, "Rápido"], [250, "Muy rápido"], [80, "Máximo"]], cfg.speed)}</select></div>
    <div id="sim-info"></div>
@@ -214,7 +223,7 @@ function sim() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + [["sesion", "entrada_hora", "salida_hora", "contrato", "direccion", "setup", "entrada", "stop_inicial", "salida", "contratos", "puntos", "R", "usd_neto", "motivo"], ...rows].map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "practica-nq.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   // Herramientas de gráfico: un clic fija la entrada, el stop o el objetivo. Con posición abierta, mueve su stop u objetivo.
   const setTool = k => { SIM.tool = SIM.tool === k ? null : k; document.querySelectorAll("[data-simtool]").forEach(b => { const on2 = b.dataset.simtool === SIM.tool; b.setAttribute("aria-pressed", on2); b.style.borderColor = on2 ? "var(--amber)" : ""; b.style.color = on2 ? "var(--amber)" : ""; });
-    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico."; };
+    el("sim-cv").style.cursor = SIM.tool ? "crosshair" : ""; el("sim-toolmsg").textContent = SIM.tool ? "Haz clic en el gráfico a la altura del precio que quieras." : "Elige una herramienta y haz clic en el gráfico. Las líneas de stop, objetivo y orden también se pueden arrastrar."; };
   document.querySelectorAll("[data-simtool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.simtool)));
   el("sim-cv").addEventListener("click", e => {
     if (!SIM.tool || !SIM.view) return; const r = el("sim-cv").getBoundingClientRect(), v = SIM.view, price = Math.round((v.hi - (e.clientY - r.top - 6) / v.CH * (v.hi - v.lo)) * 4) / 4, px = simBars()[SIM.i][4], p = SIM.pos, tool = SIM.tool;
@@ -226,6 +235,22 @@ function sim() {
     else if (tool === "entry") { if (p) simSay("Ya hay una posición abierta: la entrada no se puede mover.", false); else { el("sim-price").value = price; el("sim-type").value = "auto"; simSay(`Entrada marcada en ${m2(price)}. Pulsa Comprar o Vender para dejar la orden.`); } }
     else { const ref = num("price") > 0 && el("sim-type").value !== "market" ? num("price") : px, d = Math.abs(ref - price); if (d > 0) { el("sim-" + tool).value = d; simSay(`${tool === "stop" ? "Stop" : "Objetivo"} a ${m2(d)} puntos de la entrada (${m2(price)}).`); } }
     setTool(null); simRisk(); simPaint(); });
+  // Arrastrar: las líneas de stop y objetivo de la posición, o la de entrada de una orden pendiente (se lleva su stop y objetivo).
+  const cvEl = el("sim-cv"), priceAt = e => { const r = cvEl.getBoundingClientRect(), v = SIM.view; return Math.round((v.hi - (e.clientY - r.top - 6) / v.CH * (v.hi - v.lo)) * 4) / 4; };
+  const nearLine = e => { if (!SIM.view || SIM.tool) return null; const r = cvEl.getBoundingClientRect(), v = SIM.view, yOf = p => 6 + (v.hi - p) / (v.hi - v.lo) * v.CH, yy = e.clientY - r.top;
+    const cands = SIM.pos ? [["stop", SIM.pos.stop], ["target", SIM.pos.target]] : SIM.pend ? [["entry", SIM.pend.price]] : [];
+    return (cands.filter(c => c[1] > 0 && Math.abs(yOf(c[1]) - yy) <= 8).sort((a, b) => Math.abs(yOf(a[1]) - yy) - Math.abs(yOf(b[1]) - yy))[0] || [null])[0]; };
+  let drag = null;
+  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) return; drag = k; simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
+  cvEl.addEventListener("pointermove", e => { if (!drag) { cvEl.style.cursor = SIM.tool ? "crosshair" : nearLine(e) ? "ns-resize" : ""; return; }
+    const price = priceAt(e), px = simBars()[SIM.i][4], p = SIM.pos, o = SIM.pend;
+    if (drag === "entry" && o) { if (simDragOk("entry", price, px, o.dir, o.type)) o.price = price; }
+    else if (p && simDragOk(drag, price, px, p.dir)) p[drag] = price;
+    simDraw(); });
+  const endDrag = () => { if (!drag) return; const what = drag === "stop" ? "Stop" : drag === "target" ? "Objetivo" : "Entrada", v = drag === "entry" ? SIM.pend && SIM.pend.price : SIM.pos && SIM.pos[drag];
+    drag = null; if (v > 0) simSay(`${what} movido a ${m2(v)} arrastrando la línea.`); simSave(); simPaint(); };
+  cvEl.addEventListener("pointerup", endDrag); cvEl.addEventListener("pointercancel", endDrag);
+  cvEl.style.touchAction = "none"; // en pantallas táctiles el dedo arrastra la línea en vez de desplazar la página
   SIM.keys = e => { if (!el("sim-cv") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase(), map = { " ": toggle, arrowright: () => { simPause(); simAdvance(); }, b: () => order("long"), s: () => order("short"), c: () => { simClose(simBars()[SIM.i][4], "cierre manual"); simPaint(); } };
     if (map[k]) { e.preventDefault(); map[k](); } };

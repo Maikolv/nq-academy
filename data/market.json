@@ -1,6 +1,6 @@
 {
  "date": "2026-11-30",
- "last": 27100.5,
+ "last": 27085.25,
  "high": 27239.5,
  "low": 26768.25,
  "prevHigh": 26868.75,
@@ -8,8 +8,8 @@
  "prevClose": 26765,
  "atr14": 1023,
  "qqq": 658.15,
- "ratio": 41.177,
- "updatedAt": "2026-12-01T02:16:51.662Z",
+ "ratio": 41.154,
+ "updatedAt": "2026-11-30T23:02:03.125Z",
  "previousWeek": {
   "referenceDate": "2026-11-30",
   "start": "2026-11-23",
@@ -24,6 +24,7 @@
   "low": 25027.5
  },
  "source": "Yahoo Finance · serie diaria NQ=F/QQQ existente",
+ "closeBasis": "último precio de la sesión terminada (velas de 1 minuto, 18:00–17:00 NY)",
  "priceType": "daily_close",
  "realtime": false
 }

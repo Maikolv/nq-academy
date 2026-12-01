@@ -57,10 +57,10 @@ const pDur = m => !Number.isFinite(m) ? "—" : m >= 1440 ? `${Math.floor(m / 14
 const pNum = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
 const pBox = (title, body, src) => `<section class="box"><h3>${title}</h3>${body}<p class="dim" style="font-size:11.5px;margin:8px 0 0;overflow-wrap:anywhere">${src}</p></section>`;
 
-const P_FRESHNESS_HOURS = { market: 120, calendar: 192, news: 24, streams: 2, alerts: 24 };
+const P_FRESHNESS_HOURS = { market: 120, calendar: 192, news: 24, streams: 2, alerts: 24, replay: 120 };
 function sourceFreshness(kind, data, now = Date.now()) {
   // Mercado se fecha por la vela, no por cuándo se descargó. Los demás, por consulta.
-  const stamp = kind === "market" ? data.date : data.updatedAt || (kind === "calendar" ? data.date : null);
+  const stamp = kind === "market" || kind === "replay" ? data.date : data.updatedAt || (kind === "calendar" ? data.date : null);
   const time = typeof stamp === "string" && stamp ? Date.parse(stamp) : NaN;
   if (!Number.isFinite(time)) return { state: "falta", stamp: null, hours: null };
   const hours = (Number(now) - time) / 3600000;
@@ -139,6 +139,7 @@ function pStatus() {
   ${row("news", "Reserva Federal · titulares", NEWS, "Fecha de descarga del RSS; cada titular tiene su fecha de publicación.")}
   ${row("streams", "YouTube · directos", LIVE, "Estado verificado por la API en esa consulta.")}
   ${row("alerts", "Telegram · bot propio", ALERTS, `Última consulta correcta; ${(ALERTS.alerts || []).length} alertas guardadas.`)}
+  ${row("replay", "Yahoo · sesiones de práctica", REPLAY, `Fecha de la última sesión guardada; ${(REPLAY.sessions || []).length || (REPLAY.bars ? 1 : 0)} disponibles en F10.`)}
   ${holidayRow()}
   ${missing("NQ en vivo", "Sin licencia gratuita de publicación verificada.")}
   ${missing("Gamma (GEX)", "Sin cadenas autorizadas ni niveles calculados.")}

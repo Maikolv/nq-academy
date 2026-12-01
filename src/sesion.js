@@ -13,7 +13,7 @@ const VERSOS = [
   ["Mejor es el fin del negocio que su principio: mejor es el sufrido de espíritu que el altivo de espíritu.", "Eclesiastés 7:8", "La paciencia para esperar el nivel pesa más que la urgencia por entrar."],
   ["El hombre de verdad tendrá muchas bendiciones: mas el que se apresura a enriquecer, no será sin culpa.", "Proverbios 28:20", "Crecer despacio y con reglas; nada de recuperar a toda prisa."],
   ["En el día que temo, yo en ti confío.", "Salmos 56:3", "Si sientes miedo, reduce tamaño o no operes: también es una decisión."],
-  ["Estad quietos, y conoced que yo soy Dios.", "Salmos 46:10", "No hacer nada cuando no hay setup es operar bien."],
+  ["Estad quietos, y conoced que yo soy Dios…", "Salmos 46:10", "No hacer nada cuando no hay setup es operar bien."],
 ];
 // Runas de abundancia que acompañan la marca. Son un adorno con significado tradicional, no una promesa.
 const RUNAS = [["ᚠ", "Fehu", "abundancia y fruto del trabajo"], ["ᛃ", "Jera", "cosecha: lo sembrado con paciencia"], ["ᛋ", "Sowilo", "claridad y buen rumbo"], ["ᚹ", "Wunjo", "alegría y armonía"], ["ᛏ", "Tiwaz", "disciplina y justicia"]];
