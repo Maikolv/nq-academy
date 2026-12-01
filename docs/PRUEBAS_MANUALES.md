@@ -34,3 +34,18 @@ El 1 de diciembre de 2026 se abrió primero el sitio publicado con red y se mant
 | --- | --- |
 | Chrome 158.0.8127.38 | Network → Offline. Apareció «SIN CONEXIÓN · datos guardados». F2 volvió a abrir después de recargar y F9 mostró el formulario del diario. Al elegir No throttling desapareció el aviso. |
 | Edge 158.0.4370.45 | Red → Desconectado. Apareció el aviso, abrieron F3 y F9 y se recargó F9 con la red aún desactivada. Al elegir Sin limitación desapareció el aviso. |
+
+## Registro de teléfono
+
+El 1 de diciembre de 2026 Windows no detectó una interfaz Android y no había `adb` en PATH ni en la ruta habitual del SDK. Chrome de escritorio interrumpió la automatización al activar el modo dispositivo, antes de confirmar la entrada táctil.
+
+| Prueba | Fecha y navegador | Entorno | Resultado observado |
+| --- | --- | --- | --- |
+| Diseño de las once vistas | 2026-12-01 · Chromium integrado en Codex | emulado en PC | A 375 px y 768 px las once rutas abrieron sin desbordar el documento. Esta comprobación midió el ancho y no incluyó gestos táctiles. |
+| Voz, velocidad y detención en F2 | 2026-12-01 · Chrome 158.0.8127.38 | emulado en PC | Pendiente de comprobar el audio y los controles en el modo dispositivo. |
+| Micrófono y transcripción en F2 | 2026-12-01 · Chrome 158.0.8127.38 | emulado en PC | Pendiente de probar transcripción y entrada escrita en la interfaz móvil. |
+| JSON y CSV del diario; restauración | 2026-12-01 · Chrome 158.0.8127.38 | emulado en PC | Pendiente de completar el intercambio de archivos en el modo dispositivo. |
+| Monitor de directos F5 | 2026-12-01 · Chromium integrado en Codex | emulado en PC | Abrió la vista a 375 px. Queda por comprobar la reproducción en dos reproductores. |
+| Arrastre, stop y cierre de práctica F10 | 2026-12-01 · Chrome 158.0.8127.38 | emulado en PC | Pendiente. DevTools abrió, pero no se pudo validar la emulación táctil a 375 × 812. |
+| Instalación y uso sin red en ventana propia | 2026-12-01 · Chrome 158.0.8127.38 y Edge 158.0.4370.45 | emulado en PC | Se comprobó la caché en pestañas de escritorio. Queda por instalar y verificar la apertura y el uso desde el icono. |
+| Repetición de los pasos en el dispositivo | 2026-12-01 · sin navegador disponible | teléfono real | Pendiente de conectar un dispositivo. |
