@@ -464,3 +464,34 @@ test('Diseño: cambiar de vista no borra las clases del contenedor principal', (
   assert.ok(!/\$\("#app"\)\.className\s*=/.test(engine), 'usar classList para no perder la clase wrap');
   assert.match(fs.readFileSync(new URL('../src/shell.html', import.meta.url), 'utf8'), /<main[^>]*class="[^"]*wrap[^"]*"[^>]*id="app"|<main[^>]*id="app"[^>]*class="[^"]*wrap/);
 });
+
+test('Práctica: el stop manda si la vela toca stop y objetivo; largos y cortos', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simExit, simClock } = vm.runInNewContext(source + '\n({simExit,simClock})', { window: { addEventListener() {} }, document: {} });
+  const long = { dir: 'long', entry: 100, stop: 95, target: 110 }, short = { dir: 'short', entry: 100, stop: 105, target: 90 };
+  assert.equal(simExit(long, [570, 100, 104, 96, 101]), null);
+  assert.deepEqual({ ...simExit(long, [570, 100, 111, 96, 101]) }, { exit: 110, why: 'objetivo' });
+  assert.deepEqual({ ...simExit(long, [570, 100, 111, 94, 101]) }, { exit: 95, why: 'stop' });
+  assert.deepEqual({ ...simExit(short, [570, 100, 106, 99, 101]) }, { exit: 105, why: 'stop' });
+  assert.deepEqual({ ...simExit(short, [570, 100, 101, 89, 95]) }, { exit: 90, why: 'objetivo' });
+  assert.equal(simExit({ ...long, target: 0 }, [570, 100, 500, 96, 101]), null, 'sin objetivo no sale por arriba'); assert.equal(simClock(570), '09:30');
+});
+
+test('Práctica: el actualizador guarda solo una sesión regular cerrada y no la cambia por una más antigua', async t => {
+  const mk = (day, n) => Array.from({ length: n }, (_, i) => Date.parse(day + 'T14:30:00Z') / 1000 + i * 60); // 9:30 NY en horario de invierno
+  const ts = [...mk('2026-11-27', 390), ...mk('2026-11-30', 31)], c = ts.map((_, i) => 27000 + (i % 7));
+  const f = fixture(t, () => json({ chart: { result: [{ timestamp: ts, indicators: { quote: [{ open: c, high: c.map(x => x + 2), low: c.map(x => x - 2), close: c }] } }] } }));
+  await f.replay(); const out = f.get('replay.json'); // "ahora" es el 30 a las 10:00 NY: la sesión de hoy no está cerrada
+  assert.equal(out.date, '2026-11-27'); assert.equal(out.bars.length, 390); assert.equal(out.bars[0][0], 570); assert.equal(out.bars.at(-1)[0], 959);
+  f.put('replay.json', { date: '2026-11-30', bars: [[570, 1, 2, 0, 1]] }); const before = f.raw('replay.json');
+  await f.replay(); assert.equal(f.raw('replay.json'), before);
+  const g = fixture(t, () => json({ error: 'x' })); g.put('replay.json', { date: '2026-11-27', bars: [] }); const b2 = g.raw('replay.json'); await g.replay(); assert.equal(g.raw('replay.json'), b2);
+});
+
+test('Sesión: cada versículo trae texto, cita y reflexión, y no hay promesas de ganancia', () => {
+  const source = fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8');
+  const cut = source.slice(source.indexOf('const VERSOS'), source.indexOf('function versoShow'));
+  const { VERSOS, RUNAS } = vm.runInNewContext(cut + '\n({VERSOS,RUNAS})', {});
+  assert.ok(VERSOS.length >= 10); for (const v of VERSOS) { assert.equal(v.length, 3); assert.ok(v[0].length > 20 && /\d+:\d+/.test(v[1]) && v[2].length > 15); }
+  assert.equal(RUNAS.length, 5); assert.ok(!/garantiz|ganar[áa]s|te har[áa] rico/i.test(source));
+});

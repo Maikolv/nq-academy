@@ -1,0 +1,54 @@
+/* ============ SESIÓN: versículo al entrar, runas y monitor de directos ============ */
+
+// Versículos para entrar con calma (Reina-Valera 1909, dominio público). Uno al azar cada vez que se abre la página.
+const VERSOS = [
+  ["Por nada estéis afanosos; sino sean notorias vuestras peticiones delante de Dios en toda oración y ruego, con hacimiento de gracias.", "Filipenses 4:6", "La ansiedad no mejora ninguna entrada. El plan ya está escrito: síguelo."],
+  ["Porque no nos ha dado Dios el espíritu de temor, sino el de fortaleza, y de amor, y de templanza.", "2 Timoteo 1:7", "Templanza: el tamaño y el stop se deciden antes, no con miedo."],
+  ["Los pensamientos del solícito ciertamente van a abundancia; mas todo presuroso, indefectiblemente a pobreza.", "Proverbios 21:5", "Preparar la sesión rinde; la prisa cuesta."],
+  ["Mejor es el que tarde se aira que el fuerte; y el que se enseñorea de su espíritu, que el que toma una ciudad.", "Proverbios 16:32", "Dominarse tras una pérdida vale más que acertar una operación."],
+  ["Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán.", "Mateo 6:34", "Una sesión a la vez. La de hoy no tiene que recuperar la de ayer."],
+  ["No temas, que yo soy contigo; no desmayes, que yo soy tu Dios que te esfuerzo: siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia.", "Isaías 41:10", "Una pérdida dentro del plan es parte del trabajo, no una amenaza."],
+  ["Fíate de Jehová de todo tu corazón, y no estribes en tu prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas.", "Proverbios 3:5-6", "Humildad ante el mercado: el stop existe porque puedes estar equivocado."],
+  ["Mira que te mando que te esfuerces y seas valiente: no temas ni desmayes, porque Jehová tu Dios será contigo en donde quiera que fueres.", "Josué 1:9", "Valentía es ejecutar tu setup cuando aparece y quedarte quieto cuando no."],
+  ["Mejor es el fin del negocio que su principio: mejor es el sufrido de espíritu que el altivo de espíritu.", "Eclesiastés 7:8", "La paciencia para esperar el nivel pesa más que la urgencia por entrar."],
+  ["El hombre de verdad tendrá muchas bendiciones: mas el que se apresura a enriquecer, no será sin culpa.", "Proverbios 28:20", "Crecer despacio y con reglas; nada de recuperar a toda prisa."],
+  ["En el día que temo, yo en ti confío.", "Salmos 56:3", "Si sientes miedo, reduce tamaño o no operes: también es una decisión."],
+  ["Estad quietos, y conoced que yo soy Dios.", "Salmos 46:10", "No hacer nada cuando no hay setup es operar bien."],
+];
+// Runas de abundancia que acompañan la marca. Son un adorno con significado tradicional, no una promesa.
+const RUNAS = [["ᚠ", "Fehu", "abundancia y fruto del trabajo"], ["ᛃ", "Jera", "cosecha: lo sembrado con paciencia"], ["ᛋ", "Sowilo", "claridad y buen rumbo"], ["ᚹ", "Wunjo", "alegría y armonía"], ["ᛏ", "Tiwaz", "disciplina y justicia"]];
+const runasHtml = () => `<span class="runas" aria-label="Runas de abundancia">${RUNAS.map(r => `<span title="${r[1]}: ${r[2]}" aria-hidden="true">${r[0]}</span>`).join("")}</span>`;
+function versoShow() {
+  if (document.getElementById("verso")) return;
+  const v = VERSOS[Math.floor(Math.random() * VERSOS.length)], el = document.createElement("section");
+  el.id = "verso"; el.className = "wrap";
+  el.innerHTML = `<div class="verso"><div>${runasHtml()}<blockquote>«${v[0]}»</blockquote><p><b>${v[1]}</b> · Reina-Valera 1909</p><p class="dim">${v[2]}</p></div><button type="button" class="btn ghost" id="verso-x" aria-label="Cerrar el versículo">Empezar la sesión</button></div>`;
+  document.querySelector("main").before(el);
+  document.getElementById("verso-x").addEventListener("click", () => el.remove());
+}
+versoShow();
+document.querySelectorAll("footer .sig").forEach(s => s.insertAdjacentHTML("beforeend", runasHtml()));
+
+// Monitor de directos (F5): hasta dos directos del canal incrustados, lado a lado, junto a las herramientas.
+function monitorHtml() {
+  const live = (LIVE.videos || []).filter(v => /^[\w-]{11}$/.test(v.id) && v.live);
+  if (!live.length) return '<p class="dim">No hay directos en vivo en la última consulta. Cuando los haya, podrás cargarlos aquí.</p>';
+  const pickId = re => (live.find(v => re.test(v.t) && /NQ|Nasdaq|NDX/i.test(v.t)) || live.find(v => re.test(v.t)) || live[0]).id, saved = store.get("nq2.mon", {});
+  const sel = (id, def) => `<label>${id === "a" ? "Ventana 1 · heatmap" : "Ventana 2 · gamma"}<select id="mon-${id}">${live.map(v => `<option value="${v.id}" ${v.id === (saved[id] || def) ? "selected" : ""}>${esc(v.t.slice(0, 70))}</option>`).join("")}</select></label>`;
+  return `<form class="calc" onsubmit="return false">${sel("a", pickId(/bookmap|heatmap/i))}${sel("b", pickId(/gex|gamma/i))}<label>&nbsp;<button type="button" class="btn" id="mon-load">Cargar directos</button></label></form>
+  <div id="mon-frames" class="mon"></div>
+  <p class="dim">Los directos son del canal Forex Trading y se ven con la sesión de YouTube de tu navegador. Si uno es solo para miembros y no carga aquí, ábrelo en YouTube con el enlace de la tabla de abajo. El directo llega con unos segundos de retraso: sirve para leer contexto, no para ejecutar al tick.</p>`;
+}
+function monitorInject() {
+  const s = document.getElementById("streams"), app = document.getElementById("app");
+  if (!s || !app.querySelector("#lv") || document.getElementById("mon")) return; // solo en la vista Directo
+  const h1 = app.querySelector("h1"); if (!h1) return;
+  const box = document.createElement("section"); box.id = "mon"; box.style.columnSpan = "all";
+  box.innerHTML = `<h2>Monitor en vivo · heatmap y gamma</h2>${monitorHtml()}`;
+  (h1.nextElementSibling || h1).after(box);
+  const b = document.getElementById("mon-load"); if (!b) return;
+  b.addEventListener("click", () => { const ids = [document.getElementById("mon-a").value, document.getElementById("mon-b").value].filter((x, i, a) => /^[\w-]{11}$/.test(x) && a.indexOf(x) === i);
+    store.set("nq2.mon", { a: ids[0], b: ids[1] || ids[0] });
+    document.getElementById("mon-frames").innerHTML = ids.map(id => `<iframe title="Directo de YouTube" src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`).join(""); });
+}
+new MutationObserver(monitorInject).observe(document.getElementById("app"), { childList: true });

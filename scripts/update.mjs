@@ -264,6 +264,31 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     } catch { keep('Calendario'); }
   }
 
+  // Última sesión regular completa de NQ en velas de un minuto, para el simulador de práctica (F10).
+  async function replay() {
+    try {
+      const j = await (await request('https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?range=5d&interval=1m')).json();
+      const r = j.chart?.result?.[0], q = r?.indicators?.quote?.[0];
+      if (j.chart?.error || !Array.isArray(r?.timestamp) || !q) throw new Error('Serie inválida');
+      const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      const parts = ms => Object.fromEntries(fmt.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+      const n = parts(now().getTime()), today = `${n.year}-${n.month}-${n.day}`, closed = +n.hour * 60 + +n.minute >= 975; // 16:15 NY
+      const days = new Map(), r4 = x => Math.round(x * 4) / 4;
+      r.timestamp.forEach((t, i) => {
+        const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]]; if (!v.every(Number.isFinite) || v[1] < v[2]) return;
+        const p = parts(t * 1000), d = `${p.year}-${p.month}-${p.day}`, m = +p.hour * 60 + +p.minute;
+        if (m < 570 || m >= 960 || d > today || (d === today && !closed)) return; // solo 9:30–16:00 NY de sesiones ya cerradas
+        if (!days.has(d)) days.set(d, []); days.get(d).push([m, ...v.map(r4)]);
+      });
+      const best = [...days].filter(([, b]) => b.length >= 300).sort((a, b) => (a[0] < b[0] ? 1 : -1))[0];
+      if (!best) throw new Error('Sin sesión completa');
+      const prev = read('replay.json', {});
+      if (typeof prev.date === 'string' && prev.date >= best[0] && Array.isArray(prev.bars)) return log(`Práctica: se conserva la sesión del ${prev.date}.`);
+      write('replay.json', { source: 'Yahoo Finance · NQ=F en velas de 1 minuto, sesión regular', date: best[0], updatedAt: now().toISOString(), bars: best[1] });
+      log(`Práctica: sesión del ${best[0]}, ${best[1].length} velas.`);
+    } catch { keep('Práctica'); }
+  }
+
   async function run() {
     fs.mkdirSync(dataDir, { recursive: true });
     const forexVideos = await youtube();
@@ -272,8 +297,9 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     await news();
     await market();
     await calendar();
+    await replay();
   }
-  return { run, youtube, feeds, telegram, news, market, calendar };
+  return { run, youtube, feeds, telegram, news, market, calendar, replay };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await createUpdater().run();

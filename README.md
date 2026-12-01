@@ -38,7 +38,10 @@ Es una sola página estática, sin cuentas y sin servidor. Tu progreso, tu diari
 | F6 | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
 | F7 | **Glosario** | Los términos del temario, en una frase cada uno. |
 | F8 | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, gamma copiada del directo, calendario, titulares de la Reserva Federal, directos, alertas del bot y estado de cada fuente. |
+| F10 | **Práctica** | Paper trading sin dinero: se repite minuto a minuto la última sesión real de NQ y operas contratos simulados con stop y objetivo. |
 | F9 | **Diario** | Checklist previa a la sesión y registro de operaciones con resultado en R y estadísticas por setup. |
+
+En F5 hay un **monitor en vivo** que incrusta lado a lado los directos del canal (heatmap y gamma) junto al comprobador de reglas. Al entrar, la página muestra un versículo para empezar con calma, y la marca lleva runas tradicionales de abundancia como adorno.
 
 Cada calculadora tiene un botón **Calcular con el mercado** que rellena los campos con el último precio disponible, la volatilidad reciente y las condiciones de la sesión, y enseña la fórmula que usó.
 
@@ -61,6 +64,7 @@ La página dice en cada cuadro de dónde sale el dato y de cuándo es.
 | Titulares de política monetaria | RSS oficiales de la Reserva Federal | Cada hora |
 | Directos y videos nuevos | YouTube Data API v3 y RSS | Cada 30 minutos en sesión |
 | Alertas | Bot propio de Telegram, solo chats autorizados | Cada 30 minutos en sesión |
+| Sesión para practicar | Velas de un minuto de la última sesión regular | Cada día hábil, tras el cierre |
 | Festivos y cierres anticipados | Tabla de CME Group, revisada a mano | Antes de cada festivo |
 
 **No hay precio de NQ en vivo, gamma automática ni libro de órdenes**: ninguna fuente gratuita permite publicarlos. El panel lo indica y deja escribir a mano el precio y los niveles de gamma del directo.
