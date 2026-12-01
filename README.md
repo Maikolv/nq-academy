@@ -104,6 +104,8 @@ node scripts/build.mjs                # arma index.html
 
 Después de cambiar algo en `src/`, ejecuta el build y sube también `index.html`: la versión publicada es ese archivo.
 
+La [lista de pruebas manuales](docs/PRUEBAS_MANUALES.md) cubre el sonido, el micrófono, las copias del diario, los directos y los gestos en un teléfono.
+
 ## Identidad
 
 <img src="assets/logo.svg" alt="Logo de NQ Flow Academy" width="72" align="left">
@@ -121,6 +123,15 @@ El logo es una escalera de órdenes (ventas arriba en rojo, compras abajo en ver
 | Texto | `#e9e6da` |
 | Tipografía | IBM Plex Mono para datos y títulos, IBM Plex Sans para lectura |
 | Lema | Lee el flujo. Opera con reglas. |
+
+### Vista previa social del repositorio
+
+1. Guarda en tu equipo [la imagen `assets/og.png`](assets/og.png).
+2. En GitHub, abre [Settings del repositorio](https://github.com/Maikolv/nq-flow-academy/settings).
+3. En **General**, baja a **Social preview** y pulsa **Edit → Upload an image…**. Selecciona el archivo guardado.
+4. Comprueba la miniatura. Este ajuste corresponde a los enlaces al repositorio. La página de GitHub Pages indica su imagen mediante `og:image`.
+
+[Guía de GitHub para la vista previa del repositorio](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
 
 ## Aviso
 
