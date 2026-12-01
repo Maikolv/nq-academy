@@ -132,6 +132,16 @@ También se acepta el formato de los bots de alertas de Bookmap, por ejemplo `TT
 - Tras más de siete días sin updates procesados se omite el cursor para admitir la aleatorización de IDs de Telegram. No consumas manualmente la cola con otro programa después de configurar Actions.
 - Telegram conserva updates entrantes **como máximo 24 horas** según su [Bot API](https://core.telegram.org/bots/api#getupdates). Se añadieron ejecuciones a las 00:35 y 06:35 UTC todos los días, también fines de semana. Actions puede retrasarse o deshabilitar programaciones por inactividad; no hay garantía de recepción inmediata ni de recuperar un backlog mayor que la capacidad de 100 updates por ejecución.
 
+### Reenviar al bot o publicar en un canal propio
+
+**Chat privado.** En Telegram, abre el mensaje que tienes permiso de compartir, pulsa **Reenviar**, elige tu bot **NQ Flow Academy · Alertas propias** y pulsa **Enviar**. El mensaje llega al bot desde el chat privado que autorizaste, aunque el original proceda de un bot. Si el origen bloquea reenvíos, respeta esa restricción. Solo publica contenido que puedas compartir. El texto o pie de foto debe contener los campos de la sección de formato. Si los nombres de campos del emisor son distintos, puedes escribir un mensaje propio en el formato admitido cuando tengas permiso de reutilizar los datos.
+
+**Canal propio.** Abre la información del canal, entra en **Administradores → Añadir administrador** y elige tu bot con los permisos mínimos que Telegram permita. Añade el ID negativo de ese canal a `TELEGRAM_ALLOWED_CHAT_IDS` en GitHub Actions. Publica o reenvía al canal en nombre del canal, desde tu cuenta. El actualizador acepta los `channel_post` nuevos del canal autorizado. Añadir el bot a un canal ajeno o a un grupo donde otro bot emite mensajes no activa la importación directa bot a bot.
+
+En ambos casos, espera a **Actions → Actualizar datos** o ejecútalo una vez manualmente. Si el mensaje se recibió bien, el log lo cuenta como válido o como descartado por formato. Si lo cuenta como no autorizado, revisa el chat de destino. Un reenvío sin hora explícita utiliza la hora de recepción del nuevo mensaje. La identidad y la fecha del remitente original no se publican. [Documentación de Telegram sobre mensajes recibidos](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get).
+
+La prueba automatizada reproduce un mensaje de control reenviado de verdad al bot. Sustituye los identificadores y las fechas. El resultado esperado es un descarte por formato, porque el mensaje de control carece de datos de mercado.
+
 ## 3. Noticias: evaluación y sustituto gratuito
 
 ### Finnhub

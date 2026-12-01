@@ -11,7 +11,51 @@ function streakAfter(prev, today) {
 }
 // La racha que se muestra hoy: sigue viva si el último día completado es hoy o el anterior día hábil.
 function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.streak : streakAfter(d, today) > 1 ? d.streak : 0; }
-const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
+// Orden de los 44 identificadores antes de guardar la cola. Mantener fijo para migrar contadores antiguos.
+const DY_LEGACY_ORDER = "futuro contrato ordenes datos esnq pisos amt vp acepta vwap rango incompleta regla footprint delta imbalance absorcion heatmap iceberg stoprun cinco bigtrades tick opciones griegas gex state leergex estrellas vanna dexvc vix iv miedo flow flujo7 darkpool framework clc playbook sltp riesgo condiciones mente".split(" ");
+
+function dyReconcile(state, ids, saved = null, today = "") {
+  const n = Number.isSafeInteger(state.n) && state.n > 0 ? state.n : 0;
+  const valid = new Set(ids);
+  if (state.v !== 3) {
+    const position = n % DY_LEGACY_ORDER.length;
+    const completed = DY_LEGACY_ORDER.slice(0, position);
+    const pending = n ? DY_LEGACY_ORDER.slice(position).filter(id => valid.has(id)) : [...ids];
+    const lastLesson = n ? DY_LEGACY_ORDER[(n - 1) % DY_LEGACY_ORDER.length] : null;
+    // Si hay un borrador de hoy, su ID es más preciso que un contador sin catálogo.
+    if (state.last !== today && saved?.day === today && saved.n === n && valid.has(saved.id)) {
+      const index = completed.indexOf(saved.id);
+      if (index !== -1) completed.splice(index, 1);
+      const following = pending.filter(id => id !== saved.id);
+      state = { ...state, n, v: 3, completed, pending: [saved.id, ...following], lastLesson };
+    } else {
+      state = { ...state, n, v: 3, completed, pending, lastLesson };
+    }
+  }
+  const completed = [...new Set(state.completed || [])];
+  const seen = new Set(completed);
+  const pending = [];
+  for (const id of [...(state.pending || []), ...ids]) {
+    if (valid.has(id) && !seen.has(id)) { pending.push(id); seen.add(id); }
+  }
+  // Al cerrar una vuelta se reinicia con el catálogo actual.
+  return pending.length ? { ...state, n, completed, pending } : { ...state, n, completed: [], pending: [...ids] };
+}
+
+function dyComplete(state, ids, id, day) {
+  if (state.last >= day || state.pending[0] !== id) return state;
+  const streak = streakAfter(state, day);
+  return dyReconcile({ ...state, n: state.n + 1, streak, best: Math.max(state.best || 0, streak),
+    last: day, lastLesson: id, completed: [...state.completed, id], pending: state.pending.slice(1),
+    days: [...(state.days || []), day].slice(-60) }, ids);
+}
+
+function dyState() {
+  const state = store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
+  const next = dyReconcile(state, ALL.map(L => L.id), store.get("nq2.dyprog", null), dyDay());
+  if (JSON.stringify(state) !== JSON.stringify(next)) store.set("nq2.daily", next);
+  return next;
+}
 const dyDone = () => dyState().last === dyDay();
 // Lección que toca: la primera de la lista que aún no se ha hecho en esta vuelta. Así, insertar lecciones no repite ni salta ninguna.
 function dyPick(all, done) { const s = new Set(done); return all.find(id => !s.has(id)) || all[0]; }
@@ -75,7 +119,7 @@ function hoy() {
     const qs = ok ? saved.qs : lessonQuiz(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
   }
-  const L = DY.L, answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
+  const answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
   const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
   const week = [...Array(7)].map((_, i) => { const t = new Date(Date.parse(day + "T12:00:00Z") - (6 - i) * 86400000), k = t.toISOString().slice(0, 10); return `<div style="text-align:center;border:1px solid var(--line);padding:6px 0;background:var(--panel)"><small class="dim">${"DLMXJVS"[t.getUTCDay()]}</small><br><b class="${(d.days || []).includes(k) ? "up" : "dim"}">${(d.days || []).includes(k) ? "■" : "□"}</b></div>`; }).join("");
   const text = `${L.t}. ${vozPlain(L.s)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Error típico: ${vozPlain(L.err)}`;

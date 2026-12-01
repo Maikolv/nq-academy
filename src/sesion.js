@@ -1,19 +1,19 @@
 /* ============ SESIÓN: versículo al entrar, runas y monitor de directos ============ */
 
-// Versículos para entrar con calma (Reina-Valera 1909, dominio público). Uno al azar cada vez que se abre la página.
+// Versículos de la Reina-Valera 1909, edición de dominio público de eBible.org (spaRV1909).
 const VERSOS = [
   ["Por nada estéis afanosos; sino sean notorias vuestras peticiones delante de Dios en toda oración y ruego, con hacimiento de gracias.", "Filipenses 4:6", "La ansiedad no mejora ninguna entrada. El plan ya está escrito: síguelo."],
   ["Porque no nos ha dado Dios el espíritu de temor, sino el de fortaleza, y de amor, y de templanza.", "2 Timoteo 1:7", "Templanza: el tamaño y el stop se deciden antes, no con miedo."],
-  ["Los pensamientos del solícito ciertamente van a abundancia; mas todo presuroso, indefectiblemente a pobreza.", "Proverbios 21:5", "Preparar la sesión rinde; la prisa cuesta."],
+  ["Los pensamientos del solícito ciertamente [van] á abundancia; mas todo presuroso, indefectiblemente á pobreza.", "Proverbios 21:5", "Preparar la sesión rinde; la prisa cuesta."],
   ["Mejor es el que tarde se aira que el fuerte; y el que se enseñorea de su espíritu, que el que toma una ciudad.", "Proverbios 16:32", "Dominarse tras una pérdida vale más que acertar una operación."],
   ["Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán.", "Mateo 6:34", "Una sesión a la vez. La de hoy no tiene que recuperar la de ayer."],
   ["No temas, que yo soy contigo; no desmayes, que yo soy tu Dios que te esfuerzo: siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia.", "Isaías 41:10", "Una pérdida dentro del plan es parte del trabajo, no una amenaza."],
   ["Fíate de Jehová de todo tu corazón, y no estribes en tu prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas.", "Proverbios 3:5-6", "Humildad ante el mercado: el stop existe porque puedes estar equivocado."],
   ["Mira que te mando que te esfuerces y seas valiente: no temas ni desmayes, porque Jehová tu Dios será contigo en donde quiera que fueres.", "Josué 1:9", "Valentía es ejecutar tu setup cuando aparece y quedarte quieto cuando no."],
   ["Mejor es el fin del negocio que su principio: mejor es el sufrido de espíritu que el altivo de espíritu.", "Eclesiastés 7:8", "La paciencia para esperar el nivel pesa más que la urgencia por entrar."],
-  ["El hombre de verdad tendrá muchas bendiciones: mas el que se apresura a enriquecer, no será sin culpa.", "Proverbios 28:20", "Crecer despacio y con reglas; nada de recuperar a toda prisa."],
+  ["El hombre de verdad tendrá muchas bendiciones: mas el que se apresura á enriquecer, no será sin culpa.", "Proverbios 28:20", "Crecer despacio y con reglas; nada de recuperar a toda prisa."],
   ["En el día que temo, yo en ti confío.", "Salmos 56:3", "Si sientes miedo, reduce tamaño o no operes: también es una decisión."],
-  ["Estad quietos, y conoced que yo soy Dios…", "Salmos 46:10", "No hacer nada cuando no hay setup es operar bien."],
+  ["Estad quietos, y conoced que yo soy Dios: ensalzado he de ser entre las gentes, ensalzado seré en la tierra.", "Salmos 46:10", "No hacer nada cuando no hay setup es operar bien."],
 ];
 // Runas de abundancia que acompañan la marca. Son un adorno con significado tradicional, no una promesa.
 const RUNAS = [["ᚠ", "Fehu", "abundancia y fruto del trabajo"], ["ᛃ", "Jera", "cosecha: lo sembrado con paciencia"], ["ᛋ", "Sowilo", "claridad y buen rumbo"], ["ᚹ", "Wunjo", "alegría y armonía"], ["ᛏ", "Tiwaz", "disciplina y justicia"]];
@@ -22,7 +22,7 @@ function versoShow() {
   if (document.getElementById("verso")) return;
   const v = VERSOS[Math.floor(Math.random() * VERSOS.length)], el = document.createElement("section");
   el.id = "verso"; el.className = "wrap";
-  el.innerHTML = `<div class="verso"><div>${runasHtml()}<blockquote>«${v[0]}»</blockquote><p><b>${v[1]}</b> · Reina-Valera 1909</p><p class="dim">${v[2]}</p></div><button type="button" class="btn ghost" id="verso-x" aria-label="Cerrar el versículo">Empezar la sesión</button></div>`;
+  el.innerHTML = `<div class="verso"><div>${runasHtml()}<blockquote>«${v[0]}»</blockquote><p><b>${v[1]}</b> · <a href="https://ebible.org/Bible/details.php?id=spaRV1909" target="_blank" rel="noopener">Reina-Valera 1909</a></p><p class="dim">${v[2]}</p></div><button type="button" class="btn ghost" id="verso-x" aria-label="Cerrar el versículo">Empezar la sesión</button></div>`;
   document.querySelector("main").before(el);
   document.getElementById("verso-x").addEventListener("click", () => el.remove());
   window.addEventListener("hashchange", () => el.remove(), { once: true }); // se muestra al entrar, no en cada vista

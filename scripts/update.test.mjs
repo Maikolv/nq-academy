@@ -1,9 +1,54 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+
+test('Rithmic: sin configuración falla sin emitir eventos ni intentar conectar', () => {
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../bridge/rithmic.mjs', import.meta.url))], {
+    encoding: 'utf8', env: { ...process.env, RITHMIC_USER: '', RITHMIC_PASSWORD: '', RITHMIC_SYSTEM: '', RITHMIC_GATEWAY: '' },
+  });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /faltan variables de entorno/);
+  assert.match(result.stderr, /permiso escrito de Tradeify/);
+});
+
+test('NinjaTrader: importa el inicio UTC de la vela Minute Last y rechaza filas inválidas', async () => {
+  const { ninjaBar } = await import('../bridge/ninjatrader.mjs');
+  assert.deepEqual(ninjaBar('20261130 143100;100.25;101;100;100.75;17', 'ES'), {
+    type: 'bar', symbol: 'ES', t: Date.parse('2026-11-30T14:30:00Z'), o: 100.25, h: 101, l: 100, c: 100.75, v: 17,
+  });
+  for (const line of ['20260230 143100;100;101;99;100;1', '20261130 143100;100;101;99;103;1',
+    '20261130 143130;100;101;99;100;1', '20261130 143100;100;1,01;99;100;1']) {
+    assert.equal(ninjaBar(line, 'NQ'), null);
+  }
+  assert.equal(ninjaBar('20261130 143100;100;101;99;100;1', 'CL'), null);
+});
+
+test('Telegram: recibe el reenvío real de control anonimizado y lo descarta sin publicar su origen', async t => {
+  // Texto de la prueba de conexión reenviada desde Telegram Web. Fechas e identificadores sustituidos.
+  const forwarded = {
+    update_id: 10,
+    message: {
+      chat: { id: 42 },
+      date: 1796043600,
+      forward_origin: { type: 'user', date: 1796040000, sender_user: { id: 7 } },
+      text: 'Configuración de recepción de NQ Flow Academy. Prueba de conexión, sin datos de mercado.',
+    },
+  };
+  const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : [forwarded] }));
+  await f.telegram();
+  const output = f.get('alerts.json');
+  assert.equal(output.lastPoll.discardedFormat, 1);
+  assert.equal(output.lastPoll.discardedUnauthorized, 0);
+  assert.deepEqual(output.alerts, []);
+  assert.equal(output.nextUpdateId, 11);
+  assert.doesNotMatch(f.raw('alerts.json') + f.logs.join(), /Prueba de conexión|forward_origin|sender_user/);
+});
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
 const instant = new Date('2026-11-30T15:00:00Z');
@@ -719,6 +764,36 @@ test('Auditoría: el progreso diario guarda su lección y el glosario queda orde
   const { GLOSS } = vm.runInNewContext('var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js', 'extras.js', 'content3.js', 'extras2.js', 'content4.js'].map(rd).join('\n') + '\n({ GLOSS })', { document: stub, window: stub, console });
   const names = GLOSS.map(g => g[0]); assert.equal(names.join('|'), [...names].sort((a, b) => a.localeCompare(b, 'es')).join('|')); assert.equal(new Set(names.map(n => n.toLowerCase())).size, names.length, 'sin términos repetidos');
   assert.ok(names.includes('VIX') && names.includes('Dark pool'));
+});
+
+test('F0: migra el contador y conserva la lección pendiente al insertar una en medio', () => {
+  const source = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  const { dyReconcile, dyComplete, DY_LEGACY_ORDER } = vm.runInNewContext(
+    source + '\n({ dyReconcile, dyComplete, DY_LEGACY_ORDER })',
+    { document: { addEventListener() {} }, GEN: { n4: [] } },
+  );
+  const ids = Array.from(DY_LEGACY_ORDER), expanded = [...ids.slice(0, 1), 'nueva', ...ids.slice(1)];
+  const legacy = { n: 2, streak: 2, best: 4, last: '2026-11-27', days: ['2026-11-26', '2026-11-27'] };
+  const migrated = dyReconcile(legacy, expanded);
+  assert.deepEqual(Array.from(migrated.completed), ids.slice(0, 2));
+  assert.deepEqual(Array.from(migrated.pending), [...ids.slice(2), 'nueva']);
+  assert.equal(migrated.lastLesson, 'contrato');
+  const drafted = dyReconcile(legacy, expanded, { id: 'datos', day: '2026-11-30', n: 2 }, '2026-11-30');
+  assert.equal(drafted.pending[0], 'datos');
+  assert.ok(drafted.pending.includes('ordenes'), 'anclar el borrador no descarta la lección antes pendiente');
+  let state = dyReconcile(dyReconcile(legacy, ids), expanded);
+  const completed = [];
+  for (let i = 0; i < expanded.length - 2; i++) {
+    const day = new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10);
+    const id = state.pending[0];
+    completed.push(id);
+    state = dyComplete(state, expanded, id, day);
+    assert.equal(dyComplete(state, expanded, id, day), state, 'completar dos veces el mismo día no avanza');
+  }
+  assert.deepEqual(completed, [...ids.slice(2), 'nueva']);
+  assert.equal(state.n, expanded.length);
+  assert.equal(state.lastLesson, 'nueva');
+  assert.deepEqual(Array.from(state.pending), expanded);
 });
 
 test('Práctica: el eje de precios se desplaza y se estira sin perder el centro', () => {
