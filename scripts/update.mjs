@@ -276,16 +276,20 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
       const days = new Map(), r4 = x => Math.round(x * 4) / 4;
       r.timestamp.forEach((t, i) => {
         const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]]; if (!v.every(Number.isFinite) || v[1] < v[2]) return;
+        const vol = Number.isFinite(q.volume?.[i]) && q.volume[i] > 0 ? Math.round(q.volume[i]) : 0;
         const p = parts(t * 1000), d = `${p.year}-${p.month}-${p.day}`, m = +p.hour * 60 + +p.minute;
         if (m < 570 || m >= 960 || d > today || (d === today && !closed)) return; // solo 9:30–16:00 NY de sesiones ya cerradas
-        if (!days.has(d)) days.set(d, []); days.get(d).push([m, ...v.map(r4)]);
+        if (!days.has(d)) days.set(d, []); days.get(d).push([m, ...v.map(r4), vol].join(','));
       });
-      const best = [...days].filter(([, b]) => b.length >= 300).sort((a, b) => (a[0] < b[0] ? 1 : -1))[0];
-      if (!best) throw new Error('Sin sesión completa');
-      const prev = read('replay.json', {});
-      if (typeof prev.date === 'string' && prev.date >= best[0] && Array.isArray(prev.bars)) return log(`Práctica: se conserva la sesión del ${prev.date}.`);
-      write('replay.json', { source: 'Yahoo Finance · NQ=F en velas de 1 minuto, sesión regular', date: best[0], updatedAt: now().toISOString(), bars: best[1] });
-      log(`Práctica: sesión del ${best[0]}, ${best[1].length} velas.`);
+      const fresh2 = [...days].filter(([, b]) => b.length >= 180); // 180 velas: admite las medias sesiones de festivo
+      if (!fresh2.length) throw new Error('Sin sesión completa');
+      const prev = read('replay.json', {}), old = Array.isArray(prev.sessions) ? prev.sessions.filter(s => s && typeof s.date === 'string' && Array.isArray(s.bars) && typeof s.bars[0] === 'string') : [];
+      const all = new Map(old.map(s => [s.date, s.bars])); let added = 0;
+      for (const [d, b] of fresh2) if (!all.has(d)) { all.set(d, b); added++; } // una sesión ya guardada no se reescribe
+      const sessions = [...all].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-10).map(([date, bars]) => ({ date, bars }));
+      if (!added && old.length) return log(`Práctica: sin sesiones nuevas; se conservan ${old.length}.`);
+      write('replay.json', { source: 'Yahoo Finance · NQ=F en velas de 1 minuto, sesión regular', format: 'minuto de NY,apertura,máximo,mínimo,cierre,volumen', date: sessions.at(-1).date, updatedAt: now().toISOString(), sessions });
+      log(`Práctica: ${sessions.length} sesiones guardadas; la última, ${sessions.at(-1).date}.`);
     } catch { keep('Práctica'); }
   }
 

@@ -465,29 +465,6 @@ test('Diseño: cambiar de vista no borra las clases del contenedor principal', (
   assert.match(fs.readFileSync(new URL('../src/shell.html', import.meta.url), 'utf8'), /<main[^>]*class="[^"]*wrap[^"]*"[^>]*id="app"|<main[^>]*id="app"[^>]*class="[^"]*wrap/);
 });
 
-test('Práctica: el stop manda si la vela toca stop y objetivo; largos y cortos', () => {
-  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
-  const { simExit, simClock } = vm.runInNewContext(source + '\n({simExit,simClock})', { window: { addEventListener() {} }, document: {} });
-  const long = { dir: 'long', entry: 100, stop: 95, target: 110 }, short = { dir: 'short', entry: 100, stop: 105, target: 90 };
-  assert.equal(simExit(long, [570, 100, 104, 96, 101]), null);
-  assert.deepEqual({ ...simExit(long, [570, 100, 111, 96, 101]) }, { exit: 110, why: 'objetivo' });
-  assert.deepEqual({ ...simExit(long, [570, 100, 111, 94, 101]) }, { exit: 95, why: 'stop' });
-  assert.deepEqual({ ...simExit(short, [570, 100, 106, 99, 101]) }, { exit: 105, why: 'stop' });
-  assert.deepEqual({ ...simExit(short, [570, 100, 101, 89, 95]) }, { exit: 90, why: 'objetivo' });
-  assert.equal(simExit({ ...long, target: 0 }, [570, 100, 500, 96, 101]), null, 'sin objetivo no sale por arriba'); assert.equal(simClock(570), '09:30');
-});
-
-test('Práctica: el actualizador guarda solo una sesión regular cerrada y no la cambia por una más antigua', async t => {
-  const mk = (day, n) => Array.from({ length: n }, (_, i) => Date.parse(day + 'T14:30:00Z') / 1000 + i * 60); // 9:30 NY en horario de invierno
-  const ts = [...mk('2026-11-27', 390), ...mk('2026-11-30', 31)], c = ts.map((_, i) => 27000 + (i % 7));
-  const f = fixture(t, () => json({ chart: { result: [{ timestamp: ts, indicators: { quote: [{ open: c, high: c.map(x => x + 2), low: c.map(x => x - 2), close: c }] } }] } }));
-  await f.replay(); const out = f.get('replay.json'); // "ahora" es el 30 a las 10:00 NY: la sesión de hoy no está cerrada
-  assert.equal(out.date, '2026-11-27'); assert.equal(out.bars.length, 390); assert.equal(out.bars[0][0], 570); assert.equal(out.bars.at(-1)[0], 959);
-  f.put('replay.json', { date: '2026-11-30', bars: [[570, 1, 2, 0, 1]] }); const before = f.raw('replay.json');
-  await f.replay(); assert.equal(f.raw('replay.json'), before);
-  const g = fixture(t, () => json({ error: 'x' })); g.put('replay.json', { date: '2026-11-27', bars: [] }); const b2 = g.raw('replay.json'); await g.replay(); assert.equal(g.raw('replay.json'), b2);
-});
-
 test('Sesión: cada versículo trae texto, cita y reflexión, y no hay promesas de ganancia', () => {
   const source = fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8');
   const cut = source.slice(source.indexOf('const VERSOS'), source.indexOf('function versoShow'));
@@ -498,7 +475,56 @@ test('Sesión: cada versículo trae texto, cita y reflexión, y no hay promesas 
 
 test('Auditoría: la práctica y la lección diaria conservan su estado; el versículo se retira al navegar', () => {
   const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
-  assert.match(rd('sim.js'), /SIM\.date !== REPLAY\.date/); assert.match(rd('diaria.js'), /nq2\.dyprog/);
+  assert.match(rd('sim.js'), /nq2\.simstate/); assert.match(rd('diaria.js'), /nq2\.dyprog/);
   assert.match(rd('sesion.js'), /hashchange[^\n]*once: true/); assert.match(rd('sesion.js'), /stale/);
   assert.ok(fs.readFileSync(new URL('../docs/DATA_SOURCES.md', import.meta.url), 'utf8').includes('data/replay.json'));
+});
+
+const simFns = () => { const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  return vm.runInNewContext(source + '\n({simExit,simPendingFill,simAgg,simVwap,simMetrics,simNet,simClock,simSessions})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } }); };
+
+test('Práctica: el stop manda si la vela toca stop y objetivo; largos y cortos', () => {
+  const { simExit, simClock } = simFns();
+  const long = { dir: 'long', entry: 100, stop: 95, target: 110 }, short = { dir: 'short', entry: 100, stop: 105, target: 90 };
+  assert.equal(simExit(long, [570, 100, 104, 96, 101, 5]), null);
+  assert.deepEqual({ ...simExit(long, [570, 100, 111, 96, 101, 5]) }, { exit: 110, why: 'objetivo' });
+  assert.deepEqual({ ...simExit(long, [570, 100, 111, 94, 101, 5]) }, { exit: 95, why: 'stop' });
+  assert.deepEqual({ ...simExit(short, [570, 100, 106, 99, 101, 5]) }, { exit: 105, why: 'stop' });
+  assert.deepEqual({ ...simExit(short, [570, 100, 101, 89, 95, 5]) }, { exit: 90, why: 'objetivo' });
+  assert.equal(simExit({ ...long, target: 0 }, [570, 100, 500, 96, 101, 5]), null); assert.equal(simClock(570), '09:30');
+});
+
+test('Práctica: órdenes límite y stop solo se ejecutan cuando la vela llega a su precio', () => {
+  const { simPendingFill } = simFns(), bar = [600, 100, 104, 97, 101, 9];
+  assert.equal(simPendingFill({ dir: 'long', type: 'limit', price: 98 }, bar), 98); assert.equal(simPendingFill({ dir: 'long', type: 'limit', price: 96 }, bar), null);
+  assert.equal(simPendingFill({ dir: 'short', type: 'limit', price: 103 }, bar), 103); assert.equal(simPendingFill({ dir: 'short', type: 'limit', price: 105 }, bar), null);
+  assert.equal(simPendingFill({ dir: 'long', type: 'stop', price: 104 }, bar), 104); assert.equal(simPendingFill({ dir: 'long', type: 'stop', price: 104.25 }, bar), null);
+  assert.equal(simPendingFill({ dir: 'short', type: 'stop', price: 97 }, bar), 97); assert.equal(simPendingFill({ dir: 'short', type: 'stop', price: 96.75 }, bar), null);
+});
+
+test('Práctica: velas de 5 minutos, VWAP, resultado neto y métricas', () => {
+  const { simAgg, simVwap, simMetrics, simNet, simSessions } = simFns();
+  const bars = [[570, 10, 12, 9, 11, 100], [571, 11, 15, 10, 14, 300], [574, 14, 14, 8, 9, 100], [575, 9, 10, 9, 10, 50]];
+  const a = simAgg(bars, 5); assert.equal(a.length, 2); assert.deepEqual([...a[0]], [570, 10, 15, 8, 9, 500]); assert.deepEqual([...a[1]], [575, 9, 10, 9, 10, 50]); assert.equal(simAgg(bars, 1), bars);
+  const v = simVwap(bars.slice(0, 2)); assert.ok(Math.abs(v[0] - 32 / 3) < 1e-9); assert.ok(Math.abs(v[1] - ((32 / 3) * 100 + 13 * 300) / 400) < 1e-9);
+  const m = simMetrics([1, -1, -1, 2, -0.5]); assert.equal(m.total, 0.5); assert.equal(m.maxDD, 2); assert.equal(m.pf, 3 / 2.5); assert.deepEqual([...m.curve], [1, 0, -1, 1, 0.5]);
+  assert.equal(simMetrics([]).pf, 0); assert.equal(simMetrics([1]).pf, Infinity);
+  const n = simNet({ dir: 'long', c: 'MNQ', entry: 27000, stop: 26980, exit: 27040, qty: 2, fee: 1.5 }); assert.equal(n.pts, 40); assert.equal(n.usd, 157); assert.equal(n.r, 157 / 80);
+  assert.equal(simNet({ dir: 'short', c: 'NQ', entry: 27000, stop: 27010, exit: 27010, qty: 1, fee: 0 }).r, -1);
+  const S = simSessions({ sessions: [{ date: '2026-11-30', bars: Array(60).fill('570,1,2,0.5,1.5,7') }, { date: '2026-11-25', bars: Array(60).fill([570, 1, 2, 0, 1, 3]) }, { date: 'x', bars: [] }] });
+  assert.equal(S.map(s => s.date).join(), '2026-11-25,2026-11-30'); assert.deepEqual([...S[1].bars[0]], [570, 1, 2, 0.5, 1.5, 7]);
+  assert.equal(simSessions({ date: '2026-11-30', bars: Array(60).fill([570, 1, 2, 0, 1]) }).length, 1, 'formato antiguo');
+});
+
+test('Práctica: el actualizador acumula sesiones cerradas con volumen y no reescribe las ya guardadas', async t => {
+  const mk = (day, n) => Array.from({ length: n }, (_, i) => Date.parse(day + 'T14:30:00Z') / 1000 + i * 60); // 9:30 NY en horario de invierno
+  const ts = [...mk('2026-11-25', 390), ...mk('2026-11-27', 211), ...mk('2026-11-30', 31)], c = ts.map((_, i) => 27000 + (i % 7));
+  const f = fixture(t, () => json({ chart: { result: [{ timestamp: ts, indicators: { quote: [{ open: c, high: c.map(x => x + 2), low: c.map(x => x - 2), close: c, volume: c.map(() => 10) }] } }] } }));
+  await f.replay(); const out = f.get('replay.json'); // "ahora" es el 30 a las 10:00 NY: la sesión de hoy no está cerrada
+  assert.equal(out.sessions.map(s => s.date + ':' + s.bars.length).join(), '2026-11-25:390,2026-11-27:211'); assert.equal(out.date, '2026-11-27');
+  assert.equal(out.sessions[0].bars[0], '570,27000,27002,26998,27000,10'); assert.match(out.sessions[0].bars.at(-1), /^959,/);
+  const before = f.raw('replay.json'); await f.replay(); assert.equal(f.raw('replay.json'), before, 'sin sesiones nuevas no se toca');
+  f.put('replay.json', { sessions: [{ date: '2026-11-20', bars: ['570,1,2,0,1,5'] }, { date: '2026-11-25', bars: ['570,9,9,9,9,9'] }] }); await f.replay();
+  const merged = f.get('replay.json'); assert.equal(merged.sessions.map(s => s.date).join(), '2026-11-20,2026-11-25,2026-11-27'); assert.equal(merged.sessions[1].bars[0], '570,9,9,9,9,9', 'la sesión guardada se respeta');
+  const g = fixture(t, () => json({ error: 'x' })); g.put('replay.json', { sessions: [] }); const b2 = g.raw('replay.json'); await g.replay(); assert.equal(g.raw('replay.json'), b2);
 });
