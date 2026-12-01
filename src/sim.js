@@ -203,7 +203,7 @@ function simPause() { if (SIM) { clearInterval(SIM.timer); SIM.timer = null; if 
 
 function simRecord(exit, qty, why) {
   const p = SIM.pos, cfg = simCfg(), b = simBars()[SIM.i];
-  const t = { id: Date.now() + Math.random(), run: SIM.run, day: SIM.date, c: p.c, dir: p.dir, setup: p.setup, entry: p.entry, stop: p.stop0, exit, qty, plan: true, note: why, fee: cfg.fee, t0: p.at, t1: b[0] }, n = simNet(t);
+  const t = { id: Date.now() + Math.random(), run: SIM.run, day: SIM.date, c: p.c, dir: p.dir, setup: p.setup, cond: p.cond || [], entry: p.entry, stop: p.stop0, exit, qty, plan: true, note: why, fee: cfg.fee, t0: p.at, t1: b[0] }, n = simNet(t);
   store.set("nq2.paper", [...simPaper(), t].slice(-500));
   simSay(`Cerrado ${qty} ${p.c} por ${why} en ${m2(exit)}: ${m2(n.pts)} puntos, ${n.r.toFixed(2)}R, $${m2(n.usd)} netos (simulado).`, n.usd >= 0);
 }
@@ -213,7 +213,8 @@ function simClose(exit, why, part) {
 }
 function simOpen(o, price, slipTicks) {
   const s = o.dir === "short" ? -1 : 1, entry = price + s * slipTicks * 0.25; // el deslizamiento empeora la entrada
-  SIM.pos = { dir: o.dir, qty: o.qty, c: o.c, setup: o.setup, entry, stop: entry - s * o.stopPts, stop0: entry - s * o.stopPts, target: o.targetPts > 0 ? entry + s * o.targetPts : 0, at: simBars()[SIM.i][0] };
+  SIM_COND_ON.clear(); document.querySelectorAll("#sim-conds [data-cond]").forEach(c => { c.checked = false; }); // cada entrada se marca de nuevo, a conciencia
+  SIM.pos = { dir: o.dir, qty: o.qty, c: o.c, setup: o.setup, cond: o.cond || [], entry, stop: entry - s * o.stopPts, stop0: entry - s * o.stopPts, target: o.targetPts > 0 ? entry + s * o.targetPts : 0, at: simBars()[SIM.i][0] };
   SIM.pend = null; simSay(`${o.dir === "short" ? "Vendiste" : "Compraste"} ${o.qty} ${o.c} en ${m2(entry)}${slipTicks ? ` (incluye ${slipTicks} tick de deslizamiento)` : ""}. Simulado.`); simSave();
 }
 function simAdvance() {
@@ -298,6 +299,14 @@ function simInfo() {
   const md = document.getElementById("sim-mode"); if (md && document.activeElement !== md) md.value = SIM.live ? "live" : "replay";
   simFlow();
 }
+// Condiciones que se pueden marcar antes de entrar. Se guardan con la operación para medir después cuál acompaña a tus aciertos.
+const SIM_CONDS = [["vwap", "A favor del VWAP"], ["nivel", "En un nivel marcado antes de la sesión"], ["absor", "Vi absorción o un delta que no avanza"], ["gamma", "A favor del régimen de gamma del día"], ["hora", "Dentro de mi horario"], ["plan", "Estaba en mi plan antes de abrir"]];
+const SIM_COND_ON = new Set();
+// Por cada condición: resultado de las operaciones que la tenían marcada frente a las que no. Solo cuentan las operaciones guardadas con casillas.
+function simByCond(rows, conds) {
+  const tagged = rows.filter(t => Array.isArray(t.cond)), sum = a => ({ n: a.length, win: a.length ? a.filter(t => t.r > 0).length / a.length : 0, exp: a.length ? a.reduce((x, t) => x + t.r, 0) / a.length : 0 });
+  return conds.map(([k, label]) => ({ k, label, on: sum(tagged.filter(t => t.cond.includes(k))), off: sum(tagged.filter(t => !t.cond.includes(k))) }));
+}
 // Intervalo de Wilson al 95 % para un porcentaje de aciertos: entre qué valores puede estar el real con esta muestra.
 function simWinCI(w, n) {
   if (!(n > 0)) return null; const z = 1.96, p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
@@ -329,6 +338,10 @@ function simStats() {
   el.innerHTML = !list.length ? '<p class="dim">Aún no hay operaciones de práctica. Las métricas aparecen con la primera.</p>'
     : `${block(run, "Esta repetición")}${block(list, "Toda tu práctica")}
     <div class="grid fill" style="margin-top:12px;align-items:flex-start">${tbl("Por setup", "Setup", bySetup)}${byHour.length ? tbl("Por hora de entrada · Nueva York", "Hora", byHour) : ""}${tbl("Por dirección", "Dirección", byDir)}</div>
+    ${(g => { const any = g.some(x => x.on.n + x.off.n > 0), cell = (x, weak) => `<td>${x.n}</td><td>${x.n ? Math.round(100 * x.win) + "%" : "—"}</td><td class="${weak || !x.n ? "" : sg(x.exp)}">${x.n ? r2(x.exp) : "—"}</td>`;
+      return !any ? '<p class="dim" style="font-size:12.5px;margin:10px 0 0">Marca las casillas de «¿Qué se cumple ahora?» antes de cada entrada y aquí verás, con tus operaciones, qué condiciones acompañan a tus aciertos.</p>'
+        : `<div class="tw" style="margin-top:12px"><table><caption style="text-align:left;color:var(--amber);font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:0 0 6px">Por condición marcada al entrar</caption><tr><th rowspan="2">Condición</th><th colspan="3">Con ella</th><th colspan="3">Sin ella</th></tr><tr><th>Ops.</th><th>Aciertos</th><th>Esperanza</th><th>Ops.</th><th>Aciertos</th><th>Esperanza</th></tr>${g.map(x => { const weak = x.on.n < SIM_MIN_N || x.off.n < SIM_MIN_N; return `<tr${weak ? ' class="dim"' : ""}><td>${esc(x.label)}</td>${cell(x.on, weak)}${cell(x.off, weak)}</tr>`; }).join("")}</table></div>
+    <p class="dim" style="font-size:12.5px;margin:6px 0 0">Cada fila compara tus operaciones con la casilla marcada frente a las que no la tenían. Atenuada = menos de ${SIM_MIN_N} operaciones en alguno de los dos lados. Muestra qué acompaña a tus resultados en la práctica; no demuestra que sea la causa.</p>`; })(simByCond(list, SIM_CONDS))}
     <p class="dim" style="font-size:12.5px;margin:6px 0 0">Esperanza = R medio por operación, ya con comisiones. Las filas atenuadas tienen menos de ${SIM_MIN_N} operaciones: todavía no dicen nada. Son resultados de práctica simulada, no una predicción.</p>
     <div class="tw" style="margin-top:10px"><table><tr><th>Sesión</th><th>Hora</th><th>Operación</th><th>Entrada</th><th>Salida</th><th>Puntos</th><th>R</th><th>$ neto</th><th>Motivo</th></tr>${list.slice(-10).reverse().map(t => `<tr><td>${esc(t.day)}</td><td>${t.t0 ? simClock(t.t0) : ""}</td><td>${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${m2(t.entry)}</td><td>${m2(t.exit)}</td><td class="${sg(t.pts)}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td class="${sg(t.usd)}">${m2(t.usd)}</td><td>${esc(t.note || "")}</td></tr>`).join("")}</table></div>`;
 }
@@ -377,6 +390,7 @@ function sim() {
     ${inp("qty", "Contratos", cfg.qty)}${inp("stop", "Stop (puntos)", cfg.stop)}${inp("target", "Objetivo (puntos, 0 = sin objetivo)", cfg.target)}
     <label>Tipo de orden<select id="sim-type">${opt([["market", "A mercado"], ["auto", "En el precio marcado"], ["limit", "Límite (mejor precio)"], ["stop", "Stop (ruptura)"]], "market")}</select></label>${inp("price", "Precio de la orden", "", 'placeholder="solo límite o stop"')}</form>
    <p class="dim" id="sim-risk" style="margin:8px 0 0"></p>
+   <fieldset id="sim-conds" style="border:1px solid var(--line);margin:10px 0 0;padding:8px 10px 10px"><legend style="font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);padding:0 6px">¿Qué se cumple ahora? · márcalo antes de entrar</legend><div style="display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">${SIM_CONDS.map(([k, l]) => `<label style="display:flex;gap:8px;align-items:center;font-family:var(--sans);font-size:14px;cursor:pointer"><input type="checkbox" data-cond="${k}" ${SIM_COND_ON.has(k) ? "checked" : ""}>${l}</label>`).join("")}</div></fieldset>
    <div class="row"><button type="button" class="btn" id="sim-buy" style="background:var(--up)">Comprar</button><button type="button" class="btn" id="sim-sell" style="background:var(--down)">Vender</button><button type="button" id="sim-cancel" ${st}>Cancelar orden</button></div>
    <div class="row" style="margin-top:8px"><button type="button" id="sim-close" ${st}>Cerrar todo</button><button type="button" id="sim-half" ${st}>Cerrar la mitad</button><button type="button" id="sim-be" ${st}>Stop a la entrada</button></div>
    <details class="box" style="margin-top:12px"><summary style="cursor:pointer">Realismo y límites</summary><form class="calc" id="sim-cfg" onsubmit="return false" style="margin-top:10px">${inp("slip", "Deslizamiento (ticks) en mercado y stop", cfg.slip)}${inp("fee", "Comisión ida y vuelta por contrato ($)", cfg.fee)}${inp("limit", "Pérdida máxima por repetición ($, 0 = sin límite)", cfg.limit)}${inp("balance", "Saldo inicial de la cuenta de práctica ($)", cfg.balance)}<label>Fuente del modo en vivo<select id="sim-feed"><option value="hl" ${cfg.feed === "local" ? "" : "selected"}>Perpetuo en Hyperliquid (sin instalar nada)</option><option value="local" ${cfg.feed === "local" ? "selected" : ""}>Puente local en este equipo</option></select></label><label>Dirección del puente local<input id="sim-feedUrl" value="${esc(simBridgeUrl(cfg.feedUrl))}" spellcheck="false"></label></form>
@@ -386,6 +400,7 @@ function sim() {
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section></div>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
+  document.querySelectorAll("#sim-conds [data-cond]").forEach(c => c.addEventListener("change", () => { c.checked ? SIM_COND_ON.add(c.dataset.cond) : SIM_COND_ON.delete(c.dataset.cond); }));
   const saveCfg = () => store.set("nq2.simcfg", { c: el("sim-c").value, qty: Math.max(1, Math.floor(num("qty")) || 1), stop: num("stop"), target: num("target"), speed: +el("sim-speed").value, slip: Math.max(0, Math.floor(num("slip"))), fee: Math.max(0, num("fee")), limit: Math.max(0, num("limit")), balance: Math.max(0, num("balance")) || 50000, feed: el("sim-feed").value === "local" ? "local" : "hl", feedUrl: simBridgeUrl(el("sim-feedUrl").value), tf: +el("sim-tf").value, setup: el("sim-setup").value });
   const order = dir => {
     if (SIM.pos || SIM.pend) return; saveCfg(); let type = el("sim-type").value; const cfg = simCfg(), px = simBars()[SIM.i][4], price = Math.round(num("price") * 4) / 4;
@@ -396,7 +411,7 @@ function sim() {
     if (type === "auto") { // precio marcado en el gráfico: límite si el precio tiene que venir, stop si tiene que romper
       if (!(price > 0)) { simSay("Marca primero el precio de entrada en el gráfico o escríbelo.", false); return simPaint(); }
       if (price === px) type = "market"; else type = (dir === "long" ? price < px : price > px) ? "limit" : "stop"; }
-    const o = { dir, type, qty: cfg.qty, c: cfg.c, setup: cfg.setup, stopPts: cfg.stop, targetPts: cfg.target, price };
+    const o = { dir, type, qty: cfg.qty, c: cfg.c, setup: cfg.setup, cond: [...SIM_COND_ON], stopPts: cfg.stop, targetPts: cfg.target, price };
     if (type === "market") simOpen(o, px, cfg.slip);
     else { const long = dir === "long", okSide = type === "limit" ? (long ? price < px : price > px) : (long ? price > px : price < px);
       if (!(price > 0) || !okSide) { simSay(type === "limit" ? `Una orden límite de ${long ? "compra va por debajo" : "venta va por encima"} del precio actual (${m2(px)}).` : `Una orden stop de ${long ? "compra va por encima" : "venta va por debajo"} del precio actual (${m2(px)}).`, false); return simPaint(); }

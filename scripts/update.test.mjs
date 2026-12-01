@@ -900,3 +900,13 @@ test('Práctica: el intervalo de aciertos y el veredicto frente al mínimo para 
   const bad = simEdge([...Array(20).fill(1), ...Array(80).fill(-1)]); assert.equal(bad.state, 'bajo'); assert.equal(bad.be, 0.5);
   assert.equal(simEdge([1, 2, 3]), null, 'sin pérdidas no hay mínimo que calcular'); assert.equal(simEdge([]), null);
 });
+
+test('Práctica: resultados con y sin cada condición marcada al entrar', () => {
+  const src = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const simByCond = vm.runInNewContext(src.slice(src.indexOf('function simByCond'), src.indexOf('// Intervalo de Wilson')) + ';simByCond');
+  const rows = [{ r: 2, cond: ['vwap', 'nivel'] }, { r: -1, cond: ['vwap'] }, { r: 2, cond: ['vwap'] }, { r: -1, cond: [] }, { r: -1, cond: ['nivel'] }, { r: 5 }];
+  const g = simByCond(rows, [['vwap', 'VWAP'], ['nivel', 'Nivel'], ['x', 'Nunca']]), v = g[0], n = g[1], x = g[2];
+  assert.equal(v.on.n, 3); assert.equal(v.on.exp, 1); assert.equal(Math.round(v.on.win * 100), 67); assert.equal(v.off.n, 2); assert.equal(v.off.exp, -1); assert.equal(v.off.win, 0);
+  assert.equal(n.on.n, 2); assert.equal(n.on.exp, 0.5); assert.equal(n.off.n, 3);
+  assert.equal(x.on.n, 0); assert.equal(x.on.exp, 0); assert.equal(x.off.n, 5, 'la operación antigua sin casillas no cuenta en ningún lado');
+});
