@@ -193,10 +193,29 @@ function tpsl() {
   $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire();
 }
 
+let academyLoadState = "idle";
+async function loadAcademyNotes(retry = false) {
+  if (ACADEMY_NOTES.length || academyLoadState !== (retry ? "error" : "idle")) return false;
+  academyLoadState = "loading";
+  try {
+    const response = await fetch("data/academy.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("respuesta inválida");
+    const notes = await response.json();
+    if (!Array.isArray(notes) || !notes.length) throw new Error("apuntes vacíos");
+    ACADEMY_NOTES = notes;
+    academyLoadState = "ready";
+  } catch {
+    academyLoadState = "error";
+  }
+  return true;
+}
+
 function biblioteca() {
-  // Los apuntes de las clases pesan un tercio de la página: se piden la primera vez que se abre la biblioteca.
-  if (!ACADEMY_NOTES.length && !biblioteca.ac) { biblioteca.ac = "cargando";
-    fetch("data/academy.json").then(r => (r.ok ? r.json() : null)).then(j => { if (!Array.isArray(j) || !j.length) throw new Error("vacío"); ACADEMY_NOTES = j; biblioteca.ac = "ok"; }).catch(() => { biblioteca.ac = "error"; }).then(() => { if (view() === "biblioteca" && !cur.quiz) biblioteca(); }); }
+  const filter = $("#nf")?.value || "";
+  const update = retry => loadAcademyNotes(retry).then(changed => {
+    if (changed && view() === "biblioteca" && !cur.quiz) biblioteca();
+  });
+  if (!ACADEMY_NOTES.length && academyLoadState === "idle") update(false);
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
   const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   $("#app").innerHTML = `<h1>Biblioteca</h1>
@@ -217,11 +236,13 @@ function biblioteca() {
   <h2>Apuntes de cada video de las listas</h2><p class="dim">Lo esencial de cada video, para decidir cuál ver. Escribe para filtrar.</p><input id="nf" placeholder="Filtrar apuntes…" aria-label="Filtrar apuntes" style="max-width:420px;margin:0 0 10px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;width:100%"><div id="notes"></div>
   <h2>Chart Academy · todas las clases, por piso</h2>
   <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY_NOTES.map(c => `<tr><td>${lv(c.lv)}</td><td><a href="https://app.chartacademy.com/masterclasses/${c.id}" target="_blank" rel="noopener">${esc(c.t)}</a></td><td>${esc(c.who)}</td><td>${esc(c.linea) || (ACADEMY.find(a => a[0] === c.id) || [])[4] || ""}</td></tr>`).join("")}</table></div>
-  <h2>Chart Academy · lo esencial de cada clase</h2><p class="dim">${ACADEMY_NOTES.length ? "" : biblioteca.ac === "error" ? "<b class=\"am\">No se pudieron cargar los apuntes de las clases.</b> Hace falta conexión la primera vez; después quedan guardados. Recarga la página cuando tengas red. " : "Cargando los apuntes de las clases… "}Resumen propio de las ${ACADEMY_NOTES.length || 30} clases con acceso, hecho a partir de la transcripción de cada lección. Abre cada una para ver el método y los puntos por lección. Dos clases de order flow siguen bloqueadas por la plataforma y no están aquí.</p>${academyHtml()}
+  <h2>Chart Academy · lo esencial de cada clase</h2><div aria-live="polite">${ACADEMY_NOTES.length ? "" : academyLoadState === "error" ? '<p class="dim">No se pudieron cargar los apuntes. Comprueba tu conexión.</p><button class="btn ghost" type="button" id="academy-retry">Reintentar</button>' : '<p class="dim">Cargando los apuntes…</p>'}</div><p class="dim">Resumen propio de las ${ACADEMY_NOTES.length || 30} clases con acceso, hecho a partir de la transcripción de cada lección. Abre cada una para ver el método y los puntos por lección. Dos clases de order flow siguen bloqueadas por la plataforma y no están aquí.</p>${academyHtml()}
   <h2>Tu Telegram</h2>
   <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
+  $("#nf").value = filter;
   $("#nf").addEventListener("input", drawN); drawN();
+  $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
 
 function glosario() {

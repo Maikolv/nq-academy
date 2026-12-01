@@ -51,6 +51,29 @@ test('Telegram: recibe el reenvío real de control anonimizado y lo descarta sin
 });
 import { createUpdater, parseAlert, previousWeekLevels } from './update.mjs';
 
+test('Biblioteca: reintenta apuntes solo a petición y no duplica una solicitud en curso', async () => {
+  const s = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  const code = s.slice(s.indexOf('let academyLoadState'), s.indexOf('function biblioteca'));
+  let calls = 0;
+  const notes = [{ id: 'clase' }];
+  const a = vm.runInNewContext(code + '\n({run:loadAcademyNotes, state:()=>academyLoadState, notes:()=>ACADEMY_NOTES})', {
+    ACADEMY_NOTES: [], fetch: async () => ++calls < 3 ? { ok: false } : { ok: true, json: async () => notes },
+  });
+  const first = a.run();
+  assert.equal(await a.run(true), false);
+  await first;
+  assert.equal(a.state(), 'error');
+  assert.equal(await a.run(), false);
+  await a.run(true);
+  assert.equal(a.state(), 'error');
+  assert.equal(await a.run(), false);
+  await a.run(true);
+  assert.equal(a.state(), 'ready');
+  assert.equal(a.notes(), notes);
+  assert.equal(await a.run(true), false);
+  assert.equal(calls, 3);
+});
+
 test('Práctica: editar condiciones preserva sus operaciones y escapa los nombres', () => {
   const s = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
   const names = '{simConditionList,simEditCondition,simByCond,simConditionsHtml,simConditionsEditor}';
