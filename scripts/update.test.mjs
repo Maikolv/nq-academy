@@ -638,3 +638,35 @@ test('Práctica: la cuenta suma lo realizado y la posición abierta al precio ac
   assert.equal(a.realized, 18.5 - 100); assert.equal(a.today, -100); assert.equal(a.open.usd, -400); assert.equal(a.open.r, -0.5, 'el R abierto usa el stop inicial'); assert.equal(a.equity, 50000 - 81.5 - 400);
   const flat = simAccount(50000, [], null, 27000, 1); assert.equal(flat.open, null); assert.equal(flat.equity, 50000);
 });
+
+test('Mi estrategia: contratos, objetivo, esperanza y avisos salen de las reglas del trader', () => {
+  const src = fs.readFileSync(new URL('../src/estrategia.js', import.meta.url), 'utf8');
+  const { strategyPlan, stratBlock } = vm.runInNewContext(src + '\n({strategyPlan,stratBlock})', { store: { get: (k, d) => (k === 'nq2.strategyOn' ? true : d) }, m2: x => Number(x).toFixed(2), simClock: m => String(m) });
+  const base = { goal: 600, maxLoss: 300, c: 'MNQ', risk: 100, stopMode: 'fijo', stopPts: 20, rr: 2, win: 45, maxTrades: 5, stopAtGoal: 'si', from: '09:30', to: '11:30' };
+  const r = strategyPlan(base, 2, 60, 50000);
+  assert.equal(r.qty, 2); assert.equal(r.riskUsd, 80); assert.equal(r.target, 40); assert.ok(Math.abs(r.exp - 28) < 1e-9, '80 × (0.45×2 − 0.55)');
+  assert.equal(r.tradesToGoal, 22); assert.equal(r.winsToGoal, 4); assert.equal(r.lossesToLimit, 3); assert.ok(r.warn.some(w => /22 operaciones/.test(w)));
+  assert.equal(strategyPlan({ ...base, stopMode: 'auto' }, 2, 60, 50000).qty, 0, 'con stop de 60 puntos no cabe un MNQ en $100'); assert.ok(strategyPlan({ ...base, stopMode: 'auto' }, 2, 60, 50000).warn[0].includes('no cabe'));
+  const neg = strategyPlan({ ...base, win: 30 }, 2, 60, 50000); assert.ok(neg.exp < 0); assert.equal(neg.tradesToGoal, Infinity); assert.ok(neg.warn.some(w => /33\.3%/.test(w)));
+  assert.ok(strategyPlan(base, 2, 60, 10000).warn.some(w => /6\.0% del saldo/.test(w)));
+  assert.match(stratBlock(600, 1, 600), /meta diaria/); assert.match(stratBlock(-300, 1, 600), /pérdida máxima/); assert.match(stratBlock(0, 5, 600), /5 operaciones/);
+  assert.match(stratBlock(0, 1, 800), /horario/); assert.equal(stratBlock(100, 1, 600), '');
+});
+
+test('Práctica en vivo: el flujo acumula CVD, delta del minuto y cinta; el libro resume su desequilibrio', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
+  const { simFlowAdd, simBookStats, simLiveTick } = vm.runInNewContext(source + '\n({simFlowAdd,simBookStats,simLiveTick})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } });
+  const t0 = Date.parse('2026-12-01T15:00:10Z'), f = { coin: 'X', cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: t0 };
+  const r = simFlowAdd(f, [{ coin: 'X', side: 'B', px: '100', sz: '2', time: t0 + 1000 }, { coin: 'X', side: 'A', px: '99', sz: '0.5', time: t0 + 2000 }, { coin: 'Y', side: 'B', px: '5', sz: '9', time: t0 + 2000 }, { coin: 'X', side: 'B', px: '98', sz: '7', time: t0 - 5000 }], 'X');
+  assert.equal(f.cvd, 1.5); assert.equal(f.mDelta, 1.5); assert.equal(f.tape.length, 2); assert.equal(r.last, 99); assert.equal(r.vol, 2.5);
+  simFlowAdd(f, [{ coin: 'X', side: 'A', px: '99', sz: '1', time: t0 + 60000 }], 'X'); assert.equal(f.cvd, 0.5); assert.equal(f.mDelta, -1, 'el delta del minuto se reinicia');
+  const k = simBookStats([{ px: '99', sz: '3' }, { px: '98', sz: '1' }], [{ px: '100', sz: '1' }]); assert.equal(k.bid, 99); assert.equal(k.ask, 100); assert.equal(k.imb, 0.6);
+  const bars = []; simLiveTick(bars, 100, t0, 600, 2); simLiveTick(bars, 101, t0 + 1000, 600, 0.5); assert.equal(bars[0][5], 2.5, 'el volumen de la vela suma las operaciones');
+});
+
+test('Lección diaria: las diapositivas solo dejan avanzar hasta la primera sin resolver', () => {
+  const src = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  const fn = new Function(src.match(/function dyReach[^\n]*/)[0] + '; return dyReach;')();
+  assert.equal(fn(false, [null, null]), 0); assert.equal(fn(true, [null, null]), 1); assert.equal(fn(true, [2, null]), 2); assert.equal(fn(true, [2, 0]), 3);
+  assert.ok(!/DY\.qs\.map\(\(q, i\) => \(i === 0/.test(src), 'las preguntas ya no se apilan una debajo de otra');
+});

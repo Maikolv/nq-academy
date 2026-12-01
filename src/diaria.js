@@ -58,6 +58,8 @@ function lessonQuiz(L, max = 8) {
   }
   return out;
 }
+// Diapositivas de la lección: 0 = concepto, 1..N = preguntas, N+1 = dilo en voz alta. Devuelve hasta cuál se puede avanzar.
+function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findIndex(x => x == null); return i < 0 ? picked.length + 1 : i + 1; }
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
@@ -71,25 +73,30 @@ function hoy() {
   const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
   const week = [...Array(7)].map((_, i) => { const t = new Date(Date.parse(day + "T12:00:00Z") - (6 - i) * 86400000), k = t.toISOString().slice(0, 10); return `<div style="text-align:center;border:1px solid var(--line);padding:6px 0;background:var(--panel)"><small class="dim">${"DLMXJVS"[t.getUTCDay()]}</small><br><b class="${(d.days || []).includes(k) ? "up" : "dim"}">${(d.days || []).includes(k) ? "■" : "□"}</b></div>`; }).join("");
   const text = `${L.t}. ${vozPlain(L.s)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Error típico: ${vozPlain(L.err)}`;
-  const head = (n, t) => `<h2>${step > n ? '<span class="up">✓</span> ' : ""}${n} · ${t}</h2>`;
+  const N = DY.qs.length, reach = dyReach(DY.heard, DY.picked); if (DY.sl == null || DY.sl > reach) DY.sl = reach; const sl = DY.sl, qi = sl - 1;
+  const dots = [...Array(N + 2)].map((_, i) => `<button type="button" data-dysl="${i}" ${i > reach ? "disabled" : ""} class="${i === sl ? "on" : i < reach || (i === N + 1 && DY.spoke) ? "ok" : ""}" aria-label="Diapositiva ${i + 1} de ${N + 2}" ${i === sl ? 'aria-current="step"' : ""}></button>`).join("");
+  const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
   $("#app").innerHTML = `<div class="hoy"><section><h1>Lección de hoy</h1>
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
-  ${head(1, "Escucha o lee el concepto")}
+  <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
+  ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
   <span class="tag">${lvName(L.lv)}</span><h3 style="margin:8px 0 0;color:var(--amber);font-size:17px">${L.t}</h3>
   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}<div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
   ${vozBar("hoy", text)}
-  <div class="row">${step === 1 ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : ""}<button class="btn ghost" data-dy="full">Ver la lección completa</button></div></section>
+  <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
+  ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  ${step === 1 ? `<h2>2 · ${DY.qs.length} preguntas sobre esta lección</h2><p class="dim">Todas tratan de «${esc(L.t)}»: su idea central, su error típico, práctica con números y afirmaciones del tema. Se abren cuando pulses «Entendido»; si fallas, te explican por qué.</p>` + '<h2>3 · Dilo en voz alta</h2><p class="dim">Explicas el concepto con el micrófono o por escrito, y se compara con la respuesta de referencia.</p>' : ""}
-  ${step >= 2 ? `${head(2, `${DY.qs.length} preguntas sobre esta lección · ${answered}/${DY.qs.length}`)}${DY.qs.map((q, i) => (i === 0 || DY.picked[i - 1] != null) ? `<div data-dyq="${i}">${qHtml(q, DY.picked[i], "dyo")}</div>` : "").join("")}` : ""}
-  ${step >= 3 ? `${head(3, "Dilo en voz alta")}${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}` : ""}
-  ${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${DY.qs.length} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}</section></div>`;
+  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b style="font-size:14px">${answered}/${N} · ${okQ} bien</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  </section></div>`;
 }
 document.addEventListener("click", e => {
   if (!DY || !document.querySelector(".hoy")) return;
-  const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]");
-  if (b && b.dataset.dy === "heard") { DY.heard = true; dySave(); vozStop(); hoy(); }
+  const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]"), s = e.target.closest("[data-dysl]");
+  if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) h.scrollIntoView({ block: "nearest" }); }
+  if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
   if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });

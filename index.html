@@ -120,8 +120,12 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
 .simgrid{display:grid;gap:0 24px;grid-template-columns:minmax(0,1fr)}@media(min-width:1100px){.simgrid{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);align-items:start}}
 button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:640px){.verso{padding:10px 12px;gap:8px;margin-top:8px}.verso blockquote{font-size:14.5px;line-height:1.4;margin:4px 0}.verso p.dim{display:none}.verso .runas{font-size:14px}.verso .btn{padding:6px 10px}}
+/* Lección diaria en diapositivas: puntos de avance arriba, navegación abajo; nunca se apila hacia abajo. */
+.dydots{display:flex;gap:4px;margin:10px 0 2px}.dydots button{flex:1;height:8px;min-width:0;padding:0;border:1px solid var(--line);background:var(--panel);cursor:pointer}.dydots button.ok{background:var(--up);border-color:var(--up)}.dydots button.on{background:var(--amber);border-color:var(--amber)}.dydots button:disabled{cursor:default;opacity:.5}
+.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
 /* Barra de resultado de la práctica: el abierto va en grande y cambia de color con el signo. */
-.simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(3,minmax(0,1fr));margin-bottom:8px}
+.simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(auto-fit,minmax(120px,1fr));margin-bottom:8px}
+.simflow{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:8px;align-items:start}.simflow td,.simflow th{padding:3px 8px;font-size:12.5px}
 .simpnl>div{border:1px solid var(--line);background:var(--panel);padding:8px 10px;min-width:0}.simpnl small{display:block;color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
 .simpnl b{font-size:16px;font-variant-numeric:tabular-nums}.simpnl .big b{font-size:26px;display:block;line-height:1.15}.simpnl .big span{font-size:12px;color:var(--dim)}
 .simpnl .big.up{border-color:var(--up);background:#06150b}.simpnl .big.up b{color:var(--up)}.simpnl .big.down{border-color:var(--down);background:#1a0808}.simpnl .big.down b{color:var(--down)}
@@ -2182,6 +2186,8 @@ function lessonQuiz(L, max = 8) {
   }
   return out;
 }
+// Diapositivas de la lección: 0 = concepto, 1..N = preguntas, N+1 = dilo en voz alta. Devuelve hasta cuál se puede avanzar.
+function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findIndex(x => x == null); return i < 0 ? picked.length + 1 : i + 1; }
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
@@ -2195,25 +2201,30 @@ function hoy() {
   const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
   const week = [...Array(7)].map((_, i) => { const t = new Date(Date.parse(day + "T12:00:00Z") - (6 - i) * 86400000), k = t.toISOString().slice(0, 10); return `<div style="text-align:center;border:1px solid var(--line);padding:6px 0;background:var(--panel)"><small class="dim">${"DLMXJVS"[t.getUTCDay()]}</small><br><b class="${(d.days || []).includes(k) ? "up" : "dim"}">${(d.days || []).includes(k) ? "■" : "□"}</b></div>`; }).join("");
   const text = `${L.t}. ${vozPlain(L.s)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Error típico: ${vozPlain(L.err)}`;
-  const head = (n, t) => `<h2>${step > n ? '<span class="up">✓</span> ' : ""}${n} · ${t}</h2>`;
+  const N = DY.qs.length, reach = dyReach(DY.heard, DY.picked); if (DY.sl == null || DY.sl > reach) DY.sl = reach; const sl = DY.sl, qi = sl - 1;
+  const dots = [...Array(N + 2)].map((_, i) => `<button type="button" data-dysl="${i}" ${i > reach ? "disabled" : ""} class="${i === sl ? "on" : i < reach || (i === N + 1 && DY.spoke) ? "ok" : ""}" aria-label="Diapositiva ${i + 1} de ${N + 2}" ${i === sl ? 'aria-current="step"' : ""}></button>`).join("");
+  const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
   $("#app").innerHTML = `<div class="hoy"><section><h1>Lección de hoy</h1>
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
-  ${head(1, "Escucha o lee el concepto")}
+  <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
+  ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
   <span class="tag">${lvName(L.lv)}</span><h3 style="margin:8px 0 0;color:var(--amber);font-size:17px">${L.t}</h3>
   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}<div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
   ${vozBar("hoy", text)}
-  <div class="row">${step === 1 ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : ""}<button class="btn ghost" data-dy="full">Ver la lección completa</button></div></section>
+  <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
+  ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  ${step === 1 ? `<h2>2 · ${DY.qs.length} preguntas sobre esta lección</h2><p class="dim">Todas tratan de «${esc(L.t)}»: su idea central, su error típico, práctica con números y afirmaciones del tema. Se abren cuando pulses «Entendido»; si fallas, te explican por qué.</p>` + '<h2>3 · Dilo en voz alta</h2><p class="dim">Explicas el concepto con el micrófono o por escrito, y se compara con la respuesta de referencia.</p>' : ""}
-  ${step >= 2 ? `${head(2, `${DY.qs.length} preguntas sobre esta lección · ${answered}/${DY.qs.length}`)}${DY.qs.map((q, i) => (i === 0 || DY.picked[i - 1] != null) ? `<div data-dyq="${i}">${qHtml(q, DY.picked[i], "dyo")}</div>` : "").join("")}` : ""}
-  ${step >= 3 ? `${head(3, "Dilo en voz alta")}${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}` : ""}
-  ${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${DY.qs.length} en las preguntas. Mañana toca: ${esc(ALL[(DY.n + 1) % ALL.length].t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}</section></div>`;
+  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b style="font-size:14px">${answered}/${N} · ${okQ} bien</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  </section></div>`;
 }
 document.addEventListener("click", e => {
   if (!DY || !document.querySelector(".hoy")) return;
-  const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]");
-  if (b && b.dataset.dy === "heard") { DY.heard = true; dySave(); vozStop(); hoy(); }
+  const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]"), s = e.target.closest("[data-dysl]");
+  if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) h.scrollIntoView({ block: "nearest" }); }
+  if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
   if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });
@@ -2395,10 +2406,10 @@ let SIMLIVE = { date: "", bars: [] };
 const simNyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 const simPost = body => fetch(SIM_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
 // Añade un precio a las velas en vivo: actualiza la vela del minuto en curso o abre una nueva. Ignora precios atrasados.
-function simLiveTick(bars, price, ms, nyMin) {
+function simLiveTick(bars, price, ms, nyMin, sz = 0) {
   const ts = Math.floor(ms / 60000) * 60000, last = bars[bars.length - 1];
-  if (last && last.ts === ts) { last[2] = Math.max(last[2], price); last[3] = Math.min(last[3], price); last[4] = price; }
-  else if (!last || ts > last.ts) { const b = [nyMin, price, price, price, price, 0]; b.ts = ts; bars.push(b); if (bars.length > 600) bars.shift(); }
+  if (last && last.ts === ts) { last[2] = Math.max(last[2], price); last[3] = Math.min(last[3], price); last[4] = price; last[5] += sz; }
+  else if (!last || ts > last.ts) { const b = [nyMin, price, price, price, price, sz]; b.ts = ts; bars.push(b); if (bars.length > 600) bars.shift(); }
   return bars;
 }
 // Pasa una vela (o un precio suelto) por la posición u orden abierta. Devuelve true si cambió algo.
@@ -2408,9 +2419,48 @@ function simApply(b, tag) {
   else if (SIM.pend) { const px = simPendingFill(SIM.pend, b); if (px != null) { simOpen(SIM.pend, px, SIM.pend.type === "stop" ? cfg.slip : 0); return true; } }
   return false;
 }
-function simLivePrice(price, ms) {
-  simLiveTick(SIMLIVE.bars, price, ms, simNyMin(ms)); SIM.i = SIMLIVE.bars.length - 1; SIM.lastTs = ms;
+function simLivePrice(price, ms, sz) {
+  simLiveTick(SIMLIVE.bars, price, ms, simNyMin(ms), sz || 0); SIM.i = SIMLIVE.bars.length - 1; SIM.lastTs = ms;
   const changed = simApply([0, price, price, price, price, 0]); simSave(); simDraw(); simInfo(); if (changed) simStats();
+}
+// Resumen del libro: suma de los 10 mejores niveles de cada lado y su desequilibrio (−1 todo venta, +1 todo compra).
+function simBookStats(bids, asks) {
+  const sum = a => a.slice(0, 10).reduce((x, l) => x + (+l.sz || 0), 0), b = sum(bids), a = sum(asks);
+  return { bid: bids[0] ? +bids[0].px : 0, ask: asks[0] ? +asks[0].px : 0, b, a, imb: b + a > 0 ? (b - a) / (b + a) : 0 };
+}
+// Acumula operaciones en el flujo: CVD, delta del minuto en curso y cinta de las últimas. side "B" = compra agresiva.
+function simFlowAdd(f, trades, coin) {
+  let last = 0, lastT = 0, vol = 0;
+  for (const t of trades) { if (t.coin !== coin) continue; const px = +t.px, sz = +t.sz, sg = t.side === "B" ? 1 : -1; if (!(px > 0 && sz > 0) || t.time < f.since) continue;
+    const mt = Math.floor(t.time / 60000) * 60000; if (mt !== f.mTs) { f.mTs = mt; f.mDelta = 0; }
+    f.cvd += sg * sz; f.mDelta += sg * sz; f.tape.unshift({ t: t.time, sg, px, sz }); last = px; lastT = t.time; vol += sz; }
+  if (f.tape.length > 10) f.tape.length = 10; if (last) { f.hist.push(f.cvd); if (f.hist.length > 300) f.hist.shift(); }
+  return { last, lastT, vol };
+}
+// Transmisión por WebSocket: cada operación mueve el precio al instante; el libro y la vela del minuto llegan por el mismo canal.
+function simWsOpen() {
+  if (typeof WebSocket !== "function") return; const coin = simCoin(), ws = new WebSocket("wss://api.hyperliquid.xyz/ws"); SIM.ws = ws;
+  if (!SIM.flow || SIM.flow.coin !== coin) SIM.flow = { coin, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() };
+  ws.onopen = () => { for (const s of [{ type: "trades", coin }, { type: "l2Book", coin }, { type: "candle", coin, interval: "1m" }]) ws.send(JSON.stringify({ method: "subscribe", subscription: s })); };
+  ws.onmessage = e => { if (!SIM || SIM.ws !== ws || !SIM.live) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } SIM.wsAt = Date.now();
+    if (m.channel === "trades" && Array.isArray(m.data)) { const r = simFlowAdd(SIM.flow, m.data, coin); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
+    else if (m.channel === "l2Book" && m.data && m.data.coin === coin && Array.isArray(m.data.levels)) { const [bids, asks] = m.data.levels; SIM.book = { ...simBookStats(bids || [], asks || []), bids: (bids || []).slice(0, 5), asks: (asks || []).slice(0, 5) }; simFlow(); }
+    else if (m.channel === "candle" && m.data && m.data.s === coin) { const k = m.data, b = SIMLIVE.bars[SIMLIVE.bars.length - 1]; if (b && b.ts === k.t && +k.h >= +k.l) { b[1] = +k.o; b[2] = Math.max(b[2], +k.h); b[3] = Math.min(b[3], +k.l); b[5] = +k.v || b[5]; } } };
+  ws.onclose = () => { if (SIM && SIM.ws === ws) { SIM.ws = null; if (SIM.live && document.getElementById("sim-cv")) setTimeout(() => { if (SIM && SIM.live && !SIM.ws && document.getElementById("sim-cv")) simWsOpen(); }, 3000); } };
+  ws.onerror = () => {};
+}
+const simWsLive = () => !!(SIM && SIM.ws && SIM.ws.readyState === 1 && Date.now() - (SIM.wsAt || 0) < 20000);
+function simFlow() {
+  const el = document.getElementById("sim-flow"); if (!el) return; if (!SIM.live) { el.innerHTML = ""; return; }
+  const f = SIM.flow || { cvd: 0, mDelta: 0, tape: [], hist: [] }, k = SIM.book, sg = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
+  const mn = Math.min(0, ...f.hist), mx = Math.max(0, ...f.hist), pts = f.hist.map((v, i) => `${(i / Math.max(1, f.hist.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
+  const hh = t => new Date(t).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour12: false });
+  el.innerHTML = `<h3 style="margin:12px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">Flujo en tiempo real ${simWsLive() ? '<span class="tag">transmisión activa</span>' : '<span class="tag lock">reconectando · precio cada 2 s</span>'}</h3>
+  <div class="out" style="margin-top:0">${box("CVD desde que conectaste", n3(f.cvd), sg(f.cvd))}${box("Delta de este minuto", n3(f.mDelta), sg(f.mDelta))}${k ? box("Mejor compra / venta", m2(k.bid) + " / " + m2(k.ask)) + box("Libro · 10 niveles", `${k.b.toFixed(1)} compra · ${k.a.toFixed(1)} venta`) + box("Desequilibrio del libro", (k.imb >= 0 ? "+" : "−") + Math.abs(100 * k.imb).toFixed(0) + "%", sg(k.imb)) : ""}</div>
+  ${f.hist.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="CVD en tiempo real" style="width:100%;height:42px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${f.cvd >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}
+  <div class="simflow">${k ? `<div class="tw"><table><tr><th>Compra</th><th>Precio</th><th>Venta</th></tr>${[...k.asks].reverse().map(l => `<tr><td></td><td class="down">${m2(+l.px)}</td><td>${(+l.sz).toFixed(2)}</td></tr>`).join("")}${k.bids.map(l => `<tr><td>${(+l.sz).toFixed(2)}</td><td class="up">${m2(+l.px)}</td><td></td></tr>`).join("")}</table></div>` : ""}
+   <div class="tw"><table><tr><th>Hora NY</th><th>Agresor</th><th>Precio</th><th>Tamaño</th></tr>${f.tape.length ? f.tape.map(t => `<tr><td>${hh(t.t)}</td><td class="${t.sg > 0 ? "up" : "down"}">${t.sg > 0 ? "compra" : "venta"}</td><td>${m2(t.px)}</td><td>${t.sz.toFixed(3)}</td></tr>`).join("") : '<tr><td colspan="4" class="dim">Esperando operaciones…</td></tr>'}</table></div></div>
+  <p class="dim" style="font-size:12.5px">Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME.</p>`;
 }
 async function simLiveStart() {
   simPause(); const now = Date.now();
@@ -2427,9 +2477,9 @@ async function simLiveStart() {
   if ((SIM.pos || SIM.pend) && SIM.lastTs) for (const b of SIMLIVE.bars) if (b.ts > SIM.lastTs && (SIM.pos || SIM.pend)) simApply(b, " (mientras no mirabas)");
   SIM.liveErr = 0; SIM.lastTs = now;
   const poll = async () => { if (!document.getElementById("sim-cv") || !SIM.live) return simPause();
-    try { const m = await simPost({ type: "allMids", dex: "xyz" }), p = +m[simCoin()]; if (!(p > 0)) throw new Error("precio"); SIM.ctx = { other: +m[SIM.fam === "ES" ? SIM_COINS.NQ : SIM_COINS.ES], vix: +m["xyz:VIX"] }; SIM.liveErr = 0; simLivePrice(p, Date.now()); }
+    try { const m = await simPost({ type: "allMids", dex: "xyz" }), p = +m[simCoin()]; if (!(p > 0)) throw new Error("precio"); SIM.ctx = { other: +m[SIM.fam === "ES" ? SIM_COINS.NQ : SIM_COINS.ES], vix: +m["xyz:VIX"] }; SIM.liveErr = 0; if (simWsLive()) simInfo(); else simLivePrice(p, Date.now()); } // con la transmisión activa, el precio llega por ella
     catch (e) { if (++SIM.liveErr === 5) { simSay("Se perdió la conexión con los precios en vivo. Tu stop y tu objetivo no se vigilan hasta que vuelva.", false); simInfo(); } } };
-  SIM.timer = setInterval(poll, 2000); poll(); simSave(); return true;
+  SIM.timer = setInterval(poll, 2000); poll(); simWsOpen(); simSave(); return true;
 }
 const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, balance: 50000, tf: 1, setup: SIM_SETUPS[0], ...store.get("nq2.simcfg", {}) });
 const simSes = () => (SIM.live && SIMLIVE.bars.length ? SIMLIVE : SIMS.find(s => s.date === SIM.date) || SIMS[SIMS.length - 1]);
@@ -2437,7 +2487,7 @@ const simBars = () => simSes().bars;
 const simSave = () => store.set("nq2.simstate", SIM.resume ? { live: true, fam: SIM.fam, date: "vivo", i: 0, run: SIM.run, ...SIM.resume } : { fam: SIM.fam, date: SIM.date, i: SIM.i, pos: SIM.pos, pend: SIM.pend, run: SIM.run, live: !!SIM.live, lastTs: SIM.lastTs || 0 });
 const simPaper = () => store.get("nq2.paper", []);
 function simSay(msg, ok) { SIM.msg = msg; SIM.msgOk = ok !== false; }
-function simPause() { if (SIM) { clearInterval(SIM.timer); SIM.timer = null; } }
+function simPause() { if (SIM) { clearInterval(SIM.timer); SIM.timer = null; if (SIM.ws) { const w = SIM.ws; SIM.ws = null; try { w.close(); } catch (e) { /* ya cerrado */ } } } }
 
 function simRecord(exit, qty, why) {
   const p = SIM.pos, cfg = simCfg(), b = simBars()[SIM.i];
@@ -2519,7 +2569,7 @@ function simInfo() {
   const pnl = document.getElementById("sim-pnl");
   if (pnl) pnl.innerHTML = `<div class="simpnl"><div class="big ${acc.open ? tone(acc.open.usd) : ""}"><small>Resultado abierto</small><b>${acc.open ? money(acc.open.usd) : "Sin posición"}</b>${acc.open ? `<span>${acc.open.pts >= 0 ? "+" : ""}${m2(acc.open.pts)} pts · ${acc.open.r.toFixed(2)}R</span>` : ""}</div>
    <div><small>Realizado en esta práctica</small><b class="${tone(acc.today)}">${money(acc.today)}</b></div><div><small>Realizado total</small><b class="${tone(acc.realized)}">${money(acc.realized)}</b></div>
-   <div><small>Saldo de la cuenta de práctica</small><b class="${tone(acc.equity - acc.start)}">$${m2(acc.equity)}</b></div></div>`;
+   <div><small>Saldo de la cuenta de práctica</small><b class="${tone(acc.equity - acc.start)}">$${m2(acc.equity)}</b></div>${store.get("nq2.strategyOn", false) && stratGet().goal > 0 ? `<div><small>Meta diaria · $${m2(stratGet().goal)}</small><b class="${tone(acc.today)}">${Math.max(0, Math.round(100 * acc.today / stratGet().goal))}%</b><div class="bar" style="margin-top:4px"><i style="width:${Math.max(0, Math.min(100, 100 * acc.today / stratGet().goal)).toFixed(0)}%"></i></div></div>` : ""}</div>`;
   const dis = (id, v) => { const e = document.getElementById(id); if (e) e.disabled = v; };
   dis("sim-now", !SIM.off);
   dis("sim-buy", !!p || !!o); dis("sim-sell", !!p || !!o); dis("sim-close", !p); dis("sim-half", !p || p.qty < 2); dis("sim-be", !p); dis("sim-cancel", !o);
@@ -2527,6 +2577,7 @@ function simInfo() {
   document.getElementById("sim-play").textContent = SIM.live ? "● En vivo" : SIM.timer ? "⏸ Pausa" : "▶ Reproducir";
   document.getElementById("sim-prog").style.width = SIM.live ? "100%" : (100 * SIM.i / (bars.length - 1)).toFixed(1) + "%";
   const md = document.getElementById("sim-mode"); if (md && document.activeElement !== md) md.value = SIM.live ? "live" : "replay";
+  simFlow();
 }
 function simStats() {
   const list = simPaper().map(t => ({ ...t, ...simNet(t) })), run = list.filter(t => t.run === SIM.run), el = document.getElementById("sim-stats"); if (!el) return;
@@ -2578,9 +2629,9 @@ function sim() {
    <div class="row" style="margin-top:8px" role="group" aria-label="Marcar precios en el gráfico"><span class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Marcar en el gráfico</span>${[["entry", "Entrada"], ["stop", "Stop loss"], ["target", "Take profit"]].map(([k, t]) => `<button type="button" data-simtool="${k}" aria-pressed="false" ${st}>${t}</button>`).join("")}<button type="button" id="sim-zin" aria-label="Acercar" ${st}>＋</button><button type="button" id="sim-zout" aria-label="Alejar" ${st}>－</button><button type="button" id="sim-now" ${st}>Ir al presente</button><span class="dim" id="sim-toolmsg" style="font-family:var(--sans)">Elige una herramienta y haz clic en el gráfico. Arrastra el gráfico para ver sesiones anteriores y usa la rueda o ＋ － para acercar; las líneas de stop, objetivo y orden también se arrastran.</span></div>
    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="sim-play">▶ Reproducir</button><button type="button" id="sim-next" ${st}>Siguiente vela</button><button type="button" id="sim-skip" ${st}>+15 min</button><button type="button" id="sim-reset" ${st}>Reiniciar sesión</button>
     <select id="sim-speed" aria-label="Velocidad" ${st}>${opt([[1000, "1 vela por segundo"], [600, "Rápido"], [250, "Muy rápido"], [80, "Máximo"]], cfg.speed)}</select></div>
-   <div id="sim-info"></div>
-   <p class="dim" style="font-size:12.5px"><b>En vivo</b> el precio es el de un perpetuo que cotiza las 24 horas en Hyperliquid (Nasdaq-100 para NQ y MNQ, S&P 500 para ES y MES); se consulta cada 2 segundos. No son los futuros de CME: suelen ir a pocos puntos. El micro y el mini de cada índice comparten gráfico; cambia el valor del punto. Tu stop y tu objetivo se vigilan mientras esta vista esté abierta; al volver, se repasa lo que ocurrió entretanto. Línea ámbar: VWAP de la sesión. Punteadas azules: máximo y mínimo de los primeros 30 minutos. Punteadas grises: máximo, mínimo y cierre de la sesión anterior. Barras de abajo: volumen.</p></section>
-  <section><h2 style="margin-top:0">Orden simulada</h2>
+   <div id="sim-info"></div><div id="sim-flow"></div>
+   <p class="dim" style="font-size:12.5px"><b>En vivo</b> el precio es el de un perpetuo que cotiza las 24 horas en Hyperliquid (Nasdaq-100 para NQ y MNQ, S&P 500 para ES y MES); llega por transmisión, operación a operación, y si la transmisión se corta se consulta cada 2 segundos. No son los futuros de CME: suelen ir a pocos puntos. El micro y el mini de cada índice comparten gráfico; cambia el valor del punto. Tu stop y tu objetivo se vigilan mientras esta vista esté abierta; al volver, se repasa lo que ocurrió entretanto. Línea ámbar: VWAP de la sesión. Punteadas azules: máximo y mínimo de los primeros 30 minutos. Punteadas grises: máximo, mínimo y cierre de la sesión anterior. Barras de abajo: volumen.</p></section>
+  <section>${stratHtml()}<h2 style="margin-top:0">Orden simulada</h2>
    <div class="row" style="margin:0 0 8px"><button type="button" class="btn" data-auto="sim">⚙ Calcular con el mercado</button></div><div data-auto-out="sim" role="status"></div>
    <form class="calc" id="sim-form" onsubmit="return false"><label>Setup<select id="sim-setup">${opt(SIM_SETUPS.map(s => [s, s]), cfg.setup)}</select></label><label>Contrato<select id="sim-c">${opt([["MNQ", "MNQ · micro Nasdaq · $2 por punto"], ["NQ", "NQ · mini Nasdaq · $20 por punto"], ["MES", "MES · micro S&P 500 · $5 por punto"], ["ES", "ES · mini S&P 500 · $50 por punto"]], cfg.c)}</select></label>
     ${inp("qty", "Contratos", cfg.qty)}${inp("stop", "Stop (puntos)", cfg.stop)}${inp("target", "Objetivo (puntos, 0 = sin objetivo)", cfg.target)}
@@ -2599,6 +2650,7 @@ function sim() {
     if (SIM.pos || SIM.pend) return; saveCfg(); let type = el("sim-type").value; const cfg = simCfg(), px = simBars()[SIM.i][4], price = Math.round(num("price") * 4) / 4;
     const lost = -simPaper().filter(t => t.run === SIM.run).reduce((a, t) => a + simNet(t).usd, 0);
     if (!(num("stop") > 0) || !(Math.floor(num("qty")) >= 1)) { simSay("Pon al menos 1 contrato y un stop mayor que cero: sin stop no hay R que medir.", false); return simPaint(); }
+    const blk = stratBlock(-lost, simPaper().filter(t => t.run === SIM.run).length, simBars()[SIM.i][0]); if (blk) { simSay(blk, false); return simPaint(); }
     if (cfg.limit > 0 && lost >= cfg.limit) { simSay(`Llegaste a tu pérdida máxima de esta repetición ($${m2(cfg.limit)}). Es el límite que tú fijaste: reinicia o elige otra sesión.`, false); return simPaint(); }
     if (type === "auto") { // precio marcado en el gráfico: límite si el precio tiene que venir, stop si tiene que romper
       if (!(price > 0)) { simSay("Marca primero el precio de entrada en el gráfico o escríbelo.", false); return simPaint(); }
@@ -2671,11 +2723,83 @@ function sim() {
     const k = e.key.toLowerCase(), map = { " ": () => { if (!SIM.live) toggle(); }, arrowright: () => { if (!SIM.live) { simPause(); simAdvance(); } }, b: () => order("long"), s: () => order("short"), c: () => { simClose(simBars()[SIM.i][4], "cierre manual"); simPaint(); } };
     if (map[k]) { e.preventDefault(); map[k](); } };
   document.removeEventListener("keydown", window.__simKeys); window.__simKeys = e => SIM && SIM.keys && SIM.keys(e); document.addEventListener("keydown", window.__simKeys);
-  simRisk(); simPaint();
+  simRisk(); simPaint(); stratWire();
 }
 window.addEventListener("resize", () => { if (document.getElementById("sim-cv")) simDraw(); });
 window.addEventListener("hashchange", () => { if (SIM) simPause(); });
 fetch("data/replay.json").then(r => r.ok ? r.json() : null).then(j => { if (j && simSessions(j).length) { REPLAY = j; if (location.hash === "#sim" && !(SIM && (SIM.pos || SIM.pend))) sim(); } }).catch(() => {});
+
+/* ============ MI ESTRATEGIA: las reglas del trader convertidas en parámetros de la práctica ============
+   El trader responde cómo opera (meta diaria, pérdida máxima, riesgo, relación objetivo-riesgo, aciertos esperados…)
+   y la página hace la cuenta: contratos, stop, objetivo y límites. Son las reglas del usuario y aritmética a la vista;
+   no se recomienda ninguna cifra. Si la meta no cuadra con los parámetros, se dice con números. */
+const STRAT_DEF = { goal: 600, maxLoss: 300, c: "MNQ", risk: 100, stopMode: "fijo", stopPts: 20, rr: 2, win: 45, maxTrades: 5, stopAtGoal: "si", setup: "Sin etiqueta", from: "09:30", to: "11:30" };
+const stratGet = () => ({ ...STRAT_DEF, ...store.get("nq2.strategy", {}) });
+// Cuentas de la estrategia. val = valor del punto, autoStop = movimiento típico de 5 minutos del índice elegido, balance = saldo de práctica.
+function strategyPlan(s, val, autoStop, balance) {
+  const stop = s.stopMode === "auto" ? autoStop : s.stopPts, p = s.win / 100, warn = [];
+  const qty = stop > 0 && val > 0 ? Math.floor(s.risk / (stop * val)) : 0, riskUsd = qty * stop * val, target = Math.round(stop * s.rr * 4) / 4;
+  const exp = riskUsd * (p * s.rr - (1 - p)), tradesToGoal = exp > 0 ? Math.ceil(s.goal / exp) : Infinity;
+  const winsToGoal = riskUsd > 0 && s.rr > 0 ? Math.ceil(s.goal / (riskUsd * s.rr)) : Infinity, lossesToLimit = riskUsd > 0 ? Math.floor(s.maxLoss / riskUsd) : 0;
+  if (qty < 1) warn.push(`Con $${s.risk} de riesgo y un stop de ${stop} puntos no cabe ni un contrato de ${s.c} ($${stop * val} por contrato). Cabe con un contrato más pequeño, un stop más corto o más riesgo por operación.`);
+  else {
+    if (exp <= 0) warn.push(`Con ${s.win}% de aciertos y objetivo de ${s.rr}R la esperanza por operación es $${exp.toFixed(2)}: de media no se llega a la meta. El acierto mínimo para no perder con ${s.rr}R es ${(100 / (1 + s.rr)).toFixed(1)}%.`);
+    else if (s.maxTrades > 0 && tradesToGoal > s.maxTrades) warn.push(`De media harían falta ${tradesToGoal} operaciones para sumar $${s.goal}, más que tu máximo de ${s.maxTrades} al día. Con tus números, la meta se alcanza los días buenos, no todos.`);
+    if (s.maxTrades > 0 && winsToGoal > s.maxTrades) warn.push(`Aunque ganaras todas, necesitarías ${winsToGoal} operaciones para la meta y tu máximo es ${s.maxTrades}.`);
+    if (lossesToLimit < 2) warn.push(`Tu pérdida máxima ($${s.maxLoss}) se alcanza con ${lossesToLimit} pérdida${lossesToLimit === 1 ? "" : "s"} completa${lossesToLimit === 1 ? "" : "s"}.`);
+  }
+  if (balance > 0 && s.goal / balance > 0.02) warn.push(`La meta de $${s.goal} es el ${(100 * s.goal / balance).toFixed(1)}% del saldo de práctica ($${balance}) cada día.`);
+  return { stop, qty, riskUsd, target, exp, tradesToGoal, winsToGoal, lossesToLimit, warn };
+}
+function stratContext(c) {
+  const fam = simFam(c), val = SIM_VAL[c] || 2, nq = expectedMove(MARKET.atr14, 5) || 20;
+  let auto = nq; if (fam === "ES") { const es = simSessions(REPLAY, "ES").pop(), last = es && es.bars[es.bars.length - 1][4]; auto = last && MARKET.last ? Math.max(0.25, Math.round(nq * last / MARKET.last * 4) / 4) : Math.round(nq * 0.27 * 4) / 4; }
+  return { val, auto, balance: simCfg().balance };
+}
+function stratHtml() {
+  const s = stratGet(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance), applied = store.get("nq2.strategyOn", false);
+  const inp = (k, l, extra) => `<label>${l}<input id="st-${k}" inputmode="decimal" value="${esc(s[k])}" ${extra || ""}></label>`, sel = (k, l, opts) => `<label>${l}<select id="st-${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(s[k]) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  const b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
+  return `<details class="box" id="strat" ${applied ? "" : "open"} style="margin-bottom:14px"><summary style="cursor:pointer;color:var(--amber);font-weight:700;letter-spacing:.06em">MI ESTRATEGIA ${applied ? '<span class="tag">aplicada a la práctica</span>' : '<span class="tag lock">sin aplicar</span>'}</summary>
+  <p class="dim" style="margin:8px 0">Responde cómo operas tú. La página convierte tus reglas en los parámetros de la práctica y te dice, con números, si tu meta cuadra con ellas.</p>
+  <form class="calc" id="st-form" onsubmit="return false">
+   ${inp("goal", "¿Cuánto buscas ganar al día? ($)")}${inp("maxLoss", "¿Cuánto es lo máximo que aceptas perder al día? ($)")}
+   ${sel("c", "¿Qué contrato operas?", [["MNQ", "MNQ · micro Nasdaq"], ["NQ", "NQ · mini Nasdaq"], ["MES", "MES · micro S&P 500"], ["ES", "ES · mini S&P 500"]])}${inp("risk", "¿Cuánto arriesgas por operación? ($)")}
+   ${sel("stopMode", "¿Cómo defines el stop?", [["auto", `Según la volatilidad (${x.auto} puntos ahora)`], ["fijo", "Siempre los mismos puntos"]])}${inp("stopPts", "Stop fijo (puntos)")}
+   ${inp("rr", "¿A cuántas veces tu riesgo pones el objetivo? (R)")}${inp("win", "¿Qué porcentaje de aciertos esperas? (%)")}
+   ${inp("maxTrades", "¿Cuántas operaciones como máximo al día?")}${sel("stopAtGoal", "Al llegar a la meta…", [["si", "Dejo de operar"], ["no", "Sigo operando"]])}
+   ${sel("setup", "¿Qué setup operas sobre todo?", SIM_SETUPS.map(v => [v, v]))}<label>¿En qué horario operas? (Nueva York)<span style="display:flex;gap:6px"><input id="st-from" type="time" value="${esc(s.from)}" aria-label="Desde"><input id="st-to" type="time" value="${esc(s.to)}" aria-label="Hasta"></span></label>
+  </form>
+  <div class="out">${b("Contratos por operación", r.qty)}${b("Stop", r.stop + " pts")}${b("Objetivo", r.target + " pts · " + s.rr + "R")}${b("Riesgo real por operación", "$" + m2(r.riskUsd))}${b("Esperanza por operación", "$" + m2(r.exp), r.exp > 0 ? "up" : "down")}${b("Operaciones para la meta, de media", isFinite(r.tradesToGoal) ? r.tradesToGoal : "no se alcanza")}${b("Ganadoras seguidas para la meta", isFinite(r.winsToGoal) ? r.winsToGoal : "—")}${b("Pérdidas hasta el límite", r.lossesToLimit)}</div>
+  ${r.warn.map(w => `<div class="verdict no">${w}</div>`).join("")}
+  <p class="dim" style="margin:8px 0 0">Esperanza = riesgo × (aciertos × R − fallos). Operaciones para la meta = meta ÷ esperanza. Son cuentas con tus propias cifras; el porcentaje de aciertos real lo dirá tu práctica, en «Tu práctica».</p>
+  <div class="row"><button type="button" class="btn" id="st-apply" ${r.qty < 1 ? "disabled" : ""}>Aplicar a la práctica</button><button type="button" class="btn ghost" id="st-off">Quitar mi estrategia</button></div></details>`;
+}
+function stratWire() {
+  const form = document.getElementById("st-form"); if (!form) return;
+  const num = k => { const v = parseFloat(String(document.getElementById("st-" + k).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, val = k => document.getElementById("st-" + k).value;
+  const read = () => ({ goal: Math.max(0, num("goal")), maxLoss: Math.max(0, num("maxLoss")), c: val("c"), risk: Math.max(0, num("risk")), stopMode: val("stopMode"), stopPts: Math.max(0.25, num("stopPts")), rr: Math.max(0.1, num("rr")), win: Math.max(0, Math.min(100, num("win"))), maxTrades: Math.max(0, Math.floor(num("maxTrades"))), stopAtGoal: val("stopAtGoal"), setup: val("setup"), from: val("from") || "09:30", to: val("to") || "16:00" });
+  const redraw = () => { const open = document.getElementById("strat").open; document.getElementById("strat").outerHTML = stratHtml(); document.getElementById("strat").open = open; stratWire(); };
+  form.addEventListener("change", () => { store.set("nq2.strategy", read()); store.set("nq2.strategyOn", false); redraw(); });
+  document.getElementById("st-apply").addEventListener("click", () => {
+    if (SIM && (SIM.pos || SIM.pend)) { simSay("Cierra la posición o cancela la orden antes de aplicar tu estrategia.", false); return simPaint(); }
+    const s = read(), x = stratContext(s.c), r = strategyPlan(s, x.val, x.auto, x.balance); if (r.qty < 1) return;
+    store.set("nq2.strategy", s); store.set("nq2.strategyOn", true);
+    store.set("nq2.simcfg", { ...simCfg(), c: s.c, qty: r.qty, stop: r.stop, target: r.target, limit: s.maxLoss, setup: s.setup });
+    const ck = store.get("nq2.check", {}); store.set("nq2.check", { ...ck, items: ck.items || {}, limit: s.maxLoss, maxTrades: s.maxTrades }); // la checklist del diario usa los mismos límites
+    sim(); simSay(`Estrategia aplicada: ${r.qty} ${s.c}, stop ${r.stop} puntos, objetivo ${r.target} puntos (${s.rr}R), pérdida máxima $${m2(s.maxLoss)}, meta $${m2(s.goal)}${s.maxTrades ? `, máximo ${s.maxTrades} operaciones` : ""}.`); simPaint(); });
+  document.getElementById("st-off").addEventListener("click", () => { store.set("nq2.strategyOn", false); redraw(); if (SIM) { simSay("Tu estrategia ya no limita la práctica. Los campos de la orden se quedan como estaban."); simPaint(); } });
+}
+// Reglas de la estrategia activa antes de dejar una orden: devuelve el motivo para no dejarla, o "".
+function stratBlock(realized, trades, minuteNY) {
+  if (!store.get("nq2.strategyOn", false)) return "";
+  const s = stratGet(), hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
+  if (s.stopAtGoal === "si" && s.goal > 0 && realized >= s.goal) return `Llegaste a tu meta diaria ($${m2(s.goal)}). Tu regla dice dejar de operar: reinicia o elige otra sesión para seguir practicando.`;
+  if (s.maxLoss > 0 && realized <= -s.maxLoss) return `Llegaste a tu pérdida máxima del día ($${m2(s.maxLoss)}). Es el límite que tú fijaste.`;
+  if (s.maxTrades > 0 && trades >= s.maxTrades) return `Ya hiciste tus ${s.maxTrades} operaciones de hoy. Es el máximo que tú fijaste.`;
+  if (Number.isFinite(minuteNY) && (minuteNY < hm(s.from) || minuteNY >= hm(s.to))) return `Son las ${simClock(minuteNY)} de Nueva York y tu horario es de ${s.from} a ${s.to}. Tu regla dice no operar fuera de él.`;
+  return "";
+}
 
 /* ============ SESIÓN: versículo al entrar, runas y monitor de directos ============ */
 

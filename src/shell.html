@@ -104,8 +104,12 @@ footer{color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-
 .simgrid{display:grid;gap:0 24px;grid-template-columns:minmax(0,1fr)}@media(min-width:1100px){.simgrid{grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);align-items:start}}
 button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:640px){.verso{padding:10px 12px;gap:8px;margin-top:8px}.verso blockquote{font-size:14.5px;line-height:1.4;margin:4px 0}.verso p.dim{display:none}.verso .runas{font-size:14px}.verso .btn{padding:6px 10px}}
+/* Lección diaria en diapositivas: puntos de avance arriba, navegación abajo; nunca se apila hacia abajo. */
+.dydots{display:flex;gap:4px;margin:10px 0 2px}.dydots button{flex:1;height:8px;min-width:0;padding:0;border:1px solid var(--line);background:var(--panel);cursor:pointer}.dydots button.ok{background:var(--up);border-color:var(--up)}.dydots button.on{background:var(--amber);border-color:var(--amber)}.dydots button:disabled{cursor:default;opacity:.5}
+.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
 /* Barra de resultado de la práctica: el abierto va en grande y cambia de color con el signo. */
-.simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(3,minmax(0,1fr));margin-bottom:8px}
+.simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(auto-fit,minmax(120px,1fr));margin-bottom:8px}
+.simflow{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:8px;align-items:start}.simflow td,.simflow th{padding:3px 8px;font-size:12.5px}
 .simpnl>div{border:1px solid var(--line);background:var(--panel);padding:8px 10px;min-width:0}.simpnl small{display:block;color:var(--dim);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
 .simpnl b{font-size:16px;font-variant-numeric:tabular-nums}.simpnl .big b{font-size:26px;display:block;line-height:1.15}.simpnl .big span{font-size:12px;color:var(--dim)}
 .simpnl .big.up{border-color:var(--up);background:#06150b}.simpnl .big.up b{color:var(--up)}.simpnl .big.down{border-color:var(--down);background:#1a0808}.simpnl .big.down b{color:var(--down)}
