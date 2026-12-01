@@ -14,3 +14,14 @@ Abre la [terminal de NQ Flow Academy](https://maikolv.github.io/nq-flow-academy/
 | Instalar y abrir sin conexión | En el teléfono abre la página con internet. En Chrome (Android) usa el menú **Instalar aplicación** o **Añadir a pantalla de inicio**; en Safari (iPhone), **Compartir → Añadir a pantalla de inicio**. Activa el modo avión y abre el icono. | La aplicación abre sin barra del navegador, muestra **SIN CONEXIÓN · datos guardados** en la cabecera y permite leer lecciones, hacer exámenes y usar el diario. Los directos y el modo en vivo de F10 no cargan sin red. |
 
 En escritorio a 1440 px y a 375 px, verifica que las vistas principales permiten llegar a todos los controles sin desplazar toda la página horizontalmente. Una tabla ancha puede desplazarse dentro de su propio contenedor. En F0 comprueba que el concepto, cada pregunta y la explicación aparecen en diapositivas separadas.
+
+## Enlaces oficiales
+
+Verificados en Chrome de escritorio el 1 de diciembre de 2026. Los cuatro destinos mostraron el contenido esperado en sus URL actuales.
+
+| Fuente | Contenido comprobado |
+| --- | --- |
+| [CME Group · Block Trades](https://www.cmegroup.com/clearing/trading-practices/block-trades.html) | Definición de las operaciones en bloque y referencia a la regla 526. |
+| [CME Group · E-mini Nasdaq-100](https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.html) | Descripción del futuro y enlace a las especificaciones del contrato. |
+| [CME Group · Holiday and Trading Hours](https://www.cmegroup.com/trading-hours.html) | Horarios de Globex y calendario de festivos. |
+| [SEC · Release No. 34-99679](https://www.sec.gov/files/rules/final/2024/34-99679.pdf) | Primera página del PDF oficial sobre información de ejecución de órdenes. |
