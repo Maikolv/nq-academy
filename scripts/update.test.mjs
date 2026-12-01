@@ -712,3 +712,11 @@ test('Puente local: sirve solo los archivos de la página', async () => {
   assert.ok(staticFile('/').file.endsWith('index.html')); assert.equal(staticFile('/data/market.json?x=1').type, 'application/json'); assert.ok(staticFile('/assets/logo.svg'));
   for (const bad of ['/../secreto.json', '/data/../../x.json', '/scripts/update.mjs', '/.git/config', '/data/%2e%2e/x.json', '/bridge/puente.mjs', '/data/x.exe', '/%E0%A4%A']) assert.equal(staticFile(bad), null, bad);
 });
+
+test('Auditoría: el progreso diario guarda su lección y el glosario queda ordenado', () => {
+  const d = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8'); assert.match(d, /id: DY\.L\.id/); assert.match(d, /saved\.id === L\.id/);
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), stub = { addEventListener() {} };
+  const { GLOSS } = vm.runInNewContext('var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js', 'extras.js', 'content3.js', 'extras2.js', 'content4.js'].map(rd).join('\n') + '\n({ GLOSS })', { document: stub, window: stub, console });
+  const names = GLOSS.map(g => g[0]); assert.equal(names.join('|'), [...names].sort((a, b) => a.localeCompare(b, 'es')).join('|')); assert.equal(new Set(names.map(n => n.toLowerCase())).size, names.length, 'sin términos repetidos');
+  assert.ok(names.includes('VIX') && names.includes('Dark pool'));
+});

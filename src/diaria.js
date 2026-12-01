@@ -14,7 +14,7 @@ function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.s
 const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
 const dyDone = () => dyState().last === dyDay();
 
-const dySave = () => store.set("nq2.dyprog", { v: 2, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
+const dySave = () => store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
 /* Preguntas de la lección diaria: todas salen del tema de ESA lección, nunca del piso entero al azar.
    1) la idea y el error típico de la lección, contra los de otras lecciones del mismo piso;
    2) los generadores numéricos que practican ese tema (con números nuevos cada vez);
@@ -65,7 +65,7 @@ function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
   if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
     const n = d.n - (done ? 1 : 0), L = ALL[((n % ALL.length) + ALL.length) % ALL.length], prev = ALL[(((n - 1) % ALL.length) + ALL.length) % ALL.length];
-    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
+    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
     const qs = ok ? saved.qs : lessonQuiz(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
   }

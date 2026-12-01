@@ -190,6 +190,8 @@ GLOSS.push(
   ["Barras de rango", "Gráfico en el que cada barra mide lo mismo de alto y solo se abre otra cuando el precio recorre ese rango."]
 );
 
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es")); // los términos nuevos entran en su sitio del glosario
+
 /* ---- Calculadora de movimiento esperado (lección «iv») ---- */
 // Movimiento de una desviación típica que paga la volatilidad implícita.
 function ivMoveCalc(S, ivPct, days) { return S > 0 && ivPct > 0 && days > 0 ? S * (ivPct / 100) * Math.sqrt(days / 365) : 0; }

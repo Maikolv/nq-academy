@@ -1785,6 +1785,8 @@ GLOSS.push(
   ["Barras de rango", "Gráfico en el que cada barra mide lo mismo de alto y solo se abre otra cuando el precio recorre ese rango."]
 );
 
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es")); // los términos nuevos entran en su sitio del glosario
+
 /* ---- Calculadora de movimiento esperado (lección «iv») ---- */
 // Movimiento de una desviación típica que paga la volatilidad implícita.
 function ivMoveCalc(S, ivPct, days) { return S > 0 && ivPct > 0 && days > 0 ? S * (ivPct / 100) * Math.sqrt(days / 365) : 0; }
@@ -2414,7 +2416,7 @@ function streakNow(d, today) { return !d || !d.last ? 0 : d.last === today ? d.s
 const dyState = () => store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
 const dyDone = () => dyState().last === dyDay();
 
-const dySave = () => store.set("nq2.dyprog", { v: 2, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
+const dySave = () => store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
 /* Preguntas de la lección diaria: todas salen del tema de ESA lección, nunca del piso entero al azar.
    1) la idea y el error típico de la lección, contra los de otras lecciones del mismo piso;
    2) los generadores numéricos que practican ese tema (con números nuevos cada vez);
@@ -2465,7 +2467,7 @@ function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
   if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
     const n = d.n - (done ? 1 : 0), L = ALL[((n % ALL.length) + ALL.length) % ALL.length], prev = ALL[(((n - 1) % ALL.length) + ALL.length) % ALL.length];
-    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
+    const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
     const qs = ok ? saved.qs : lessonQuiz(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
   }
@@ -2727,6 +2729,8 @@ function simWsOpen() {
   ws.onerror = () => {};
 }
 const simWsLive = () => !!(SIM && SIM.ws && SIM.ws.readyState === 1 && Date.now() - (SIM.wsAt || 0) < 20000);
+// Tamaño sin ceros de relleno: 3 contratos se ve «3», 0.005 se ve «0.005».
+const simSz = v => String(+(+v).toFixed(3));
 function simFlow() {
   const el = document.getElementById("sim-flow"); if (!el) return; if (!SIM.live) { el.innerHTML = ""; return; }
   const f = SIM.flow || { cvd: 0, mDelta: 0, tape: [], hist: [] }, k = SIM.book, sg = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
@@ -2735,8 +2739,8 @@ function simFlow() {
   el.innerHTML = `<h3 style="margin:12px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">Flujo en tiempo real ${simWsLive() ? `<span class="tag">${SIM.feedSrc === "local" ? "puente local activo" : SIM.feedSrc === "demo" ? "puente · demo" : "transmisión activa"}</span>` : '<span class="tag lock">reconectando</span>'}</h3>
   <div class="out" style="margin-top:0">${box("CVD desde que conectaste", n3(f.cvd), sg(f.cvd))}${box("Delta de este minuto", n3(f.mDelta), sg(f.mDelta))}${k ? box("Mejor compra / venta", m2(k.bid) + " / " + m2(k.ask)) + box("Libro · 10 niveles", `${k.b.toFixed(1)} compra · ${k.a.toFixed(1)} venta`) + box("Desequilibrio del libro", (k.imb >= 0 ? "+" : "−") + Math.abs(100 * k.imb).toFixed(0) + "%", sg(k.imb)) : ""}</div>
   ${f.hist.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="CVD en tiempo real" style="width:100%;height:42px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${f.cvd >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}
-  <div class="simflow">${k ? `<div class="tw"><table><tr><th>Compra</th><th>Precio</th><th>Venta</th></tr>${[...k.asks].reverse().map(l => `<tr><td></td><td class="down">${m2(+l.px)}</td><td>${(+l.sz).toFixed(2)}</td></tr>`).join("")}${k.bids.map(l => `<tr><td>${(+l.sz).toFixed(2)}</td><td class="up">${m2(+l.px)}</td><td></td></tr>`).join("")}</table></div>` : ""}
-   <div class="tw"><table><tr><th>Hora NY</th><th>Agresor</th><th>Precio</th><th>Tamaño</th></tr>${f.tape.length ? f.tape.map(t => `<tr><td>${hh(t.t)}</td><td class="${t.sg > 0 ? "up" : "down"}">${t.sg > 0 ? "compra" : "venta"}</td><td>${m2(t.px)}</td><td>${t.sz.toFixed(3)}</td></tr>`).join("") : '<tr><td colspan="4" class="dim">Esperando operaciones…</td></tr>'}</table></div></div>
+  <div class="simflow">${k ? `<div class="tw"><table><tr><th>Compra</th><th>Precio</th><th>Venta</th></tr>${[...k.asks].reverse().map(l => `<tr><td></td><td class="down">${m2(+l.px)}</td><td>${simSz(l.sz)}</td></tr>`).join("")}${k.bids.map(l => `<tr><td>${simSz(l.sz)}</td><td class="up">${m2(+l.px)}</td><td></td></tr>`).join("")}</table></div>` : ""}
+   <div class="tw"><table><tr><th>Hora NY</th><th>Agresor</th><th>Precio</th><th>Tamaño</th></tr>${f.tape.length ? f.tape.map(t => `<tr><td>${hh(t.t)}</td><td class="${t.sg > 0 ? "up" : "down"}">${t.sg > 0 ? "compra" : "venta"}</td><td>${m2(t.px)}</td><td>${simSz(t.sz)}</td></tr>`).join("") : '<tr><td colspan="4" class="dim">Esperando operaciones…</td></tr>'}</table></div></div>
   <p class="dim" style="font-size:12.5px">${SIM.feedSrc === "local" ? "Flujo que envía tu puente local: operaciones agresivas (CVD y delta) y órdenes en reposo (libro) de la fuente que tú conectaste." : SIM.feedSrc === "demo" ? "<b>Puente en modo demo:</b> son datos de prueba que repiten una sesión guardada. No son el mercado." : "Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME."}</p>`;
 }
 /* ---- Puente local: la misma vista en vivo, alimentada por un programa en el equipo del usuario (bridge/puente.mjs) ---- */
