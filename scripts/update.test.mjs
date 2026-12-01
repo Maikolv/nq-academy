@@ -303,9 +303,11 @@ test('Sesión CME: Navidad 2026 y Año Nuevo 2027; fuera del calendario no afirm
   assert.match(at('2026-12-31T23:30:00Z').state, /Cerrado por festivo/);
   assert.match(at('2027-01-01T15:00:00Z').state, /Cerrado por festivo/);
   assert.match(at('2027-01-03T23:00:00Z').state, /Globex/);
-  assert.equal(at('2027-01-04T15:00:00Z').calendarKnown, false);
-  assert.equal(at('2027-01-04T15:00:00Z').mins, 360, 'fuera de cobertura sigue el horario habitual');
-  assert.equal(at('2027-01-04T15:00:00Z').rth, true);
+  assert.equal(at('2027-01-04T15:00:00Z').calendarKnown, true);
+  assert.equal(at('2028-01-04T15:00:00Z').calendarKnown, false);
+  assert.equal(at('2028-01-04T15:00:00Z').mins, 360, 'fuera de cobertura sigue el horario habitual');
+  assert.equal(at('2028-01-04T15:00:00Z').rth, true);
+  assert.match(at('2028-01-04T15:00:00Z').state, /festivos sin verificar/);
   assert.match(at('2026-08-01T15:00:00Z').state, /sin verificar/);
 });
 
@@ -362,4 +364,21 @@ test('Reloj: aviso de noticia solo entre 5 minutos después y 30 antes', () => {
 test('Workflow: guarda solo data/ y no vuelve a compilar la página en cada actualización', () => {
   const yml = fs.readFileSync(new URL('../.github/workflows/update.yml', import.meta.url), 'utf8');
   assert.match(yml, /git add data\r?\n/); assert.ok(!/run: node scripts\/build\.mjs/.test(yml));
+});
+
+test('Sesión CME 2027: festivos de lunes, Viernes Santo, Juneteenth, Thanksgiving y Navidad observada', () => {
+  const { sessionInfo } = panelFunctions(); const at = t => sessionInfo(new Date(t));
+  for (const [day, utcHalt, utcOpen] of [['2027-01-18', 18, 23], ['2027-02-15', 18, 23], ['2027-05-31', 17, 22], ['2027-07-05', 17, 22], ['2027-09-06', 17, 22], ['2027-11-25', 18, 23]]) {
+    const z = h => `${day}T${String(h).padStart(2, '0')}:00:00Z`;
+    assert.equal(at(z(15)).rth, false, day + ' no marca franja regular'); assert.match(at(z(15)).state, /cierre anticipado/, day);
+    assert.match(at(z(utcHalt)).state, /^Cierre anticipado/, day); assert.match(at(z(utcOpen)).state, /^Globex/, day + ' reabre a las 17:00 CT');
+  }
+  assert.equal(at('2027-03-25T15:00:00Z').rth, true, 'el jueves previo al Viernes Santo es normal');
+  assert.match(at('2027-03-26T15:00:00Z').state, /Cerrado por festivo · Viernes Santo/);
+  assert.match(at('2027-03-28T21:59:59Z').state, /Cerrado por festivo/); assert.match(at('2027-03-28T22:00:00Z').state, /^Globex/);
+  assert.match(at('2027-06-18T16:59:59Z').state, /cierre anticipado 13:00 NY/); assert.match(at('2027-06-18T17:00:00Z').state, /^Cierre anticipado/);
+  assert.match(at('2027-06-20T22:00:00Z').state, /^Globex/);
+  assert.match(at('2027-11-26T18:15:00Z').state, /^Cierre anticipado/); assert.match(at('2027-11-28T23:00:00Z').state, /^Globex/);
+  assert.match(at('2027-12-24T15:00:00Z').state, /Cerrado por festivo · Navidad/); assert.match(at('2027-12-26T23:00:00Z').state, /^Globex/);
+  assert.equal(at('2027-12-31T15:00:00Z').rth, true, '31 de diciembre de 2027 sin horario especial');
 });
