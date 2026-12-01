@@ -2,7 +2,7 @@
 // Red primero: con internet siempre se sirve lo último publicado; sin internet, lo último que se guardó en este equipo.
 const CACHE = "nqfa-v1";
 const SHELL = ["./", "manifest.webmanifest", "assets/logo.svg", "assets/icon-192.png", "assets/icon-512.png",
-  "data/market.json", "data/feed.json", "data/replay.json", "data/streams.json", "data/calendar.json", "data/news.json", "data/alerts.json", "data/holidays.json", "data/gamma.json"];
+  "data/market.json", "data/feed.json", "data/replay.json", "data/streams.json", "data/calendar.json", "data/news.json", "data/alerts.json", "data/holidays.json", "data/gamma.json", "data/academy.json"];
 
 function put(key, res) {
   if (res && (res.ok || res.type === "opaque")) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
