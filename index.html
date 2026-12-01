@@ -2212,6 +2212,21 @@ const D_CHECK = [
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
+// Copia completa: todo lo que la página guarda en este navegador (avance, racha, repaso, estrategia, diario y práctica).
+const BK_APP = "nq-flow-academy", BK_KEY = /^nq2?\.[\w.-]{1,40}$/;
+function backupMake(ls, at) {
+  const data = {};
+  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k)) { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
+  return { app: BK_APP, v: 1, at, data };
+}
+// Devuelve solo las claves propias de la página; cualquier otra cosa que traiga el archivo se ignora.
+function backupRead(o) {
+  if (!o || o.app !== BK_APP || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("formato");
+  const out = {}; for (const k of Object.keys(o.data)) if (BK_KEY.test(k) && o.data[k] != null) out[k] = o.data[k];
+  if (!Object.keys(out).length) throw new Error("vacío");
+  return out;
+}
+
 // Resultado de una operación: puntos, dólares y múltiplo de R (riesgo inicial = distancia entrada-stop).
 function tradeCalc(t) {
   const dir = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, risk = (t.entry - t.stop) * dir;
@@ -2275,7 +2290,7 @@ function diario() {
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
   <h2>Operaciones</h2><div id="d-table"></div>
-  <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia (JSON)</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
+  <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia del diario (JSON)</button><button type="button" id="j-all" ${btn}>Copia completa · todo tu avance</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
   const num = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-table").innerHTML = dTable(); check(); };
   const check = () => { $("#d-check").innerHTML = dChecklist();
@@ -2290,14 +2305,23 @@ function diario() {
   $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
   const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $("#j-json").addEventListener("click", () => down(`diario-nq-${dToday()}.json`, JSON.stringify(list(), null, 1), "application/json"));
+  $("#j-all").addEventListener("click", () => down(`nq-flow-academy-copia-${dToday()}.json`, JSON.stringify(backupMake(localStorage, new Date().toISOString())), "application/json"));
   $("#j-csv").addEventListener("click", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"'; // la comilla evita que Excel ejecute una nota como fórmula
     down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || ""])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
   $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
-    const inc = JSON.parse(txt); if (!Array.isArray(inc)) throw new Error("formato");
+    const inc = JSON.parse(txt);
+    if (inc && inc.app === BK_APP) { // copia completa: sustituye todo lo guardado, previa confirmación
+      const data = backupRead(inc), n = Object.keys(data).length;
+      if (!confirm(`Vas a sustituir TODO lo guardado en este navegador (avance, racha, repaso, estrategia, diario y práctica) por la copia ${/^\d{4}-\d\d-\d\d/.test(inc.at) ? "del " + inc.at.slice(0, 10) : "de ese archivo"} (${n} apartado${n === 1 ? "" : "s"}). No se puede deshacer. ¿Continuar?`)) return;
+      for (const k of Object.keys(localStorage)) if (BK_KEY.test(k)) localStorage.removeItem(k);
+      for (const k of Object.keys(data)) localStorage.setItem(k, JSON.stringify(data[k]));
+      return location.reload();
+    }
+    if (!Array.isArray(inc)) throw new Error("formato");
     const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
     const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)) && have.add(String(t.id))); // también descarta identificadores repetidos dentro del archivo
     store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaci${add.length === 1 ? "ón nueva" : "ones nuevas"}${inc.length - ok.length ? `, ${inc.length - ok.length} descartada${inc.length - ok.length === 1 ? "" : "s"} por datos inválidos` : ""}.</div>`; draw();
-  }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario.</div>'; }); e.target.value = ""; });
+  }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario ni una copia completa.</div>'; }); e.target.value = ""; });
   draw();
 }
 

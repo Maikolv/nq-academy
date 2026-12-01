@@ -850,3 +850,15 @@ test('Práctica: el resumen por grupo cuenta, promedia y suma bien', () => {
   assert.equal(h.length, 2, 'la operación sin hora queda fuera'); assert.equal(h.find(x => x.k === 10).n, 2); assert.equal(h.find(x => x.k === 9).total, 2);
   assert.equal(simGroups([], t => t.s).length, 0);
 });
+
+test('Copia completa: guarda solo las claves de la página y al leerla descarta lo ajeno', () => {
+  const source = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const cut = source.slice(source.indexOf('const BK_APP'), source.indexOf('// Resultado de una operación'));
+  const { backupMake, backupRead } = vm.runInNewContext(cut + '\n({ backupMake, backupRead })');
+  const mem = { 'nq2.daily': '{"n":3}', 'nq.done': '{"futuro":1}', 'otra.cosa': '"x"', 'nq2.rota': '{mal', 'token': '"secreto"' }, keys = Object.keys(mem);
+  const bk = backupMake({ length: keys.length, key: i => keys[i], getItem: k => mem[k] }, '2026-12-01T00:00:00Z');
+  assert.equal(Object.keys(bk.data).sort().join(), 'nq.done,nq2.daily'); assert.equal(bk.data['nq2.daily'].n, 3); assert.equal(bk.app, 'nq-flow-academy');
+  const back = backupRead(JSON.parse(JSON.stringify({ ...bk, data: { ...bk.data, 'evil': 1, '__proto__x': 2, 'nq2.nulo': null, 'nq2.srs': { a: 1 } } })));
+  assert.equal(Object.keys(back).sort().join(), 'nq.done,nq2.daily,nq2.srs');
+  assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));
+});
