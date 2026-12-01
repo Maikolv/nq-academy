@@ -278,6 +278,7 @@ function simDraw() {
   g.fillStyle = css("--dim"); g.textBaseline = "alphabetic"; [0, Math.floor(view.length / 2), view.length - 1].forEach(k => g.fillText(simClock(view[k][0]), Math.min(PW - 30, k * bw), H - 3));
 }
 function simInfo() {
+  if (!document.getElementById("sim-cv")) return; // una respuesta tardía (conexión en vivo, puente) puede llegar cuando ya se salió de la vista
   const bars = simBars(), b = bars[SIM.i], p = SIM.pos, o = SIM.pend, box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`, vw = simVwap(bars.slice(0, SIM.i + 1)).pop();
   let extra = box("Posición", "Sin posición");
   if (p) { const n = simNet({ ...p, stop: p.stop0, exit: b[4], fee: 0 }); extra = box("Posición", `${p.dir === "short" ? "Corto" : "Largo"} ${p.qty} ${p.c} · ${m2(p.entry)}`) + box("Resultado abierto", `${n.pts >= 0 ? "+" : ""}${m2(n.pts)} pts · ${n.r.toFixed(2)}R · $${m2(n.usd)}`, n.pts > 0 ? "up" : n.pts < 0 ? "down" : ""); }

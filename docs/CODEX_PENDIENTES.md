@@ -9,7 +9,7 @@ Trabajas en `Maikolv/nq-flow-academy`, rama `main`. Es una página estática en 
 3. **Solo fuentes gratuitas** o que el usuario ya tenga contratadas y autorizadas. Los datos de CME no se publican: ni en `data/`, ni en Pages.
 4. **No cambies el texto de las lecciones existentes**, salvo las correcciones de la tarea 3, cada una con su fuente.
 5. **Diseño:** sin espacios en blanco en escritorio (ancho completo, columnas); los flujos por pasos van como diapositivas, una por pantalla; todo debe funcionar a 1440 px y a 375 px sin desbordes horizontales.
-6. **Flujo de trabajo:** la página se compila con `node scripts/build.mjs` a partir de `src/`. Después de cada cambio: `node --test scripts/update.test.mjs` (hoy pasan 62), compila, haz commit de `index.html` junto con `src/`, y comprueba que la página publicada es idéntica byte a byte al `index.html` local.
+6. **Flujo de trabajo:** la página se compila con `node scripts/build.mjs` a partir de `src/`. Después de cada cambio: `node --test scripts/update.test.mjs` (hoy pasan 63), compila, haz commit de `index.html` junto con `src/`, y comprueba que la página publicada es idéntica byte a byte al `index.html` local.
 7. Cada función nueva con lógica lleva una prueba en `scripts/update.test.mjs`.
 8. Si una tarea necesita algo que solo el usuario puede dar (un permiso, una credencial, una decisión), **detente en esa tarea, dilo y sigue con las demás**. No inventes datos ni simules que funciona.
 
@@ -45,9 +45,9 @@ Corrige solo lo que una fuente contradiga, añade las fuentes a la biblioteca (F
 
 `src/sesion.js` tiene 12 versículos de la Reina-Valera 1909. Dos están comprobados palabra por palabra (2 Timoteo 1:7 y Proverbios 3:5-6). Comprueba los otros diez contra una edición de dominio público y corrige el texto que no coincida.
 
-### 5. La lección diaria no debe moverse al añadir lecciones
+### 5. La lección diaria no debe moverse al añadir lecciones — HECHO
 
-Hoy la lección del día sale de un contador (`n % ALL.length` en `src/diaria.js`). Si se insertan lecciones, cambia cuál toca. Guarda el orden por identificador de lección (lecciones ya hechas y siguiente pendiente) con migración del estado actual (`nq2.daily`), y prueba que insertar una lección en medio no repite ni salta ninguna.
+Ya está resuelto en `src/diaria.js` (`dyPick`, `dyIds`, `dyAfter`): el estado `nq2.daily` guarda las lecciones hechas por identificador y un estado antiguo se migra desde su contador. No lo rehagas.
 
 ### 6. Conexión desde la página publicada al puente
 
