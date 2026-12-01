@@ -25,3 +25,12 @@ Verificados en Chrome de escritorio el 1 de diciembre de 2026. Los cuatro destin
 | [CME Group · E-mini Nasdaq-100](https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.html) | Descripción del futuro y enlace a las especificaciones del contrato. |
 | [CME Group · Holiday and Trading Hours](https://www.cmegroup.com/trading-hours.html) | Horarios de Globex y calendario de festivos. |
 | [SEC · Release No. 34-99679](https://www.sec.gov/files/rules/final/2024/34-99679.pdf) | Primera página del PDF oficial sobre información de ejecución de órdenes. |
+
+## Caché sin conexión en escritorio
+
+El 1 de diciembre de 2026 se abrió primero el sitio publicado con red y se mantuvo la caché habilitada. En ambas pruebas se restauró el ajuste de red al terminar.
+
+| Navegador | Método y resultado observado |
+| --- | --- |
+| Chrome 158.0.8127.38 | Network → Offline. Apareció «SIN CONEXIÓN · datos guardados». F2 volvió a abrir después de recargar y F9 mostró el formulario del diario. Al elegir No throttling desapareció el aviso. |
+| Edge 158.0.4370.45 | Red → Desconectado. Apareció el aviso, abrieron F3 y F9 y se recargó F9 con la red aún desactivada. Al elegir Sin limitación desapareció el aviso. |
