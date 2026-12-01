@@ -805,17 +805,3 @@ test('Práctica: el eje de precios se desplaza y se estira sin perder el centro'
   v = simYView(110, 90, -5, 100); assert.equal(v.hi - v.lo, 160, 'el estirado tiene tope');
   assert.match(source, /touchAction = "none"/); assert.match(source, /SIM\.yoff = pan\.yoff \+ dy \* pan\.unit/);
 });
-
-test('Lección diaria: insertar una lección en medio no repite ni salta ninguna', () => {
-  const source = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
-  const cut = source.slice(source.indexOf('function dyPick'), source.indexOf('const dySave'));
-  const { dyPick, dyIds, dyAfter } = vm.runInNewContext(cut + '\n({ dyPick, dyIds, dyAfter })');
-  let all = ['a', 'b', 'c', 'd'], ids = dyIds({ n: 2 }, all); // estado antiguo: solo contador
-  assert.equal(ids.join(), 'a,b'); assert.equal(dyPick(all, ids), 'c');
-  all = ['a', 'x', 'b', 'c', 'd']; // se inserta «x» antes de lo ya hecho
-  const seen = [];
-  for (let i = 0; i < 3; i++) { const id = dyPick(all, ids); seen.push(id); ids = dyAfter(ids, id, all); }
-  assert.equal(seen.join(), 'x,c,d', 'primero la nueva, luego las pendientes, sin repetir a ni b');
-  assert.equal(ids.length, 0, 'al terminar todas empieza otra vuelta'); assert.equal(dyPick(all, ids), 'a');
-  assert.equal(dyIds({ n: 9, ids: ['q'] }, all).join(), 'q', 'el estado nuevo manda sobre el contador');
-});

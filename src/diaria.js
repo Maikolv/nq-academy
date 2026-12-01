@@ -57,12 +57,6 @@ function dyState() {
   return next;
 }
 const dyDone = () => dyState().last === dyDay();
-// Lección que toca: la primera de la lista que aún no se ha hecho en esta vuelta. Así, insertar lecciones no repite ni salta ninguna.
-function dyPick(all, done) { const s = new Set(done); return all.find(id => !s.has(id)) || all[0]; }
-// Lecciones hechas en esta vuelta. Un estado antiguo solo tiene el contador: se asume que hizo las primeras n en el orden actual.
-function dyIds(d, all) { return Array.isArray(d.ids) ? d.ids : all.slice(0, (d.n || 0) % all.length); }
-// Tras completar una lección: se anota, y si ya no queda ninguna empieza otra vuelta.
-function dyAfter(ids, id, all) { const next = [...ids.filter(x => x !== id), id]; return all.every(x => next.includes(x)) ? [] : next; }
 
 const dySave = () => store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
 /* Preguntas de la lección diaria: todas salen del tema de ESA lección, nunca del piso entero al azar.
@@ -113,8 +107,10 @@ function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findInd
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
-  if (!DY || DY.day !== day || DY.n !== d.n - (done ? 1 : 0)) {
-    const n = d.n - (done ? 1 : 0), all = ALL.map(x => x.id), L = ALL.find(x => x.id === (done && d.lastId ? d.lastId : done ? all[((n % all.length) + all.length) % all.length] : dyPick(all, dyIds(d, all)))) || ALL[0];
+  const n = Math.max(0, d.n - (done ? 1 : 0));
+  const L = ALL.find(x => x.id === (done ? d.lastLesson : d.pending[0])) || ALL.find(x => x.id === d.pending[0]);
+  if (!L) return;
+  if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
     const qs = ok ? saved.qs : lessonQuiz(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
@@ -135,7 +131,7 @@ function hoy() {
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL.find(x => x.id === dyPick(ALL.map(y => y.id), dyIds(dyState(), ALL.map(y => y.id)))).t)}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
@@ -152,8 +148,11 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("habla", e => {
   if (e.detail.key !== "hoy" || !DY || DY.spoke || !e.detail.ok) return;
-  const d = dyState(), day = dyDay(); DY.spoke = true;
-  if (d.last !== day) { const streak = streakAfter(d, day); const all = ALL.map(x => x.id); store.set("nq2.daily", { n: d.n + 1, ids: dyAfter(dyIds(d, all), DY.L.id, all), lastId: DY.L.id, streak, best: Math.max(d.best || 0, streak), last: day, days: [...(d.days || []), day].slice(-60) }); }
+  const d = dyState(), day = dyDay();
+  if (DY.day !== day) { hoy(); return; }
+  const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
+  if (completed === d) return;
+  store.set("nq2.daily", completed); DY.spoke = true;
   // Se conserva lo que el usuario dijo y el veredicto: solo se añade el cierre debajo.
   const out = document.querySelector('[data-habla="hoy"]'); if (out) out.insertAdjacentHTML("afterend", `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> Racha: ${streakNow(dyState(), day)} día(s).</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button></div>`);
   nav();
