@@ -448,6 +448,26 @@ test('Diario: puntos, dólares y R en largos y cortos; validaciones y estadísti
   assert.equal(journalStats([]).exp, 0);
 });
 
+test('Diario: horas opcionales, grupos de dirección e intervalo de aciertos', () => {
+  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
+  const row = { c: 'MNQ', dir: 'long', entry: 100, stop: 90, exit: 110, qty: 1, setup: 'A' };
+  let rows = [row, { ...row, time: '00:15' }, { ...row, time: '24:00', dir: 'short', stop: 110 }];
+  const { dStats, journalTime } = vm.runInNewContext(helpers + diary + '\n({ dStats, journalTime })', {
+    store: { get: () => rows }, m2: x => x.toFixed(2), esc: String
+  });
+  assert.equal(journalTime('23:59'), '23:59');
+  assert.equal(journalTime('12:60'), '');
+  assert.equal(journalTime(undefined), '');
+  assert.match(dStats(), /Por hora de entrada · Nueva York.*<td>00:00<\/td><td>1<\/td>/);
+  assert.match(dStats(), /Por dirección.*Largos<\/td><td>2<\/td>.*Cortos<\/td><td>1<\/td>/);
+  assert.match(dStats(), /Intervalo de Wilson.*Acierto de equilibrio estimado: 50 %|Intervalo de Wilson.*Acierto de equilibrio estimado: 50%/);
+  rows = [row];
+  assert.doesNotMatch(dStats(), /Por hora de entrada/);
+  assert.match(dStats(), /hacen falta ganancias y pérdidas/);
+});
+
 test('Reloj: aviso de noticia solo entre 5 minutos después y 30 antes', () => {
   const source = fs.readFileSync(new URL('../src/panel.js', import.meta.url), 'utf8');
   const newsNear = vm.runInNewContext(source + '\n(newsNear)', { HOLIDAYS: holidays });

@@ -2247,10 +2247,19 @@ function tradeCalc(t) {
 function journalStats(list) {
   const rows = list.map(t => ({ ...t, ...tradeCalc(t) })).filter(t => !t.err), n = rows.length;
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), agg = a => ({ n: a.length, wins: a.filter(x => x.r > 0).length, r: sum(a, x => x.r), usd: sum(a, x => x.usd) });
-  const by = {}; for (const t of rows) (by[t.setup] = by[t.setup] || []).push(t);
+  const by = new Map();
+  for (const t of rows) {
+    if (!by.has(t.setup)) by.set(t.setup, []);
+    by.get(t.setup).push(t);
+  }
   const wins = rows.filter(t => t.r > 0), losses = rows.filter(t => t.r < 0);
   return { ...agg(rows), rows, exp: n ? sum(rows, x => x.r) / n : 0, avgWin: wins.length ? sum(wins, x => x.r) / wins.length : 0, avgLoss: losses.length ? sum(losses, x => x.r) / losses.length : 0,
-    plan: rows.filter(t => t.plan).length, bySetup: Object.entries(by).map(([k, a]) => ({ setup: k, ...agg(a) })).sort((a, b) => b.n - a.n) };
+    plan: rows.filter(t => t.plan).length, bySetup: [...by].map(([k, a]) => ({ setup: k, ...agg(a) })).sort((a, b) => b.n - a.n) };
+}
+
+// Hora local de entrada en Nueva York. Las copias anteriores pueden omitirla.
+function journalTime(value) {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : "";
 }
 
 function dChecklist() {
@@ -2273,20 +2282,40 @@ function dForm() {
    <label>Fecha<input id="j-day" type="date" value="${dToday()}"></label><label>Contrato${sel("j-c", [["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"]], f.c)}</label>
    <label>Dirección${sel("j-dir", [["long", "Largo"], ["short", "Corto"]], f.dir)}</label><label>Setup${sel("j-setup", D_SETUPS.map(s => [s, s]), f.setup)}</label>
    <label>Entrada<input id="j-entry" inputmode="decimal"></label><label>Stop inicial<input id="j-stop" inputmode="decimal"></label><label>Salida<input id="j-exit" inputmode="decimal"></label><label>Contratos<input id="j-qty" inputmode="numeric" value="${f.qty || 1}"></label>
-   <label>¿Seguiste tu plan?${sel("j-plan", [["si", "Sí"], ["no", "No"]], "si")}</label><label style="grid-column:1/-1">Nota (qué viste, qué harías distinto)<input id="j-note" maxlength="300"></label>
+   <label>¿Seguiste tu plan?${sel("j-plan", [["si", "Sí"], ["no", "No"]], "si")}</label><label>Hora de entrada en Nueva York (opcional)<input id="j-time" type="time"></label><label style="grid-column:1/-1">Nota (qué viste, qué harías distinto)<input id="j-note" maxlength="300"></label>
    <label>&nbsp;<button type="submit" style="padding:7px 8px;border:1px solid var(--amber);background:var(--panel2);cursor:pointer">Guardar operación</button></label></form><div id="j-msg" role="status"></div>`;
 }
 function dStats() {
   const s = journalStats(store.get("nq2.journal", [])); if (!s.n) return '<p class="dim">Todavía no hay operaciones. Las estadísticas aparecen con la primera.</p>';
   const b = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}">${v}</b></div>`, sg = x => x > 0 ? "up" : x < 0 ? "down" : "", r2 = x => (x > 0 ? "+" : "") + x.toFixed(2) + "R";
+  const byHour = simGroups(s.rows, t => {
+    const time = journalTime(t.time);
+    return time ? time.slice(0, 2) + ":00" : null;
+  }).sort((a, b) => a.k.localeCompare(b.k));
+  const byDirection = simGroups(s.rows, t => t.dir === "short" ? "Cortos" : "Largos");
+  const pc = x => Math.round(100 * x) + "%";
+  const groupTable = (title, column, groups) => `<div class="tw"><table><caption>${title}</caption><tr><th>${column}</th><th>Operaciones</th><th>Aciertos</th><th>Esperanza</th><th>Total R</th></tr>${groups.map(x => `<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${pc(x.win)}</td><td class="${sg(x.exp)}">${r2(x.exp)}</td><td class="${sg(x.total)}">${r2(x.total)}</td></tr>`).join("")}</table></div>`;
+  const ci = simWinCI(s.wins, s.n);
+  const edge = simEdge(s.rows.map(t => t.r));
+  let verdict = "Para comparar con el mínimo de equilibrio hacen falta ganancias y pérdidas registradas.";
+  if (edge) {
+    const comparison = edge.state === "sobre"
+      ? "El intervalo queda por encima del mínimo para quedar en tablas."
+      : edge.state === "bajo"
+        ? "El intervalo queda por debajo del mínimo para quedar en tablas."
+        : "El intervalo incluye ese mínimo: el resultado aún no se distingue de la suerte.";
+    verdict = `Acierto de equilibrio estimado: ${pc(edge.be)}. ${comparison}`;
+  }
   return `<div class="out" style="margin-top:0">${b("Operaciones", s.n)}${b("Aciertos", Math.round(100 * s.wins / s.n) + "%")}${b("Esperanza por operación", r2(s.exp), sg(s.exp))}${b("Total en R", r2(s.r), sg(s.r))}${b("Resultado", "$" + m2(s.usd), sg(s.usd))}${b("Ganadora media", r2(s.avgWin))}${b("Perdedora media", r2(s.avgLoss))}${b("Siguiendo el plan", Math.round(100 * s.plan / s.n) + "%")}</div>
   ${s.n < 30 ? `<p class="dim">Con ${s.n} operaciones la muestra es pequeña: la esperanza empieza a decir algo a partir de unas 30.</p>` : ""}
-  <div class="tw" style="margin-top:8px"><table><tr><th>Setup</th><th>Operaciones</th><th>Aciertos</th><th>Total R</th><th>Resultado</th></tr>${s.bySetup.map(x => `<tr><td>${esc(x.setup)}</td><td>${x.n}</td><td>${Math.round(100 * x.wins / x.n)}%</td><td class="${sg(x.r)}">${r2(x.r)}</td><td class="${sg(x.usd)}">$${m2(x.usd)}</td></tr>`).join("")}</table></div>`;
+  <p class="dim">Aciertos registrados: ${pc(ci.p)}. Intervalo de Wilson al 95 %: ${pc(ci.lo)} a ${pc(ci.hi)}. ${verdict} Cálculo sobre los precios anotados, sin comisiones.</p>
+  <div class="tw" style="margin-top:8px"><table><tr><th>Setup</th><th>Operaciones</th><th>Aciertos</th><th>Total R</th><th>Resultado</th></tr>${s.bySetup.map(x => `<tr><td>${esc(x.setup)}</td><td>${x.n}</td><td>${Math.round(100 * x.wins / x.n)}%</td><td class="${sg(x.r)}">${r2(x.r)}</td><td class="${sg(x.usd)}">$${m2(x.usd)}</td></tr>`).join("")}</table></div>
+  <div class="grid fill" style="margin-top:12px;align-items:start">${byHour.length ? groupTable("Por hora de entrada · Nueva York", "Hora", byHour) : ""}${groupTable("Por dirección", "Dirección", byDirection)}</div>`;
 }
 function dTable() {
   const rows = journalStats(store.get("nq2.journal", [])).rows.sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id);
   if (!rows.length) return "";
-  return `<div class="tw"><table><tr><th>Fecha</th><th>Operación</th><th>Setup</th><th>Entrada</th><th>Stop</th><th>Salida</th><th>Puntos</th><th>R</th><th>$</th><th>Plan</th><th>Nota</th><th></th></tr>${rows.map(t => `<tr><td style="white-space:nowrap">${esc(t.day)}</td><td style="white-space:nowrap">${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${esc(t.setup)}</td><td>${m2(t.entry)}</td><td>${m2(t.stop)}</td><td>${m2(t.exit)}</td><td class="${t.pts > 0 ? "up" : t.pts < 0 ? "down" : ""}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td>${m2(t.usd)}</td><td>${t.plan ? "sí" : '<span class="down">no</span>'}</td><td>${esc(t.note || "")}</td><td><button type="button" data-del="${t.id}" aria-label="Borrar la operación del ${esc(t.day)}" style="border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:2px 8px">×</button></td></tr>`).join("")}</table></div>`;
+  return `<div class="tw"><table><tr><th>Fecha</th><th>Hora NY</th><th>Operación</th><th>Setup</th><th>Entrada</th><th>Stop</th><th>Salida</th><th>Puntos</th><th>R</th><th>$</th><th>Plan</th><th>Nota</th><th></th></tr>${rows.map(t => `<tr><td style="white-space:nowrap">${esc(t.day)}</td><td>${journalTime(t.time) || "—"}</td><td style="white-space:nowrap">${t.dir === "short" ? "Corto" : "Largo"} ${t.qty} ${esc(t.c)}</td><td>${esc(t.setup)}</td><td>${m2(t.entry)}</td><td>${m2(t.stop)}</td><td>${m2(t.exit)}</td><td class="${t.pts > 0 ? "up" : t.pts < 0 ? "down" : ""}">${m2(t.pts)}</td><td>${t.r.toFixed(2)}</td><td>${m2(t.usd)}</td><td>${t.plan ? "sí" : '<span class="down">no</span>'}</td><td>${esc(t.note || "")}</td><td><button type="button" data-del="${t.id}" aria-label="Borrar la operación del ${esc(t.day)}" style="border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:2px 8px">×</button></td></tr>`).join("")}</table></div>`;
 }
 
 function diario() {
@@ -2304,17 +2333,17 @@ function diario() {
     const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };
     $("#d-check").querySelectorAll("input").forEach(e => e.addEventListener("change", save)); };
   $("#jf").addEventListener("submit", () => {
-    const t = { id: Date.now(), day: $("#j-day").value || dToday(), c: $("#j-c").value, dir: $("#j-dir").value, setup: $("#j-setup").value, entry: num("j-entry"), stop: num("j-stop"), exit: num("j-exit"), qty: num("j-qty"), plan: $("#j-plan").value === "si", note: $("#j-note").value.trim().slice(0, 300) };
+    const t = { id: Date.now(), day: $("#j-day").value || dToday(), time: journalTime($("#j-time").value), c: $("#j-c").value, dir: $("#j-dir").value, setup: $("#j-setup").value, entry: num("j-entry"), stop: num("j-stop"), exit: num("j-exit"), qty: num("j-qty"), plan: $("#j-plan").value === "si", note: $("#j-note").value.trim().slice(0, 300) };
     const r = tradeCalc(t); if (r.err) { $("#j-msg").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
     store.set("nq2.journal", [...list(), t]); store.set("nq2.jform", { c: t.c, dir: t.dir, setup: t.setup, qty: t.qty });
-    for (const k of ["entry", "stop", "exit", "note"]) $("#j-" + k).value = "";
+    for (const k of ["entry", "stop", "exit", "note", "time"]) $("#j-" + k).value = "";
     $("#j-msg").innerHTML = `<div class="verdict go">Guardada: ${m2(r.pts)} puntos, ${r.r.toFixed(2)}R, $${m2(r.usd)}.</div>`; draw(); });
   $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
   const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $("#j-json").addEventListener("click", () => down(`diario-nq-${dToday()}.json`, JSON.stringify(list(), null, 1), "application/json"));
   $("#j-all").addEventListener("click", () => down(`nq-flow-academy-copia-${dToday()}.json`, JSON.stringify(backupMake(localStorage, new Date().toISOString())), "application/json"));
   $("#j-csv").addEventListener("click", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"'; // la comilla evita que Excel ejecute una nota como fórmula
-    down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || ""])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
+    down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota", "hora_ny"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || "", journalTime(t.time)])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
   $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
     const inc = JSON.parse(txt);
     if (inc && inc.app === BK_APP) { // copia completa: sustituye todo lo guardado, previa confirmación
@@ -2325,7 +2354,7 @@ function diario() {
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");
-    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
+    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, time: journalTime(t.time), c: t.c === "NQ" ? "NQ" : "MNQ", dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
     const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)) && have.add(String(t.id))); // también descarta identificadores repetidos dentro del archivo
     store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaci${add.length === 1 ? "ón nueva" : "ones nuevas"}${inc.length - ok.length ? `, ${inc.length - ok.length} descartada${inc.length - ok.length === 1 ? "" : "s"} por datos inválidos` : ""}.</div>`; draw();
   }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario ni una copia completa.</div>'; }); e.target.value = ""; });
