@@ -89,8 +89,13 @@ function simApply(b, tag) {
 }
 function simLivePrice(price, ms, sz) {
   simLiveTick(SIMLIVE.bars, price, ms, simNyMin(ms), sz || 0); SIM.i = SIMLIVE.bars.length - 1; SIM.lastTs = ms;
-  const changed = simApply([0, price, price, price, price, 0]); simSave(); simDraw(); simInfo(); if (changed) simStats();
+  const changed = simApply([0, price, price, price, price, 0]), now = Date.now();
+  if (changed || now - (SIM.savedAt || 0) > 1000) { simSave(); SIM.savedAt = now; }
+  if (changed) { simDraw(); simInfo(); simStats(); }
+  else if (!SIM.raf) SIM.raf = requestAnimationFrame(() => { SIM.raf = 0; if (document.getElementById("sim-cv")) { simDraw(); simInfo(); } });
 }
+// ¿Empezó otro día de Nueva York desde que arrancó esta práctica en vivo? Entonces la meta y los límites diarios cuentan desde cero.
+const simNewDay = (run, now) => { const d = t => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); return d(run) !== d(now); };
 // Resumen del libro: suma de los 10 mejores niveles de cada lado y su desequilibrio (−1 todo venta, +1 todo compra).
 function simBookStats(bids, asks) {
   const sum = a => a.slice(0, 10).reduce((x, l) => x + (+l.sz || 0), 0), b = sum(bids), a = sum(asks);
@@ -112,7 +117,7 @@ function simWsOpen() {
   ws.onopen = () => { for (const s of [{ type: "trades", coin }, { type: "l2Book", coin }, { type: "candle", coin, interval: "1m" }]) ws.send(JSON.stringify({ method: "subscribe", subscription: s })); };
   ws.onmessage = e => { if (!SIM || SIM.ws !== ws || !SIM.live) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } SIM.wsAt = Date.now();
     if (m.channel === "trades" && Array.isArray(m.data)) { const r = simFlowAdd(SIM.flow, m.data, coin); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
-    else if (m.channel === "l2Book" && m.data && m.data.coin === coin && Array.isArray(m.data.levels)) { const [bids, asks] = m.data.levels; SIM.book = { ...simBookStats(bids || [], asks || []), bids: (bids || []).slice(0, 5), asks: (asks || []).slice(0, 5) }; simFlow(); }
+    else if (m.channel === "l2Book" && m.data && m.data.coin === coin && Array.isArray(m.data.levels)) { const [bids, asks] = m.data.levels; SIM.book = { ...simBookStats(bids || [], asks || []), bids: (bids || []).slice(0, 5), asks: (asks || []).slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } }
     else if (m.channel === "candle" && m.data && m.data.s === coin) { const k = m.data, b = SIMLIVE.bars[SIMLIVE.bars.length - 1]; if (b && b.ts === k.t && +k.h >= +k.l) { b[1] = +k.o; b[2] = Math.max(b[2], +k.h); b[3] = Math.min(b[3], +k.l); b[5] = +k.v || b[5]; } } };
   ws.onclose = () => { if (SIM && SIM.ws === ws) { SIM.ws = null; if (SIM.live && document.getElementById("sim-cv")) setTimeout(() => { if (SIM && SIM.live && !SIM.ws && document.getElementById("sim-cv")) simWsOpen(); }, 3000); } };
   ws.onerror = () => {};
@@ -141,6 +146,7 @@ async function simLiveStart() {
     simSay("No se pudo conectar con los precios en vivo. Revisa tu conexión y vuelve a intentarlo; mientras tanto puedes usar la repetición." + (SIM.resume ? " Tu posición en vivo sigue guardada." : ""), false); return false; }
   if (SIM.resume) { Object.assign(SIM, SIM.resume); delete SIM.resume; }
   SIM.live = true; SIM.date = SIMLIVE.date; SIM.i = SIMLIVE.bars.length - 1;
+  if (!SIM.pos && !SIM.pend && simNewDay(SIM.run, now)) SIM.run = now;
   // Lo que pasó mientras la página estaba cerrada o en otra vista: se recorre vela a vela.
   if ((SIM.pos || SIM.pend) && SIM.lastTs) for (const b of SIMLIVE.bars) if (b.ts > SIM.lastTs && (SIM.pos || SIM.pend)) simApply(b, " (mientras no mirabas)");
   SIM.liveErr = 0; SIM.lastTs = now;
@@ -376,7 +382,7 @@ function sim() {
   const zoomBy = f => { SIM.zoom = Math.max(20, Math.min(600, Math.round((SIM.zoom || 120) * f))); SIM.zoomSet = true; simDraw(); };
   cvEl.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, { passive: false });
   on("sim-zin", () => zoomBy(0.75)); on("sim-zout", () => zoomBy(1.33)); on("sim-now", () => { SIM.off = 0; simDraw(); simInfo(); });
-  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) { if (!SIM.tool) { pan = { x: e.clientX, off: SIM.off || 0, moved: false }; try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético */ } } return; } drag = k; simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
+  cvEl.addEventListener("pointerdown", e => { const k = nearLine(e); if (!k) { if (!SIM.tool) { pan = { x: e.clientX, off: SIM.off || 0, moved: false }; try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético */ } } return; } drag = k; if (!SIM.live) simPause(); try { cvEl.setPointerCapture(e.pointerId); } catch (err) { /* puntero sintético o ya liberado */ } e.preventDefault(); });
   cvEl.addEventListener("pointermove", e => { if (pan) { const d = Math.round((e.clientX - pan.x) / (SIM.bw || 6)); if (d) pan.moved = true; SIM.off = Math.max(0, Math.min(Math.max(0, (SIM.total || 0) - 10), pan.off + d)); cvEl.style.cursor = "grabbing"; return simDraw(); }
     if (!drag) { cvEl.style.cursor = SIM.tool ? "crosshair" : nearLine(e) ? "ns-resize" : ""; return; }
     const price = priceAt(e), px = simBars()[SIM.i][4], p = SIM.pos, o = SIM.pend;

@@ -670,3 +670,12 @@ test('Lección diaria: las diapositivas solo dejan avanzar hasta la primera sin 
   assert.equal(fn(false, [null, null]), 0); assert.equal(fn(true, [null, null]), 1); assert.equal(fn(true, [2, null]), 2); assert.equal(fn(true, [2, 0]), 3);
   assert.ok(!/DY\.qs\.map\(\(q, i\) => \(i === 0/.test(src), 'las preguntas ya no se apilan una debajo de otra');
 });
+
+test('Práctica en vivo: arrastrar no corta el precio y el día nuevo reinicia la cuenta diaria', () => {
+  const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  assert.match(source, /drag = k; if \(!SIM\.live\) simPause\(\)/);
+  const simNewDay = new Function(source.match(/const simNewDay = [^\n]*/)[0] + ' return simNewDay;')();
+  assert.equal(simNewDay(Date.parse('2026-12-01T15:00:00Z'), Date.parse('2026-12-01T20:00:00Z')), false);
+  assert.equal(simNewDay(Date.parse('2026-12-01T15:00:00Z'), Date.parse('2026-12-02T15:00:00Z')), true);
+  assert.equal(simNewDay(Date.parse('2026-12-02T03:00:00Z'), Date.parse('2026-12-02T04:30:00Z')), false, 'las 22:00 y las 23:30 de Nueva York son el mismo día');
+});
