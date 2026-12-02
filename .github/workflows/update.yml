@@ -26,6 +26,9 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ALLOWED_CHAT_IDS: ${{ secrets.TELEGRAM_ALLOWED_CHAT_IDS }}
+      # Supabase pausa los proyectos gratuitos tras una semana sin uso: una lectura vacía mantiene despierto el guardado con código.
+      - run: |
+          curl -s -m 20 -o /dev/null -X POST "https://lndfsdcndjfyywchiztw.supabase.co/rest/v1/rpc/load_progress" -H "apikey: sb_publishable_wu0aPJTifFEasfK1E7AZyw_CzDw9Kxj" -H "content-type: application/json" -d '{"p_code":"AAAAAAAAAAAAAAAA"}' || true
       # Finnhub/Alpha Vantage no se usan: sus planes públicos no autorizan esta redistribución.
       # La página no se recompila aquí: lee data/*.json al cargar. Guardar index.html en cada ejecución engordaba el repositorio.
       - run: |

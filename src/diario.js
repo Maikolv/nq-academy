@@ -17,13 +17,13 @@ const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America
 const BK_APP = "nq-flow-academy", BK_KEY = /^nq2?\.[\w.-]{1,40}$/;
 function backupMake(ls, at) {
   const data = {};
-  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k)) { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
+  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k) && k !== "nq2.sync") { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
   return { app: BK_APP, v: 1, at, data };
 }
 // Devuelve solo las claves propias de la página; cualquier otra cosa que traiga el archivo se ignora.
 function backupRead(o) {
   if (!o || o.app !== BK_APP || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("formato");
-  const out = {}; for (const k of Object.keys(o.data)) if (BK_KEY.test(k) && o.data[k] != null) out[k] = o.data[k];
+  const out = {}; for (const k of Object.keys(o.data)) if (BK_KEY.test(k) && k !== "nq2.sync" && o.data[k] != null) out[k] = o.data[k];
   if (!Object.keys(out).length) throw new Error("vacío");
   return out;
 }
@@ -161,8 +161,9 @@ function diario() {
     if (inc && inc.app === BK_APP) { // copia completa: sustituye todo lo guardado, previa confirmación
       const data = backupRead(inc), n = Object.keys(data).length;
       if (!confirm(`Vas a sustituir TODO lo guardado en este navegador (avance, racha, repaso, estrategia, diario y práctica) por la copia ${/^\d{4}-\d\d-\d\d/.test(inc.at) ? "del " + inc.at.slice(0, 10) : "de ese archivo"} (${n} apartado${n === 1 ? "" : "s"}). No se puede deshacer. ¿Continuar?`)) return;
-      for (const k of Object.keys(localStorage)) if (BK_KEY.test(k)) localStorage.removeItem(k);
+      for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") localStorage.removeItem(k);
       for (const k of Object.keys(data)) localStorage.setItem(k, JSON.stringify(data[k]));
+      if (typeof syncSoon === "function") syncSoon(); // lo restaurado queda pendiente de subir
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");

@@ -928,7 +928,10 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
   const { backupMake, backupRead } = vm.runInNewContext(cut + '\n({ backupMake, backupRead })');
   const mem = { 'nq2.daily': '{"n":3}', 'nq.done': '{"futuro":1}', 'otra.cosa': '"x"', 'nq2.rota': '{mal', 'token': '"secreto"' }, keys = Object.keys(mem);
   const bk = backupMake({ length: keys.length, key: i => keys[i], getItem: k => mem[k] }, '2026-12-01T00:00:00Z');
-  assert.equal(Object.keys(bk.data).sort().join(), 'nq.done,nq2.daily'); assert.equal(bk.data['nq2.daily'].n, 3); assert.equal(bk.app, 'nq-flow-academy');
+  assert.equal(Object.keys(bk.data).sort().join(), 'nq.done,nq2.daily');
+  const withCode = { ...mem, 'nq2.sync': '{"code":"ABCDEFGH23456789"}' }, kc = Object.keys(withCode);
+  assert.equal('nq2.sync' in backupMake({ length: kc.length, key: i => kc[i], getItem: k => withCode[k] }, '').data, false, 'el código personal no sale en la copia');
+  assert.equal('nq2.sync' in backupRead({ app: 'nq-flow-academy', data: { 'nq2.daily': { n: 1 }, 'nq2.sync': { code: 'X' } } }), false, 'ni entra desde un archivo'); assert.equal(bk.data['nq2.daily'].n, 3); assert.equal(bk.app, 'nq-flow-academy');
   const back = backupRead(JSON.parse(JSON.stringify({ ...bk, data: { ...bk.data, 'evil': 1, '__proto__x': 2, 'nq2.nulo': null, 'nq2.srs': { a: 1 } } })));
   assert.equal(Object.keys(back).sort().join(), 'nq.done,nq2.daily,nq2.srs');
   assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));

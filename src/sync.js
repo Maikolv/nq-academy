@@ -11,7 +11,7 @@ const syncShow = c => c.replace(/(.{4})(?=.)/g, "$1-");
 const syncState = () => { const s = store.get("nq2.sync", {}); return syncParse(s.code) ? s : {}; };
 const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // directo: guardar el propio estado de la copia no cuenta como cambio pendiente
 const syncCall = (fn, body) => fetch(SYNC_URL + fn, { method: "POST", headers: { "content-type": "application/json", apikey: SYNC_KEY }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("servidor " + r.status); return r.json(); });
-function syncData() { const d = backupMake(localStorage, "").data; delete d["nq2.sync"]; return d; }
+function syncData() { return backupMake(localStorage, "").data; } // backupMake ya deja fuera el código
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
   const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
@@ -29,7 +29,7 @@ let syncTimer = 0;
 function syncSoon() {
   const s = syncState(); if (!s.code) return;
   if (!s.dirty) syncSet({ ...s, dirty: true });
-  clearTimeout(syncTimer); syncTimer = setTimeout(() => syncPush().catch(() => {}), 15000);
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().catch(() => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
