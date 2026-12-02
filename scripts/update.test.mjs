@@ -1067,3 +1067,17 @@ test('Código personal: se genera con 16 caracteres sin ambiguos y se reconoce a
   assert.notEqual(syncNewCode(new Uint8Array(16).fill(1)), syncNewCode(new Uint8Array(16).fill(2)));
   assert.doesNotMatch(src, /service_role|sb_secret_/, 'en la página solo va la clave publicable');
 });
+
+test('Directos: cuando el cargado termina, se elige su relevo; si sigue vivo, no se toca', () => {
+  const src = fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8');
+  const monNext = vm.runInNewContext(src.slice(src.indexOf('function monNext'), src.indexOf('// La lista de directos cambió')) + ';monNext');
+  const v = (id, t, live) => ({ id, t, live }), G = 'NQ/NDX Live | Gamma (GEX) + Order Flow', H = 'NQ & ES BOOKMAP LIVE | Heatmap', X = 'XAUUSD BOOKMAP LIVE | Heatmap';
+  const prev = [v('aaaaaaaaaaa', G, true), v('bbbbbbbbbbb', H, true)];
+  assert.equal(monNext('aaaaaaaaaaa', prev, prev), null, 'sigue en vivo');
+  assert.equal(monNext('aaaaaaaaaaa', prev, [v('aaaaaaaaaaa', G, false), v('ccccccccccc', G, true), v('bbbbbbbbbbb', H, true)]), 'ccccccccccc', 'mismo título relanzado');
+  assert.equal(monNext('bbbbbbbbbbb', prev, [v('ddddddddddd', X, true), v('eeeeeeeeeee', 'NQ BOOKMAP | heatmap nuevo', true)]), 'eeeeeeeeeee', 'mismo tipo y mismo índice antes que oro');
+  assert.equal(monNext('bbbbbbbbbbb', prev, [v('ddddddddddd', X, true)]), 'ddddddddddd', 'a falta de NQ, el mismo tipo');
+  assert.equal(monNext('aaaaaaaaaaa', prev, [v('ddddddddddd', X, true)]), null, 'no hay relevo de gamma: no se cambia');
+  assert.equal(monNext('zzzzzzzzzzz', prev, [v('ccccccccccc', G, true)]), null, 'un directo desconocido no se sustituye a ciegas');
+  assert.equal(monNext('aaaaaaaaaaa', prev, [v('mal', G, true), null]), null);
+});

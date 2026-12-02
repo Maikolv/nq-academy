@@ -30,6 +30,26 @@ function versoShow() {
 versoShow();
 document.querySelectorAll("footer .sig").forEach(s => s.insertAdjacentHTML("beforeend", runasHtml()));
 
+// Directo que releva a uno que terminó: el mismo título si el canal lo relanzó; si no, uno del mismo tipo (gamma o heatmap). null si sigue en vivo o no hay relevo.
+function monNext(id, prev, now) {
+  const live = now.filter(v => v && v.live && /^[\w-]{11}$/.test(v.id)); if (live.some(v => v.id === id)) return null;
+  const old = prev.find(v => v.id === id) || now.find(v => v && v.id === id), t = old ? old.t : "", isNq = x => /NQ|Nasdaq|NDX/i.test(x);
+  const kind = /gex|gamma/i.test(t) ? /gex|gamma/i : /bookmap|heatmap/i.test(t) ? /bookmap|heatmap/i : null;
+  const hit = (t && live.find(v => v.t === t)) || (kind && (live.find(v => kind.test(v.t) && isNq(v.t) === isNq(t)) || live.find(v => kind.test(v.t))));
+  return hit ? hit.id : null;
+}
+// La lista de directos cambió: se repinta la tabla y, si un directo cargado terminó, su ventana pasa sola al que lo releva.
+function monRefresh(prev) {
+  const frames = [...document.querySelectorAll("#mon-frames iframe")], now = LIVE.videos || [];
+  if (!frames.length) { const m = document.getElementById("mon"); if (m) { m.remove(); monitorInject(); } return; }
+  const saved = store.get("nq2.mon", {}); let changed = 0;
+  frames.forEach((f, i) => { const id = (f.src.match(/embed\/([\w-]{11})/) || [])[1], next = id && monNext(id, prev, now); if (!next) return;
+    f.src = "https://www.youtube.com/embed/" + next + "?autoplay=1&mute=1"; saved[i ? "b" : "a"] = next; changed++; });
+  if (!changed) return; store.set("nq2.mon", saved);
+  const box = document.getElementById("mon-frames"); let note = document.getElementById("mon-note");
+  if (!note) { note = document.createElement("div"); note.id = "mon-note"; note.className = "verdict go"; note.setAttribute("aria-live", "polite"); box.before(note); }
+  note.textContent = "El directo anterior terminó: se cargó el nuevo automáticamente a las " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) + ".";
+}
 // Monitor de directos (F5): hasta dos directos del canal incrustados, lado a lado, junto a las herramientas.
 function monitorHtml() {
   const live = (LIVE.videos || []).filter(v => /^[\w-]{11}$/.test(v.id) && v.live);

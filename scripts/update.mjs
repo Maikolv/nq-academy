@@ -92,7 +92,7 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     if (!env.YOUTUBE_API_KEY) { log('YouTube: falta YOUTUBE_API_KEY; se conserva el anterior.'); return null; }
     try {
       const old = read('streams.json', { videos: [] });
-      if (old.source === 'YouTube Data API v3' && fresh(old.updatedAt, 25 * 60000)) return null;
+      if (old.source === 'YouTube Data API v3' && fresh(old.updatedAt, 12 * 60000)) return null;
       const channels = await api('channels', { part: 'contentDetails', forHandle: '@ForexTrading-2023' });
       const channel = channels.items[0], uploads = channel?.contentDetails?.relatedPlaylists?.uploads;
       if (!channel?.id || !uploads) throw new Error('Canal no encontrado');
