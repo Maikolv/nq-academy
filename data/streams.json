@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-02T09:11:06.740Z",
- "date": "2026-12-02 09:11 UTC",
+ "updatedAt": "2026-12-02T16:52:03.983Z",
+ "date": "2026-12-02 16:52 UTC",
  "videos": [
   {
    "id": "5-6rfLN7UjE",
@@ -244,36 +244,6 @@
    "publishedAt": "2026-11-12T13:55:35Z"
   },
   {
-   "id": "aspWq7EvlBg",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-11T23:14:59Z",
-   "publishedAt": "2026-11-11T23:15:03Z"
-  },
-  {
-   "id": "NxwdiNwUoTk",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-11T05:17:42Z",
-   "publishedAt": "2026-11-11T05:17:33Z"
-  },
-  {
-   "id": "shgx3FXvg4A",
-   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-11T05:17:26Z",
-   "publishedAt": "2026-11-11T05:17:17Z"
-  },
-  {
    "id": "DUrafSaXjps",
    "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
    "live": false,
@@ -282,16 +252,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-08T22:41:54Z",
    "publishedAt": "2026-11-09T16:09:08Z"
-  },
-  {
-   "id": "aFkZWDLvbs4",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-08T22:55:58Z",
-   "publishedAt": "2026-11-08T22:55:51Z"
   },
   {
    "id": "bNOpTWDFS88",
