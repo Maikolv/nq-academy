@@ -143,7 +143,7 @@ function avgWire() {
 function mnemoHtml() {
   return `<h2>Nemotecnias · una por lección</h2>${LEVELS.map(l => `<h3>${l.name}</h3><div class="tw"><table>${l.lessons.filter(x => MNEMO[x.id]).map(x => `<tr><td style="white-space:nowrap"><button class="btn ghost" style="padding:2px 8px" data-lesson="${x.id}">${x.t}</button></td><td>${MNEMO[x.id]}</td></tr>`).join("")}</table></div>`).join("")}`;
 }
-// La lista se relee sola cada 3 minutos y al volver a la pestaña: el actualizador la renueva cada 15 minutos durante la sesión.
+// La lista se relee sola cada 3 minutos y al volver a la pestaña. El actualizador se repite cada 15 minutos durante la sesión dentro de un mismo trabajo de GitHub.
 function streamsRefresh() {
   return fetch("data/streams.json?t=" + Date.now(), { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => {
     if (!j || !Array.isArray(j.videos) || j.updatedAt === LIVE.updatedAt) return;

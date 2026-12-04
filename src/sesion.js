@@ -43,7 +43,7 @@ function monRefresh(prev) {
   const frames = [...document.querySelectorAll("#mon-frames iframe")], now = LIVE.videos || [];
   if (!frames.length) { const m = document.getElementById("mon"); if (m) { m.remove(); monitorInject(); } return; }
   const saved = store.get("nq2.mon", {}); let changed = 0;
-  frames.forEach((f, i) => { const id = (f.src.match(/embed\/([\w-]{11})/) || [])[1], next = id && monNext(id, prev, now); if (!next) return;
+  frames.forEach((f, i) => { const id = (f.src.match(/embed\/([\w-]{11})(?:\?|$)/) || [])[1], next = id && monNext(id, prev, now); if (!next) return;
     f.src = "https://www.youtube.com/embed/" + next + "?autoplay=1&mute=1"; saved[i ? "b" : "a"] = next; changed++; });
   if (!changed) return; store.set("nq2.mon", saved);
   const box = document.getElementById("mon-frames"); let note = document.getElementById("mon-note");
@@ -51,16 +51,18 @@ function monRefresh(prev) {
   note.textContent = "El directo anterior terminó: se cargó el nuevo automáticamente a las " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) + ".";
 }
 // Monitor de directos (F5): hasta dos directos del canal incrustados, lado a lado, junto a las herramientas.
+// Respaldo que no depende de la lista: la pestaña de directos del propio canal. (El reproductor «directo actual del canal» de YouTube se probó y no carga con este canal.)
+const monChanBtn = '<a class="btn ghost" href="https://www.youtube.com/@ForexTrading-2023/streams" target="_blank" rel="noopener">Ver los directos en YouTube</a>';
 function monitorHtml() {
   const live = (LIVE.videos || []).filter(v => /^[\w-]{11}$/.test(v.id) && v.live);
-  if (!live.length) return '<p class="dim">No hay directos en vivo en la última consulta. Cuando los haya, podrás cargarlos aquí.</p>';
+  if (!live.length) return `<p class="dim">No hay directos en vivo en la última consulta. Si el canal está emitiendo ahora y aún no aparece aquí, ábrelo en YouTube.</p><div class="row">${monChanBtn}</div><div id="mon-frames" class="mon"></div>`;
   const age = (Date.now() - Date.parse(LIVE.updatedAt || "")) / 60000, stale = !(age >= 0 && age < 120);
   const pickId = re => (live.find(v => re.test(v.t) && /NQ|Nasdaq|NDX/i.test(v.t)) || live.find(v => re.test(v.t)) || live[0]).id, saved = store.get("nq2.mon", {});
   const sel = (id, def) => `<label>${id === "a" ? "Ventana 1 · heatmap" : "Ventana 2 · gamma"}<select id="mon-${id}">${live.map(v => `<option value="${v.id}" ${v.id === (saved[id] || def) ? "selected" : ""}>${esc(v.t.slice(0, 70))}</option>`).join("")}</select></label>`;
-  return `<form class="calc" onsubmit="return false">${sel("a", pickId(/bookmap|heatmap/i))}${sel("b", pickId(/gex|gamma/i))}<label>&nbsp;<button type="button" class="btn" id="mon-load">Cargar directos</button></label></form>
+  return `<form class="calc" onsubmit="return false">${sel("a", pickId(/bookmap|heatmap/i))}${sel("b", pickId(/gex|gamma/i))}<label>&nbsp;<button type="button" class="btn" id="mon-load">Cargar directos</button></label><label>&nbsp;${monChanBtn}</label></form>
   ${stale ? `<div class="verdict no">La lista de directos ${Number.isFinite(age) ? "se consultó hace " + (age >= 120 ? Math.round(age / 60) + " horas" : Math.round(age) + " minutos") : "no tiene fecha de consulta"}: alguno puede haber terminado. Si no carga, revisa el canal.</div>` : ""}
   <div id="mon-frames" class="mon"></div>
-  <p class="dim">Los directos son del canal Forex Trading y se ven con la sesión de YouTube de tu navegador. Si uno es solo para miembros y no carga aquí, ábrelo en YouTube con el enlace de la tabla de abajo. El directo llega con unos segundos de retraso: sirve para leer contexto, no para ejecutar al tick.</p>`;
+  <p class="dim">La lista se renueva cada 15 minutos durante la sesión, no al instante. Si un directo cambió y aún no aparece, ábrelo desde «Ver los directos en YouTube». Los directos son del canal Forex Trading y se ven con la sesión de YouTube de tu navegador. Si uno es solo para miembros y no carga aquí, ábrelo en YouTube con el enlace de la tabla de abajo. El directo llega con unos segundos de retraso: sirve para leer contexto, no para ejecutar al tick.</p>`;
 }
 function monitorInject() {
   const s = document.getElementById("streams"), app = document.getElementById("app");

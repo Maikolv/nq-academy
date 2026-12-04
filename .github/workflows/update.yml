@@ -4,7 +4,7 @@ on:
     - cron: "30 11 * * 1-5"   # antes de la apertura de NY
     - cron: "20 21,22 * * 1-5"   # pausa de 17:00–18:00 NY (verano e invierno): el cierre del día ya es definitivo
     - cron: "30 23 * * 1-5"   # después de 18:00 NY, también con horario de verano
-    - cron: "5,20,35,50 13-20 * * 1-5"  # durante la sesión, cada 15 minutos: enlaces de directos (unas 7 000 unidades diarias de las 10 000 de YouTube)
+    - cron: "5,20,35,50 13-20 * * 1-5"  # durante la sesión: basta con que arranque uno; ese se queda repitiendo cada 15 minutos
     - cron: "35 0,6 * * *"   # también fin de semana: Telegram retiene updates 24 h
   workflow_dispatch:
 permissions:
@@ -15,25 +15,36 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node --test scripts/update.test.mjs
-      - run: node scripts/update.mjs
+      # GitHub no garantiza los horarios: de 32 arranques programados por sesión hace 2 a 4. Por eso un solo arranque se queda
+      # repitiendo cada 15 minutos mientras dure la sesión (13–20 UTC, lunes a viernes). Fuera de ella hace una pasada y termina.
+      # Finnhub/Alpha Vantage no se usan: sus planes públicos no autorizan esta redistribución.
+      # La página no se recompila aquí: lee data/*.json al cargar. Guardar index.html en cada ejecución engordaba el repositorio.
+      - name: Actualizar datos (se repite durante la sesión)
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ALLOWED_CHAT_IDS: ${{ secrets.TELEGRAM_ALLOWED_CHAT_IDS }}
-      # Supabase pausa los proyectos gratuitos tras una semana sin uso: una lectura vacía mantiene despierto el guardado con código.
-      - run: |
-          curl -s -m 20 -o /dev/null -X POST "https://lndfsdcndjfyywchiztw.supabase.co/rest/v1/rpc/load_progress" -H "apikey: sb_publishable_wu0aPJTifFEasfK1E7AZyw_CzDw9Kxj" -H "content-type: application/json" -d '{"p_code":"AAAAAAAAAAAAAAAA"}' || true
-      # Finnhub/Alpha Vantage no se usan: sus planes públicos no autorizan esta redistribución.
-      # La página no se recompila aquí: lee data/*.json al cargar. Guardar index.html en cada ejecución engordaba el repositorio.
-      - run: |
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git diff --cached --quiet || git commit -m "Actualiza fuentes de datos educativas"
-          git push
+          fin=$(( $(date +%s) + 320*60 ))
+          while :; do
+            node scripts/update.mjs
+            # Supabase pausa los proyectos gratuitos tras una semana sin uso: una lectura vacía mantiene despierto el guardado con código.
+            curl -s -m 20 -o /dev/null -X POST "https://lndfsdcndjfyywchiztw.supabase.co/rest/v1/rpc/load_progress" -H "apikey: sb_publishable_wu0aPJTifFEasfK1E7AZyw_CzDw9Kxj" -H "content-type: application/json" -d '{"p_code":"AAAAAAAAAAAAAAAA"}' || true
+            git add data
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Actualiza fuentes de datos educativas"
+              git pull -q --rebase || { git rebase --abort; git reset -q --hard origin/main; }
+              git push -q || true
+            fi
+            hora=$(date -u +%-H); dia=$(date -u +%u)
+            if [ "$dia" -gt 5 ] || [ "$hora" -lt 13 ] || [ "$hora" -ge 20 ] || [ "$(date +%s)" -ge "$fin" ]; then break; fi
+            sleep 840
+          done

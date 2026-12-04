@@ -1099,3 +1099,10 @@ test('Tamaño rápido: contratos por riesgo, recorte por condiciones y por lími
   assert.ok(quickSize({ budget: 0, stopPts: 20, val: 2, mult: 1 }).err); assert.ok(quickSize({ budget: 100, stopPts: 0, val: 2, mult: 1 }).err);
   assert.equal(quickSize({ budget: 1000, stopPts: 10, val: 2, cost: 0, mult: 1, parts: 9, left: null }).split.length, 3, 'como mucho tres partes');
 });
+
+test('Actualizador: se repite dentro de la sesión y no pierde datos si otro empuja a la vez', () => {
+  const y = fs.readFileSync(new URL('../.github/workflows/update.yml', import.meta.url), 'utf8');
+  assert.match(y, /while :; do/); assert.match(y, /sleep 840/); assert.match(y, /timeout-minutes: 345/); assert.match(y, /git pull -q --rebase/);
+  assert.match(y, /\[ "\$hora" -lt 13 \] \|\| \[ "\$hora" -ge 20 \]/); assert.doesNotMatch(y, /sb_secret_|service_role/);
+  assert.doesNotMatch(fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8'), /live_stream\?channel/, 'el reproductor que no cargaba no se publica');
+});
