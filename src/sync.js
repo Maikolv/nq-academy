@@ -33,12 +33,13 @@ function syncSoon() {
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
-(async () => {
+// Se aplaza un instante: este archivo se carga antes que el almacén (store) y leerlo en el acto fallaba, así que el avance nunca se traía solo al abrir.
+setTimeout(async () => {
   const s = syncState(); if (!s.code) return;
   if (s.dirty) return void syncPush().catch(() => {});
   if (sessionStorage.getItem("nq.pulled")) return;
   try { const r = await syncPull(s.code); if (r && r.updated_at > (s.at || "")) { sessionStorage.setItem("nq.pulled", "1"); syncApply(s.code, r); location.reload(); } } catch (e) { /* sin red: se sigue con lo local */ }
-})();
+}, 0);
 
 function syncHtml() {
   const s = syncState(), btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';

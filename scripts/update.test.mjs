@@ -1106,3 +1106,28 @@ test('Actualizador: se repite dentro de la sesión y no pierde datos si otro emp
   assert.match(y, /\[ "\$hora" -lt 13 \] \|\| \[ "\$hora" -ge 20 \]/); assert.doesNotMatch(y, /sb_secret_|service_role/);
   assert.doesNotMatch(fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8'), /live_stream\?channel/, 'el reproductor que no cargaba no se publica');
 });
+
+test('Calendario al payout: tres tramos, días hábiles, días efectivos y resultados reales', () => {
+  const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const { payoutPlan, payoutNextDay } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay})');
+  assert.equal(payoutNextDay('2026-12-04'), '2026-12-07', 'salta el fin de semana'); assert.equal(payoutNextDay('2026-12-24'), '2026-12-28', 'salta Navidad y el fin de semana');
+  let p = payoutPlan({}, {}, '2026-12-04');
+  assert.equal(p.days.map(d => d.target).join(), '350,350,350,350,350,200,200,200,200,200'); assert.equal(p.days[0].date, '2026-12-07'); assert.equal(p.end, '2026-12-18');
+  assert.equal(p.days.map(d => d.phase).join(''), '0011122222'); assert.equal(p.days[1].cross, true); assert.equal(p.days[0].cross, false); assert.equal(p.left, 2750);
+  assert.equal(payoutPlan({ recover: 500, daily: 300 }, {}, '2026-12-04').days[1].cross, true, 'el día que cruza de recuperar a evaluación se marca');
+  p = payoutPlan({}, { '2026-12-04': -415, '2026-12-07': 350, '2026-12-08': -200 }, '2026-12-08');
+  assert.equal(p.cum, 150, 'lo anterior al primer día no cuenta'); assert.equal(p.phases[0].left, 350); assert.equal(p.days[2].date, '2026-12-09'); assert.equal(p.days.filter(d => d.actual != null).length, 2);
+  assert.equal(p.days.filter(d => d.target != null).reduce((s, d) => s + d.target, 0), 2600, 'lo proyectado cubre justo lo que falta');
+  p = payoutPlan({}, { '2026-12-07': 1750, '2026-12-08': 120, '2026-12-09': 60, '2026-12-10': 400 }, '2026-12-10');
+  assert.equal(p.eff, 2, 'solo cuentan los días de $100 o más dentro del tramo del payout'); assert.equal(p.phases[2].done, 580); assert.equal(p.projected, 3); assert.equal(p.days.filter(d => d.target != null).map(d => d.target).join(), '140,140,140');
+  p = payoutPlan({}, { '2026-12-07': 1750, '2026-12-08': 1000 }, '2026-12-08');
+  assert.equal(p.left, 0); assert.equal(p.projected, 4, 'con el dinero hecho aún faltan días efectivos'); assert.ok(p.days.filter(d => d.target != null).every(d => d.target === 100));
+  p = payoutPlan({ start: 'x', daily: 0, recover: -5 }, { '2026-12-07': -300 }, '2026-12-07');
+  assert.equal(p.c.start, '2026-12-07'); assert.equal(p.phases[0].left, 300); assert.ok(p.projected > 0 && p.projected < 500);
+  assert.match(src, /id="d-pay"/); assert.match(src, /no dice si operar ni garantiza/);
+});
+
+test('Sincronización: la carga automática espera a que exista el almacén', () => {
+  const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8');
+  assert.match(src, /setTimeout\(async \(\) => \{\s+const s = syncState\(\)/); assert.doesNotMatch(src, /\n\(async \(\) => \{\s+const s = syncState\(\)/);
+});
