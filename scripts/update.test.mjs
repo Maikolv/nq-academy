@@ -764,7 +764,7 @@ test('Mi estrategia: contratos, objetivo, esperanza y avisos salen de las reglas
   assert.equal(strategyPlan({ ...base, stopMode: 'auto' }, 2, 60, 50000).qty, 0, 'con stop de 60 puntos no cabe un MNQ en $100'); assert.ok(strategyPlan({ ...base, stopMode: 'auto' }, 2, 60, 50000).warn[0].includes('no cabe'));
   const neg = strategyPlan({ ...base, win: 30 }, 2, 60, 50000); assert.ok(neg.exp < 0); assert.equal(neg.tradesToGoal, Infinity); assert.ok(neg.warn.some(w => /33\.3%/.test(w)));
   assert.ok(strategyPlan(base, 2, 60, 10000).warn.some(w => /6\.0% del saldo/.test(w)));
-  assert.match(stratBlock(600, 1, 600), /meta diaria/); assert.match(stratBlock(-300, 1, 600), /pérdida máxima/); assert.match(stratBlock(0, 5, 600), /5 operaciones/);
+  assert.match(stratBlock(600, 1, 600), /meta diaria/); assert.match(stratBlock(-300, 1, 600), /pérdida máxima/); assert.match(stratBlock(0, 2, 600), /2 operaciones/); assert.match(stratBlock(350, 1, 600), /meta diaria/); assert.match(stratBlock(-200, 1, 600), /pérdida máxima/);
   assert.match(stratBlock(0, 1, 800), /horario/); assert.equal(stratBlock(100, 1, 600), '');
 });
 

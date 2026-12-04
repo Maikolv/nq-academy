@@ -2,7 +2,7 @@
    El trader responde cómo opera (meta diaria, pérdida máxima, riesgo, relación objetivo-riesgo, aciertos esperados…)
    y la página hace la cuenta: contratos, stop, objetivo y límites. Son las reglas del usuario y aritmética a la vista;
    no se recomienda ninguna cifra. Si la meta no cuadra con los parámetros, se dice con números. */
-const STRAT_DEF = { goal: 400, maxLoss: 300, c: "MNQ", risk: 100, stopMode: "fijo", stopPts: 20, rr: 2, win: 45, maxTrades: 5, stopAtGoal: "si", setup: "Sin etiqueta", from: "09:30", to: "11:30" };
+const STRAT_DEF = { goal: 350, maxLoss: 200, c: "MNQ", risk: 100, stopMode: "fijo", stopPts: 20, rr: 2, win: 45, maxTrades: 2, stopAtGoal: "si", setup: "Sin etiqueta", from: "09:30", to: "11:30" };
 const stratGet = () => ({ ...STRAT_DEF, ...store.get("nq2.strategy", {}) });
 // Cuentas de la estrategia. val = valor del punto, autoStop = movimiento típico de 5 minutos del índice elegido, balance = saldo de práctica.
 // cost = dólares por contrato y operación (comisión + deslizamiento): la práctica los cobra, así que el plan también.
