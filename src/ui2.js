@@ -53,6 +53,52 @@ function directo() {
 }
 
 /* Promedio de entradas, dentro de la pestaña TP/SL */
+/* ---- Tamaño rápido: cuántos contratos caben ahora mismo ---- */
+// Contratos que caben en el riesgo, recortados por las condiciones del momento y por lo que queda del límite diario.
+// El stop se mide desde la entrada más lejana: así el riesgo total no pasa del presupuesto aunque se entre por partes.
+function quickSize(o) {
+  if (!(o.stopPts > 0) || !(o.budget > 0)) return { err: "Pon tu riesgo en dólares y la distancia al stop en puntos." };
+  const per = o.stopPts * o.val + (o.cost || 0), eff = o.left != null ? Math.max(0, Math.min(o.budget, o.left)) : o.budget;
+  const base = Math.floor(eff / per), n = Math.max(0, Math.floor(base * o.mult)), k = Math.max(1, Math.min(3, Math.floor(o.parts) || 1));
+  const split = [...Array(k)].map((_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0)).filter(x => x > 0);
+  return { per, eff, base, n, split, risk: n * per, capped: eff < o.budget };
+}
+const QUICK_VAL = { MNQ: 2, NQ: 20, MES: 5, ES: 50 };
+function quickHtml() {
+  const s = stratGet(), q = { c: s.c, risk: s.risk, stop: s.stopPts, parts: 1, gamma: "pos", ...store.get("nq2.quick", {}) };
+  const sel = (id, l, opts) => `<label>${l}<select id="q-${id}">${opts.map(([v, t]) => `<option value="${v}" ${String(q[id]) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const inp = (id, l) => `<label>${l}<input id="q-${id}" inputmode="decimal" value="${esc(q[id])}"></label>`;
+  return `<section id="quick" class="box" style="column-span:all;margin:0 0 14px"><h2 style="margin-top:0">Tamaño rápido · ¿con cuántos contratos?</h2>
+  <h3>1 · El mercado ahora</h3><div id="q-cond"></div>
+  <h3>2 · Tu operación</h3>
+  <form class="calc" id="q-form" onsubmit="return false">
+   ${sel("c", "Contrato", [["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"], ["MES", "MES · $5 por punto"], ["ES", "ES · $50 por punto"]])}
+   ${inp("risk", "Cuánto arriesgas ($)")}${inp("stop", "Puntos hasta el stop")}
+   ${sel("parts", "¿En cuántas entradas?", [[1, "Una sola"], [2, "Dos partes"], [3, "Tres partes"]])}
+   ${sel("gamma", "Gamma del día", [["pos", "Positiva · rango"], ["neg", "Negativa · tendencia"]])}
+  </form>
+  <h3>3 · Resultado</h3><div id="q-res" aria-live="polite"></div>
+  <p class="dim" style="font-size:12.5px;margin:8px 0 0">Si entras por partes, mide los puntos hasta el stop desde tu entrada más lejana: así el riesgo total no pasa de lo que escribiste. Es una cuenta de tamaño con tus números; no dice si entrar ni en qué dirección.</p></section>`;
+}
+function quickWire() {
+  const form = $("#q-form"); if (!form) return;
+  const num = id => { const v = parseFloat(String($("#q-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
+  const upd = () => {
+    const q = { c: $("#q-c").value, risk: Math.max(0, num("risk")), stop: Math.max(0, num("stop")), parts: +$("#q-parts").value || 1, gamma: $("#q-gamma").value };
+    const now = new Date(), cd = conditions(now, CAL, { gamma: q.gamma, mode: "favor", session: sessionInfo(now) }), s = stratGet(), cfg = simCfg(), val = QUICK_VAL[q.c] || 2;
+    const lost = Math.max(0, -journalStats(store.get("nq2.journal", []).filter(t => t.day === dToday())).usd), left = s.maxLoss > 0 ? s.maxLoss - lost : null;
+    const r = quickSize({ budget: q.risk, stopPts: q.stop, val, cost: (+cfg.fee || 0) + (+cfg.slip || 0) * 0.25 * val, mult: cd.mult, parts: q.parts, left });
+    const b = (t, v, c, big) => `<div><small>${t}</small><b class="${c || ""}" ${big ? 'style="font-size:26px"' : ""}>${v}</b></div>`;
+    $("#q-cond").innerHTML = `<div class="out fill" style="margin-top:0">${b("Hora de Nueva York", cd.hm)}${b("Fase de la sesión", esc(cd.phase))}${b("Factor de tamaño", "× " + cd.mult.toFixed(2), cd.mult >= 1 ? "up" : cd.mult > 0 ? "am" : "down")}${left != null ? b("Te queda hoy de tu límite", "$" + m2(Math.max(0, left)), left > 0 ? "" : "down") : ""}</div>${cd.reasons.length ? `<ul style="margin:6px 0 0">${cd.reasons.map(x => `<li>${x[1]}</li>`).join("")}</ul>` : ""}`;
+    if (r.err) { $("#q-res").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
+    const why = r.n > 0 ? `Por riesgo caben ${r.base}${cd.mult !== 1 ? `; con las condiciones de ahora (× ${cd.mult.toFixed(2)}), ${r.n}` : ""}.${r.capped ? ` El riesgo se recortó a $${m2(r.eff)}: es lo que queda de tu límite diario.` : ""}`
+      : left != null && left <= 0 ? "Ya alcanzaste tu límite de pérdida de hoy: con tus propias reglas no cabe ningún contrato." : r.base > 0 ? `Por riesgo cabrían ${r.base}, pero las condiciones de ahora (× ${cd.mult.toFixed(2)}) lo dejan en cero.` : `Un solo contrato arriesga $${m2(r.per)}, más que tu presupuesto de $${m2(r.eff)}: hace falta un stop más corto, un contrato más pequeño o más riesgo.`;
+    $("#q-res").innerHTML = `<div class="out fill" style="margin-top:0">${b("Contratos", r.n, r.n > 0 ? "am" : "down", true)}${r.split.length > 1 ? b("Reparto por entrada", r.split.join(" + ")) : ""}${b("Riesgo si salta el stop", "$" + m2(r.risk), r.n > 0 ? "" : "dim")}${b("Riesgo por contrato", "$" + m2(r.per))}</div><div class="verdict ${r.n > 0 ? "go" : "no"}">${why}</div>`;
+    store.set("nq2.quick", q);
+  };
+  form.addEventListener("input", upd); upd();
+  clearInterval(window.__quickT); window.__quickT = setInterval(() => { if ($("#q-form")) upd(); else clearInterval(window.__quickT); }, 15000);
+}
 function avgHtml() {
   const a = store.get("nq2.avg", { c: "MNQ", dir: "long", p1: MARKET.last || 27000, q1: 1, p2: 0, q2: 0, p3: 0, q3: 0, stop: (MARKET.last || 27000) - 15, budget: 200, next: 0, tp: 0 });
   const inp = (id, l, step) => `<label>${l}<input id="a-${id}" type="number" step="${step}" value="${a[id]}"></label>`;

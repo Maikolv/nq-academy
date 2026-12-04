@@ -1084,3 +1084,18 @@ test('Directos: cuando el cargado termina, se elige su relevo; si sigue vivo, no
   assert.equal(monNext('zzzzzzzzzzz', prev, [v('ccccccccccc', G, true)]), null, 'un directo desconocido no se sustituye a ciegas');
   assert.equal(monNext('aaaaaaaaaaa', prev, [v('mal', G, true), null]), null);
 });
+
+test('Tamaño rápido: contratos por riesgo, recorte por condiciones y por límite diario, y reparto por partes', () => {
+  const src = fs.readFileSync(new URL('../src/ui2.js', import.meta.url), 'utf8');
+  const quickSize = vm.runInNewContext(src.slice(src.indexOf('function quickSize'), src.indexOf('const QUICK_VAL')) + ';quickSize');
+  let r = quickSize({ budget: 100, stopPts: 20, val: 2, cost: 2, mult: 1, parts: 1, left: null });
+  assert.equal(r.per, 42); assert.equal(r.n, 2); assert.equal(r.risk, 84); assert.equal(r.split.join(), '2'); assert.equal(r.capped, false);
+  r = quickSize({ budget: 300, stopPts: 20, val: 2, cost: 0, mult: 1, parts: 3, left: null }); assert.equal(r.n, 7); assert.equal(r.split.join('+'), '3+2+2'); assert.ok(r.risk <= 300);
+  r = quickSize({ budget: 300, stopPts: 20, val: 2, cost: 0, mult: 0.5, parts: 2, left: null }); assert.equal(r.base, 7); assert.equal(r.n, 3); assert.equal(r.split.join('+'), '2+1');
+  r = quickSize({ budget: 100, stopPts: 20, val: 2, cost: 0, mult: 1, parts: 1, left: 45 }); assert.equal(r.n, 1); assert.equal(r.capped, true); assert.equal(r.eff, 45);
+  assert.equal(quickSize({ budget: 100, stopPts: 20, val: 2, cost: 0, mult: 1, parts: 1, left: -230 }).n, 0, 'pasado el límite diario no cabe nada');
+  assert.equal(quickSize({ budget: 100, stopPts: 20, val: 20, cost: 0, mult: 1, parts: 2, left: null }).split.length, 0, 'un NQ con stop de 20 puntos no cabe en $100');
+  assert.equal(quickSize({ budget: 100, stopPts: 20, val: 2, cost: 0, mult: 0, parts: 1, left: null }).n, 0);
+  assert.ok(quickSize({ budget: 0, stopPts: 20, val: 2, mult: 1 }).err); assert.ok(quickSize({ budget: 100, stopPts: 0, val: 2, mult: 1 }).err);
+  assert.equal(quickSize({ budget: 1000, stopPts: 10, val: 2, cost: 0, mult: 1, parts: 9, left: null }).split.length, 3, 'como mucho tres partes');
+});

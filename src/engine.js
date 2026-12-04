@@ -144,6 +144,7 @@ function tpsl() {
   const ref = MARKET.date ? [["Cierre", MARKET.last], ["Máx. del día", MARKET.high], ["Mín. del día", MARKET.low], ["Máx. previo", MARKET.prevHigh], ["Mín. previo", MARKET.prevLow], ["Cierre previo", MARKET.prevClose]] : [];
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
   <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
+  ${quickHtml()}
   ${ref.length ? `<h2>Niveles de referencia · datos del ${MARKET.date}</h2><div class="out fill">${ref.map(r => `<div><small>${r[0]}</small><b>${m2(r[1])}</b></div>`).join("")}<div><small>Rango diario medio (14 d)</small><b>${MARKET.atr14} pts</b></div></div><p class="dim">Son datos de cierre diario, no en vivo. Úsalos para marcar niveles; la entrada la pones tú con el precio de tu plataforma.</p>` : ""}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
@@ -190,7 +191,7 @@ function tpsl() {
       ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
     </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
   };
-  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire();
+  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire();
 }
 
 let academyLoadState = "idle";
