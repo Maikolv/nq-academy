@@ -1,18 +1,8 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-04T21:27:01.416Z",
- "date": "2026-12-04 21:27 UTC",
+ "updatedAt": "2026-12-05T02:56:41.064Z",
+ "date": "2026-12-05 02:56 UTC",
  "videos": [
-  {
-   "id": "5-6rfLN7UjE",
-   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-01T20:05:45Z",
-   "publishedAt": "2026-12-01T20:05:57Z"
-  },
   {
    "id": "0v1s3AjoI18",
    "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
@@ -54,16 +44,6 @@
    "publishedAt": "2026-12-01T19:58:24Z"
   },
   {
-   "id": "SLa-gvJGTxg",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-11-29T22:59:57Z",
-   "publishedAt": "2026-11-29T22:59:57Z"
-  },
-  {
    "id": "PwgMjuVQjzM",
    "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
    "live": true,
@@ -84,6 +64,16 @@
    "publishedAt": "2026-11-22T22:32:55Z"
   },
   {
+   "id": "5-6rfLN7UjE",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-01T20:05:45Z",
+   "publishedAt": "2026-12-01T20:05:57Z"
+  },
+  {
    "id": "WCnkXFp_F0c",
    "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
    "live": false,
@@ -92,6 +82,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-30T02:08:35Z",
    "publishedAt": "2026-11-30T02:08:08Z"
+  },
+  {
+   "id": "SLa-gvJGTxg",
+   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-29T22:59:57Z",
+   "publishedAt": "2026-11-29T22:59:57Z"
   },
   {
    "id": "GoFqLRxRsLY",
