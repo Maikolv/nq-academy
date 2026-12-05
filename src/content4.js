@@ -272,3 +272,50 @@ GEN.n1.push(function rangeBars() {
     bad: [{ t: `${n * 4} barras, tarde lo que tarde`, why: "Confundiste ticks con puntos: 4 ticks hacen 1 punto." }, { t: "Depende de los minutos que tarde", why: "En barras de rango el tiempo no cuenta: solo la distancia recorrida." }, { t: "Una sola barra, más alta que las demás", why: "Todas las barras miden lo mismo: al superar el rango se abre otra." }, { t: `${n + 2} barras, tarde lo que tarde`, why: `Cada barra mide ${pts} puntos: ${move} ÷ ${pts} = ${n}.` }],
     e: `${t} ticks = ${pts} puntos por barra. ${move} ÷ ${pts} = ${n} barras. El reloj no interviene.` };
 });
+
+/* ============ LECCIONES que acompañan a «Sesión por dentro» de la terminal ============ */
+addLesson("n1", "incompleta", {id:"tipodia", t:"Balance inicial y tipos de día", s:"El balance inicial es el rango de la primera hora de la sesión regular. Comparar el resto del día con ese rango dice qué clase de subasta hubo: sin extensión, con variación, neutral o de tendencia. Y dónde abre el precio frente al área de valor de ayer dice desde qué contexto empieza.",
+h:`<h3>El balance inicial</h3>
+<p>En la teoría de subasta (Steidlmayer, Dalton) la primera hora de la sesión regular, de 9:30 a 10:30 de Nueva York, marca el <b>balance inicial</b>: su máximo y su mínimo. Es el rango que fijan los participantes de corto plazo antes de que entren los de plazo más largo.</p>
+<div class="tw"><table><tr><th>Tipo de día</th><th>Qué pasa con el balance inicial</th><th>Qué describe</th></tr>
+<tr><td>Normal · sin extensión</td><td>El día se queda dentro, o casi</td><td>Balance: nadie de plazo largo empujó</td></tr>
+<tr><td>Normal con variación</td><td>Se extiende por un lado, menos del doble del balance</td><td>Un lado gana algo de terreno</td></tr>
+<tr><td>Neutral</td><td>Se extiende por los dos lados</td><td>Compradores y vendedores de plazo largo activos; cierre al centro = empate</td></tr>
+<tr><td>Tendencia</td><td>Balance estrecho, extensión de más del doble y cierre cerca del extremo</td><td>Un solo lado manda todo el día</td></tr></table></div>
+<p>Los umbrales (el doble del balance, el cuarto final del rango) son convenciones para clasificar, no leyes. La terminal usa esos mismos y los enseña junto al perfil.</p>
+<h3>La apertura frente al valor de ayer</h3>
+<ul><li><b>Dentro del área de valor previa:</b> el mercado acepta los precios de ayer. Lo esperable es más balance mientras no salga.</li>
+<li><b>Fuera del área de valor, dentro del rango:</b> hay desacuerdo. O vuelve al valor, o lo abandona.</li>
+<li><b>Fuera del rango de ayer:</b> el contexto cambió durante la noche. Es donde más probable es un día de tendencia, y también un fallo rápido.</li></ul>
+<h3>La «regla del 80 %»</h3>
+<p>Dice que si el precio abre fuera del área de valor previa, vuelve a entrar y se queda dos periodos de 30 minutos, suele recorrerla hasta el otro lado. Es una regla popular de mesa: <b>el 80 % no es una estadística verificada</b>. Úsala como hipótesis que el precio tiene que confirmar, no como probabilidad.</p>
+<h3>Cómo leerlo en la terminal</h3>
+<p>En <b>F4 · Sesión por dentro</b> eliges una sesión y ves el balance inicial, su extensión por arriba y por abajo, el tipo de día y si abrió y cerró por encima, dentro o por debajo del valor de la sesión anterior.</p>`,
+err:"Decidir el tipo de día a las 10:30 y operarlo como si ya estuviera escrito. El tipo de día solo se conoce al cierre; durante la sesión es una hipótesis que cada extensión confirma o desmiente.",
+haz:"Abre F4 · Sesión por dentro y recorre las sesiones guardadas. Anota de cada una el tipo de día y dónde abrió frente al valor previo. Busca si los días que abrieron fuera del valor se parecen entre sí."});
+MNEMO.tipodia = "«<b>Primera hora, la vara de medir</b>»: sin extensión, balance; por un lado, variación; por los dos, neutral; el doble y cierre al extremo, tendencia.";
+
+addLesson("n2", "bigtrades", {id:"estimado", t:"Flujo estimado sin cinta: qué dice y qué no", s:"Sin cinta no se sabe quién fue el agresor. Con velas de un minuto solo se puede estimar: se reparte el volumen de cada vela según dónde cierra dentro de su rango. Sirve para ver la forma de la sesión y estudiar; no sustituye a un footprint ni a un delta reales.",
+h:`<h3>Qué dato falta</h3>
+<p>El delta real suma, operación por operación, si se ejecutó contra el ask (compra agresiva) o contra el bid (venta agresiva). Ese dato viaja en la cinta. Una vela de un minuto solo trae apertura, máximo, mínimo, cierre y volumen total: <b>el lado se ha perdido</b>.</p>
+<h3>Cómo se estima</h3>
+<p>La terminal usa la regla más simple: parte compradora = (cierre − mínimo) / (máximo − mínimo). Una vela que cierra en su máximo cuenta como toda compradora; en su mínimo, toda vendedora; en el centro, mitad y mitad.</p>
+<div class="tw"><table><tr><th>Vela</th><th>Rango</th><th>Cierre</th><th>Parte compradora</th><th>Delta estimado con 1,000 contratos</th></tr>
+<tr><td>A</td><td>100 – 110</td><td>110</td><td>100 %</td><td>+1,000</td></tr>
+<tr><td>B</td><td>100 – 110</td><td>105</td><td>50 %</td><td>0</td></tr>
+<tr><td>C</td><td>100 – 110</td><td>101</td><td>10 %</td><td>−800</td></tr></table></div>
+<p>Es pariente de la <b>regla del tick</b> y de la clasificación de volumen en bloque (BVC) de Easley, López de Prado y O'Hara, que también asignan lado sin ver cada operación.</p>
+<h3>Qué sí enseña</h3>
+<ul><li><b>El perfil de volumen:</b> el volumen por precio casi no depende del lado. El POC y el área de valor estimados quedan cerca de los reales.</li>
+<li><b>La forma del día:</b> en qué tramos hubo presión sostenida y en cuáles el precio avanzó sin ella.</li>
+<li><b>Discrepancias gruesas:</b> media hora que sube con delta estimado negativo merece mirarse en un gráfico con datos reales.</li></ul>
+<h3>Qué no enseña</h3>
+<ul><li><b>Absorción:</b> mucho volumen agresivo que no mueve el precio produce una vela pequeña que cierra al centro. La estimación la lee como neutra, justo al revés de lo que importa.</li>
+<li><b>Imbalances diagonales exactos, icebergs y stop runs:</b> necesitan cada operación y el libro.</li>
+<li><b>Nada en vivo:</b> son sesiones cerradas.</li></ul>
+<p>Por eso el footprint de la terminal va marcado como estimado: enseña a leer la tabla (ventas × compras, dónde un lado triplica al otro), y el dato fino lo pone tu plataforma.</p>`,
+err:"Tomar el delta estimado por delta real y buscar en él absorciones o divergencias finas. La estimación sale del propio precio: casi siempre le da la razón, y falla justo en los casos en que el flujo real lo contradice.",
+haz:"Elige en F4 una sesión que también tengas en tu plataforma. Compara el POC y el área de valor estimados con los reales, y luego el delta de un tramo de 30 minutos. Anota en cuál de los dos se parece más y por qué."});
+MNEMO.estimado = "«<b>El perfil se estima bien; el lado, a medias; la absorción, nada</b>».";
+GLOSS.push(["Balance inicial", "Rango de la primera hora de la sesión regular (9:30 a 10:30 de Nueva York). Vara para medir el resto del día."], ["Delta estimado", "Reparto aproximado de compras y ventas de una vela según dónde cierra en su rango. No usa la cinta."]);
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));

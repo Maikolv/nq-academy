@@ -1881,6 +1881,53 @@ GEN.n1.push(function rangeBars() {
     e: `${t} ticks = ${pts} puntos por barra. ${move} ÷ ${pts} = ${n} barras. El reloj no interviene.` };
 });
 
+/* ============ LECCIONES que acompañan a «Sesión por dentro» de la terminal ============ */
+addLesson("n1", "incompleta", {id:"tipodia", t:"Balance inicial y tipos de día", s:"El balance inicial es el rango de la primera hora de la sesión regular. Comparar el resto del día con ese rango dice qué clase de subasta hubo: sin extensión, con variación, neutral o de tendencia. Y dónde abre el precio frente al área de valor de ayer dice desde qué contexto empieza.",
+h:`<h3>El balance inicial</h3>
+<p>En la teoría de subasta (Steidlmayer, Dalton) la primera hora de la sesión regular, de 9:30 a 10:30 de Nueva York, marca el <b>balance inicial</b>: su máximo y su mínimo. Es el rango que fijan los participantes de corto plazo antes de que entren los de plazo más largo.</p>
+<div class="tw"><table><tr><th>Tipo de día</th><th>Qué pasa con el balance inicial</th><th>Qué describe</th></tr>
+<tr><td>Normal · sin extensión</td><td>El día se queda dentro, o casi</td><td>Balance: nadie de plazo largo empujó</td></tr>
+<tr><td>Normal con variación</td><td>Se extiende por un lado, menos del doble del balance</td><td>Un lado gana algo de terreno</td></tr>
+<tr><td>Neutral</td><td>Se extiende por los dos lados</td><td>Compradores y vendedores de plazo largo activos; cierre al centro = empate</td></tr>
+<tr><td>Tendencia</td><td>Balance estrecho, extensión de más del doble y cierre cerca del extremo</td><td>Un solo lado manda todo el día</td></tr></table></div>
+<p>Los umbrales (el doble del balance, el cuarto final del rango) son convenciones para clasificar, no leyes. La terminal usa esos mismos y los enseña junto al perfil.</p>
+<h3>La apertura frente al valor de ayer</h3>
+<ul><li><b>Dentro del área de valor previa:</b> el mercado acepta los precios de ayer. Lo esperable es más balance mientras no salga.</li>
+<li><b>Fuera del área de valor, dentro del rango:</b> hay desacuerdo. O vuelve al valor, o lo abandona.</li>
+<li><b>Fuera del rango de ayer:</b> el contexto cambió durante la noche. Es donde más probable es un día de tendencia, y también un fallo rápido.</li></ul>
+<h3>La «regla del 80 %»</h3>
+<p>Dice que si el precio abre fuera del área de valor previa, vuelve a entrar y se queda dos periodos de 30 minutos, suele recorrerla hasta el otro lado. Es una regla popular de mesa: <b>el 80 % no es una estadística verificada</b>. Úsala como hipótesis que el precio tiene que confirmar, no como probabilidad.</p>
+<h3>Cómo leerlo en la terminal</h3>
+<p>En <b>F4 · Sesión por dentro</b> eliges una sesión y ves el balance inicial, su extensión por arriba y por abajo, el tipo de día y si abrió y cerró por encima, dentro o por debajo del valor de la sesión anterior.</p>`,
+err:"Decidir el tipo de día a las 10:30 y operarlo como si ya estuviera escrito. El tipo de día solo se conoce al cierre; durante la sesión es una hipótesis que cada extensión confirma o desmiente.",
+haz:"Abre F4 · Sesión por dentro y recorre las sesiones guardadas. Anota de cada una el tipo de día y dónde abrió frente al valor previo. Busca si los días que abrieron fuera del valor se parecen entre sí."});
+MNEMO.tipodia = "«<b>Primera hora, la vara de medir</b>»: sin extensión, balance; por un lado, variación; por los dos, neutral; el doble y cierre al extremo, tendencia.";
+
+addLesson("n2", "bigtrades", {id:"estimado", t:"Flujo estimado sin cinta: qué dice y qué no", s:"Sin cinta no se sabe quién fue el agresor. Con velas de un minuto solo se puede estimar: se reparte el volumen de cada vela según dónde cierra dentro de su rango. Sirve para ver la forma de la sesión y estudiar; no sustituye a un footprint ni a un delta reales.",
+h:`<h3>Qué dato falta</h3>
+<p>El delta real suma, operación por operación, si se ejecutó contra el ask (compra agresiva) o contra el bid (venta agresiva). Ese dato viaja en la cinta. Una vela de un minuto solo trae apertura, máximo, mínimo, cierre y volumen total: <b>el lado se ha perdido</b>.</p>
+<h3>Cómo se estima</h3>
+<p>La terminal usa la regla más simple: parte compradora = (cierre − mínimo) / (máximo − mínimo). Una vela que cierra en su máximo cuenta como toda compradora; en su mínimo, toda vendedora; en el centro, mitad y mitad.</p>
+<div class="tw"><table><tr><th>Vela</th><th>Rango</th><th>Cierre</th><th>Parte compradora</th><th>Delta estimado con 1,000 contratos</th></tr>
+<tr><td>A</td><td>100 – 110</td><td>110</td><td>100 %</td><td>+1,000</td></tr>
+<tr><td>B</td><td>100 – 110</td><td>105</td><td>50 %</td><td>0</td></tr>
+<tr><td>C</td><td>100 – 110</td><td>101</td><td>10 %</td><td>−800</td></tr></table></div>
+<p>Es pariente de la <b>regla del tick</b> y de la clasificación de volumen en bloque (BVC) de Easley, López de Prado y O'Hara, que también asignan lado sin ver cada operación.</p>
+<h3>Qué sí enseña</h3>
+<ul><li><b>El perfil de volumen:</b> el volumen por precio casi no depende del lado. El POC y el área de valor estimados quedan cerca de los reales.</li>
+<li><b>La forma del día:</b> en qué tramos hubo presión sostenida y en cuáles el precio avanzó sin ella.</li>
+<li><b>Discrepancias gruesas:</b> media hora que sube con delta estimado negativo merece mirarse en un gráfico con datos reales.</li></ul>
+<h3>Qué no enseña</h3>
+<ul><li><b>Absorción:</b> mucho volumen agresivo que no mueve el precio produce una vela pequeña que cierra al centro. La estimación la lee como neutra, justo al revés de lo que importa.</li>
+<li><b>Imbalances diagonales exactos, icebergs y stop runs:</b> necesitan cada operación y el libro.</li>
+<li><b>Nada en vivo:</b> son sesiones cerradas.</li></ul>
+<p>Por eso el footprint de la terminal va marcado como estimado: enseña a leer la tabla (ventas × compras, dónde un lado triplica al otro), y el dato fino lo pone tu plataforma.</p>`,
+err:"Tomar el delta estimado por delta real y buscar en él absorciones o divergencias finas. La estimación sale del propio precio: casi siempre le da la razón, y falla justo en los casos en que el flujo real lo contradice.",
+haz:"Elige en F4 una sesión que también tengas en tu plataforma. Compara el POC y el área de valor estimados con los reales, y luego el delta de un tramo de 30 minutos. Anota en cuál de los dos se parece más y por qué."});
+MNEMO.estimado = "«<b>El perfil se estima bien; el lado, a medias; la absorción, nada</b>».";
+GLOSS.push(["Balance inicial", "Rango de la primera hora de la sesión regular (9:30 a 10:30 de Nueva York). Vara para medir el resto del día."], ["Delta estimado", "Reparto aproximado de compras y ventas de una vela según dónde cierra en su rango. No usa la cinta."]);
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
+
 /* ============ VISTAS NUEVAS: directo, promedio de entradas, nemotecnias ============ */
 const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
 
@@ -2053,6 +2100,135 @@ function academyHtml() {
    <h3>Lección por lección</h3>${c.lecciones.map(l => `<p style="margin:8px 0 2px"><a href="https://app.chartacademy.com/masterclasses/${c.id}/video/${l.id}" target="_blank" rel="noopener">Lección ${l.n}${l.t ? " · " + esc(l.t) : ""}</a></p><ul style="margin:0">${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("")}</details>`).join("");
 }
 fetch("data/calendar.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.events) { CAL = j; const el = $("#cal"); if (el) el.innerHTML = calHtml(); } }).catch(() => {});
+
+/* ============ SESIÓN POR DENTRO: perfil de volumen, subasta, delta y footprint estimados, niveles de gamma propios ============ */
+// Todo sale de las velas de 1 minuto con volumen que el sitio ya guarda para la práctica (minuto, apertura, máximo, mínimo, cierre, volumen).
+// No hay cinta ni libro de órdenes: el volumen por precio se reparte dentro de cada vela y el lado comprador/vendedor es una ESTIMACIÓN.
+
+// Escalón de precio para que una tabla no pase de «rows» filas.
+function flowNiceStep(range, rows = 40) { return [0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(s => range / s <= rows) || 1000; }
+
+// Perfil de volumen: el volumen de cada vela se reparte por igual entre los escalones que tocó. POC = escalón con más volumen.
+// Área de valor: desde el POC se suma el vecino con más volumen hasta reunir el 70 % del total.
+function volProfile(bars, step) {
+  const m = new Map(); let tot = 0;
+  for (const b of bars) { const lo = Math.floor(b[3] / step), hi = Math.floor(b[2] / step), v = (b[5] || 0) / (hi - lo + 1); for (let k = lo; k <= hi; k++) m.set(k, (m.get(k) || 0) + v); tot += b[5] || 0; }
+  if (!(tot > 0)) return null;
+  const rows = [...m].map(([k, v]) => ({ price: k * step, vol: v })).sort((a, b) => b.price - a.price);
+  let pi = 0; rows.forEach((r, i) => { if (r.vol > rows[pi].vol) pi = i; });
+  let a = pi, b = pi, acc = rows[pi].vol;
+  while (acc < tot * 0.7 && (a > 0 || b < rows.length - 1)) { const up = a > 0 ? rows[a - 1].vol : -1, dn = b < rows.length - 1 ? rows[b + 1].vol : -1; if (up >= dn) acc += rows[--a].vol; else acc += rows[++b].vol; }
+  return { rows, step, total: tot, max: rows[pi].vol, poc: rows[pi].price + step / 2, vah: rows[a].price + step, val: rows[b].price, pi, a, b };
+}
+
+// Lectura de subasta de una sesión: balance inicial (primera hora), extensión, VWAP, tipo de día y dónde abrió y cerró frente al valor previo.
+function flowAuction(bars, prev) {
+  if (!bars.length) return null;
+  const t0 = bars[0][0], ib = bars.filter(b => b[0] < t0 + 60), max = a => Math.max(...a.map(b => b[2])), min = a => Math.min(...a.map(b => b[3]));
+  const hi = max(bars), lo = min(bars), ibH = max(ib), ibL = min(ib), ibR = ibH - ibL, range = hi - lo, open = bars[0][1], close = bars[bars.length - 1][4];
+  let pv = 0, v = 0; for (const b of bars) { pv += (b[2] + b[3] + b[4]) / 3 * (b[5] || 0); v += b[5] || 0; }
+  const up = hi > ibH, dn = lo < ibL, pos = range > 0 ? (close - lo) / range : 0.5;
+  const type = up && dn ? (pos > 0.8 || pos < 0.2 ? "Neutral con cierre en un extremo" : "Neutral")
+    : (up || dn) && ibR > 0 && range >= 2 * ibR && (up ? pos >= 0.75 : pos <= 0.25) ? "Tendencia"
+    : ibR > 0 && range <= 1.15 * ibR ? "Normal · sin extensión" : "Normal con variación";
+  const vs = x => !prev ? "" : x > prev.vah ? "por encima del valor previo" : x < prev.val ? "por debajo del valor previo" : "dentro del valor previo";
+  return { hi, lo, open, close, range, ibH, ibL, ibR, extUp: Math.max(0, hi - ibH), extDn: Math.max(0, ibL - lo), vwap: v > 0 ? pv / v : close, type, openVs: vs(open), closeVs: vs(close), vol: v };
+}
+
+// Parte compradora estimada de una vela: cuanto más cerca del máximo cierra, más volumen se atribuye a compras (0.5 si no tiene rango).
+function flowBuyFrac(b) { return b[2] > b[3] ? (b[4] - b[3]) / (b[2] - b[3]) : 0.5; }
+
+// Delta estimado por tramos de «mins» minutos, con su acumulado y si el precio y el delta fueron en sentidos contrarios.
+function flowDelta(bars, mins = 30) {
+  if (!bars.length) return [];
+  const t0 = bars[0][0], out = []; let cum = 0;
+  for (const b of bars) {
+    const i = Math.floor((b[0] - t0) / mins); if (!out[i]) out[i] = { start: t0 + i * mins, open: b[1], close: b[4], vol: 0, delta: 0 };
+    const v = b[5] || 0, o = out[i]; o.close = b[4]; o.vol += v; o.delta += (2 * flowBuyFrac(b) - 1) * v;
+  }
+  return out.filter(Boolean).map(o => { cum += o.delta; const move = o.close - o.open; return { ...o, move, cum, diverge: o.vol > 0 && Math.abs(o.delta) > o.vol * 0.05 && move !== 0 && Math.sign(move) !== Math.sign(o.delta) }; });
+}
+
+// Footprint estimado de un tramo: columnas de «col» minutos, filas por escalón de precio, y en cada celda ventas × compras estimadas.
+function flowFootprint(bars, start, len = 30, col = 5, rowsMax = 24) {
+  const win = bars.filter(b => b[0] >= start && b[0] < start + len); if (!win.length) return null;
+  const hi = Math.max(...win.map(b => b[2])), lo = Math.min(...win.map(b => b[3])), step = flowNiceStep(hi - lo, rowsMax), cols = [];
+  for (const b of win) {
+    const i = Math.floor((b[0] - start) / col); if (!cols[i]) cols[i] = { start: start + i * col, open: b[1], close: b[4], cells: new Map(), buy: 0, sell: 0 };
+    const c = cols[i], f = flowBuyFrac(b), a = Math.floor(b[3] / step), z = Math.floor(b[2] / step), v = (b[5] || 0) / (z - a + 1); c.close = b[4];
+    for (let k = a; k <= z; k++) { const x = c.cells.get(k) || [0, 0]; x[0] += v * (1 - f); x[1] += v * f; c.cells.set(k, x); }
+    c.buy += (b[5] || 0) * f; c.sell += (b[5] || 0) * (1 - f);
+  }
+  const prices = []; for (let k = Math.floor(hi / step); k >= Math.floor(lo / step); k--) prices.push(k);
+  return { step, prices: prices.map(k => k * step), cols: cols.filter(Boolean).map(c => ({ start: c.start, open: c.open, close: c.close, buy: c.buy, sell: c.sell, cells: prices.map(k => c.cells.get(k) || null) })) };
+}
+
+// Niveles de gamma que el usuario copia de su propia fuente (directo, QuantData…). Se convierten a NQ con la razón NQ/QQQ del último cierre.
+function gammaLevels(g, ratio) {
+  const k = g && g.unit === "QQQ" ? +ratio || 0 : 1, q = x => Math.round(x * k * 4) / 4;
+  return [["Zero gamma", g && g.zero], ["Call wall", g && g.call], ["Put wall", g && g.put]].filter(r => +r[1] > 0 && k > 0).map(([name, v]) => ({ name, price: q(+v), kind: "g" }));
+}
+// Filas extra de la escalera de niveles: perfil de la última sesión de NQ guardada y niveles de gamma propios.
+function flowExtraLevels() {
+  const out = [], ss = typeof simSessions === "function" ? simSessions(REPLAY, "NQ") : [], s = ss[ss.length - 1];
+  if (s) { const p = volProfile(s.bars, flowNiceStep(Math.max(...s.bars.map(b => b[2])) - Math.min(...s.bars.map(b => b[3])))); if (p) out.push({ name: "POC · perfil del " + s.date, price: p.poc, kind: "v" }, { name: "Área de valor alta (VAH)", price: p.vah, kind: "v" }, { name: "Área de valor baja (VAL)", price: p.val, kind: "v" }); }
+  return out.concat(gammaLevels(store.get("nq2.gamma", {}), MARKET.ratio));
+}
+
+const flowClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const flowK = v => (Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + "k" : String(Math.round(v)));
+
+function flowHtml() {
+  const g = store.get("nq2.gamma", {}), inp = (id, l, v) => `<label>${l}<input id="g-${id}" inputmode="decimal" value="${esc(v == null ? "" : v)}" style="min-width:0"></label>`;
+  return `<section id="flow"><h2>Sesión por dentro · perfil, subasta, delta y footprint</h2>
+  <p class="dim">Calculado con las velas de 1 minuto de las sesiones regulares guardadas (9:30 a 16:00 de Nueva York). Sin cinta ni libro: el perfil reparte el volumen dentro de cada vela, y las compras y ventas son una <b>estimación</b> por dónde cierra cada vela. Sirve para estudiar la sesión y marcar niveles, no para leer el flujo en vivo.</p>
+  <form class="calc" id="fl-form" onsubmit="return false"><label>Contrato<select id="fl-fam"><option value="NQ">NQ</option><option value="ES">ES</option></select></label><label>Sesión<select id="fl-date"></select></label><label>Tramo del footprint<select id="fl-block"></select></label></form>
+  <div id="fl-out" aria-live="polite"></div>
+  <h3>Tus niveles de gamma (option flow)</h3>
+  <p class="dim">No hay fuente gratuita que permita publicar la cadena de opciones, así que aquí los copias tú de tu directo o de tu panel. Se guardan solo en este navegador, se convierten a NQ y entran en la tabla de niveles de arriba.</p>
+  <form class="calc" id="g-form" onsubmit="return false"><label>Están en<select id="g-unit"><option value="NQ" ${g.unit !== "QQQ" ? "selected" : ""}>NQ (puntos)</option><option value="QQQ" ${g.unit === "QQQ" ? "selected" : ""}>QQQ (dólares)</option></select></label>${inp("zero", "Zero gamma", g.zero)}${inp("call", "Call wall", g.call)}${inp("put", "Put wall", g.put)}</form>
+  <div id="g-out" aria-live="polite"></div></section>`;
+}
+
+function flowRender() {
+  const out = $("#fl-out"); if (!out) return;
+  const fam = $("#fl-fam").value, ss = typeof simSessions === "function" ? simSessions(REPLAY, fam) : [];
+  if (!ss.length) { out.innerHTML = `<div class="verdict no">Todavía no hay sesiones de ${fam} guardadas.</div>`; return; }
+  const dSel = $("#fl-date"), want = dSel.value; dSel.innerHTML = ss.slice().reverse().map(s => `<option value="${s.date}">${s.date}</option>`).join(""); if (ss.some(s => s.date === want)) dSel.value = want;
+  const i = ss.findIndex(s => s.date === dSel.value), s = ss[i], bars = s.bars, t0 = bars[0][0];
+  const bSel = $("#fl-block"), wantB = bSel.value, blocks = []; for (let t = t0; t <= bars[bars.length - 1][0]; t += 30) blocks.push(t);
+  bSel.innerHTML = blocks.map(t => `<option value="${t}">${flowClock(t)}–${flowClock(t + 30)}</option>`).join(""); if (blocks.includes(+wantB)) bSel.value = wantB;
+  const rng = a => Math.max(...a.map(b => b[2])) - Math.min(...a.map(b => b[3])), p = volProfile(bars, flowNiceStep(rng(bars))), prevS = ss[i - 1], prev = prevS ? volProfile(prevS.bars, flowNiceStep(rng(prevS.bars))) : null;
+  if (!p) { out.innerHTML = '<div class="verdict no">Esa sesión no trae volumen.</div>'; return; }
+  const a = flowAuction(bars, prev), d = flowDelta(bars, 30), fp = flowFootprint(bars, +bSel.value, 30, 5), n = x => m2(x), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
+  const prof = p.rows.map((r, k) => { const inVa = k >= p.a && k <= p.b, isPoc = k === p.pi, mark = isPoc ? "POC" : k === p.a ? "VAH" : k === p.b ? "VAL" : "";
+    return `<div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 13px;min-height:13px;font-size:10.5px;line-height:1"><span class="${isPoc ? "am" : inVa ? "" : "dim"}" style="flex:0 0 62px;text-align:right;font-variant-numeric:tabular-nums">${r.price.toLocaleString("en-US")}</span><span style="flex:1 1 0;min-width:0"><span style="display:block;height:9px;width:${Math.max(1, Math.round(100 * r.vol / p.max))}%;background:${isPoc ? "var(--gold)" : inVa ? "var(--amber)" : "var(--line)"};opacity:${isPoc ? 1 : inVa ? 0.6 : 1}"></span></span><span class="am" style="flex:0 0 28px">${mark}</span></div>`; }).join("");
+  const dmax = Math.max(1, ...d.map(x => Math.abs(x.delta)));
+  out.innerHTML = `<div class="grid fill" style="margin-top:10px;align-items:stretch">
+   <div class="box" style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column"><h3 style="margin-top:0">Perfil de volumen · ${s.date}</h3><p class="dim" style="font-size:12.5px;margin:0 0 6px">Escalones de ${p.step} puntos · dorado el POC, ámbar el área de valor (70 %)</p><div style="flex:1 1 auto;display:flex;flex-direction:column">${prof}</div></div>
+   <div class="box" style="flex:2 1 380px;min-width:0"><h3 style="margin-top:0">Subasta (Auction Market Theory)</h3>
+    <div class="out fill" style="margin-top:0">${box("POC", n(p.poc), "am")}${box("Área de valor", `${n(p.val)} – ${n(p.vah)}`)}${box("VWAP de la sesión", n(a.vwap))}${box("Tipo de día", a.type)}${box("Balance inicial (1.ª hora)", `${n(a.ibL)} – ${n(a.ibH)} · ${n(a.ibR)} pts`)}${box("Extensión del balance", `+${n(a.extUp)} / −${n(a.extDn)} pts`)}${box("Rango de la sesión", n(a.range) + " pts")}${prev ? box("Abrió", a.openVs) + box("Cerró", a.closeVs, a.closeVs.startsWith("por encima") ? "up" : a.closeVs.startsWith("por debajo") ? "down" : "") + box(`Valor previo · ${prevS.date}`, `${n(prev.val)} – ${n(prev.vah)}`) : ""}</div>
+    <h3>Delta estimado cada 30 minutos</h3>
+    <div class="tw"><table><thead><tr><th>Tramo</th><th>Precio</th><th>Delta est.</th><th>Acumulado</th><th></th></tr></thead><tbody>${d.map(x => `<tr><td>${flowClock(x.start)}</td><td class="${x.move > 0 ? "up" : x.move < 0 ? "down" : ""}">${x.move > 0 ? "+" : x.move < 0 ? "−" : ""}${n(Math.abs(x.move))}</td><td class="${x.delta > 0 ? "up" : "down"}"><span style="display:inline-block;height:8px;width:${Math.round(44 * Math.abs(x.delta) / dmax)}px;background:currentColor;margin-right:5px;vertical-align:middle"></span>${x.delta > 0 ? "+" : "−"}${flowK(Math.abs(x.delta))}</td><td class="${x.cum > 0 ? "up" : "down"}">${x.cum > 0 ? "+" : "−"}${flowK(Math.abs(x.cum))}</td><td>${x.diverge ? '<span class="tag" style="white-space:normal">precio y delta opuestos</span>' : ""}</td></tr>`).join("")}</tbody></table></div></div></div>
+  ${fp ? `<h3>Footprint estimado · ${flowClock(+bSel.value)}–${flowClock(+bSel.value + 30)} · velas de 5 minutos, escalones de ${fp.step} puntos</h3>
+  <div class="tw"><table style="font-size:11.5px"><thead><tr><th>Precio</th>${fp.cols.map(c => `<th class="${c.close > c.open ? "up" : c.close < c.open ? "down" : ""}">${flowClock(c.start)}</th>`).join("")}</tr></thead><tbody>${fp.prices.map((pr, r) => `<tr><td>${pr.toLocaleString("en-US")}</td>${fp.cols.map(c => { const x = c.cells[r]; if (!x) return "<td></td>"; const big = x[1] >= 3 * x[0] ? "up" : x[0] >= 3 * x[1] ? "down" : ""; return `<td class="${big}" style="white-space:nowrap${big ? ";font-weight:700" : ""}">${flowK(x[0])} × ${flowK(x[1])}</td>`; }).join("")}</tr>`).join("")}<tr><td><b>Delta</b></td>${fp.cols.map(c => `<td class="${c.buy >= c.sell ? "up" : "down"}"><b>${c.buy >= c.sell ? "+" : "−"}${flowK(Math.abs(c.buy - c.sell))}</b></td>`).join("")}</tr></tbody></table></div>
+  <p class="dim" style="font-size:12.5px">Cada celda es <b>ventas × compras</b> estimadas en ese escalón. En verde o rojo y en negrita, donde un lado triplica al otro (imbalance). Un footprint real se construye con cada operación de la cinta; este reparte el volumen del minuto, así que enseña la forma, no el dato exacto.</p>` : ""}`;
+  store.set("nq2.flow", { fam, date: s.date });
+}
+function gammaRender() {
+  const o = $("#g-out"); if (!o) return;
+  const num = id => { const v = parseFloat(String($("#g-" + id).value).replace(/,/g, "")); return isFinite(v) && v > 0 ? v : null; };
+  const g = { unit: $("#g-unit").value, zero: num("zero"), call: num("call"), put: num("put") }; store.set("nq2.gamma", g);
+  const L = gammaLevels(g, MARKET.ratio), last = +MARKET.last || 0;
+  o.innerHTML = L.length ? `<div class="out fill">${L.map(l => `<div><small>${l.name} en NQ</small><b>${m2(l.price)}</b><small class="${l.price > last ? "up" : "down"}">${last ? (l.price > last ? "+" : "−") + m2(Math.abs(l.price - last)) + " pts del cierre" : ""}</small></div>`).join("")}${g.zero && last ? `<div><small>Cierre frente a zero gamma</small><b style="font-size:15px">${last >= L[0].price ? "Por encima · gamma positiva" : "Por debajo · gamma negativa"}</b></div>` : ""}</div>${g.unit === "QQQ" ? `<p class="dim" style="font-size:12.5px">Convertido con la razón NQ/QQQ del último cierre (${MARKET.ratio}). La razón se mueve durante el día: cuenta con unos 30 puntos de margen.</p>` : ""}` : '<p class="dim">Escribe al menos un nivel para verlo convertido.</p>';
+  const lv = $("#lv-box"); if (lv && typeof levelsHtml === "function") lv.innerHTML = levelsHtml(MARKET, flowExtraLevels());
+}
+function flowWire() {
+  if (!$("#fl-form")) return;
+  const st = store.get("nq2.flow", {}); if (st.fam === "ES") $("#fl-fam").value = "ES";
+  flowRender(); if (st.date && [...$("#fl-date").options].some(o => o.value === st.date)) { $("#fl-date").value = st.date; flowRender(); }
+  $("#fl-form").addEventListener("change", flowRender); $("#g-form").addEventListener("input", gammaRender); gammaRender();
+}
 
 let NEWS = {"source":"Federal Reserve Board · RSS oficiales","updatedAt":"2026-12-05T04:39:57.267Z","coverage":"Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.","articles":[{"title":"Bowman, Supervision and Regulation","url":"https://www.federalreserve.gov/newsevents/testimony/bowman20261201a.htm","publishedAt":"2026-11-30T05:00:00.000Z","source":"Federal Reserve Board"},{"title":"Bowman, Modernizing Banking Supervision: A Shared Agenda for the Americas","url":"https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm","publishedAt":"2026-11-25T12:25:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Board's discount rate meetings on October 19 and October 28, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm","publishedAt":"2026-11-24T19:00:00.000Z","source":"Federal Reserve Board"},{"title":"Cook, The U.S. Economy in Global Context","url":"https://www.federalreserve.gov/newsevents/speech/cook20261120a.htm","publishedAt":"2026-11-20T17:15:00.000Z","source":"Federal Reserve Board"},{"title":"Waller, Opening Remarks","url":"https://www.federalreserve.gov/newsevents/speech/waller20261120a.htm","publishedAt":"2026-11-20T13:25:00.000Z","source":"Federal Reserve Board"},{"title":"Jefferson, Monetary Policy amid Frequent and Complex Shocks","url":"https://www.federalreserve.gov/newsevents/speech/jefferson20261119a.htm","publishedAt":"2026-11-19T14:25:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Federal Open Market Committee, October 27-28, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm","publishedAt":"2026-11-18T19:00:00.000Z","source":"Federal Reserve Board"},{"title":"Barr, Investing in America’s Underserved Communities","url":"https://www.federalreserve.gov/newsevents/speech/barr20261118a.htm","publishedAt":"2026-11-18T18:35:00.000Z","source":"Federal Reserve Board"},{"title":"Waller, Considerations at the Intersection of Payments and Tokenized Markets","url":"https://www.federalreserve.gov/newsevents/speech/waller20261117a.htm","publishedAt":"2026-11-17T14:10:00.000Z","source":"Federal Reserve Board"},{"title":"Warsh, Opening Remarks","url":"https://www.federalreserve.gov/newsevents/speech/warsh20261116a.htm","publishedAt":"2026-11-16T17:00:00.000Z","source":"Federal Reserve Board"},{"title":"Barr, Some Potential Financial Stability Implications of Artificial Intelligence","url":"https://www.federalreserve.gov/newsevents/speech/barr20261116a.htm","publishedAt":"2026-11-16T10:00:00.000Z","source":"Federal Reserve Board"},{"title":"Jefferson, New Technology, Old Questions: Productivity Puzzles  and the Macroeconomy","url":"https://www.federalreserve.gov/newsevents/speech/jefferson20261113a.htm","publishedAt":"2026-11-14T00:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve announces revised tentative schedule of Federal Open Market Committee meetings in 2027","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm","publishedAt":"2026-11-12T17:45:00.000Z","source":"Federal Reserve Board"},{"title":"Barr, American Inequality and the Future of AI","url":"https://www.federalreserve.gov/newsevents/speech/barr20261112a.htm","publishedAt":"2026-11-12T15:00:00.000Z","source":"Federal Reserve Board"},{"title":"Bowman, The U.S. Economy and Considerations for Monetary Policy","url":"https://www.federalreserve.gov/newsevents/speech/bowman20261110a.htm","publishedAt":"2026-11-10T20:30:00.000Z","source":"Federal Reserve Board"},{"title":"Waller, The Economic Outlook and Some Thoughts on Labor Market Dynamism","url":"https://www.federalreserve.gov/newsevents/speech/waller20261110a.htm","publishedAt":"2026-11-10T09:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve issues FOMC statement","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm","publishedAt":"2026-10-28T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Bowman, Supervisory Modernization After Silicon Valley Bank","url":"https://www.federalreserve.gov/newsevents/speech/bowman20261014a.htm","publishedAt":"2026-10-15T02:55:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Board's discount rate meetings on August 17, September 9, and September 16, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261013a.htm","publishedAt":"2026-10-13T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Waller, The Signaling Value of the Summary of Economic Projections","url":"https://www.federalreserve.gov/newsevents/speech/waller20261008a.htm","publishedAt":"2026-10-08T08:30:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Federal Open Market Committee, September 15-16, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261007a.htm","publishedAt":"2026-10-07T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve issues FOMC statement","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm","publishedAt":"2026-09-16T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve Board and Federal Open Market Committee release economic projections from the September 15-16 FOMC meeting","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916b.htm","publishedAt":"2026-09-16T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Board's discount rate meetings on July 20 and July 29, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260825a.htm","publishedAt":"2026-08-25T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Federal Open Market Committee, July 28–29, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm","publishedAt":"2026-08-19T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve issues FOMC statement","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm","publishedAt":"2026-07-29T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Board's discount rate meetings on June 8 and June 17, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260714a.htm","publishedAt":"2026-07-14T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve announces the leadership and objectives of its task forces to advance the conduct of monetary policy","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm","publishedAt":"2026-07-09T19:00:00.000Z","source":"Federal Reserve Board"},{"title":"Minutes of the Federal Open Market Committee, June 16-17, 2026","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260708a.htm","publishedAt":"2026-07-08T18:00:00.000Z","source":"Federal Reserve Board"},{"title":"Federal Reserve issues FOMC statement","url":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm","publishedAt":"2026-06-17T18:00:00.000Z","source":"Federal Reserve Board"}]};
 let ALERTS = {"source":"Telegram Bot API","updatedAt":"2026-12-05T04:39:57.035Z","nextUpdateId":417034161,"offsetUpdatedAt":"2026-12-01T04:10:49.505Z","lastPoll":{"accepted":0,"discardedFormat":0,"discardedUnauthorized":0,"ignoredUpdates":0},"alerts":[]};
@@ -3774,22 +3950,22 @@ console.assert((r => r.sl === 27059.5 && r.riskPts === 10.5 && r.n === 11 && r.t
 const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, máximo o mínimo previo, nodo de gamma)", "El contexto favorece la dirección (balance o tendencia, régimen de gamma)", "El heatmap muestra liquidez real (se queda y se llena; no se retira)", "El footprint confirma: absorción, imbalance apilado o agotamiento", "Ya vi la reacción: reclaim, ruptura de estructura o retesteo débil"];
 // Niveles para la próxima sesión a partir del último cierre diario: los del día, los previos, los de la semana anterior, los pivotes clásicos
 // (P = (máximo + mínimo + cierre) / 3) y los números redondos más cercanos. Ordenados de arriba abajo, con su distancia al cierre.
-function dayLevels(m) {
+function dayLevels(m, extra = []) {
   if (!m || !(m.high > 0) || !(m.low > 0) || !(m.last > 0)) return [];
   const p = (m.high + m.low + m.last) / 3, rng = m.high - m.low, q = x => Math.round(x * 4) / 4, w = m.previousWeek || {};
   const rows = [["Cierre", m.last, "c"], ["Máximo del día", m.high], ["Mínimo del día", m.low], ["Punto medio del día", q((m.high + m.low) / 2)],
     ["Pivote", q(p), "p"], ["Resistencia 1", q(2 * p - m.low), "p"], ["Soporte 1", q(2 * p - m.high), "p"], ["Resistencia 2", q(p + rng), "p"], ["Soporte 2", q(p - rng), "p"],
     ["Máximo previo", m.prevHigh], ["Mínimo previo", m.prevLow], ["Cierre previo", m.prevClose], ["Máximo de la semana anterior", w.high], ["Mínimo de la semana anterior", w.low],
     ["Número redondo de arriba", (Math.floor(m.last / 500) + 1) * 500, "r"], ["Número redondo de abajo", (Math.ceil(m.last / 500) - 1) * 500, "r"]];
-  return rows.filter(r => r[1] > 0).map(([name, price, kind]) => ({ name, price, kind: kind || "", dist: price - m.last })).sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
+  return rows.filter(r => r[1] > 0).map(([name, price, kind]) => ({ name, price, kind: kind || "" })).concat(extra.filter(x => x && x.price > 0)).map(l => ({ ...l, dist: l.price - m.last })).sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
-function levelsHtml(m) {
-  const L = dayLevels(m); if (!L.length) return "";
-  const tag = { p: "fórmula" }, w = m.previousWeek || {};
+function levelsHtml(m, extra) {
+  const L = dayLevels(m, extra); if (!L.length) return "";
+  const tag = { p: "fórmula", v: "perfil", g: "tuyo" }, w = m.previousWeek || {};
   return `<h2>Niveles para la próxima sesión · datos del ${m.date}</h2>
   <div class="tw"><table><thead><tr><th>Nivel</th><th>Precio</th><th>Distancia al cierre</th><th>Con 1 MNQ</th></tr></thead><tbody>${L.map(l => `<tr${l.kind === "c" ? ' class="am" style="font-weight:700"' : ""}><td>${l.name}${tag[l.kind] ? ` <span class="tag">${tag[l.kind]}</span>` : ""}</td><td>${m2(l.price)}</td><td class="${l.dist > 0 ? "up" : l.dist < 0 ? "down" : ""}">${l.kind === "c" ? "—" : (l.dist > 0 ? "+" : "−") + m2(Math.abs(l.dist)) + " pts"}</td><td>${l.kind === "c" ? "—" : "$" + m2(Math.abs(l.dist) * 2)}</td></tr>`).join("")}</tbody></table></div>
   <div class="out fill"><div><small>Rango del día</small><b>${m2(m.high - m.low)} pts</b></div><div><small>Rango diario medio (14 d)</small><b>${m.atr14} pts</b></div>${w.start ? `<div><small>Semana anterior</small><b style="font-size:14px">${w.start} a ${w.end}</b></div>` : ""}</div>
-  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; no son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
+  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada y «tuyo» son los niveles de gamma que escribiste abajo. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
 }
 function tpsl() {
   const L = MARKET.last || 27000;
@@ -3799,7 +3975,8 @@ function tpsl() {
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
   <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
   ${quickHtml()}
-  ${levelsHtml(MARKET)}
+  <div id="lv-box">${levelsHtml(MARKET, flowExtraLevels())}</div>
+  ${flowHtml()}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
@@ -3845,7 +4022,7 @@ function tpsl() {
       ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
     </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
   };
-  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire();
+  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire(); flowWire();
 }
 
 let academyLoadState = "idle";

@@ -138,22 +138,22 @@ console.assert((r => r.sl === 27059.5 && r.riskPts === 10.5 && r.n === 11 && r.t
 const CHECKS = ["El precio está en un nivel del mapa (VAH, VAL, POC, VWAP ±2, máximo o mínimo previo, nodo de gamma)", "El contexto favorece la dirección (balance o tendencia, régimen de gamma)", "El heatmap muestra liquidez real (se queda y se llena; no se retira)", "El footprint confirma: absorción, imbalance apilado o agotamiento", "Ya vi la reacción: reclaim, ruptura de estructura o retesteo débil"];
 // Niveles para la próxima sesión a partir del último cierre diario: los del día, los previos, los de la semana anterior, los pivotes clásicos
 // (P = (máximo + mínimo + cierre) / 3) y los números redondos más cercanos. Ordenados de arriba abajo, con su distancia al cierre.
-function dayLevels(m) {
+function dayLevels(m, extra = []) {
   if (!m || !(m.high > 0) || !(m.low > 0) || !(m.last > 0)) return [];
   const p = (m.high + m.low + m.last) / 3, rng = m.high - m.low, q = x => Math.round(x * 4) / 4, w = m.previousWeek || {};
   const rows = [["Cierre", m.last, "c"], ["Máximo del día", m.high], ["Mínimo del día", m.low], ["Punto medio del día", q((m.high + m.low) / 2)],
     ["Pivote", q(p), "p"], ["Resistencia 1", q(2 * p - m.low), "p"], ["Soporte 1", q(2 * p - m.high), "p"], ["Resistencia 2", q(p + rng), "p"], ["Soporte 2", q(p - rng), "p"],
     ["Máximo previo", m.prevHigh], ["Mínimo previo", m.prevLow], ["Cierre previo", m.prevClose], ["Máximo de la semana anterior", w.high], ["Mínimo de la semana anterior", w.low],
     ["Número redondo de arriba", (Math.floor(m.last / 500) + 1) * 500, "r"], ["Número redondo de abajo", (Math.ceil(m.last / 500) - 1) * 500, "r"]];
-  return rows.filter(r => r[1] > 0).map(([name, price, kind]) => ({ name, price, kind: kind || "", dist: price - m.last })).sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
+  return rows.filter(r => r[1] > 0).map(([name, price, kind]) => ({ name, price, kind: kind || "" })).concat(extra.filter(x => x && x.price > 0)).map(l => ({ ...l, dist: l.price - m.last })).sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
-function levelsHtml(m) {
-  const L = dayLevels(m); if (!L.length) return "";
-  const tag = { p: "fórmula" }, w = m.previousWeek || {};
+function levelsHtml(m, extra) {
+  const L = dayLevels(m, extra); if (!L.length) return "";
+  const tag = { p: "fórmula", v: "perfil", g: "tuyo" }, w = m.previousWeek || {};
   return `<h2>Niveles para la próxima sesión · datos del ${m.date}</h2>
   <div class="tw"><table><thead><tr><th>Nivel</th><th>Precio</th><th>Distancia al cierre</th><th>Con 1 MNQ</th></tr></thead><tbody>${L.map(l => `<tr${l.kind === "c" ? ' class="am" style="font-weight:700"' : ""}><td>${l.name}${tag[l.kind] ? ` <span class="tag">${tag[l.kind]}</span>` : ""}</td><td>${m2(l.price)}</td><td class="${l.dist > 0 ? "up" : l.dist < 0 ? "down" : ""}">${l.kind === "c" ? "—" : (l.dist > 0 ? "+" : "−") + m2(Math.abs(l.dist)) + " pts"}</td><td>${l.kind === "c" ? "—" : "$" + m2(Math.abs(l.dist) * 2)}</td></tr>`).join("")}</tbody></table></div>
   <div class="out fill"><div><small>Rango del día</small><b>${m2(m.high - m.low)} pts</b></div><div><small>Rango diario medio (14 d)</small><b>${m.atr14} pts</b></div>${w.start ? `<div><small>Semana anterior</small><b style="font-size:14px">${w.start} a ${w.end}</b></div>` : ""}</div>
-  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; no son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
+  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada y «tuyo» son los niveles de gamma que escribiste abajo. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
 }
 function tpsl() {
   const L = MARKET.last || 27000;
@@ -163,7 +163,8 @@ function tpsl() {
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
   <p class="dim">Escribe los precios que ves en tu gráfico de NQ. La calculadora ancla el stop a la estructura, mide los objetivos en R y calcula cuántos contratos caben en tu riesgo. No decide por ti: comprueba que tu operación cumple las reglas del piso 4.</p>
   ${quickHtml()}
-  ${levelsHtml(MARKET)}
+  <div id="lv-box">${levelsHtml(MARKET, flowExtraLevels())}</div>
+  ${flowHtml()}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
@@ -209,7 +210,7 @@ function tpsl() {
       ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
     </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
   };
-  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire();
+  $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire(); flowWire();
 }
 
 let academyLoadState = "idle";

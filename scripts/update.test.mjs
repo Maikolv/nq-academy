@@ -695,14 +695,14 @@ test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nue
   for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });
 
-test('Lección diaria: todas las preguntas tratan de la lección del día, en las 44 lecciones', () => {
+test('Lección diaria: todas las preguntas tratan de la lección del día, en las 46 lecciones', () => {
   const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
   const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
     '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
     ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
   const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
-  assert.equal(ALL.length, 44);
+  assert.equal(ALL.length, 46);
   for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
   const counts = [];
   for (const L of ALL) for (let rep = 0; rep < 5; rep++) {
@@ -1146,5 +1146,36 @@ test('Terminal: escalera de niveles con pivotes, semana anterior y números redo
   assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de arriba').price, 27500, 'en un número redondo exacto, los vecinos son los siguientes');
   assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de abajo').price, 26500);
   assert.equal(dayLevels({ ...m, previousWeek: null, prevHigh: 0 }).length, 13, 'sin dato no hay fila'); assert.equal(dayLevels({}).length, 0); assert.equal(dayLevels(null).length, 0); assert.equal(levelsHtml({}), '');
-  const h = levelsHtml(m); assert.match(h, /27160\.25/); assert.match(h, /no son órdenes ni señales/); assert.match(h, /−106\.25 pts/); assert.match(h, /\$212\.50/);
+  const h = levelsHtml(m); assert.match(h, /27160\.25/); assert.match(h, /No son órdenes ni señales/); assert.match(h, /−106\.25 pts/); assert.match(h, /\$212\.50/);
+});
+
+test('Sesión por dentro: perfil de volumen, subasta, delta y footprint estimados, y niveles de gamma propios', () => {
+  const src = fs.readFileSync(new URL('../src/flujo.js', import.meta.url), 'utf8');
+  const f = vm.runInNewContext(src.slice(0, src.indexOf('// Filas extra de la escalera')) + ';({flowNiceStep,volProfile,flowAuction,flowBuyFrac,flowDelta,flowFootprint,gammaLevels})');
+  assert.equal(f.flowNiceStep(918), 25); assert.equal(f.flowNiceStep(300), 10); assert.equal(f.flowNiceStep(30, 24), 2); assert.equal(f.flowNiceStep(0), 0.25);
+  // minuto, apertura, máximo, mínimo, cierre, volumen
+  const bars = [[570, 100, 109, 100, 108, 100], [571, 108, 119, 110, 118, 300], [572, 118, 119, 110, 111, 600], [573, 111, 129, 120, 128, 100]];
+  const p = f.volProfile(bars, 10);
+  assert.equal(p.total, 1100); assert.equal(p.rows.map(r => r.price).join(), '120,110,100'); assert.equal(p.rows.map(r => r.vol).join(), '100,900,100');
+  assert.equal(p.poc, 115); assert.equal(p.vah, 120); assert.equal(p.val, 110, 'el POC solo ya reúne más del 70 %');
+  const wide = f.volProfile([[570, 0, 9, 0, 5, 100], [571, 0, 19, 10, 15, 100], [572, 0, 29, 20, 25, 300], [573, 0, 39, 30, 35, 100], [574, 0, 49, 40, 45, 100]], 10);
+  assert.equal(wide.poc, 25); assert.equal(wide.vah - wide.val, 30, 'el área de valor crece desde el POC hasta el 70 %'); assert.equal(f.volProfile([[570, 1, 2, 1, 2, 0]], 1), null);
+  assert.equal(f.volProfile([[570, 100, 129, 100, 120, 300]], 10).rows.every(r => r.vol === 100), true, 'el volumen de una vela se reparte por igual entre los escalones que tocó');
+  assert.equal(f.flowBuyFrac([0, 0, 110, 100, 110, 1]), 1); assert.equal(f.flowBuyFrac([0, 0, 110, 100, 100, 1]), 0); assert.equal(f.flowBuyFrac([0, 5, 5, 5, 5, 1]), 0.5);
+  const day = []; for (let m = 570; m < 960; m++) { const base = 1000 + (m - 570) * 0.5; day.push([m, base, base + 1, base - 1, base + 0.5, 10]); }
+  const a = f.flowAuction(day, { vah: 990, val: 900 });
+  assert.equal(a.type, 'Tendencia'); assert.equal(a.ibL, 999); assert.equal(a.ibH, 1030.5); assert.equal(a.extDn, 0); assert.ok(a.extUp > 150); assert.equal(a.openVs, 'por encima del valor previo'); assert.ok(a.vwap > a.open && a.vwap < a.close);
+  const flat = day.map(b => [b[0], 1000, 1002, 998, 1000, 10]); assert.equal(f.flowAuction(flat, null).type, 'Normal · sin extensión'); assert.equal(f.flowAuction(flat, null).openVs, '');
+  const both = flat.map((b, i) => i === 100 ? [b[0], 1000, 1010, 998, 1000, 10] : i === 200 ? [b[0], 1000, 1002, 990, 1000, 10] : b); assert.equal(f.flowAuction(both, null).type, 'Neutral'); assert.equal(f.flowAuction([], null), null);
+  const d = f.flowDelta(day, 30); assert.equal(d.length, 13); assert.equal(d[0].start, 570); assert.equal(d[0].vol, 300); assert.ok(d.every(x => x.delta > 0 && !x.diverge)); assert.ok(Math.abs(d[12].cum - d.reduce((s, x) => s + x.delta, 0)) < 1e-9);
+  assert.equal(f.flowDelta([[570, 100, 110, 100, 101, 100]], 30)[0].diverge, true, 'sube el precio pero el volumen se estima vendedor');
+  const fp = f.flowFootprint(bars, 570, 30, 2, 24);
+  assert.equal(fp.cols.length, 2); assert.equal(fp.cols[0].start, 570); assert.ok(Math.abs(fp.cols[0].buy + fp.cols[0].sell - 400) < 1e-9); assert.equal(fp.prices[0] >= fp.prices[fp.prices.length - 1], true);
+  assert.ok(Math.abs(fp.cols.reduce((s, c) => s + c.cells.reduce((t, x) => t + (x ? x[0] + x[1] : 0), 0), 0) - 1100) < 1e-6, 'el footprint conserva el volumen'); assert.equal(f.flowFootprint(bars, 900), null);
+  const g = f.gammaLevels({ unit: 'QQQ', zero: 655, call: 660, put: 0 }, 41.144); assert.equal(g.length, 2); assert.equal(g[0].price, 26949.25); assert.equal(g[0].kind, 'g');
+  assert.equal(f.gammaLevels({ unit: 'NQ', zero: 27000 }, 41).map(x => x.price).join(), '27000'); assert.equal(f.gammaLevels({ unit: 'QQQ', zero: 655 }, 0).length, 0); assert.equal(f.gammaLevels(null, 41).length, 0);
+  assert.match(src, /una <b>estimación<\/b>/); assert.match(src, /enseña la forma, no el dato exacto/);
+  const eng = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  const { dayLevels } = vm.runInNewContext(eng.slice(eng.indexOf('function dayLevels'), eng.indexOf('function levelsHtml')) + ';({dayLevels})');
+  const L = dayLevels({ last: 100, high: 110, low: 90 }, [{ name: 'POC', price: 104, kind: 'v' }, { name: 'x', price: 0 }, null]); assert.equal(L.find(l => l.name === 'POC').dist, 4); assert.ok(!L.some(l => l.name === 'x'));
 });
