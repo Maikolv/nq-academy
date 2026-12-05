@@ -1134,3 +1134,17 @@ test('Sincronización: la carga automática espera a que exista el almacén', ()
   const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8');
   assert.match(src, /setTimeout\(async \(\) => \{\s+const s = syncState\(\)/); assert.doesNotMatch(src, /\n\(async \(\) => \{\s+const s = syncState\(\)/);
 });
+
+test('Terminal: escalera de niveles con pivotes, semana anterior y números redondos, ordenada y con distancias', () => {
+  const src = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  const { dayLevels, levelsHtml } = vm.runInNewContext(src.slice(src.indexOf('function dayLevels'), src.indexOf('function tpsl() {')) + ';({dayLevels,levelsHtml})', { m2: x => Number(x).toFixed(2) });
+  const m = { date: '2026-12-04', last: 26925, high: 27737, low: 26818.75, prevHigh: 27792.75, prevLow: 27012, prevClose: 27655.75, atr14: 995, previousWeek: { start: '2026-11-23', end: '2026-11-29', high: 27137, low: 25027.5 } };
+  const L = dayLevels(m), by = n => L.find(l => l.name === n);
+  assert.equal(by('Pivote').price, 27160.25); assert.equal(by('Resistencia 1').price, 27501.75); assert.equal(by('Soporte 1').price, 26583.5); assert.equal(by('Punto medio del día').price, 27278);
+  assert.equal(by('Número redondo de arriba').price, 27000); assert.equal(by('Número redondo de abajo').price, 26500); assert.equal(by('Mínimo del día').dist, -106.25); assert.equal(by('Cierre').dist, 0);
+  assert.ok(L.every((l, i) => !i || L[i - 1].price >= l.price), 'de arriba abajo'); assert.equal(L.length, 16);
+  assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de arriba').price, 27500, 'en un número redondo exacto, los vecinos son los siguientes');
+  assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de abajo').price, 26500);
+  assert.equal(dayLevels({ ...m, previousWeek: null, prevHigh: 0 }).length, 13, 'sin dato no hay fila'); assert.equal(dayLevels({}).length, 0); assert.equal(dayLevels(null).length, 0); assert.equal(levelsHtml({}), '');
+  const h = levelsHtml(m); assert.match(h, /27160\.25/); assert.match(h, /no son órdenes ni señales/); assert.match(h, /−106\.25 pts/); assert.match(h, /\$212\.50/);
+});
