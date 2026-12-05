@@ -129,13 +129,13 @@ function agendaHtml(today) {
 /* ---- Calendario al payout: tres tramos con meta diaria ---- */
 // Reparte tres tramos (recuperar, pasar la evaluación, ganar el payout) en días hábiles. Los días con operaciones anotadas cuentan con su
 // resultado real; los demás se proyectan con la meta diaria. Recuperar y evaluación van seguidos (misma cuenta); el payout empieza en día nuevo.
-const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 1000, minDay: 100, needDays: 5 };
+const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 2000, payDaily: 200, share: 0.5, minDay: 100, needDays: 5 };
 const PAYOUT_NAMES = ["Recuperar la cuenta", "Pasar la evaluación", "Ganar el payout máximo"];
 const PAYOUT_OFF = ["12-25", "01-01"];
 function payoutWork(s) { const x = new Date(s + "T12:00:00Z"); return x.getUTCDay() % 6 !== 0 && !PAYOUT_OFF.includes(s.slice(5)); }
 function payoutNextDay(d) { let t = Date.parse(d + "T12:00:00Z"); for (;;) { t += 86400000; const s = new Date(t).toISOString().slice(0, 10); if (payoutWork(s)) return s; } }
 function payoutPlan(cfg, byDay, today) {
-  const c = { ...PAYOUT_DEF, ...cfg }; c.daily = Math.max(1, +c.daily || PAYOUT_DEF.daily);
+  const c = { ...PAYOUT_DEF, ...cfg }; c.daily = Math.max(1, +c.daily || PAYOUT_DEF.daily); c.payDaily = Math.max(1, +c.payDaily || PAYOUT_DEF.payDaily);
   if (!/^\d{4}-\d\d-\d\d$/.test(c.start) || isNaN(Date.parse(c.start + "T12:00:00Z"))) c.start = PAYOUT_DEF.start;
   const goals = [c.recover, c.pass, c.payout].map(x => Math.max(0, +x || 0)), b = [goals[0], goals[0] + goals[1], goals[0] + goals[1] + goals[2]];
   const phaseOf = cum => (cum < b[0] ? 0 : cum < b[1] ? 1 : 2), days = [];
@@ -151,24 +151,33 @@ function payoutPlan(cfg, byDay, today) {
   while ((sim < b[2] || (goals[2] > 0 && e < c.needDays)) && guard++ < 500) {
     const p = phaseOf(sim); let target;
     if (p < 2) target = Math.min(c.daily, b[1] - sim);
-    else { const R = Math.max(0, b[2] - sim), n = Math.max(c.needDays - e, Math.ceil(R / c.daily), 1); target = Math.max(c.minDay, Math.ceil(R / n)); e++; }
+    else { const R = Math.max(0, b[2] - sim), n = Math.max(c.needDays - e, Math.ceil(R / c.payDaily), 1); target = Math.max(c.minDay, Math.ceil(R / n)); e++; }
     days.push({ date: d, phase: p, target, cross: p === 0 && sim + target > b[0] }); sim += target; d = payoutNextDay(d);
   }
   const proj = days.filter(x => x.target != null);
   return { c, phases, days, eff, cum, left: Math.max(0, b[2] - cum), projected: proj.length, end: proj.length ? proj[proj.length - 1].date : "" };
 }
+// Semanas del calendario: de lunes a viernes, desde la semana del primer día hasta la del último. Cada celda lleva su día del plan o null.
+function payoutWeeks(days) {
+  if (!days.length) return [];
+  const map = new Map(days.map(x => [x.date, x])), first = new Date(days[0].date + "T12:00:00Z"), end = Date.parse(days[days.length - 1].date + "T12:00:00Z"), weeks = [];
+  for (let t = +first - ((first.getUTCDay() + 6) % 7) * 86400000; t <= end; t += 7 * 86400000) weeks.push([0, 1, 2, 3, 4].map(k => { const date = new Date(t + k * 86400000).toISOString().slice(0, 10); return { date, day: map.get(date) || null }; }));
+  return weeks;
+}
 function payoutHtml(today) {
   const by = {};
   for (const t of journalStats(store.get("nq2.journal", [])).rows) by[t.day] = (by[t.day] || 0) + t.usd;
   const p = payoutPlan(store.get("nq2.payout", {}), by, today), c = p.c, max = typeof stratGet === "function" ? +stratGet().maxLoss || 0 : 0;
-  const wd = d => new Date(d + "T12:00:00Z").toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const usd = v => (v < 0 ? "−$" : "$") + m2(Math.abs(v)), box = (t, v, cl) => `<div><small>${t}</small><b class="${cl || ""}">${v}</b></div>`;
+  const fmt = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("es", { timeZone: "UTC", ...o }), wd = d => fmt(d, { weekday: "short", day: "numeric", month: "short" });
+  const usd0 = v => (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US"), box = (t, v, cl) => `<div><small>${t}</small><b class="${cl || ""}">${v}</b></div>`;
   const inp = (id, l, v, type) => `<label>${l}<input id="py-${id}" ${type ? `type="${type}"` : 'inputmode="decimal"'} value="${esc(v)}" style="min-width:0"></label>`;
-  const row = x => `<div style="display:flex;gap:8px;justify-content:space-between;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line);min-width:0"><span class="${x.actual != null ? "dim" : x.date === today ? "am" : ""}" style="min-width:0;overflow-wrap:anywhere">${wd(x.date)}${x.date === today ? " · hoy" : ""}${x.cross ? ' <span class="tag" style="white-space:normal">termina de recuperar</span>' : ""}${x.eff ? ' <span class="tag" style="white-space:normal">día efectivo</span>' : ""}</span><b class="${x.actual != null ? (x.actual >= 0 ? "up" : "down") : ""}" style="white-space:nowrap">${x.actual != null ? (x.actual > 0 ? "+" : "") + usd(x.actual) : "meta " + usd(x.target)}</b></div>`;
-  return `<p class="dim">Tres tramos seguidos con tus números: recuperar, pasar la evaluación y ganar el payout. Los días con operaciones anotadas en este diario aparecen con su resultado real; los demás son la meta de ese día. En el tramo del payout hacen falta ${c.needDays} días de al menos $${m2(c.minDay)} para que cuenten como efectivos.</p>
-  <form class="calc" onsubmit="return false">${inp("start", "Primer día del calendario", c.start, "date")}${inp("recover", "Por recuperar ($)", c.recover)}${inp("daily", "Meta diaria ($)", c.daily)}</form>
-  <div class="out fill">${p.phases.map((f, i) => box(`Tramo ${i + 1} · ${f.name}`, `$${m2(f.done)} de $${m2(f.goal)}`, f.goal > 0 && f.done >= f.goal ? "up" : "")).join("")}${box("Días efectivos del payout", `${p.eff} de ${c.needDays}`, p.eff >= c.needDays ? "up" : "")}${box("Falta en total", "$" + m2(p.left))}${box("Días de meta que faltan", p.projected ? `${p.projected} · hasta el ${wd(p.end)}` : "Calendario completo", p.projected ? "am" : "up")}</div>
-  <div class="grid fill" style="margin-top:10px">${p.phases.map((f, i) => { const ds = p.days.filter(x => x.phase === i); return `<div class="box"><h3 style="margin-top:0">Tramo ${i + 1} · ${f.name}</h3><p class="dim" style="margin:0 0 6px;font-size:12.5px">${i === 2 ? `Objetivo $${m2(f.goal)} · mínimo $${m2(c.minDay)} por día, ${c.needDays} días` : `Objetivo $${m2(f.goal)} · meta $${m2(c.daily)} por día`}</p>${ds.length ? ds.map(row).join("") : `<p class="${f.goal > 0 && f.done >= f.goal ? "up" : "dim"}" style="margin:0">${f.goal > 0 && f.done >= f.goal ? "Completado." : "Sin días todavía."}</p>`}</div>`; }).join("")}</div>
+  const cell = ({ date, day: x }) => `<div style="border:1px solid var(--line);padding:5px 6px;min-width:0;min-height:62px;overflow:hidden;${x ? "background:var(--panel2);" : "opacity:.45;"}${date === today ? "outline:2px solid var(--gold);outline-offset:-2px;" : ""}"><small style="display:block;white-space:nowrap">${fmt(date, { day: "numeric", month: "short" })}</small>${x ? `<b class="${x.actual != null ? (x.actual >= 0 ? "up" : "down") : ""}" style="display:block;font-size:13px;white-space:nowrap">${x.actual != null ? (x.actual > 0 ? "+" : "") + usd0(x.actual) : usd0(x.target)}</b><small class="dim" style="white-space:nowrap">T${x.phase + 1}${x.actual != null ? " · real" : ""}${x.eff ? " ✓" : ""}</small>` : `<small class="dim">${payoutWork(date) ? "—" : "festivo"}</small>`}</div>`;
+  const weeks = payoutWeeks(p.days), share = Math.max(0, Math.min(1, +c.share || 0));
+  return `<p class="dim">Tres tramos seguidos con tus números: recuperar, pasar la evaluación y ganar el payout. Los días con operaciones anotadas en este diario aparecen con su resultado real; los demás son la meta de ese día. En el tramo del payout hacen falta ${c.needDays} días de al menos $${m2(c.minDay)} para que cuenten como efectivos, y las ganancias se reparten: te queda el ${Math.round(share * 100)} %.</p>
+  <form class="calc" onsubmit="return false">${inp("start", "Primer día del calendario", c.start, "date")}${inp("recover", "Por recuperar ($)", c.recover)}${inp("daily", "Meta diaria · tramos 1 y 2 ($)", c.daily)}${inp("payout", "Ganancia para el payout ($)", c.payout)}${inp("payday", "Meta diaria · payout ($)", c.payDaily)}</form>
+  <div class="out fill">${p.phases.map((f, i) => box(`Tramo ${i + 1} · ${f.name}`, `$${m2(f.done)} de $${m2(f.goal)}`, f.goal > 0 && f.done >= f.goal ? "up" : "")).join("")}${box(`Tu parte del payout (${Math.round(share * 100)} %)`, "$" + m2(c.payout * share))}${box("Días efectivos del payout", `${p.eff} de ${c.needDays}`, p.eff >= c.needDays ? "up" : "")}${box("Falta en total", "$" + m2(p.left))}${box("Días de meta que faltan", p.projected ? `${p.projected} · hasta el ${wd(p.end)}` : "Calendario completo", p.projected ? "am" : "up")}</div>
+  ${weeks.length ? `<div id="py-cal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px">${["Lun", "Mar", "Mié", "Jue", "Vie"].map(d => `<small class="dim" style="text-align:center;letter-spacing:.08em">${d}</small>`).join("")}${weeks.map(w => w.map(cell).join("")).join("")}</div>
+  <p class="dim" style="font-size:12.5px;margin:6px 0 0">T1 recuperar · T2 evaluación · T3 payout · «real» es lo que anotaste ese día · ✓ día efectivo · el borde dorado es hoy.</p>` : ""}
   <p class="dim" style="font-size:12.5px;margin:8px 0 0">${max > 0 ? `Tu pérdida máxima diaria es de $${m2(max)}: un día así suma esa cantidad a lo que falta y corre el calendario. ` : ""}El calendario se rehace solo con cada operación que anotas. Es una cuenta de metas, no una previsión: no dice si operar ni garantiza ningún resultado. Comprueba las condiciones del payout con tu empresa de fondeo.</p>`;
 }
 function diario() {
@@ -187,7 +196,7 @@ function diario() {
   const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda(); if (typeof syncWire === "function") syncWire();
   $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-pay").innerHTML = payoutHtml(dToday()); $("#d-table").innerHTML = dTable(); check(); };
-  $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")) }); draw(); });
+  $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")), payout: Math.max(0, num("py-payout")), payDaily: Math.max(1, num("py-payday")) }); draw(); });
   const check = () => { $("#d-check").innerHTML = dChecklist();
     const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };
     $("#d-check").querySelectorAll("input").forEach(e => e.addEventListener("change", save)); };
