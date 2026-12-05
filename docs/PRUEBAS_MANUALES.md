@@ -55,3 +55,13 @@ El 1 de diciembre de 2026 Windows no detectó una interfaz Android y no había `
 El 1 de diciembre de 2026, una prueba automática ejecutó los controles de exportación y restauración de F9 con dos almacenamientos aislados y datos ficticios. Al cancelar quedaron intactos los datos del destino. Al aceptar se restauraron el avance, la racha, el repaso, la estrategia, una operación del diario con hora y una práctica con dos condiciones. El estado ajeno a la página se conservó.
 
 Quedan pendientes la copia del perfil habitual fuera del repositorio y la comprobación visual en dos dispositivos o perfiles de navegador. La prueba automática usó exclusivamente datos ficticios.
+
+
+## Calendario al payout y Sesión por dentro (diciembre de 2026)
+
+1. F9 → «Calendario al payout»: la rejilla va de lunes a viernes, el 25 de diciembre y el 1 de enero salen como «festivo» y el día de hoy lleva borde dorado.
+2. Anota una operación con fecha dentro del calendario: su celda pasa a «real» y los días que faltan se recalculan.
+3. Cambia «Meta diaria · payout» a 100: el tramo 3 pasa a 20 días.
+4. F4 → «Niveles para la próxima sesión»: el cierre aparece resaltado y las filas van de mayor a menor precio.
+5. F4 → «Sesión por dentro»: cambia de sesión y de contrato; el perfil, la subasta, el delta y el footprint cambian con ellos y nada se sale del ancho en el teléfono.
+6. Escribe un zero gamma en QQQ: aparece convertido a NQ y entra en la tabla de niveles con la etiqueta «tuyo». Bórralo y desaparece.

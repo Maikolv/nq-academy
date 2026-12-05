@@ -137,3 +137,12 @@ El alcance de MIT se limita al software original, incluso cuando aparece en arch
 ## Aviso
 
 Material educativo. No es asesoría de inversión ni emite señales de compra o venta. Operar futuros puede hacerte perder más de lo que depositas: practica en simulador antes de arriesgar dinero.
+
+
+## Añadido el 4 y 5 de diciembre de 2026
+
+- **Diario (F9) · Calendario al payout.** Tres tramos seguidos (recuperar, pasar la evaluación, ganar el payout) repartidos en días hábiles de CME, en una rejilla de lunes a viernes. Los días con operaciones anotadas muestran el resultado real y el resto la meta. Se guarda en `nq2.payout`. Es una cuenta de metas con los números del usuario, no una previsión.
+- **Terminal (F4) · Niveles para la próxima sesión.** Escalera ordenada con los niveles del día, los previos, la semana anterior, pivotes clásicos y números redondos, con su distancia al cierre. Sale de `data/market.json` (cierre diario de Yahoo).
+- **Terminal (F4) · Sesión por dentro.** Perfil de volumen (POC y área de valor del 70 %), lectura de subasta (balance inicial, extensión, tipo de día, VWAP), delta estimado cada 30 minutos y footprint estimado. Todo se calcula en el navegador con las velas de 1 minuto de `data/replay.json`. No hay cinta: el lado comprador/vendedor es una estimación por la posición del cierre de cada vela y así se rotula.
+- **Terminal (F4) · Niveles de gamma propios.** El usuario escribe zero gamma, call wall y put wall de su propia fuente; se convierten a NQ y entran en la escalera. Se guardan en `nq2.gamma`, solo en el navegador. No se descarga ni se publica ninguna cadena de opciones.
+- **Lecciones.** Dos nuevas («Balance inicial y tipos de día», «Flujo estimado sin cinta»): 46 en total.

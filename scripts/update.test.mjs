@@ -1115,6 +1115,10 @@ test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo 
   assert.equal(p.days.map(d => d.target).join(), '350,350,350,350,350,' + Array(10).fill(200).join()); assert.equal(p.days[0].date, '2026-12-07'); assert.equal(p.end, '2026-12-28');
   assert.equal(p.days.map(d => d.phase).join(''), '00111' + '2'.repeat(10)); assert.equal(p.days[1].cross, true); assert.equal(p.days[0].cross, false); assert.equal(p.left, 3750); assert.equal(p.c.payout * p.c.share, 1000); assert.equal(p.c.payMax, 350); assert.equal(payoutPlan({ payDaily: 400, payMax: 350 }, {}, '2026-12-04').c.payMax, 400, 'el tope nunca queda por debajo del mínimo');
   const w = payoutWeeks(p.days); assert.equal(w.length, 4); assert.equal(w[0][0].date, '2026-12-07'); assert.equal(w[2][4].date, '2026-12-25'); assert.equal(w[2][4].day, null, 'Navidad queda vacía'); assert.equal(w[3][0].day.target, 200); assert.equal(w[3][1].day, null);
+  { const cal = JSON.parse(fs.readFileSync(new URL('../data/holidays.json', import.meta.url), 'utf8')), work = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';payoutWork');
+    assert.equal(work('2026-12-24', cal), true, 'cierre anticipado: hay sesión por la mañana'); assert.equal(work('2026-12-25', cal), false); assert.equal(work('2027-01-01', cal), false);
+    assert.equal(work('2027-03-26', cal), false, 'Viernes Santo'); assert.equal(work('2027-12-24', cal), false, 'Navidad observada en viernes'); assert.equal(work('2027-03-25', cal), true); assert.equal(work('2026-12-26', cal), false, 'sábado');
+    assert.equal(work('2030-12-25', cal), false, 'fuera de la cobertura siguen Navidad y Año Nuevo'); assert.equal(work('2030-12-24', cal), true); }
   assert.equal(payoutWeeks([]).length, 0); assert.equal(payoutWeeks([{ date: '2026-12-09' }])[0][0].date, '2026-12-07', 'la semana empieza en lunes');
   assert.equal(payoutPlan({ payDaily: 100 }, {}, '2026-12-04').projected, 25, 'al mínimo de $100 el payout son 20 días');
   assert.equal(payoutPlan({ recover: 500, daily: 300 }, {}, '2026-12-04').days[1].cross, true, 'el día que cruza de recuperar a evaluación se marca');

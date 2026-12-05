@@ -132,7 +132,13 @@ function agendaHtml(today) {
 const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 2000, payDaily: 200, payMax: 350, share: 0.5, minDay: 100, needDays: 5 };
 const PAYOUT_NAMES = ["Recuperar la cuenta", "Pasar la evaluación", "Ganar el payout máximo"];
 const PAYOUT_OFF = ["12-25", "01-01"];
-function payoutWork(s) { const x = new Date(s + "T12:00:00Z"); return x.getUTCDay() % 6 !== 0 && !PAYOUT_OFF.includes(s.slice(5)); }
+// Día hábil: lunes a viernes y sin cierre de CME a media mañana de Nueva York. Usa el calendario de festivos del sitio (cubre Viernes Santo y los festivos
+// que se trasladan); fuera de su cobertura quedan Navidad y Año Nuevo fijos. Los días de cierre anticipado cuentan: hay sesión por la mañana.
+function payoutWork(s, cal = typeof HOLIDAYS !== "undefined" ? HOLIDAYS : null) {
+  if (new Date(s + "T12:00:00Z").getUTCDay() % 6 === 0) return false;
+  if (cal && Array.isArray(cal.events) && s >= cal.coverageStart && s <= cal.coverageEnd) { const t = Date.parse(s + "T15:00:00Z"); return !cal.events.some(e => t >= Date.parse(e.closeAt) && t < Date.parse(e.reopenAt)); }
+  return !PAYOUT_OFF.includes(s.slice(5));
+}
 function payoutNextDay(d) { let t = Date.parse(d + "T12:00:00Z"); for (;;) { t += 86400000; const s = new Date(t).toISOString().slice(0, 10); if (payoutWork(s)) return s; } }
 function payoutPlan(cfg, byDay, today) {
   const c = { ...PAYOUT_DEF, ...cfg }; c.daily = Math.max(1, +c.daily || PAYOUT_DEF.daily); c.payDaily = Math.max(1, +c.payDaily || PAYOUT_DEF.payDaily); c.payMax = Math.max(c.payDaily, +c.payMax || PAYOUT_DEF.payMax);
