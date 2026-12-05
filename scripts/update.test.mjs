@@ -1113,7 +1113,7 @@ test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo 
   assert.equal(payoutNextDay('2026-12-04'), '2026-12-07', 'salta el fin de semana'); assert.equal(payoutNextDay('2026-12-24'), '2026-12-28', 'salta Navidad y el fin de semana');
   let p = payoutPlan({}, {}, '2026-12-04');
   assert.equal(p.days.map(d => d.target).join(), '350,350,350,350,350,' + Array(10).fill(200).join()); assert.equal(p.days[0].date, '2026-12-07'); assert.equal(p.end, '2026-12-28');
-  assert.equal(p.days.map(d => d.phase).join(''), '00111' + '2'.repeat(10)); assert.equal(p.days[1].cross, true); assert.equal(p.days[0].cross, false); assert.equal(p.left, 3750); assert.equal(p.c.payout * p.c.share, 1000);
+  assert.equal(p.days.map(d => d.phase).join(''), '00111' + '2'.repeat(10)); assert.equal(p.days[1].cross, true); assert.equal(p.days[0].cross, false); assert.equal(p.left, 3750); assert.equal(p.c.payout * p.c.share, 1000); assert.equal(p.c.payMax, 350); assert.equal(payoutPlan({ payDaily: 400, payMax: 350 }, {}, '2026-12-04').c.payMax, 400, 'el tope nunca queda por debajo del mínimo');
   const w = payoutWeeks(p.days); assert.equal(w.length, 4); assert.equal(w[0][0].date, '2026-12-07'); assert.equal(w[2][4].date, '2026-12-25'); assert.equal(w[2][4].day, null, 'Navidad queda vacía'); assert.equal(w[3][0].day.target, 200); assert.equal(w[3][1].day, null);
   assert.equal(payoutWeeks([]).length, 0); assert.equal(payoutWeeks([{ date: '2026-12-09' }])[0][0].date, '2026-12-07', 'la semana empieza en lunes');
   assert.equal(payoutPlan({ payDaily: 100 }, {}, '2026-12-04').projected, 25, 'al mínimo de $100 el payout son 20 días');
@@ -1127,7 +1127,7 @@ test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo 
   assert.equal(p.left, 0); assert.equal(p.projected, 4, 'con el dinero hecho aún faltan días efectivos'); assert.ok(p.days.filter(d => d.target != null).every(d => d.target === 100));
   p = payoutPlan({ start: 'x', daily: 0, payDaily: 0, recover: -5 }, { '2026-12-07': -300 }, '2026-12-07');
   assert.equal(p.c.start, '2026-12-07'); assert.equal(p.c.payDaily, 200); assert.equal(p.phases[0].left, 300); assert.ok(p.projected > 0 && p.projected < 500);
-  assert.match(src, /id="d-pay"/); assert.match(src, /id="py-cal"/); assert.match(src, /no dice si operar ni garantiza/);
+  assert.match(src, /id="d-pay"/); assert.match(src, /id="py-cal"/); assert.match(src, /py-paymax/); assert.match(src, /al llegar al tope, el día se cierra/); assert.match(src, /no dice si operar ni garantiza/);
 });
 
 test('Sincronización: la carga automática espera a que exista el almacén', () => {
