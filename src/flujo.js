@@ -90,7 +90,7 @@ function flowHtml() {
 function flowRender() {
   const out = $("#fl-out"); if (!out) return;
   const fam = $("#fl-fam").value, ss = typeof simSessions === "function" ? simSessions(REPLAY, fam) : [];
-  if (!ss.length) { out.innerHTML = `<div class="verdict no">Todavía no hay sesiones de ${fam} guardadas.</div>`; return; }
+  if (!ss.length) { out.innerHTML = typeof replayState !== "undefined" && replayState === "cargando" ? '<p class="dim">Cargando las sesiones…</p>' : `<div class="verdict no">${typeof replayState !== "undefined" && replayState === "error" ? "No se pudieron cargar las sesiones. Comprueba tu conexión y vuelve a abrir esta vista." : `Todavía no hay sesiones de ${fam} guardadas.`}</div>`; return; }
   const dSel = $("#fl-date"), want = dSel.value; dSel.innerHTML = ss.slice().reverse().map(s => `<option value="${s.date}">${s.date}</option>`).join(""); if (ss.some(s => s.date === want)) dSel.value = want;
   const i = ss.findIndex(s => s.date === dSel.value), s = ss[i], bars = s.bars, t0 = bars[0][0];
   const bSel = $("#fl-block"), wantB = bSel.value, blocks = []; for (let t = t0; t <= bars[bars.length - 1][0]; t += 30) blocks.push(t);

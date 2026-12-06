@@ -61,10 +61,11 @@ function dChecklist() {
   const g = store.get("nq2.gex", {}), auto = { gamma: g.day === day && g.zero > 0 };
   const ev = (CAL.events || []).filter(e => new Date(e.d).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === day);
   const on = k => !!c.items[k] || !!auto[k], done = D_CHECK.filter(([k]) => on(k)).length;
-  const st = journalStats(store.get("nq2.journal", []).filter(t => t.day === day));
+  const js = journalStats(store.get("nq2.journal", []).filter(t => t.day === day)), rec = typeof dayRecords === "function" ? dayRecords(store.get("nq2.days", {}), js.rows)[day] : null;
+  const st = rec && rec.src === "día" ? { usd: rec.usd, n: Math.max(rec.trades || 0, js.n), day: true } : js; // el resultado del día guardado manda sobre la suma de operaciones
   const lim = c.limit > 0 && st.usd <= -c.limit, max = c.maxTrades > 0 && st.n >= c.maxTrades;
   return `<div class="out" style="margin-top:0"><div><small>Fecha (Nueva York)</small><b style="font-size:14px">${day}</b></div><div><small>Checklist</small><b class="${done === D_CHECK.length ? "up" : "am"}">${done}/${D_CHECK.length}</b></div>
-   <div><small>Operaciones de hoy</small><b>${st.n}${c.maxTrades > 0 ? " / " + c.maxTrades : ""}</b></div><div><small>Resultado de hoy</small><b class="${st.usd < 0 ? "down" : st.usd > 0 ? "up" : ""}">$${m2(st.usd)}</b></div></div>
+   <div><small>Operaciones de hoy</small><b>${st.n}${c.maxTrades > 0 ? " / " + c.maxTrades : ""}</b></div><div><small>Resultado de hoy${st.day ? " · guardado" : ""}</small><b class="${st.usd < 0 ? "down" : st.usd > 0 ? "up" : ""}">${st.usd < 0 ? "−" : ""}$${m2(Math.abs(st.usd))}</b></div></div>
   ${lim ? '<div class="verdict no"><b>Llegaste a tu pérdida máxima del día.</b> Es el límite que tú fijaste antes de abrir.</div>' : ""}${max ? '<div class="verdict no"><b>Llegaste a tu máximo de operaciones del día.</b> Es el límite que tú fijaste antes de abrir.</div>' : ""}
   <p class="dim" style="margin:10px 0 4px">${ev.length ? "Noticias de alto impacto de hoy: " + ev.map(e => `${esc(e.t)} (${new Date(e.d).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false })} NY)`).join(" · ") : "El calendario no tiene noticias de alto impacto en dólares para hoy."}</p>
   <div style="display:grid;gap:4px">${D_CHECK.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border:1px solid var(--line);background:var(--panel);cursor:pointer"><input type="checkbox" data-ck="${k}" ${on(k) ? "checked" : ""} ${auto[k] ? "disabled" : ""}><span>${t}${auto[k] ? ' <span class="dim">· detectado en el panel</span>' : ""}</span></label>`).join("")}</div>

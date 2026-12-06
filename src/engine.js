@@ -155,9 +155,17 @@ function levelsHtml(m, extra) {
   <div class="out fill"><div><small>Rango del día</small><b>${m2(m.high - m.low)} pts</b></div><div><small>Rango diario medio (14 d)</small><b>${m.atr14} pts</b></div>${w.start ? `<div><small>Semana anterior</small><b style="font-size:14px">${w.start} a ${w.end}</b></div>` : ""}</div>
   <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada y «tuyo» son los niveles de gamma que escribiste abajo. «Del rango medio» compara la distancia con el rango diario medio de 14 días: los niveles a más del 100 % salen atenuados porque quedan más lejos de lo que el precio suele recorrer en un día. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
 }
+// Rellena la operación con las reglas de «Mi estrategia»: contrato, stop total en puntos, objetivo en R y riesgo en dólares.
+// La entrada y la dirección no se tocan. El stop total se reparte entre la invalidación y el colchón que ya había.
+function calcFromRules(f, s) {
+  const stop = +s.stopPts > 0 ? +s.stopPts : 0, risk = +s.risk > 0 ? +s.risk : 0, rr = +s.rr > 0 ? +s.rr : 0, entry = +f.entry || 0; if (!stop || !entry) return null;
+  const sign = f.dir === "short" ? -1 : 1, buf = Math.max(0, Math.min(+f.buf || 0, Math.floor(stop / 0.25) - 1)), q = x => Math.round(x * 4) / 4, acct = +f.acct > 0 ? +f.acct : 2000;
+  return { ...f, c: s.c === "NQ" ? "NQ" : "MNQ", buf, inv: q(entry - sign * (stop - buf * 0.25)), tp1: rr ? q(entry + sign * stop * rr) : f.tp1, tp2: 0, acct, riskPct: risk ? Math.round(risk / acct * 1e6) / 1e4 : f.riskPct };
+}
 function tpsl() {
-  const L = MARKET.last || 27000;
-  const f = { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0, ...store.get("nq2.calc", {}) }; // lo guardado completa los valores por defecto, no los sustituye
+  const L = MARKET.last || 27000, savedCalc = store.get("nq2.calc", null), ownRules = typeof stratGet === "function" && store.get("nq2.strategy", null);
+  const base = { c: "MNQ", dir: "long", entry: L, inv: L - 8.5, buf: 8, tp1: L + 21, tp2: L + 42, acct: 2000, riskPct: 10, gamma: "pos", cost: 0 };
+  const f = { ...((!savedCalc && ownRules && calcFromRules(base, stratGet())) || base), ...(savedCalc || {}) }; // lo guardado completa los valores por defecto, no los sustituye
   const inp = (id, l, step) => `<label>${l}<input id="c-${id}" type="number" step="${step}" value="${f[id]}"></label>`;
   const sel = (id, l, opts) => `<label>${l}<select id="c-${id}">${opts.map(([v, t]) => `<option value="${v}" ${f[id] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
   $("#app").innerHTML = `<h1>Dónde poner el TP y el SL</h1>
@@ -168,6 +176,7 @@ function tpsl() {
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
+  ${typeof stratGet === "function" ? '<div class="row" style="margin:8px 0"><button type="button" class="btn ghost" id="c-rules">Usar mis reglas</button><span class="dim" style="font-family:var(--sans)">Pone el stop, el objetivo y el riesgo de «Mi estrategia». La entrada y la dirección siguen siendo las tuyas.</span></div><div id="c-rules-out" aria-live="polite"></div>' : ""}
   <form class="calc" id="calc">
    ${sel("c", "Contrato", [["MNQ", "MNQ · $2/pt"], ["NQ", "NQ · $20/pt"]])}
    ${sel("dir", "Dirección", [["long", "Largo (compra)"], ["short", "Corto (venta)"]])}
@@ -210,6 +219,14 @@ function tpsl() {
       ${r.tps.map((t, i) => `<div><small>TP${i + 1} · ${m2(t.p)}</small><b class="up">${t.r.toFixed(2)}R · $${m2(t.pts * (o.c === "NQ" ? 20 : 2) * r.n)}</b></div>`).join("")}
     </div><div class="verdict ${cls}">${lines.join("<br>")}</div>`;
   };
+  const rulesBtn = $("#c-rules");
+  if (rulesBtn) rulesBtn.addEventListener("click", () => {
+    const now = {}; for (const k of Object.keys(f)) { const el = $("#c-" + k); if (el) now[k] = el.type === "number" ? parseFloat(el.value) || 0 : el.value; }
+    const s = stratGet(), o = calcFromRules(now, s), out = $("#c-rules-out");
+    if (!o) { out.innerHTML = '<div class="verdict no">Falta el precio de entrada o el stop en puntos de «Mi estrategia» (está en Práctica, F10).</div>'; return; }
+    for (const k of Object.keys(o)) { const el = $("#c-" + k); if (el) el.value = o[k]; }
+    out.innerHTML = `<div class="verdict go" style="margin-bottom:10px">Rellenado con «Mi estrategia»: stop total de ${s.stopPts} puntos, objetivo a ${s.rr}R y riesgo de $${m2(+s.risk || 0)} por operación en ${o.c}. Son tus reglas; no dice si entrar ni hacia dónde.</div>`; upd();
+  });
   $("#calc").addEventListener("input", upd); $(".check").addEventListener("input", upd); upd(); avgWire(); quickWire(); flowWire();
 }
 

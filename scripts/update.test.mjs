@@ -1222,3 +1222,20 @@ test('Accesos directos: el logotipo va en todos los tamaños de teléfono y PC, 
   const mask = png(64, { scale: 0.72, full: true }); assert.ok(mask.length > 100);
   for (const k of ['apple-touch-icon', 'favicon.ico', 'favicon-32.png', 'apple-mobile-web-app-title', 'application-name', 'msapplication-TileImage']) assert.ok(build.includes(k), k);
 });
+
+test('Terminal: la calculadora se rellena con Mi estrategia y la página pública no lleva las velas dentro', () => {
+  const eng = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
+  const calcFromRules = vm.runInNewContext(eng.slice(eng.indexOf('function calcFromRules'), eng.indexOf('function tpsl() {')) + ';calcFromRules');
+  const f = { c: 'NQ', dir: 'long', entry: 27000, inv: 26990, buf: 8, tp1: 27020, tp2: 27040, acct: 2000, riskPct: 10 };
+  let o = calcFromRules(f, { c: 'MNQ', stopPts: 50, rr: 1.75, risk: 200 });
+  assert.equal(o.c, 'MNQ'); assert.equal(o.inv, 26952, 'invalidación + colchón de 8 ticks = 50 puntos'); assert.equal(o.buf, 8); assert.equal(o.tp1, 27087.5); assert.equal(o.tp2, 0); assert.equal(o.riskPct, 10); assert.equal(o.entry, 27000); assert.equal(o.dir, 'long');
+  o = calcFromRules({ ...f, dir: 'short', acct: 1000 }, { c: 'MNQ', stopPts: 33, rr: 1.75, risk: 200 });
+  assert.equal(o.inv, 27031, 'en corto la invalidación queda arriba'); assert.equal(o.tp1, 26942.25); assert.equal(o.riskPct, 20);
+  o = calcFromRules({ ...f, buf: 40 }, { stopPts: 2, rr: 2, risk: 100 }); assert.equal(o.buf, 7, 'el colchón nunca se come todo el stop'); assert.equal(o.inv, 26999.75);
+  assert.equal(calcFromRules(f, { stopPts: 0, rr: 2, risk: 100 }), null); assert.equal(calcFromRules({ ...f, entry: 0 }, { stopPts: 20 }), null);
+  assert.match(eng, /id="c-rules"/); assert.match(eng, /no dice si entrar ni hacia dónde/);
+  const build = fs.readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(build.includes("'let REPLAY = /*REPLAY*/{};'")); assert.ok(page.includes('let REPLAY = /*REPLAY*/{};'), 'la página pública pide las velas al abrir'); assert.ok(sw.includes('data/replay.json'), 'y quedan guardadas sin conexión');
+  assert.ok(page.length < 760000, 'la página pública pesa menos de 760 KB');
+  const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'); assert.match(d, /el resultado del día guardado manda sobre la suma de operaciones/);
+});

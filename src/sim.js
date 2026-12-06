@@ -399,7 +399,7 @@ function sim() {
   SIMS = simSessions(REPLAY, fam);
   if (!SIMS.length && fam === "ES") { store.set("nq2.simcfg", { ...simCfg(), c: "MNQ" }); return sim(); } // aún no hay sesiones de ES guardadas
   if (SIM && SIM.fam !== fam) { simPause(); SIM = null; SIMLIVE = { date: "", bars: [] }; }
-  if (!SIMS.length) { $("#app").innerHTML = '<h1>Práctica · paper trading</h1><p class="dim">Todavía no hay una sesión guardada para repetir. Se descarga sola después del cierre de cada día hábil.</p>'; return; }
+  if (!SIMS.length) { $("#app").innerHTML = `<h1>Práctica · paper trading</h1><p class="dim">${typeof replayState !== "undefined" && replayState === "cargando" ? "Cargando las sesiones de práctica…" : "Todavía no hay una sesión guardada para repetir. Se descarga sola después del cierre de cada día hábil."}</p>`; return; }
   const cfg = simCfg(), saved0 = store.get("nq2.simstate", null), saved = saved0 && (saved0.fam || "NQ") === fam ? saved0 : null;
   if (SIM) simPause();
   const wantLive = SIM ? !!SIM.live || !!SIM.resume : !!(saved && saved.live);
@@ -554,4 +554,6 @@ function sim() {
 }
 window.addEventListener("resize", () => { if (document.getElementById("sim-cv")) simDraw(); });
 window.addEventListener("hashchange", () => { if (SIM) simPause(); });
-fetch("data/replay.json").then(r => r.ok ? r.json() : null).then(j => { if (j && simSessions(j).length) { REPLAY = j; if (location.hash === "#sim" && !(SIM && (SIM.pos || SIM.pend))) sim(); } }).catch(() => {});
+// Las velas llegan después de pintar: al recibirlas se repinta la vista que las usa, salvo que estés escribiendo en ella.
+let replayState = typeof REPLAY !== "undefined" && simSessions(REPLAY).length ? "ok" : "cargando";
+fetch("data/replay.json").then(r => r.ok ? r.json() : null).then(j => { if (!(j && simSessions(j).length)) { if (replayState !== "ok") replayState = "error"; return; } REPLAY = j; replayState = "ok"; const h = location.hash, typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName); if (h === "#sim" && !(SIM && (SIM.pos || SIM.pend))) sim(); else if ((h === "#tpsl" || h === "#panel") && !typing && typeof render === "function") render(); }).catch(() => { if (replayState !== "ok") replayState = "error"; });

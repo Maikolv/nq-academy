@@ -219,7 +219,7 @@ Al entrar, la página muestra un versículo para empezar con calma. La vista pre
 
 <br>
 
-- **5 de diciembre de 2026.** El proyecto pasa a llamarse **NQ Academy** (antes NQ Flow Academy); las copias guardadas con el nombre anterior se siguen aceptando. Resultado del día con capturas, calendario con colores y reglas, iconos para accesos directos en teléfono y PC, y columna «Del rango medio» en la escalera de niveles.
+- **5 de diciembre de 2026.** El proyecto pasa a llamarse **NQ Academy** (antes NQ Flow Academy); las copias guardadas con el nombre anterior se siguen aceptando. Resultado del día con capturas, calendario con colores y reglas, iconos para accesos directos en teléfono y PC, columna «Del rango medio» en la escalera de niveles, botón «Usar mis reglas» en la calculadora, checklist que cuenta el resultado del día guardado y página pública más ligera (las velas de práctica se piden al abrir).
 - **4 de diciembre de 2026.** Calendario al payout en tres tramos, escalera de niveles para la próxima sesión, «Sesión por dentro» (perfil, subasta, delta y footprint estimados), niveles de gamma propios y dos lecciones nuevas.
 - **1 a 3 de diciembre de 2026.** Avance en cualquier equipo con código personal, página instalable y sin conexión, repaso espaciado, tamaño rápido en F4 y actualización de datos repetida durante la sesión.
 
