@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-05T08:19:37.189Z",
- "date": "2026-12-05 08:19 UTC",
+ "updatedAt": "2026-12-06T08:03:33.407Z",
+ "date": "2026-12-06 08:03 UTC",
  "videos": [
   {
    "id": "0v1s3AjoI18",
@@ -42,26 +42,6 @@
    "status": "live",
    "scheduledStartTime": "2026-12-01T19:58:28Z",
    "publishedAt": "2026-12-01T19:58:24Z"
-  },
-  {
-   "id": "PwgMjuVQjzM",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-11-25T22:58:35Z",
-   "publishedAt": "2026-11-25T22:58:08Z"
-  },
-  {
-   "id": "dpyiLWy1EOc",
-   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-11-22T22:32:53Z",
-   "publishedAt": "2026-11-22T22:32:55Z"
   },
   {
    "id": "5-6rfLN7UjE",
@@ -144,6 +124,16 @@
    "publishedAt": "2026-11-26T10:38:56Z"
   },
   {
+   "id": "PwgMjuVQjzM",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-25T22:58:35Z",
+   "publishedAt": "2026-11-25T22:58:08Z"
+  },
+  {
    "id": "1dAA0hLoez4",
    "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "live": false,
@@ -152,6 +142,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-25T22:55:56Z",
    "publishedAt": "2026-11-25T22:55:56Z"
+  },
+  {
+   "id": "dpyiLWy1EOc",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-11-22T22:32:53Z",
+   "publishedAt": "2026-11-22T22:32:55Z"
   },
   {
    "id": "T8Vyd8YFDXY",
