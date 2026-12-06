@@ -1151,6 +1151,7 @@ test('Terminal: escalera de niveles con pivotes, semana anterior y números redo
   assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de arriba').price, 27500, 'en un número redondo exacto, los vecinos son los siguientes');
   assert.equal(dayLevels({ ...m, last: 27000 }).find(l => l.name === 'Número redondo de abajo').price, 26500);
   assert.equal(dayLevels({ ...m, previousWeek: null, prevHigh: 0 }).length, 13, 'sin dato no hay fila'); assert.equal(dayLevels({}).length, 0); assert.equal(dayLevels(null).length, 0); assert.equal(levelsHtml({}), '');
+  { const far = levelsHtml({ ...m, atr14: 300 }), none = levelsHtml({ ...m, atr14: 0 }); assert.match(far, /Del rango medio/); assert.match(far, /data-far/, 'lo que queda a más de un rango medio se atenúa'); assert.match(far, /[0-9]+ %/); assert.doesNotMatch(none, /<th>Del rango medio|data-far/, 'sin rango medio no hay columna'); }
   const h = levelsHtml(m); assert.match(h, /27160\.25/); assert.match(h, /No son órdenes ni señales/); assert.match(h, /−106\.25 pts/); assert.match(h, /\$212\.50/);
 });
 
@@ -1208,4 +1209,16 @@ test('Resultado del día: lectura de capturas, registro por día y color con reg
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
   assert.match(d, /dayRecords\(store\.get\("nq2\.days"/); assert.match(d, /id="d-day"/);
   assert.doesNotMatch(src, /compra ahora|vende ahora|señal de/i);
+});
+
+test('Accesos directos: el logotipo va en todos los tamaños de teléfono y PC, y el manifiesto los declara', async () => {
+  const { png, ico, logoAt, ICONS } = await import('./icons.mjs');
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8')), build = fs.readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.equal(m.short_name, 'NQ Academy'); assert.ok(m.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512')); assert.ok(m.icons.some(i => i.purpose === 'any' && i.sizes === '192x192')); assert.equal(m.shortcuts.length, 4);
+  for (const i of [...m.icons, ...m.shortcuts.flatMap(s => s.icons)]) assert.ok(fs.existsSync(new URL('../' + i.src, import.meta.url)), i.src);
+  for (const [name, [size, opts]] of Object.entries(ICONS)) { const b = fs.readFileSync(new URL('../assets/' + name, import.meta.url)); assert.equal(b.readUInt32BE(16), size, name); assert.equal(b.readUInt32BE(20), size, name); assert.ok(b.equals(png(size, opts)), name + ' es el que dibuja scripts/icons.mjs'); assert.ok(sw.includes('assets/' + name) || /favicon-48/.test(name), name + ' se guarda sin conexión'); }
+  const f = fs.readFileSync(new URL('../assets/favicon.ico', import.meta.url)); assert.ok(f.equals(ico([16, 32, 48]))); assert.equal(f.readUInt16LE(4), 3);
+  assert.equal(logoAt(0.5, 0.5), null, 'esquina fuera de la tecla'); assert.equal(logoAt(50, 32).join(), '255,158,27', 'flecha ámbar'); assert.equal(logoAt(15, 16).join(), '255,75,69'); assert.equal(logoAt(15, 46).join(), '53,224,111');
+  const mask = png(64, { scale: 0.72, full: true }); assert.ok(mask.length > 100);
+  for (const k of ['apple-touch-icon', 'favicon.ico', 'favicon-32.png', 'apple-mobile-web-app-title', 'application-name', 'msapplication-TileImage']) assert.ok(build.includes(k), k);
 });

@@ -1,7 +1,7 @@
 // Servicio sin conexión de NQ Academy.
 // Red primero: con internet siempre se sirve lo último publicado; sin internet, lo último que se guardó en este equipo.
-const CACHE = "nqa-v1";
-const SHELL = ["./", "manifest.webmanifest", "assets/logo.svg", "assets/icon-192.png", "assets/icon-512.png",
+const CACHE = "nqa-v2";
+const SHELL = ["./", "manifest.webmanifest", "assets/logo.svg", "assets/favicon.ico", "assets/favicon-32.png", "assets/icon-96.png", "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-192.png", "assets/icon-maskable-512.png", "assets/apple-touch-icon.png",
   "data/market.json", "data/feed.json", "data/replay.json", "data/streams.json", "data/calendar.json", "data/news.json", "data/alerts.json", "data/holidays.json", "data/gamma.json", "data/academy.json"];
 
 function put(key, res) {

@@ -4,8 +4,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Terminal de estudio de futuros del Nasdaq: order flow, teoría de subasta, gamma y riesgo. Lección diaria, exámenes que cambian en cada intento, calculadoras y diario de operaciones.">
 <meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<meta name="application-name" content="NQ Academy">
+<meta name="apple-mobile-web-app-title" content="NQ Academy">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="msapplication-TileColor" content="#000000">
+<meta name="msapplication-TileImage" content="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="NQ Academy">
@@ -4082,11 +4092,11 @@ function dayLevels(m, extra = []) {
 }
 function levelsHtml(m, extra) {
   const L = dayLevels(m, extra); if (!L.length) return "";
-  const tag = { p: "fórmula", v: "perfil", g: "tuyo" }, w = m.previousWeek || {};
+  const tag = { p: "fórmula", v: "perfil", g: "tuyo" }, w = m.previousWeek || {}, atr = +m.atr14 || 0, far = l => atr > 0 && l.kind !== "c" && Math.abs(l.dist) > atr;
   return `<h2>Niveles para la próxima sesión · datos del ${m.date}</h2>
-  <div class="tw"><table><thead><tr><th>Nivel</th><th>Precio</th><th>Distancia al cierre</th><th>Con 1 MNQ</th></tr></thead><tbody>${L.map(l => `<tr${l.kind === "c" ? ' class="am" style="font-weight:700"' : ""}><td>${l.name}${tag[l.kind] ? ` <span class="tag">${tag[l.kind]}</span>` : ""}</td><td>${m2(l.price)}</td><td class="${l.dist > 0 ? "up" : l.dist < 0 ? "down" : ""}">${l.kind === "c" ? "—" : (l.dist > 0 ? "+" : "−") + m2(Math.abs(l.dist)) + " pts"}</td><td>${l.kind === "c" ? "—" : "$" + m2(Math.abs(l.dist) * 2)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="tw"><table><thead><tr><th>Nivel</th><th>Precio</th><th>Distancia al cierre</th><th>Con 1 MNQ</th>${atr ? "<th>Del rango medio</th>" : ""}</tr></thead><tbody>${L.map(l => `<tr${l.kind === "c" ? ' class="am" style="font-weight:700"' : far(l) ? ' data-far style="opacity:.5"' : ""}><td>${l.name}${tag[l.kind] ? ` <span class="tag">${tag[l.kind]}</span>` : ""}</td><td>${m2(l.price)}</td><td class="${l.dist > 0 ? "up" : l.dist < 0 ? "down" : ""}">${l.kind === "c" ? "—" : (l.dist > 0 ? "+" : "−") + m2(Math.abs(l.dist)) + " pts"}</td><td>${l.kind === "c" ? "—" : "$" + m2(Math.abs(l.dist) * 2)}</td>${atr ? `<td>${l.kind === "c" ? "—" : Math.round(Math.abs(l.dist) / atr * 100) + " %"}</td>` : ""}</tr>`).join("")}</tbody></table></div>
   <div class="out fill"><div><small>Rango del día</small><b>${m2(m.high - m.low)} pts</b></div><div><small>Rango diario medio (14 d)</small><b>${m.atr14} pts</b></div>${w.start ? `<div><small>Semana anterior</small><b style="font-size:14px">${w.start} a ${w.end}</b></div>` : ""}</div>
-  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada y «tuyo» son los niveles de gamma que escribiste abajo. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
+  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada y «tuyo» son los niveles de gamma que escribiste abajo. «Del rango medio» compara la distancia con el rango diario medio de 14 días: los niveles a más del 100 % salen atenuados porque quedan más lejos de lo que el precio suele recorrer en un día. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
 }
 function tpsl() {
   const L = MARKET.last || 27000;
