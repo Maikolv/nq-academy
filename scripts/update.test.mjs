@@ -37,7 +37,7 @@ test('Telegram: recibe el reenvío real de control anonimizado y lo descarta sin
       chat: { id: 42 },
       date: 1796043600,
       forward_origin: { type: 'user', date: 1796040000, sender_user: { id: 7 } },
-      text: 'Configuración de recepción de NQ Flow Academy. Prueba de conexión, sin datos de mercado.',
+      text: 'Configuración de recepción de NQ Academy. Prueba de conexión, sin datos de mercado.',
     },
   };
   const f = fixture(t, url => json({ ok: true, result: url.endsWith('/getWebhookInfo') ? { url: '' } : [forwarded] }));
@@ -569,9 +569,9 @@ test('Examen piso 4: los generadores nuevos dan una sola respuesta correcta y tr
 test('Identidad: la página compilada lleva título, icono, manifiesto y metadatos sociales', () => {
   const build = fs.readFileSync(new URL('./build.mjs', import.meta.url), 'utf8'), shell = fs.readFileSync(new URL('../src/shell.html', import.meta.url), 'utf8');
   for (const k of ['rel="icon"', 'rel="manifest"', 'og:image', 'name="description"']) assert.ok(build.includes(k), k);
-  assert.match(shell, /<title>NQ Flow Academy/); assert.ok(shell.includes('class="brand"'));
+  assert.match(shell, /<title>NQ Academy/); assert.ok(shell.includes('class="brand"'));
   for (const f of ['logo.svg', 'banner.svg', 'og.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) assert.ok(fs.existsSync(new URL('../assets/' + f, import.meta.url)), f);
-  const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8')); assert.equal(m.name, 'NQ Flow Academy'); assert.ok(m.icons.length >= 2);
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8')); assert.equal(m.name, 'NQ Academy'); assert.ok(m.icons.length >= 2);
 });
 
 test('Diseño: cambiar de vista no borra las clases del contenedor principal', () => {
@@ -931,10 +931,10 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
   assert.equal(Object.keys(bk.data).sort().join(), 'nq.done,nq2.daily');
   const withCode = { ...mem, 'nq2.sync': '{"code":"ABCDEFGH23456789"}' }, kc = Object.keys(withCode);
   assert.equal('nq2.sync' in backupMake({ length: kc.length, key: i => kc[i], getItem: k => withCode[k] }, '').data, false, 'el código personal no sale en la copia');
-  assert.equal('nq2.sync' in backupRead({ app: 'nq-flow-academy', data: { 'nq2.daily': { n: 1 }, 'nq2.sync': { code: 'X' } } }), false, 'ni entra desde un archivo'); assert.equal(bk.data['nq2.daily'].n, 3); assert.equal(bk.app, 'nq-flow-academy');
+  assert.equal('nq2.sync' in backupRead({ app: 'nq-academy', data: { 'nq2.daily': { n: 1 }, 'nq2.sync': { code: 'X' } } }), false, 'ni entra desde un archivo'); assert.equal(bk.data['nq2.daily'].n, 3); assert.equal(bk.app, 'nq-academy'); assert.equal(backupRead({ app: 'nq-' + 'flow-academy', data: { 'nq2.daily': { n: 7 } } })['nq2.daily'].n, 7, 'las copias con el nombre anterior siguen sirviendo');
   const back = backupRead(JSON.parse(JSON.stringify({ ...bk, data: { ...bk.data, 'evil': 1, '__proto__x': 2, 'nq2.nulo': null, 'nq2.srs': { a: 1 } } })));
   assert.equal(Object.keys(back).sort().join(), 'nq.done,nq2.daily,nq2.srs');
-  assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-flow-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));
+  assert.throws(() => backupRead({ app: 'otro', data: { 'nq2.daily': 1 } })); assert.throws(() => backupRead({ app: 'nq-academy', data: [] })); assert.throws(() => backupRead({ app: 'nq-academy', data: { ajeno: 1 } })); assert.throws(() => backupRead(null));
 });
 
 test('Diario: exportar la copia completa, cancelarla y restaurarla en un almacenamiento aislado', async () => {
@@ -1009,15 +1009,15 @@ test('Sin conexión: red primero, copia guardada si falla, y lo ajeno no se inte
   const caches = { open: async () => cache, match: async k => store.get(typeof k === 'string' ? k : k.url), keys: async () => [] };
   let online = true;
   const res = body => ({ ok: true, type: 'basic', body, clone() { return res(body); } });
-  const ctx = { self: { location: new URL('https://maikolv.github.io/nq-flow-academy/sw.js'), addEventListener: (n, f) => { handlers[n] = f; }, skipWaiting() {}, clients: { claim() {} } }, caches, URL, Response: { error: () => ({ ok: false, error: true }) }, Promise,
+  const ctx = { self: { location: new URL('https://maikolv.github.io/nq-academy/sw.js'), addEventListener: (n, f) => { handlers[n] = f; }, skipWaiting() {}, clients: { claim() {} } }, caches, URL, Response: { error: () => ({ ok: false, error: true }) }, Promise,
     fetch: async r => { if (!online) throw new Error('sin red'); return res('red:' + r.url); } };
   vm.runInNewContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), ctx);
   const ask = async (url, extra = {}) => { let out; handlers.fetch({ request: { method: 'GET', url, mode: 'cors', ...extra }, respondWith: p => { out = p; } }); return out && (await out); };
-  const page = 'https://maikolv.github.io/nq-flow-academy/data/market.json';
+  const page = 'https://maikolv.github.io/nq-academy/data/market.json';
   assert.equal((await ask(page + '?t=1')).body, 'red:' + page + '?t=1'); await new Promise(r => setTimeout(r, 5));
   online = false;
   assert.equal((await ask(page + '?t=2')).body, 'red:' + page + '?t=1', 'sin red sirve la copia, sin importar el parámetro');
-  assert.equal((await ask('https://maikolv.github.io/nq-flow-academy/data/nunca.json')).error, true);
+  assert.equal((await ask('https://maikolv.github.io/nq-academy/data/nunca.json')).error, true);
   assert.equal(await ask('https://api.hyperliquid.xyz/info'), undefined, 'los precios en vivo no pasan por el servicio');
   assert.equal(await ask(page, { method: 'POST' }), undefined);
 });

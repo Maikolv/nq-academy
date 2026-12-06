@@ -78,7 +78,7 @@ Prueba del 30 de noviembre de 2026 en Windows. El puente escuchaba en `127.0.0.1
 | Chrome 158.0.8127.38 | F10 informó que no encontró el puente. En la pestaña de prueba no se observó un aviso de permiso. En el mismo Chrome, la copia abierta en `http://127.0.0.1:8765/#sim` sí recibió las velas y mostró «Flujo que envía tu puente local». |
 | Edge 158.0.4370.45 | Edge mostró «maikolv.github.io desea acceder a otras aplicaciones y servicios en este dispositivo», con **Bloquear** y **Permitir**. Mientras estaba pendiente, F10 informó que no encontró el puente. Se cerró el aviso sin conceder acceso. La reconexión tras concederlo queda por comprobar. |
 
-1. Inicia el puente y abre [F10 en GitHub Pages](https://maikolv.github.io/nq-flow-academy/#sim).
+1. Inicia el puente y abre [F10 en GitHub Pages](https://maikolv.github.io/nq-academy/#sim).
 2. Abre **Realismo y límites → Fuente del modo en vivo → Puente local en este equipo**. Comprueba la dirección `ws://127.0.0.1:8765` y elige **En vivo**.
 3. Si el navegador te muestra el aviso de aplicaciones del dispositivo o red local y quieres conectar, pulsa **Permitir** para este sitio. Vuelve a elegir **En vivo**. Si el aviso ya fue bloqueado, abre el icono a la izquierda de la dirección, entra en **Configuración del sitio** o **Permisos de este sitio** y busca **Aplicaciones en el dispositivo** o **Acceso a la red local**. El nombre depende de la versión. Recarga y vuelve a conectar.
 4. Si el permiso no aparece o la conexión sigue fallando, abre `http://127.0.0.1:8765/#sim` desde el mismo equipo. Puedes comprobar el servidor en `http://127.0.0.1:8765/estado`.

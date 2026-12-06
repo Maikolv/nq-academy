@@ -54,13 +54,13 @@ Se reutiliza la descarga diaria de NQ existente, sin llamadas adicionales. `mark
 
 ### Comprobación autenticada de directos
 
-El **30 de noviembre de 2026**, la [ejecución manual 46530058870](https://github.com/Maikolv/nq-flow-academy/actions/runs/46530058870) terminó correctamente usando el secreto ya existente: 64 videos consultados, 10 en vivo; `streams.updatedAt = 2026-11-30T22:44:45.465Z`. No se creó una clave durante esta revisión. Es una comprobación de ese momento, no una garantía de que esas emisiones continúen en vivo. Si necesitas sustituir la clave, sigue los pasos de la sección 1 y guarda solo el secreto `YOUTUBE_API_KEY`; nunca la pegues en el chat, los JSON o el HTML.
+El **30 de noviembre de 2026**, la [ejecución manual 46530058870](https://github.com/Maikolv/nq-academy/actions/runs/46530058870) terminó correctamente usando el secreto ya existente: 64 videos consultados, 10 en vivo; `streams.updatedAt = 2026-11-30T22:44:45.465Z`. No se creó una clave durante esta revisión. Es una comprobación de ese momento, no una garantía de que esas emisiones continúen en vivo. Si necesitas sustituir la clave, sigue los pasos de la sección 1 y guarda solo el secreto `YOUTUBE_API_KEY`; nunca la pegues en el chat, los JSON o el HTML.
 
 ## Guardar secretos en GitHub
 
 Para cada nombre indicado abajo:
 
-1. Abre [Maikolv/nq-flow-academy](https://github.com/Maikolv/nq-flow-academy).
+1. Abre [Maikolv/nq-academy](https://github.com/Maikolv/nq-academy).
 2. Entra en **Settings → Secrets and variables → Actions**.
 3. En **Repository secrets**, pulsa **New repository secret**.
 4. Introduce el nombre exacto en **Name** y pega el valor en **Secret**.
@@ -73,7 +73,7 @@ No lo guardes como variable pública, archivo `.env`, código, JSON ni comentari
 ### Lo que debes hacer tú en el navegador
 
 1. Abre [Google Cloud Console](https://console.cloud.google.com/). Inicia sesión con TU cuenta de Google. Si necesitas una cuenta, pulsa **Crear cuenta** y completa tú sus datos y contraseña.
-2. En el selector de proyectos de la barra superior, pulsa **Nuevo proyecto**, escribe un nombre como `nq-flow-academy` y pulsa **Crear**. Selecciona ese proyecto.
+2. En el selector de proyectos de la barra superior, pulsa **Nuevo proyecto**, escribe un nombre como `nq-academy` y pulsa **Crear**. Selecciona ese proyecto.
 3. Abre **APIs y servicios → Biblioteca**, busca **YouTube Data API v3**, abre el resultado oficial y pulsa **Habilitar**.
 4. Abre **APIs y servicios → Credenciales → Crear credenciales → Clave de API**. No necesitas OAuth para consultar estos videos públicos.
 5. Copia tu clave y abre **Editar clave de API**. En **Restricciones de API**, selecciona **Restringir clave → YouTube Data API v3 → Guardar**.
@@ -134,7 +134,7 @@ También se acepta el formato de los bots de alertas de Bookmap, por ejemplo `TT
 
 ### Reenviar al bot o publicar en un canal propio
 
-**Chat privado.** En Telegram, abre el mensaje que tienes permiso de compartir, pulsa **Reenviar**, elige tu bot **NQ Flow Academy · Alertas propias** y pulsa **Enviar**. El mensaje llega al bot desde el chat privado que autorizaste, aunque el original proceda de un bot. Si el origen bloquea reenvíos, respeta esa restricción. Solo publica contenido que puedas compartir. El texto o pie de foto debe contener los campos de la sección de formato. Si los nombres de campos del emisor son distintos, puedes escribir un mensaje propio en el formato admitido cuando tengas permiso de reutilizar los datos.
+**Chat privado.** En Telegram, abre el mensaje que tienes permiso de compartir, pulsa **Reenviar**, elige tu bot **NQ Academy · Alertas propias** y pulsa **Enviar**. El mensaje llega al bot desde el chat privado que autorizaste, aunque el original proceda de un bot. Si el origen bloquea reenvíos, respeta esa restricción. Solo publica contenido que puedas compartir. El texto o pie de foto debe contener los campos de la sección de formato. Si los nombres de campos del emisor son distintos, puedes escribir un mensaje propio en el formato admitido cuando tengas permiso de reutilizar los datos.
 
 **Canal propio.** Abre la información del canal, entra en **Administradores → Añadir administrador** y elige tu bot con los permisos mínimos que Telegram permita. Añade el ID negativo de ese canal a `TELEGRAM_ALLOWED_CHAT_IDS` en GitHub Actions. Publica o reenvía al canal en nombre del canal, desde tu cuenta. El actualizador acepta los `channel_post` nuevos del canal autorizado. Añadir el bot a un canal ajeno o a un grupo donde otro bot emite mensajes no activa la importación directa bot a bot.
 
@@ -244,3 +244,11 @@ Los tests utilizan respuestas simuladas y directorios temporales: no consumen cu
 - **Terminal (F4) · Sesión por dentro.** Perfil de volumen (POC y área de valor del 70 %), lectura de subasta (balance inicial, extensión, tipo de día, VWAP), delta estimado cada 30 minutos y footprint estimado. Todo se calcula en el navegador con las velas de 1 minuto de `data/replay.json`. No hay cinta: el lado comprador/vendedor es una estimación por la posición del cierre de cada vela y así se rotula.
 - **Terminal (F4) · Niveles de gamma propios.** El usuario escribe zero gamma, call wall y put wall de su propia fuente; se convierten a NQ y entran en la escalera. Se guardan en `nq2.gamma`, solo en el navegador. No se descarga ni se publica ninguna cadena de opciones.
 - **Lecciones.** Dos nuevas («Balance inicial y tipos de día», «Flujo estimado sin cinta»): 46 en total.
+
+
+## Añadido el 5 de diciembre de 2026 (tarde)
+
+- **Nombre.** El proyecto pasa a llamarse **NQ Academy** (antes NQ Flow Academy): repositorio `Maikolv/nq-academy` y página en `https://maikolv.github.io/nq-academy/`. Las copias de seguridad guardadas con el nombre anterior se siguen aceptando.
+- **Diario (F9) · Resultado del día.** Se anota el resultado del día, las operaciones, los contratos y si hubo stop; se guarda en `nq2.days` (viaja con el código de avance). Ese resultado manda sobre la suma de operaciones del diario al calcular el calendario.
+- **Capturas.** Las imágenes adjuntas se reducen y se guardan solo en el navegador (IndexedDB `nq-academy`); no se suben a ningún servidor ni se sincronizan. El texto se lee en el propio navegador con Tesseract.js 5.1.1 (Apache-2.0), que se descarga de jsDelivr la primera vez que se adjunta una imagen. Lo leído (RP&L, UP&L, saldo) se propone y el usuario lo confirma.
+- **Calendario al payout con colores.** Verde: el día llegó al mínimo; amarillo: positivo pero corto; rojo: pérdida. ⚠ marca un día que rompió una regla (pérdida diaria máxima, máximo de operaciones, más de 3 contratos, operación sin stop). Lo que falta se reparte otra vez entre los días que quedan. No da señales ni dice si operar.

@@ -16,7 +16,7 @@ const NEWS_FEEDS = [
   'https://www.federalreserve.gov/feeds/press_monetary.xml',
   'https://www.federalreserve.gov/feeds/speeches_and_testimony.xml',
 ];
-const UA = { 'user-agent': 'nq-flow-academy/1.0 (educational data updater)' };
+const UA = { 'user-agent': 'nq-academy/1.0 (educational data updater)' };
 const videoId = s => typeof s === 'string' && /^[\w-]{11}$/.test(s);
 const dateOK = s => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const nyDate = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

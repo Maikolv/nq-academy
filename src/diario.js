@@ -14,7 +14,7 @@ const D_CHECK = [
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 // Copia completa: todo lo que la página guarda en este navegador (avance, racha, repaso, estrategia, diario y práctica).
-const BK_APP = "nq-flow-academy", BK_KEY = /^nq2?\.[\w.-]{1,40}$/;
+const BK_APP = "nq-academy", BK_OLD = "nq-" + "flow-academy", bkIs = a => a === BK_APP || a === BK_OLD, BK_KEY = /^nq2?\.[\w.-]{1,40}$/;
 function backupMake(ls, at) {
   const data = {};
   for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k) && k !== "nq2.sync") { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
@@ -22,7 +22,7 @@ function backupMake(ls, at) {
 }
 // Devuelve solo las claves propias de la página; cualquier otra cosa que traiga el archivo se ignora.
 function backupRead(o) {
-  if (!o || o.app !== BK_APP || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("formato");
+  if (!o || !bkIs(o.app) || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("formato");
   const out = {}; for (const k of Object.keys(o.data)) if (BK_KEY.test(k) && k !== "nq2.sync" && o.data[k] != null) out[k] = o.data[k];
   if (!Object.keys(out).length) throw new Error("vacío");
   return out;
@@ -219,12 +219,12 @@ function diario() {
   $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
   const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   $("#j-json").addEventListener("click", () => down(`diario-nq-${dToday()}.json`, JSON.stringify(list(), null, 1), "application/json"));
-  $("#j-all").addEventListener("click", () => down(`nq-flow-academy-copia-${dToday()}.json`, JSON.stringify(backupMake(localStorage, new Date().toISOString())), "application/json"));
+  $("#j-all").addEventListener("click", () => down(`nq-academy-copia-${dToday()}.json`, JSON.stringify(backupMake(localStorage, new Date().toISOString())), "application/json"));
   $("#j-csv").addEventListener("click", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"'; // la comilla evita que Excel ejecute una nota como fórmula
     down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota", "hora_ny"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || "", journalTime(t.time)])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
   $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
     const inc = JSON.parse(txt);
-    if (inc && inc.app === BK_APP) { // copia completa: sustituye todo lo guardado, previa confirmación
+    if (inc && bkIs(inc.app)) { // copia completa: sustituye todo lo guardado, previa confirmación
       const data = backupRead(inc), n = Object.keys(data).length;
       if (!confirm(`Vas a sustituir TODO lo guardado en este navegador (avance, racha, repaso, estrategia, diario y práctica) por la copia ${/^\d{4}-\d\d-\d\d/.test(inc.at) ? "del " + inc.at.slice(0, 10) : "de ese archivo"} (${n} apartado${n === 1 ? "" : "s"}). No se puede deshacer. ¿Continuar?`)) return;
       for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") localStorage.removeItem(k);

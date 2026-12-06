@@ -1,6 +1,6 @@
-// Servicio sin conexión de NQ Flow Academy.
+// Servicio sin conexión de NQ Academy.
 // Red primero: con internet siempre se sirve lo último publicado; sin internet, lo último que se guardó en este equipo.
-const CACHE = "nqfa-v1";
+const CACHE = "nqa-v1";
 const SHELL = ["./", "manifest.webmanifest", "assets/logo.svg", "assets/icon-192.png", "assets/icon-512.png",
   "data/market.json", "data/feed.json", "data/replay.json", "data/streams.json", "data/calendar.json", "data/news.json", "data/alerts.json", "data/holidays.json", "data/gamma.json", "data/academy.json"];
 
@@ -13,7 +13,7 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("nqfa-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith("nqa-") || k.startsWith("nqfa-")) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;

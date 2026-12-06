@@ -154,7 +154,7 @@ function panel() {
   <div class="p-grid">
   ${pBox("Último cierre de NQ", '<div id="p-mkt"></div>', '<span id="p-mkt-date"></span>')}
   ${pBox("Niveles de referencia", '<div id="p-lv"></div>', '<span id="p-lv-date"></span>')}
-  ${pBox("Gamma (GEX) · la copias del directo", '<div id="p-gex"></div>', `Fuente: los tres números los escribes tú desde el panel de gamma del directo (F5); se guardan solo en este navegador. No hay fuente automática (revisión ${P_REVIEWED}); detalles en <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
+  ${pBox("Gamma (GEX) · la copias del directo", '<div id="p-gex"></div>', `Fuente: los tres números los escribes tú desde el panel de gamma del directo (F5); se guardan solo en este navegador. No hay fuente automática (revisión ${P_REVIEWED}); detalles en <a href="https://github.com/Maikolv/nq-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">fuentes</a>.`)}
   ${pBox("Contratos por riesgo", '<div id="p-risk"></div>', '<span id="p-risk-date"></span>')}
   ${pBox("Calendario USD · alto impacto", '<div id="cal"></div>', '<span id="p-cal-date"></span>')}
   ${pBox("Reserva Federal", '<div id="p-news"></div>', '<span id="p-news-date"></span>')}
@@ -162,7 +162,7 @@ function panel() {
   ${pBox("Alertas de tu bot", '<div id="p-al"></div>', '<span id="p-al-date"></span>')}
   ${pBox("Videos nuevos", '<div id="p-vid"></div>', '<span id="p-vid-date"></span>')}
   ${pBox("Estado de las fuentes", '<div id="p-st"></div>', '<span id="p-st-date"></span>')}
-  ${pBox("Libro y flujo · falta fuente", '<p class="dim">No hay libro, heatmap, delta ni CVD autorizados disponibles para este panel. No se reconstruyen con precios diarios o alertas.</p>', `Sin dato. Fuentes: licencias CME y proveedores; revisión ${P_REVIEWED}. <a href="https://github.com/Maikolv/nq-flow-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">Detalles</a>.`)}
+  ${pBox("Libro y flujo · falta fuente", '<p class="dim">No hay libro, heatmap, delta ni CVD autorizados disponibles para este panel. No se reconstruyen con precios diarios o alertas.</p>', `Sin dato. Fuentes: licencias CME y proveedores; revisión ${P_REVIEWED}. <a href="https://github.com/Maikolv/nq-academy/blob/main/docs/DATA_SOURCES.md" target="_blank" rel="noopener">Detalles</a>.`)}
   ${pBox("Precio NQ en vivo · falta fuente", pChart(), `Sin dato en vivo de NQ. El gráfico es un widget incrustado de TradingView que solo se carga al pulsar el botón; muestra un CFD o el ETF, cuyos precios no coinciden con el futuro. Evaluación de licencias: ${P_REVIEWED}.`)}
   </div>`;
   const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };

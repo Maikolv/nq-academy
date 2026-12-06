@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="NQ Flow Academy: lee el flujo, opera con reglas">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="NQ Academy: lee el flujo, opera con reglas">
   <rect width="1280" height="320" fill="#000"/>
   <rect x="0" y="316" width="1280" height="4" fill="#ff9e1b"/>
   <g opacity=".5" fill="none" stroke="#2c2a22"><path d="M0 80H1280M0 160H1280M0 240H1280M320 0V320M640 0V320M960 0V320"/></g>
@@ -9,7 +9,7 @@
     <polyline points="36,17 51,32 36,47" fill="none" stroke="#ff9e1b" stroke-width="7"/>
   </g>
   <g font-family="'IBM Plex Mono',ui-monospace,Consolas,Menlo,monospace">
-    <text x="290" y="150" font-size="76" font-weight="700" fill="#ff9e1b" letter-spacing="2">NQ FLOW<tspan fill="#e9e6da"> ACADEMY</tspan></text>
+    <text x="290" y="150" font-size="76" font-weight="700" fill="#ff9e1b" letter-spacing="2">NQ<tspan fill="#e9e6da"> ACADEMY</tspan></text>
     <text x="294" y="204" font-size="28" fill="#8d8a7a" letter-spacing="1">Lee el flujo. Opera con reglas.</text>
     <text x="294" y="252" font-size="20" fill="#ff9e1b" letter-spacing="3">ORDER FLOW · SUBASTA · GAMMA · RIESGO  &lt;GO&gt;</text>
   </g>

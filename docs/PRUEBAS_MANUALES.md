@@ -1,6 +1,6 @@
 # Pruebas manuales
 
-Abre la [terminal de NQ Flow Academy](https://maikolv.github.io/nq-flow-academy/). Anota fecha, dispositivo, versión del navegador, paso y resultado observado. Usa un perfil de prueba para el diario y ejecuta las acciones de práctica únicamente en F10, en modo **Repetición de una sesión**.
+Abre la [terminal de NQ Academy](https://maikolv.github.io/nq-academy/). Anota fecha, dispositivo, versión del navegador, paso y resultado observado. Usa un perfil de prueba para el diario y ejecuta las acciones de práctica únicamente en F10, en modo **Repetición de una sesión**.
 
 | Prueba | Pasos | Resultado esperado |
 | --- | --- | --- |
@@ -65,3 +65,13 @@ Quedan pendientes la copia del perfil habitual fuera del repositorio y la compro
 4. F4 → «Niveles para la próxima sesión»: el cierre aparece resaltado y las filas van de mayor a menor precio.
 5. F4 → «Sesión por dentro»: cambia de sesión y de contrato; el perfil, la subasta, el delta y el footprint cambian con ellos y nada se sale del ancho en el teléfono.
 6. Escribe un zero gamma en QQQ: aparece convertido a NQ y entra en la tabla de niveles con la etiqueta «tuyo». Bórralo y desaparece.
+
+
+## Resultado del día con capturas (diciembre de 2026)
+
+1. F9 → «Resultado del día»: adjunta una captura de pantalla de la plataforma con el RP&L visible. Aparece «Leído de la imagen» y el resultado queda escrito en el campo; corrígelo si hace falta y pulsa «Guardar el día».
+2. La tarjeta del día sale con su color y la lista de reglas; la miniatura de la captura se abre en grande al tocarla.
+3. En «Calendario al payout» la celda de ese día toma el mismo color y los días que faltan se recalculan.
+4. Guarda un día con una pérdida igual o mayor que tu límite diario: sale en rojo con ⚠ y el motivo.
+5. Sin conexión: la captura se guarda, el lector avisa de que no se pudo descargar y el resultado se escribe a mano.
+6. «Borrar este día» quita el resultado y sus capturas, y el calendario vuelve a la suma del diario.

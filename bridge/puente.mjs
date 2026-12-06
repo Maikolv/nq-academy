@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Puente local de datos para NQ Flow Academy. Sin dependencias: solo Node 18 o superior.
+// Puente local de datos para NQ Academy. Sin dependencias: solo Node 18 o superior.
 // Recibe operaciones, libro y velas de la fuente que tengas en tu equipo y se las pasa a la página por WebSocket.
 // Escucha únicamente en 127.0.0.1: nada sale de tu máquina. No guarda ni pide usuarios, contraseñas o claves.
 //
@@ -88,7 +88,7 @@ function main() {
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Flow Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas NQ: ${(state.bars.get('NQ') || []).length} · ES: ${(state.bars.get('ES') || []).length}\n`);
+    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas NQ: ${(state.bars.get('NQ') || []).length} · ES: ${(state.bars.get('ES') || []).length}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';

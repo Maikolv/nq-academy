@@ -1,6 +1,6 @@
-# Encargo para Codex: lo que falta en NQ Flow Academy
+# Encargo para Codex: lo que falta en NQ Academy
 
-Trabajas en `Maikolv/nq-flow-academy`, rama `main`. Es una página estática en español (GitHub Pages) para estudiar order flow del Nasdaq. Lee primero `README.md`, `docs/DATA_SOURCES.md`, `docs/PUENTE_LOCAL.md` y `docs/PRUEBAS_MANUALES.md`.
+Trabajas en `Maikolv/nq-academy`, rama `main`. Es una página estática en español (GitHub Pages) para estudiar order flow del Nasdaq. Lee primero `README.md`, `docs/DATA_SOURCES.md`, `docs/PUENTE_LOCAL.md` y `docs/PRUEBAS_MANUALES.md`.
 
 Antes de empezar: `git pull`, y revisa `git log` de los últimos días. Otra sesión (Claude) trabaja en la misma rama; no rehagas lo que ya esté subido.
 
@@ -102,7 +102,7 @@ Haz cada paso de `docs/PRUEBAS_MANUALES.md` lo más cerca posible de un teléfon
 ### 10. Reenviar mensajes al bot de Telegram
 
 - Usa la sesión de Telegram que el usuario ya tiene abierta (Telegram Web o Desktop). Si no hay sesión, pídele que la inicie él; no introduzcas números de teléfono ni códigos.
-- **Pregunta primero al usuario qué mensajes quiere reenviar y de qué chat.** Reenvía solo esos, y solo a su bot **NQ Flow Academy · Alertas propias**. No reenvíes desde chats que bloquean reenvíos, ni contenido de pago o privado de terceros, ni nada a otro destinatario.
+- **Pregunta primero al usuario qué mensajes quiere reenviar y de qué chat.** Reenvía solo esos, y solo a su bot **NQ Academy · Alertas propias**. No reenvíes desde chats que bloquean reenvíos, ni contenido de pago o privado de terceros, ni nada a otro destinatario.
 - No abras ni cites mensajes del chat «Telegram» (códigos de inicio de sesión) ni conversaciones que no sean las indicadas.
 - Después ejecuta **Actions → Actualizar datos** en GitHub y comprueba `data/alerts.json`: cuántos mensajes aceptó y cuántos descartó por formato. Si los descarta todos, explica al usuario qué campos faltan según `docs/DATA_SOURCES.md` y propón el ajuste del analizador, con su prueba. No toques el token ni lo muestres.
 
@@ -110,7 +110,7 @@ Haz cada paso de `docs/PRUEBAS_MANUALES.md` lo más cerca posible de un teléfon
 
 - Con la sesión de GitHub del usuario ya iniciada en el navegador: **Settings → General → Social preview → Edit → Upload an image…** y sube `assets/og.png` de este repositorio.
 - No cambies ningún otro ajuste del repositorio. Si GitHub pide confirmar la contraseña o un segundo factor, pídeselo al usuario.
-- Comprueba el resultado con la etiqueta `og:image` de `https://github.com/Maikolv/nq-flow-academy` y quita del README la sección de instrucciones que ya no hace falta, dejando una línea que diga que está configurada.
+- Comprueba el resultado con la etiqueta `og:image` de `https://github.com/Maikolv/nq-academy` y quita del README la sección de instrucciones que ya no hace falta, dejando una línea que diga que está configurada.
 
 ## Lo que no se puede hacer y debe seguir dicho con claridad
 
@@ -121,3 +121,8 @@ Haz cada paso de `docs/PRUEBAS_MANUALES.md` lo más cerca posible de un teléfon
 ## Entrega
 
 Un commit por tarea, mensaje en español, pruebas en verde, página publicada idéntica a la local, y un resumen final con: qué quedó hecho, qué quedó bloqueado y por qué, qué se probó en teléfono real y qué solo emulado, y qué tiene que hacer el usuario.
+
+
+## Cambio de nombre (5 de diciembre de 2026)
+
+El proyecto se llama ahora **NQ Academy** y el repositorio es `Maikolv/nq-academy`. Actualiza tu remoto: `git remote set-url origin https://github.com/Maikolv/nq-academy.git`. La página pública es `https://maikolv.github.io/nq-academy/`.
