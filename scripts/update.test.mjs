@@ -449,7 +449,7 @@ test('Diario: puntos, dólares y R en largos y cortos; validaciones y estadísti
 });
 
 test('Diario: horas opcionales, grupos de dirección e intervalo de aciertos', () => {
-  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
   const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
   const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
   const row = { c: 'MNQ', dir: 'long', entry: 100, stop: 90, exit: 110, qty: 1, setup: 'A' };
@@ -938,7 +938,7 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
 });
 
 test('Diario: exportar la copia completa, cancelarla y restaurarla en un almacenamiento aislado', async () => {
-  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
   const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
   const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
   function profile(initial) {
@@ -1119,6 +1119,7 @@ test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo 
     assert.equal(work('2026-12-24', cal), true, 'cierre anticipado: hay sesión por la mañana'); assert.equal(work('2026-12-25', cal), false); assert.equal(work('2027-01-01', cal), false);
     assert.equal(work('2027-03-26', cal), false, 'Viernes Santo'); assert.equal(work('2027-12-24', cal), false, 'Navidad observada en viernes'); assert.equal(work('2027-03-25', cal), true); assert.equal(work('2026-12-26', cal), false, 'sábado');
     assert.equal(work('2030-12-25', cal), false, 'fuera de la cobertura siguen Navidad y Año Nuevo'); assert.equal(work('2030-12-24', cal), true); }
+  { const q = payoutPlan({}, { '2026-12-07': 350, '2026-12-08': 120, '2026-12-09': -203 }, '2026-12-05'); assert.equal(q.days.filter(d => d.target != null)[0].date, '2026-12-10', 'un día con resultado no se repite como meta'); assert.equal(new Set(q.days.map(d => d.date)).size, q.days.length); }
   assert.equal(payoutWeeks([]).length, 0); assert.equal(payoutWeeks([{ date: '2026-12-09' }])[0][0].date, '2026-12-07', 'la semana empieza en lunes');
   assert.equal(payoutPlan({ payDaily: 100 }, {}, '2026-12-04').projected, 25, 'al mínimo de $100 el payout son 20 días');
   assert.equal(payoutPlan({ recover: 500, daily: 300 }, {}, '2026-12-04').days[1].cross, true, 'el día que cruza de recuperar a evaluación se marca');
@@ -1182,4 +1183,29 @@ test('Sesión por dentro: perfil de volumen, subasta, delta y footprint estimado
   const eng = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8');
   const { dayLevels } = vm.runInNewContext(eng.slice(eng.indexOf('function dayLevels'), eng.indexOf('function levelsHtml')) + ';({dayLevels})');
   const L = dayLevels({ last: 100, high: 110, low: 90 }, [{ name: 'POC', price: 104, kind: 'v' }, { name: 'x', price: 0 }, null]); assert.equal(L.find(l => l.name === 'POC').dist, 4); assert.ok(!L.some(l => l.name === 'x'));
+});
+
+test('Resultado del día: lectura de capturas, registro por día y color con reglas', () => {
+  const src = fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
+  const { shotNum, shotRead, dayRecords, dayVerdict } = vm.runInNewContext(src.slice(0, src.indexOf('/* ---- Capturas')) + ';({shotNum,shotRead,dayRecords,dayVerdict})');
+  assert.equal(shotNum('-$416.5'), -416.5); assert.equal(shotNum('$24,513.50'), 24513.5); assert.equal(shotNum('(416.50)'), -416.5); assert.equal(shotNum('−203'), -203); assert.equal(shotNum('1,250'), 1250); assert.equal(shotNum('abc'), null); assert.equal(shotNum(null), null);
+  let r = shotRead('Balance $24,513.50 | RP&L -$486.50  UP&L $0.00');
+  assert.equal(r.rpl, -486.5); assert.equal(r.upl, 0); assert.equal(r.balance, 24513.5);
+  r = shotRead('RP8L: $207.00\nUP&L -12.5'); assert.equal(r.rpl, 207, 'el lector confunde & con 8'); assert.equal(r.upl, -12.5);
+  assert.equal(shotRead('nada que leer').rpl, null); assert.equal(shotRead(null).balance, null);
+  const rows = [{ day: '2026-12-04', usd: -100, qty: 2 }, { day: '2026-12-04', usd: 207, qty: 3 }, { day: '2026-12-07', usd: 50, qty: 1 }];
+  const recs = dayRecords({ '2026-12-07': { usd: 350, trades: 2, qty: 3, stop: 'si', note: 'x' }, '2026-12-08': { usd: '' }, 'mal': { usd: 5 }, '2026-12-09': null, '2026-12-10': { usd: -200, trades: null } }, rows);
+  assert.equal(recs['2026-12-04'].usd, 107); assert.equal(recs['2026-12-04'].trades, 2); assert.equal(recs['2026-12-04'].qty, 3); assert.equal(recs['2026-12-04'].src, 'diario');
+  assert.equal(recs['2026-12-07'].usd, 350, 'el resultado del día manda sobre la suma del diario'); assert.equal(recs['2026-12-07'].src, 'día'); assert.equal(recs['2026-12-08'], undefined); assert.equal(recs.mal, undefined); assert.equal(recs['2026-12-10'].trades, 0);
+  assert.equal(Object.keys(dayRecords(null, null)).length, 0); assert.equal(Object.keys(dayRecords('x', [])).length, 0);
+  const rules = { maxLoss: 200, maxTrades: 2, maxQty: 3, min: 200, max: 600 };
+  let v = dayVerdict({ usd: 350, trades: 2, qty: 3 }, rules); assert.equal(v.color, 'g'); assert.equal(v.ok, true);
+  v = dayVerdict({ usd: 120, trades: 1, qty: 1 }, rules); assert.equal(v.color, 'y'); assert.equal(v.ok, true);
+  v = dayVerdict({ usd: -80, trades: 1, qty: 1 }, rules); assert.equal(v.color, 'r'); assert.equal(v.ok, true, 'perder dentro del límite no rompe ninguna regla');
+  v = dayVerdict({ usd: -203, trades: 4, qty: 5, stop: 'no' }, rules); assert.equal(v.color, 'r'); assert.equal(v.ok, false); assert.equal(v.issues.length, 4);
+  v = dayVerdict({ usd: 700, trades: 1, qty: 1 }, rules); assert.equal(v.color, 'g'); assert.equal(v.notes.length, 1, 'pasar el tope se avisa, no es rojo');
+  assert.equal(dayVerdict({ usd: 0, trades: 0, qty: 0 }, rules).color, 'y');
+  const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  assert.match(d, /dayRecords\(store\.get\("nq2\.days"/); assert.match(d, /id="d-day"/);
+  assert.doesNotMatch(src, /compra ahora|vende ahora|señal de/i);
 });
