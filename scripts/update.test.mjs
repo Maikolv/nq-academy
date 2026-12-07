@@ -1206,6 +1206,8 @@ test('Resultado del día: lectura de capturas, registro por día y color con reg
   v = dayVerdict({ usd: -203, trades: 4, qty: 5, stop: 'no' }, rules); assert.equal(v.color, 'r'); assert.equal(v.ok, false); assert.equal(v.issues.length, 4);
   v = dayVerdict({ usd: 700, trades: 1, qty: 1 }, rules); assert.equal(v.color, 'g'); assert.equal(v.notes.length, 1, 'pasar el tope se avisa, no es rojo');
   assert.equal(dayVerdict({ usd: 0, trades: 0, qty: 0 }, rules).color, 'y');
+  v = dayVerdict({ usd: 350, trades: 1, qty: 1, chop: 'si' }, rules); assert.equal(v.color, 'g'); assert.equal(v.ok, false, 'entrar con el precio choppy rompe la regla aunque el día sea verde'); assert.match(v.issues[0], /choppy/); assert.equal(dayVerdict({ usd: 350, trades: 1, qty: 1, chop: 'no' }, rules).ok, true);
+  assert.equal(dayRecords({ '2026-12-07': { usd: -209.5, chop: 'si' } }, [])['2026-12-07'].chop, 'si'); assert.equal(dayRecords({ '2026-12-07': { usd: 1, chop: 'x' } }, [])['2026-12-07'].chop, '');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
   assert.match(d, /dayRecords\(store\.get\("nq2\.days"/); assert.match(d, /id="d-day"/);
   assert.doesNotMatch(src, /compra ahora|vende ahora|señal de/i);

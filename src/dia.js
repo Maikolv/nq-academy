@@ -24,7 +24,7 @@ function dayRecords(days, rows) {
   for (const [d, r] of Object.entries(days && typeof days === "object" ? days : {})) {
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || !r || typeof r !== "object" || !isFinite(+r.usd) || r.usd === "" || r.usd == null) continue;
     const j = out[d] || { trades: 0, qty: 0 }, n = (v, alt) => (v != null && v !== "" && isFinite(+v) ? +v : alt);
-    out[d] = { usd: +r.usd, trades: n(r.trades, j.trades), qty: n(r.qty, j.qty), stop: r.stop === "no" ? "no" : r.stop === "si" ? "si" : "", note: String(r.note || "").slice(0, 300), src: "día" };
+    out[d] = { usd: +r.usd, trades: n(r.trades, j.trades), qty: n(r.qty, j.qty), stop: r.stop === "no" ? "no" : r.stop === "si" ? "si" : "", chop: r.chop === "si" ? "si" : r.chop === "no" ? "no" : "", note: String(r.note || "").slice(0, 300), src: "día" };
   }
   return out;
 }
@@ -35,6 +35,7 @@ function dayVerdict(rec, r) {
   if (r.maxTrades > 0 && rec.trades > r.maxTrades) issues.push(`${rec.trades} operaciones: tu máximo es ${r.maxTrades}.`);
   if (r.maxQty > 0 && rec.qty > r.maxQty) issues.push(`${rec.qty} contratos: tu máximo es ${r.maxQty}.`);
   if (rec.stop === "no") issues.push("Hubo alguna operación sin stop puesto.");
+  if (rec.chop === "si") issues.push("Entraste con el precio choppy: tu regla dice no meter operación así.");
   if (r.max > 0 && usd > r.max) notes.push(`Pasaste tu tope de $${m(r.max)}: el plan era cerrar el día al llegar.`);
   return { color: usd < 0 ? "r" : usd >= r.min ? "g" : "y", ok: !issues.length, issues, notes };
 }
@@ -66,7 +67,7 @@ function dayHtml(today) {
   const phaseOf = Object.fromEntries(plan.days.map(x => [x.date, x.phase])), list = Object.keys(recs).sort().reverse().slice(0, 12), next = plan.days.find(x => x.target != null);
   const inp = (id, l, v, extra) => `<label>${l}<input id="dy-${id}" ${extra || 'inputmode="decimal"'} value="${esc(v == null ? "" : v)}" style="min-width:0"></label>`, t = days[today] || {};
   return `<p class="dim">Adjunta las capturas de tu plataforma al cerrar el día. La página intenta leer en ellas el resultado (RP&L) y el saldo, te lo propone y tú lo confirmas. Con eso colorea el día en el calendario, comprueba tus reglas y rehace las metas que faltan. Las imágenes se quedan en este navegador: no se suben a ningún sitio ni viajan con tu código de avance.</p>
-  <form class="calc" id="dy-form" onsubmit="return false">${inp("date", "Día", today, 'type="date"')}${inp("usd", "Resultado del día ($)", t.usd)}${inp("trades", "Operaciones", t.trades, 'inputmode="numeric"')}${inp("qty", "Contratos (máximo usado)", t.qty, 'inputmode="numeric"')}<label>¿Stop puesto en todas?<select id="dy-stop"><option value="">Sin indicar</option><option value="si" ${t.stop === "si" ? "selected" : ""}>Sí</option><option value="no" ${t.stop === "no" ? "selected" : ""}>No</option></select></label>${inp("note", "Nota", t.note, 'maxlength="300"')}<label>Capturas del día<input id="dy-files" type="file" accept="image/*" multiple style="min-width:0"></label><label>&nbsp;<button type="button" class="btn" id="dy-save">Guardar el día</button></label></form>
+  <form class="calc" id="dy-form" onsubmit="return false">${inp("date", "Día", today, 'type="date"')}${inp("usd", "Resultado del día ($)", t.usd)}${inp("trades", "Operaciones", t.trades, 'inputmode="numeric"')}${inp("qty", "Contratos (máximo usado)", t.qty, 'inputmode="numeric"')}<label>¿Stop puesto en todas?<select id="dy-stop"><option value="">Sin indicar</option><option value="si" ${t.stop === "si" ? "selected" : ""}>Sí</option><option value="no" ${t.stop === "no" ? "selected" : ""}>No</option></select></label><label>¿Entraste con el precio choppy?<select id="dy-chop"><option value="">Sin indicar</option><option value="no" ${t.chop === "no" ? "selected" : ""}>No</option><option value="si" ${t.chop === "si" ? "selected" : ""}>Sí</option></select></label>${inp("note", "Nota", t.note, 'maxlength="300"')}<label>Capturas del día<input id="dy-files" type="file" accept="image/*" multiple style="min-width:0"></label><label>&nbsp;<button type="button" class="btn" id="dy-save">Guardar el día</button></label></form>
   <div id="dy-msg" aria-live="polite"></div>
   ${next ? `<div class="verdict go"><b>Siguiente día de meta:</b> ${next.date} · tramo ${next.phase + 1} · meta $${m2(next.target)}. Falta en total $${m2(plan.left)}.</div>` : plan.days.length ? '<div class="verdict go"><b>Calendario completo.</b></div>' : ""}
   ${list.length ? `<div class="grid fill" style="margin-top:10px">${list.map(d => { const r = recs[d], v = dayVerdict(r, dayRules(phaseOf[d] ?? 0, plan.c)), col = DAY_COL[v.color];
@@ -86,7 +87,7 @@ function dayWire(redraw) {
   const root = $("#d-day"); if (!root) return;
   const say = (html, cls) => { const m = $("#dy-msg"); if (m) m.innerHTML = html ? `<div class="verdict ${cls || ""}">${html}</div>` : ""; };
   root.addEventListener("change", async e => {
-    if (e.target.id === "dy-date") { const r = store.get("nq2.days", {})[e.target.value] || {}; for (const k of ["usd", "trades", "qty", "note"]) $("#dy-" + k).value = r[k] == null ? "" : r[k]; $("#dy-stop").value = r.stop || ""; return; }
+    if (e.target.id === "dy-date") { const r = store.get("nq2.days", {})[e.target.value] || {}; for (const k of ["usd", "trades", "qty", "note"]) $("#dy-" + k).value = r[k] == null ? "" : r[k]; $("#dy-stop").value = r.stop || ""; $("#dy-chop").value = r.chop || ""; return; }
     if (e.target.id !== "dy-files" || !e.target.files.length) return;
     const day = $("#dy-date").value, files = [...e.target.files].slice(0, 6); if (!/^\d{4}-\d\d-\d\d$/.test(day)) return say("Pon primero el día.", "no");
     say("Guardando las capturas…"); const canv = [];
@@ -105,6 +106,6 @@ function dayWire(redraw) {
     if (e.target.id !== "dy-save") return;
     const day = $("#dy-date").value, usd = shotNum($("#dy-usd").value), int = id => { const v = parseInt($("#dy-" + id).value, 10); return isFinite(v) && v >= 0 ? Math.min(v, 999) : null; };
     if (!/^\d{4}-\d\d-\d\d$/.test(day) || usd == null) return say("Pon el día y el resultado en dólares (por ejemplo −203 o 350).", "no");
-    store.set("nq2.days", { ...store.get("nq2.days", {}), [day]: { usd, trades: int("trades"), qty: int("qty"), stop: $("#dy-stop").value, note: $("#dy-note").value.slice(0, 300) } }); redraw();
+    store.set("nq2.days", { ...store.get("nq2.days", {}), [day]: { usd, trades: int("trades"), qty: int("qty"), stop: $("#dy-stop").value, chop: $("#dy-chop").value, note: $("#dy-note").value.slice(0, 300) } }); redraw();
   });
 }

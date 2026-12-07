@@ -10,6 +10,7 @@ const D_CHECK = [
   ["stop", "Sé a qué hora dejo de operar, gane o pierda"],
   ["mind", "Dormí bien y estoy tranquilo; si no, reduzco tamaño o no opero"],
   ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
+  ["chop", "Si el precio está choppy (velas solapadas, sin dirección, cruzando el VWAP una y otra vez), no entro"],
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
