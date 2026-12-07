@@ -2458,6 +2458,8 @@ const D_CHECK = [
   ["mind", "Dormí bien y estoy tranquilo; si no, reduzco tamaño o no opero"],
   ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
   ["chop", "Si el precio está choppy (velas solapadas, sin dirección, cruzando el VWAP una y otra vez), no entro"],
+  ["asia", "Sesión de Asia: solo la opero si el mercado lo permite (hay rango y dirección; si está parado o choppy, no)"],
+  ["pts", "Cada operación mide de 1 a 80 puntos (78 de referencia); más de 80 solo con una caída muy fuerte"],
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
@@ -2692,7 +2694,7 @@ function diario() {
 /* ============ RESULTADO DEL DÍA: capturas, lectura automática y cumplimiento del plan ============ */
 // El usuario adjunta capturas de su plataforma. Se guardan solo en este navegador (IndexedDB) y se leen aquí mismo con un lector de texto (OCR):
 // la imagen no sale del equipo. Lo leído se propone y el usuario lo confirma antes de guardar. Con el resultado, el calendario al payout se rehace.
-const DAY_RULES = { maxQty: 3, minGoal: 200, maxGoal: 600 };
+const DAY_RULES = { maxQty: 3, minGoal: 200, maxGoal: 600, maxPts: 80, refPts: 78 };
 
 // Número tal como lo escribe una plataforma: «-$416.5», «$24,513.50», «(416.50)», «−203».
 function shotNum(s) {
@@ -2715,7 +2717,7 @@ function dayRecords(days, rows) {
   for (const [d, r] of Object.entries(days && typeof days === "object" ? days : {})) {
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || !r || typeof r !== "object" || !isFinite(+r.usd) || r.usd === "" || r.usd == null) continue;
     const j = out[d] || { trades: 0, qty: 0 }, n = (v, alt) => (v != null && v !== "" && isFinite(+v) ? +v : alt);
-    out[d] = { usd: +r.usd, trades: n(r.trades, j.trades), qty: n(r.qty, j.qty), stop: r.stop === "no" ? "no" : r.stop === "si" ? "si" : "", chop: r.chop === "si" ? "si" : r.chop === "no" ? "no" : "", note: String(r.note || "").slice(0, 300), src: "día" };
+    out[d] = { usd: +r.usd, trades: n(r.trades, j.trades), qty: n(r.qty, j.qty), stop: r.stop === "no" ? "no" : r.stop === "si" ? "si" : "", chop: r.chop === "si" ? "si" : r.chop === "no" ? "no" : "", pts: n(r.pts, 0), strong: r.strong === "si" ? "si" : "", ses: ["asia", "londres", "ny"].includes(r.ses) ? r.ses : "", note: String(r.note || "").slice(0, 300), src: "día" };
   }
   return out;
 }
@@ -2727,6 +2729,8 @@ function dayVerdict(rec, r) {
   if (r.maxQty > 0 && rec.qty > r.maxQty) issues.push(`${rec.qty} contratos: tu máximo es ${r.maxQty}.`);
   if (rec.stop === "no") issues.push("Hubo alguna operación sin stop puesto.");
   if (rec.chop === "si") issues.push("Entraste con el precio choppy: tu regla dice no meter operación así.");
+  if (r.maxPts > 0 && rec.pts > r.maxPts) { if (rec.strong === "si") notes.push(`Operación de ${m(rec.pts)} puntos: pasa de ${r.maxPts}, permitido por la caída muy fuerte que marcaste.`); else issues.push(`Operación de ${m(rec.pts)} puntos: tu regla es de 1 a ${r.maxPts} por operación, salvo caída muy fuerte.`); }
+  if (rec.ses === "asia" && rec.chop === "si") notes.push("Fue en la sesión de Asia: tu regla es operarla solo si el mercado lo permite.");
   if (r.max > 0 && usd > r.max) notes.push(`Pasaste tu tope de $${m(r.max)}: el plan era cerrar el día al llegar.`);
   return { color: usd < 0 ? "r" : usd >= r.min ? "g" : "y", ok: !issues.length, issues, notes };
 }
@@ -2750,7 +2754,7 @@ async function shotPrep(file) {
 let ocrLoad = null;
 function ocrLib() { return ocrLoad || (ocrLoad = new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = () => (window.Tesseract ? res(window.Tesseract) : rej(new Error("lector"))); s.onerror = () => { ocrLoad = null; rej(new Error("sin red")); }; document.head.appendChild(s); })); }
 
-function dayRules(phase, c) { const s = typeof stratGet === "function" ? stratGet() : {}; return { maxLoss: +s.maxLoss || 0, maxTrades: +s.maxTrades || 0, maxQty: DAY_RULES.maxQty, min: phase === 2 ? c.payDaily : DAY_RULES.minGoal, max: phase === 2 ? c.payMax : DAY_RULES.maxGoal }; }
+function dayRules(phase, c) { const s = typeof stratGet === "function" ? stratGet() : {}; return { maxLoss: +s.maxLoss || 0, maxTrades: +s.maxTrades || 0, maxQty: DAY_RULES.maxQty, maxPts: DAY_RULES.maxPts, min: phase === 2 ? c.payDaily : DAY_RULES.minGoal, max: phase === 2 ? c.payMax : DAY_RULES.maxGoal }; }
 const DAY_COL = { g: ["up", "Verde · llegó al mínimo"], y: ["am", "Amarillo · positivo, pero corto"], r: ["down", "Rojo · día en pérdida"] };
 
 function dayHtml(today) {
@@ -2758,11 +2762,11 @@ function dayHtml(today) {
   const phaseOf = Object.fromEntries(plan.days.map(x => [x.date, x.phase])), list = Object.keys(recs).sort().reverse().slice(0, 12), next = plan.days.find(x => x.target != null);
   const inp = (id, l, v, extra) => `<label>${l}<input id="dy-${id}" ${extra || 'inputmode="decimal"'} value="${esc(v == null ? "" : v)}" style="min-width:0"></label>`, t = days[today] || {};
   return `<p class="dim">Adjunta las capturas de tu plataforma al cerrar el día. La página intenta leer en ellas el resultado (RP&L) y el saldo, te lo propone y tú lo confirmas. Con eso colorea el día en el calendario, comprueba tus reglas y rehace las metas que faltan. Las imágenes se quedan en este navegador: no se suben a ningún sitio ni viajan con tu código de avance.</p>
-  <form class="calc" id="dy-form" onsubmit="return false">${inp("date", "Día", today, 'type="date"')}${inp("usd", "Resultado del día ($)", t.usd)}${inp("trades", "Operaciones", t.trades, 'inputmode="numeric"')}${inp("qty", "Contratos (máximo usado)", t.qty, 'inputmode="numeric"')}<label>¿Stop puesto en todas?<select id="dy-stop"><option value="">Sin indicar</option><option value="si" ${t.stop === "si" ? "selected" : ""}>Sí</option><option value="no" ${t.stop === "no" ? "selected" : ""}>No</option></select></label><label>¿Entraste con el precio choppy?<select id="dy-chop"><option value="">Sin indicar</option><option value="no" ${t.chop === "no" ? "selected" : ""}>No</option><option value="si" ${t.chop === "si" ? "selected" : ""}>Sí</option></select></label>${inp("note", "Nota", t.note, 'maxlength="300"')}<label>Capturas del día<input id="dy-files" type="file" accept="image/*" multiple style="min-width:0"></label><label>&nbsp;<button type="button" class="btn" id="dy-save">Guardar el día</button></label></form>
+  <form class="calc" id="dy-form" onsubmit="return false">${inp("date", "Día", today, 'type="date"')}${inp("usd", "Resultado del día ($)", t.usd)}${inp("trades", "Operaciones", t.trades, 'inputmode="numeric"')}${inp("qty", "Contratos (máximo usado)", t.qty, 'inputmode="numeric"')}<label>¿Stop puesto en todas?<select id="dy-stop"><option value="">Sin indicar</option><option value="si" ${t.stop === "si" ? "selected" : ""}>Sí</option><option value="no" ${t.stop === "no" ? "selected" : ""}>No</option></select></label><label>¿Entraste con el precio choppy?<select id="dy-chop"><option value="">Sin indicar</option><option value="no" ${t.chop === "no" ? "selected" : ""}>No</option><option value="si" ${t.chop === "si" ? "selected" : ""}>Sí</option></select></label>${inp("pts", `Puntos de la operación más amplia (regla: 1 a ${DAY_RULES.maxPts})`, t.pts)}<label>¿Hubo una caída muy fuerte?<select id="dy-strong"><option value="">No</option><option value="si" ${t.strong === "si" ? "selected" : ""}>Sí</option></select></label><label>Sesión<select id="dy-ses"><option value="">Sin indicar</option>${[["asia", "Asia"], ["londres", "Londres"], ["ny", "Nueva York"]].map(([v, l]) => `<option value="${v}" ${t.ses === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>${inp("note", "Nota", t.note, 'maxlength="300"')}<label>Capturas del día<input id="dy-files" type="file" accept="image/*" multiple style="min-width:0"></label><label>&nbsp;<button type="button" class="btn" id="dy-save">Guardar el día</button></label></form>
   <div id="dy-msg" aria-live="polite"></div>
   ${next ? `<div class="verdict go"><b>Siguiente día de meta:</b> ${next.date} · tramo ${next.phase + 1} · meta $${m2(next.target)}. Falta en total $${m2(plan.left)}.</div>` : plan.days.length ? '<div class="verdict go"><b>Calendario completo.</b></div>' : ""}
   ${list.length ? `<div class="grid fill" style="margin-top:10px">${list.map(d => { const r = recs[d], v = dayVerdict(r, dayRules(phaseOf[d] ?? 0, plan.c)), col = DAY_COL[v.color];
-    return `<div class="box" style="flex:1 1 260px;min-width:0;border-color:var(--${v.color === "g" ? "up" : v.color === "y" ? "amber" : "down"})"><h3 style="margin-top:0">${d}${d < plan.c.start ? ' <span class="tag" style="white-space:normal">antes del calendario</span>' : ""}</h3><b class="${col[0]}" style="font-size:20px">${r.usd > 0 ? "+" : r.usd < 0 ? "−" : ""}$${m2(Math.abs(r.usd))}</b><p class="dim" style="margin:4px 0;font-size:12.5px">${col[1]} · ${r.trades === 1 ? "1 operación" : (r.trades || 0) + " operaciones"}${r.qty ? ` · hasta ${r.qty} contrato${r.qty === 1 ? "" : "s"}` : ""} · ${r.src === "día" ? "resultado del día" : "suma del diario"}</p>
+    return `<div class="box" style="flex:1 1 260px;min-width:0;border-color:var(--${v.color === "g" ? "up" : v.color === "y" ? "amber" : "down"})"><h3 style="margin-top:0">${d}${d < plan.c.start ? ' <span class="tag" style="white-space:normal">antes del calendario</span>' : ""}</h3><b class="${col[0]}" style="font-size:20px">${r.usd > 0 ? "+" : r.usd < 0 ? "−" : ""}$${m2(Math.abs(r.usd))}</b><p class="dim" style="margin:4px 0;font-size:12.5px">${col[1]} · ${r.trades === 1 ? "1 operación" : (r.trades || 0) + " operaciones"}${r.qty ? ` · hasta ${r.qty} contrato${r.qty === 1 ? "" : "s"}` : ""} · ${r.src === "día" ? "resultado del día" : "suma del diario"}${r.ses ? " · " + ({ asia: "Asia", londres: "Londres", ny: "Nueva York" })[r.ses] : ""}${r.pts ? ` · ${r.pts} pts` : ""}</p>
      ${v.ok ? '<p class="up" style="margin:4px 0">Dentro del plan.</p>' : `<ul style="margin:4px 0;padding-left:18px">${v.issues.map(i => `<li class="down">${esc(i)}</li>`).join("")}</ul>`}${v.notes.map(n => `<p class="am" style="margin:4px 0">${esc(n)}</p>`).join("")}${r.note ? `<p style="margin:4px 0;overflow-wrap:anywhere">${esc(r.note)}</p>` : ""}
      <div data-shots="${d}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>${r.src === "día" ? `<button type="button" class="btn ghost" data-daydel="${d}" style="margin-top:8px">Borrar este día</button>` : ""}</div>`; }).join("")}</div>` : '<p class="dim">Todavía no hay días guardados.</p>'}`;
 }
@@ -2778,7 +2782,7 @@ function dayWire(redraw) {
   const root = $("#d-day"); if (!root) return;
   const say = (html, cls) => { const m = $("#dy-msg"); if (m) m.innerHTML = html ? `<div class="verdict ${cls || ""}">${html}</div>` : ""; };
   root.addEventListener("change", async e => {
-    if (e.target.id === "dy-date") { const r = store.get("nq2.days", {})[e.target.value] || {}; for (const k of ["usd", "trades", "qty", "note"]) $("#dy-" + k).value = r[k] == null ? "" : r[k]; $("#dy-stop").value = r.stop || ""; $("#dy-chop").value = r.chop || ""; return; }
+    if (e.target.id === "dy-date") { const r = store.get("nq2.days", {})[e.target.value] || {}; for (const k of ["usd", "trades", "qty", "pts", "note"]) $("#dy-" + k).value = r[k] == null ? "" : r[k]; $("#dy-stop").value = r.stop || ""; $("#dy-chop").value = r.chop || ""; $("#dy-strong").value = r.strong || ""; $("#dy-ses").value = r.ses || ""; return; }
     if (e.target.id !== "dy-files" || !e.target.files.length) return;
     const day = $("#dy-date").value, files = [...e.target.files].slice(0, 6); if (!/^\d{4}-\d\d-\d\d$/.test(day)) return say("Pon primero el día.", "no");
     say("Guardando las capturas…"); const canv = [];
@@ -2797,7 +2801,7 @@ function dayWire(redraw) {
     if (e.target.id !== "dy-save") return;
     const day = $("#dy-date").value, usd = shotNum($("#dy-usd").value), int = id => { const v = parseInt($("#dy-" + id).value, 10); return isFinite(v) && v >= 0 ? Math.min(v, 999) : null; };
     if (!/^\d{4}-\d\d-\d\d$/.test(day) || usd == null) return say("Pon el día y el resultado en dólares (por ejemplo −203 o 350).", "no");
-    store.set("nq2.days", { ...store.get("nq2.days", {}), [day]: { usd, trades: int("trades"), qty: int("qty"), stop: $("#dy-stop").value, chop: $("#dy-chop").value, note: $("#dy-note").value.slice(0, 300) } }); redraw();
+    store.set("nq2.days", { ...store.get("nq2.days", {}), [day]: { usd, trades: int("trades"), qty: int("qty"), stop: $("#dy-stop").value, chop: $("#dy-chop").value, pts: (v => (v != null && v > 0 ? Math.min(v, 5000) : null))(shotNum($("#dy-pts").value)), strong: $("#dy-strong").value, ses: $("#dy-ses").value, note: $("#dy-note").value.slice(0, 300) } }); redraw();
   });
 }
 
@@ -4157,6 +4161,9 @@ function tpsl() {
     if (r.n < 1) { lines.push(o.c === "NQ" ? "El stop no cabe en tu riesgo con NQ. Prueba MNQ." : "El stop no cabe en tu riesgo ni con 1 MNQ. No es tu operación."); cls = "no"; }
     if (o.gamma === "neg" && o.buf < 16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
     if (MARKET.atr14 && r.riskPts > MARKET.atr14 / 4) lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos, más de la cuarta parte del rango diario medio (${MARKET.atr14}). Para una operación intradía es muy amplio: revisa la estructura.`);
+    { const cap = typeof DAY_RULES !== "undefined" ? DAY_RULES.maxPts : 0, far = cap ? r.tps.filter(t => t.pts > cap) : [];
+      if (cap && r.riskPts > cap) { lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos: tu regla es de 1 a ${cap} por operación (${DAY_RULES.refPts} de referencia), salvo caída muy fuerte.`); cls = "no"; }
+      if (far.length) lines.push(`Objetivo a ${far.map(t => t.pts.toFixed(2)).join(" y ")} puntos: pasa de los ${cap} de tu regla; solo cabe si hay una caída muy fuerte.`); }
     if (cls === "go") lines.unshift("La operación cumple las reglas. Coloca stop y objetivos antes de entrar.");
     $("#res").innerHTML = `<div class="out fill">
       <div><small>Stop loss</small><b class="down">${m2(r.sl)}</b></div>

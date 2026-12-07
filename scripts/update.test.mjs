@@ -1207,6 +1207,9 @@ test('Resultado del día: lectura de capturas, registro por día y color con reg
   v = dayVerdict({ usd: 700, trades: 1, qty: 1 }, rules); assert.equal(v.color, 'g'); assert.equal(v.notes.length, 1, 'pasar el tope se avisa, no es rojo');
   assert.equal(dayVerdict({ usd: 0, trades: 0, qty: 0 }, rules).color, 'y');
   v = dayVerdict({ usd: 350, trades: 1, qty: 1, chop: 'si' }, rules); assert.equal(v.color, 'g'); assert.equal(v.ok, false, 'entrar con el precio choppy rompe la regla aunque el día sea verde'); assert.match(v.issues[0], /choppy/); assert.equal(dayVerdict({ usd: 350, trades: 1, qty: 1, chop: 'no' }, rules).ok, true);
+  { const r80 = { ...rules, maxPts: 80 }; let w = dayVerdict({ usd: 100, trades: 1, qty: 1, pts: 78 }, r80); assert.equal(w.ok, true, '78 puntos está dentro de la regla'); w = dayVerdict({ usd: 100, trades: 1, qty: 1, pts: 80 }, r80); assert.equal(w.ok, true);
+    w = dayVerdict({ usd: 100, trades: 1, qty: 1, pts: 95 }, r80); assert.equal(w.ok, false); assert.match(w.issues[0], /1 a 80/); w = dayVerdict({ usd: 100, trades: 1, qty: 1, pts: 95, strong: 'si' }, r80); assert.equal(w.ok, true, 'con caída muy fuerte se permite'); assert.equal(w.notes.length, 1);
+    const rr = dayRecords({ '2026-12-08': { usd: 5, pts: '78', strong: 'si', ses: 'asia' }, '2026-12-09': { usd: 5, ses: 'marte' } }, []); assert.equal(rr['2026-12-08'].pts, 78); assert.equal(rr['2026-12-08'].ses, 'asia'); assert.equal(rr['2026-12-09'].ses, ''); assert.equal(rr['2026-12-09'].pts, 0); }
   assert.equal(dayRecords({ '2026-12-07': { usd: -209.5, chop: 'si' } }, [])['2026-12-07'].chop, 'si'); assert.equal(dayRecords({ '2026-12-07': { usd: 1, chop: 'x' } }, [])['2026-12-07'].chop, '');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
   assert.match(d, /dayRecords\(store\.get\("nq2\.days"/); assert.match(d, /id="d-day"/);

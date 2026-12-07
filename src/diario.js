@@ -11,6 +11,8 @@ const D_CHECK = [
   ["mind", "Dormí bien y estoy tranquilo; si no, reduzco tamaño o no opero"],
   ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
   ["chop", "Si el precio está choppy (velas solapadas, sin dirección, cruzando el VWAP una y otra vez), no entro"],
+  ["asia", "Sesión de Asia: solo la opero si el mercado lo permite (hay rango y dirección; si está parado o choppy, no)"],
+  ["pts", "Cada operación mide de 1 a 80 puntos (78 de referencia); más de 80 solo con una caída muy fuerte"],
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 

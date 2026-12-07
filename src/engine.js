@@ -209,6 +209,9 @@ function tpsl() {
     if (r.n < 1) { lines.push(o.c === "NQ" ? "El stop no cabe en tu riesgo con NQ. Prueba MNQ." : "El stop no cabe en tu riesgo ni con 1 MNQ. No es tu operación."); cls = "no"; }
     if (o.gamma === "neg" && o.buf < 16) lines.push("Gamma negativa: el NQ barre más. Considera un colchón de 16 ticks o más.");
     if (MARKET.atr14 && r.riskPts > MARKET.atr14 / 4) lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos, más de la cuarta parte del rango diario medio (${MARKET.atr14}). Para una operación intradía es muy amplio: revisa la estructura.`);
+    { const cap = typeof DAY_RULES !== "undefined" ? DAY_RULES.maxPts : 0, far = cap ? r.tps.filter(t => t.pts > cap) : [];
+      if (cap && r.riskPts > cap) { lines.push(`El stop mide ${r.riskPts.toFixed(2)} puntos: tu regla es de 1 a ${cap} por operación (${DAY_RULES.refPts} de referencia), salvo caída muy fuerte.`); cls = "no"; }
+      if (far.length) lines.push(`Objetivo a ${far.map(t => t.pts.toFixed(2)).join(" y ")} puntos: pasa de los ${cap} de tu regla; solo cabe si hay una caída muy fuerte.`); }
     if (cls === "go") lines.unshift("La operación cumple las reglas. Coloca stop y objetivos antes de entrar.");
     $("#res").innerHTML = `<div class="out fill">
       <div><small>Stop loss</small><b class="down">${m2(r.sl)}</b></div>
