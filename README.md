@@ -82,7 +82,7 @@ Para pasar de cero a leer una sesión del Nasdaq con método: teoría de subasta
 | <img src="docs/img/diario.png" alt="Diario con calendario al payout"> | <img src="docs/img/movil.png" alt="Calendario en pantalla estrecha" width="300"> |
 
 - **Resultado del día con capturas.** Adjuntas la captura de tu plataforma; la página lee en ella el resultado y el saldo, te lo propone y tú lo confirmas. La imagen no sale de tu navegador.
-- **Colores y reglas.** Verde si el día llegó a tu mínimo, amarillo si fue positivo pero corto, rojo si cerró en pérdida. Una marca ⚠ señala el día que rompió una regla: pérdida diaria máxima, máximo de operaciones, máximo de contratos, operación sin stop, entrada con el precio choppy u operación de más de 80 puntos sin una caída muy fuerte.
+- **Colores y reglas.** Verde si el día llegó a tu mínimo, amarillo si fue positivo pero corto, rojo si cerró en pérdida. Una marca ⚠ señala el día que rompió una regla: pérdida diaria máxima, máximo de operaciones, máximo de contratos, operación sin stop, entrada con el precio choppy u operación de más de 80 puntos sin que las condiciones de mercado lo permitan.
 - **Plan que se rehace solo.** Tres tramos (recuperar, pasar la evaluación, ganar el payout) repartidos en días hábiles de CME. Con cada resultado guardado, lo que falta se reparte otra vez entre los días que quedan.
 - **Mi estrategia.** Escribes tus reglas (meta y pérdida máxima diarias, riesgo por operación, objetivo en R, aciertos esperados) y la página calcula contratos, stop y objetivo, y avisa con números si la meta no cuadra con esas reglas.
 
