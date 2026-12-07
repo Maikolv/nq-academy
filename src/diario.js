@@ -12,7 +12,7 @@ const D_CHECK = [
   ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
   ["chop", "Si el precio está choppy (velas solapadas, sin dirección, cruzando el VWAP una y otra vez), no entro"],
   ["asia", "Sesión de Asia: solo la opero si el mercado lo permite (hay rango y dirección; si está parado o choppy, no)"],
-  ["pts", "Objetivo de 80 puntos por operación, sin importar el precio; más de 80 solo si las condiciones de mercado lo permiten"],
+  ["pts", "Objetivo de 87.5 puntos por operación, sin importar el precio; más de 87.5 solo si las condiciones de mercado lo permiten"],
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
