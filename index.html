@@ -2610,7 +2610,9 @@ function payoutPlan(cfg, byDay, today) {
   while ((sim < b[2] || (goals[2] > 0 && e < c.needDays)) && guard++ < 500) {
     const p = phaseOf(sim); let target;
     if (p < 2) target = Math.min(c.daily, b[1] - sim);
-    else { const R = Math.max(0, b[2] - sim), n = Math.max(c.needDays - e, Math.ceil(R / c.payDaily), 1); target = Math.max(c.minDay, Math.ceil(R / n)); e++; }
+    else { // meta exacta del día y el resto al final; solo se reparte en partes iguales si así no saldrían los días efectivos que faltan
+      const R = Math.max(0, b[2] - sim), need = c.needDays - e, fixed = Math.min(c.payDaily, R), n = Math.max(need, Math.ceil(R / c.payDaily), 1);
+      target = R - fixed < (need - 1) * c.minDay || (need > 0 && fixed < c.minDay) ? Math.max(c.minDay, Math.ceil(R / n)) : fixed; e++; }
     days.push({ date: d, phase: p, target, cross: p === 0 && sim + target > b[0] }); sim += target; d = free(payoutNextDay(d));
   }
   const proj = days.filter(x => x.target != null);
