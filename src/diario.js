@@ -133,7 +133,7 @@ function agendaHtml(today) {
 /* ---- Calendario al payout: tres tramos con meta diaria ---- */
 // Reparte tres tramos (recuperar, pasar la evaluación, ganar el payout) en días hábiles. Los días con operaciones anotadas cuentan con su
 // resultado real; los demás se proyectan con la meta diaria. Recuperar y evaluación van seguidos (misma cuenta); el payout empieza en día nuevo.
-const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 2000, payDaily: 200, payMax: 350, share: 0.5, minDay: 100, needDays: 5 };
+const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 2000, payDaily: 350, payMax: 350, share: 0.5, minDay: 100, needDays: 5 };
 const PAYOUT_NAMES = ["Recuperar la cuenta", "Pasar la evaluación", "Ganar el payout máximo"];
 const PAYOUT_OFF = ["12-25", "01-01"];
 // Día hábil: lunes a viernes y sin cierre de CME a media mañana de Nueva York. Usa el calendario de festivos del sitio (cubre Viernes Santo y los festivos
