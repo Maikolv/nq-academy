@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-07T08:50:35.246Z",
- "date": "2026-12-07 08:50 UTC",
+ "updatedAt": "2026-12-08T00:41:19.239Z",
+ "date": "2026-12-08 00:41 UTC",
  "videos": [
   {
    "id": "DQ7wyvWnSYw",
@@ -242,56 +242,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-20T12:20:35Z",
    "publishedAt": "2026-11-20T12:20:35Z"
-  },
-  {
-   "id": "RRJ-uw9St3Q",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-20T03:46:39Z",
-   "publishedAt": "2026-11-20T03:46:39Z"
-  },
-  {
-   "id": "hOWqolZiz-Q",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-17T09:26:47Z",
-   "publishedAt": "2026-11-17T09:26:47Z"
-  },
-  {
-   "id": "fXcjv5fiMRw",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-13T15:55:32Z",
-   "publishedAt": "2026-11-13T15:55:23Z"
-  },
-  {
-   "id": "Azl6N0Z9LD0",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-13T14:23:07Z",
-   "publishedAt": "2026-11-13T14:23:07Z"
-  },
-  {
-   "id": "hHIWe8tOlTs",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-12T13:55:30Z",
-   "publishedAt": "2026-11-12T13:55:35Z"
   },
   {
    "id": "DUrafSaXjps",

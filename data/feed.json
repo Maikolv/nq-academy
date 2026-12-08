@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-07T08:50:36.247Z",
+ "updatedAt": "2026-12-08T00:41:20.292Z",
  "videos": [
   {
    "id": "DQ7wyvWnSYw",
@@ -110,14 +110,14 @@
    "src": "Forex Trading"
   },
   {
-   "id": "Wuenxb_6iIE",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "id": "5-6rfLN7UjE",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "d": "2026-12-01",
    "src": "Forex Trading"
   },
   {
-   "id": "5-6rfLN7UjE",
-   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "id": "Wuenxb_6iIE",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "d": "2026-12-01",
    "src": "Forex Trading"
   },
@@ -206,12 +206,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "RRJ-uw9St3Q",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "d": "2026-11-20",
-   "src": "Forex Trading"
-  },
-  {
    "id": "42RCgyN7Gms",
    "t": "HD 02 - 11/18/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
    "d": "2026-11-19",
@@ -248,12 +242,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "hOWqolZiz-Q",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "d": "2026-11-17",
-   "src": "Forex Trading"
-  },
-  {
    "id": "Btl9MtvB3rs",
    "t": "HD 01 - 11/13/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
    "d": "2026-11-14",
@@ -278,18 +266,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "fXcjv5fiMRw",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "d": "2026-11-13",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "Azl6N0Z9LD0",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "d": "2026-11-13",
-   "src": "Forex Trading"
-  },
-  {
    "id": "Z_LunHag2LU",
    "t": "HD 02 - 11/11/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
    "d": "2026-11-12",
@@ -298,12 +274,6 @@
   {
    "id": "oxHljVt1E3w",
    "t": "HD 01 - 11/11/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
-   "d": "2026-11-12",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "hHIWe8tOlTs",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
    "d": "2026-11-12",
    "src": "Forex Trading"
   },
