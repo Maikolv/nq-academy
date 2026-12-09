@@ -1,6 +1,18 @@
 {
- "updatedAt": "2026-12-08T23:59:41.570Z",
+ "updatedAt": "2026-12-09T05:56:07.557Z",
  "videos": [
+  {
+   "id": "pfXJjJan6q4",
+   "t": "HD 02 - 12/08/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-09",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "Ye8bhOyeNGg",
+   "t": "HD 01 - 12/08/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-09",
+   "src": "Forex Trading"
+  },
   {
    "id": "0Fb7QkNCX7o",
    "t": "HD 02 - 12/07/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
@@ -371,18 +383,6 @@
    "id": "bNOpTWDFS88",
    "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "d": "2026-11-03",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "0vaIVy9FFS8",
-   "t": "HD 02 - 11/2/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
-   "d": "2026-11-03",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "N2Stgk8vQZo",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "d": "2026-10-30",
    "src": "Forex Trading"
   },
   {

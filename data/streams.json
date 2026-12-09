@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-08T23:59:40.749Z",
- "date": "2026-12-08 23:59 UTC",
+ "updatedAt": "2026-12-09T05:56:06.991Z",
+ "date": "2026-12-09 05:56 UTC",
  "videos": [
   {
    "id": "DQ7wyvWnSYw",
@@ -262,16 +262,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-02T22:52:58Z",
    "publishedAt": "2026-11-03T09:32:58Z"
-  },
-  {
-   "id": "N2Stgk8vQZo",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-10-29T13:39:23Z",
-   "publishedAt": "2026-10-30T03:42:28Z"
   }
  ]
 }
