@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-10T01:40:39.663Z",
- "date": "2026-12-10 01:40 UTC",
+ "updatedAt": "2026-12-10T04:02:21.862Z",
+ "date": "2026-12-10 04:02 UTC",
  "videos": [
   {
    "id": "u_rZx3GHl_w",
@@ -242,26 +242,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-20T21:35:23Z",
    "publishedAt": "2026-11-21T01:14:59Z"
-  },
-  {
-   "id": "Jy7QdydthyA",
-   "t": "ES/SPX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-20T14:33:43Z",
-   "publishedAt": "2026-11-20T14:33:27Z"
-  },
-  {
-   "id": "6hpRWgHeZhw",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-20T12:20:35Z",
-   "publishedAt": "2026-11-20T12:20:35Z"
   },
   {
    "id": "DUrafSaXjps",
