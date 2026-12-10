@@ -1,8 +1,20 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-09T11:54:24.223Z",
+ "updatedAt": "2026-12-10T01:40:41.344Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Federal Reserve issues FOMC statement",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+   "publishedAt": "2026-12-09T19:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
+  {
+   "title": "Federal Reserve Board and Federal Open Market Committee release economic projections from the December 8-9 FOMC meeting",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209b.htm",
+   "publishedAt": "2026-12-09T19:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Supervision and Regulation",
    "url": "https://www.federalreserve.gov/newsevents/testimony/bowman20261201a.htm",
@@ -169,18 +181,6 @@
    "title": "Federal Reserve announces the leadership and objectives of its task forces to advance the conduct of monetary policy",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm",
    "publishedAt": "2026-07-09T19:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Minutes of the Federal Open Market Committee, June 16-17, 2026",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260708a.htm",
-   "publishedAt": "2026-07-08T18:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Federal Reserve issues FOMC statement",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
-   "publishedAt": "2026-06-17T18:00:00.000Z",
    "source": "Federal Reserve Board"
   }
  ]

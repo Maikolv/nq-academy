@@ -1,27 +1,27 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-09T11:54:22.467Z",
- "date": "2026-12-09 11:54 UTC",
+ "updatedAt": "2026-12-10T01:40:39.663Z",
+ "date": "2026-12-10 01:40 UTC",
  "videos": [
   {
-   "id": "DQ7wyvWnSYw",
+   "id": "u_rZx3GHl_w",
    "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
    "live": true,
    "upcoming": false,
    "members": null,
    "status": "live",
-   "scheduledStartTime": "2026-12-06T23:28:51Z",
-   "publishedAt": "2026-12-06T23:28:52Z"
+   "scheduledStartTime": "2026-12-09T22:47:54Z",
+   "publishedAt": "2026-12-09T22:48:02Z"
   },
   {
-   "id": "PNus-55nOh4",
+   "id": "hIUzZdql7GQ",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "live": true,
    "upcoming": false,
    "members": null,
    "status": "live",
-   "scheduledStartTime": "2026-12-06T23:18:54Z",
-   "publishedAt": "2026-12-06T23:18:55Z"
+   "scheduledStartTime": "2026-12-09T22:46:40Z",
+   "publishedAt": "2026-12-09T22:46:48Z"
   },
   {
    "id": "25c5iatUlvM",
@@ -72,6 +72,26 @@
    "status": "live",
    "scheduledStartTime": "2026-12-01T19:58:28Z",
    "publishedAt": "2026-12-01T19:58:24Z"
+  },
+  {
+   "id": "DQ7wyvWnSYw",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-06T23:28:51Z",
+   "publishedAt": "2026-12-06T23:28:52Z"
+  },
+  {
+   "id": "PNus-55nOh4",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-06T23:18:54Z",
+   "publishedAt": "2026-12-06T23:18:55Z"
   },
   {
    "id": "bVMXbLBjCes",
