@@ -1109,7 +1109,10 @@ test('Actualizador: se repite dentro de la sesión y no pierde datos si otro emp
 
 test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo propio del payout y semanas', () => {
   const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
-  const { payoutPlan, payoutNextDay, payoutWeeks } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay,payoutWeeks})');
+  const { payoutPlan, payoutNextDay, payoutWeeks, payoutCushion } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay,payoutWeeks,payoutCushion})');
+  assert.equal(payoutCushion({ recover: 573.5 }, 843, 200), null, 'sin piso no hay colchón');
+  { const k = payoutCushion({ size: 25000, recover: 573.5, floor: 24270 }, 843, 200); assert.equal(k.bal, 25269.5); assert.equal(k.room, 999.5); assert.equal(k.cls, 'up');
+    assert.equal(payoutCushion({ recover: 573.5, floor: 24270 }, 220, 200).cls, 'am', 'caben menos de dos pérdidas diarias'); assert.equal(payoutCushion({ recover: 573.5, floor: 24270 }, 0, 200).cls, 'down'); }
   assert.equal(payoutNextDay('2026-12-04'), '2026-12-07', 'salta el fin de semana'); assert.equal(payoutNextDay('2026-12-24'), '2026-12-28', 'salta Navidad y el fin de semana');
   let p = payoutPlan({}, {}, '2026-12-04');
   assert.equal(p.days.map(d => d.target).join(), '350,350,350,350,350,350,350,350,350,350,250'); assert.equal(p.days[0].date, '2026-12-07'); assert.equal(p.end, '2026-12-21');
