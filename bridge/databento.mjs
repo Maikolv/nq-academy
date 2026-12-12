@@ -6,16 +6,30 @@
 //
 // REGLA: nada que tenga cargo se pide sin que una persona escriba «AUTORIZO» y el importe en el teclado.
 // No hay opción para saltárselo, y si la entrada no es un teclado (un programa, una tarea automática) se niega.
+// Tope total de 125 USD (el crédito gratis) entre todas las compras hechas con este programa; se anotan en LEDGER.
+// Solo pide NQ de 9:30 a 16:00 de Nueva York, día por día: lo que usa F10, sin pagar la noche.
 // La clave se lee de la variable DATABENTO_API_KEY: no se guarda ni se muestra.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
 const API = 'https://hist.databento.com/v0/', ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TOPE = 125, LEDGER = path.join(os.homedir(), 'nq-databento-gastos.json');
 const NY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const ny = ms => { const p = Object.fromEntries(NY.formatToParts(new Date(ms)).map(x => [x.type, x.value])); return { day: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute }; };
 const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+
+// Días de lunes a viernes con su apertura y cierre de Nueva York en UTC (el horario de verano mueve la hora).
+export function sessionsBetween(start, end) {
+  const out = [];
+  for (let d = Date.parse(start); d <= Date.parse(end); d += 864e5) {
+    if ([0, 6].includes(new Date(d).getUTCDay())) continue;
+    const open = [13.5, 14.5].map(h => d + h * 36e5).find(t => ny(t).min === 570); out.push({ start: new Date(open).toISOString().slice(0, 19), end: new Date(open + 390 * 6e4).toISOString().slice(0, 19) });
+  }
+  return out;
+}
 
 // CSV de Databento (ohlcv-1m) → sesiones de 9:30 a 16:00 de Nueva York con el formato de data/replay.json.
 export function sessionsFromCsv(csv) {
@@ -36,7 +50,7 @@ async function askKeyboard(text) {
   try { return await rl.question(text); } finally { rl.close(); }
 }
 
-export async function run(args, { request = fetch, ask = askKeyboard, env = process.env, now = Date.now(), log = console.log } = {}) {
+export async function run(args, { request = fetch, ask = askKeyboard, env = process.env, now = Date.now(), log = console.log, ledger = LEDGER } = {}) {
   const [start, end, out] = args, key = env.DATABENTO_API_KEY;
   if (args.length < 2 || args.length > 3 || !isDay(start) || !isDay(end) || start > end) throw new Error('Uso: node bridge/databento.mjs AAAA-MM-DD AAAA-MM-DD [archivo.json]');
   if (end >= ny(now).day) throw new Error('La última fecha debe ser anterior a hoy: el día en curso necesita un plan con datos en vivo.');
@@ -49,22 +63,35 @@ export async function run(args, { request = fetch, ask = askKeyboard, env = proc
     fs.accessSync(path.dirname(file), fs.constants.W_OK);
   }
   // NQ.v.0: el contrato con más volumen de cada día, con sus precios originales (sin ajustar el cambio de contrato).
-  const query = { dataset: 'GLBX.MDP3', symbols: 'NQ.v.0', stype_in: 'continuous', schema: 'ohlcv-1m', start: `${start}T13:30`, end: `${end}T21:00` };
+  const query = { dataset: 'GLBX.MDP3', symbols: 'NQ.v.0', stype_in: 'continuous', schema: 'ohlcv-1m' };
+  const bought = fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')) : [], spent = bought.reduce((a, b) => a + b.usd, 0);
+  if (!Number.isFinite(spent)) throw new Error(`No puedo leer lo ya gastado en ${ledger}. No se compró nada.`);
   const headers = { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
   const call = async (url, init) => { const r = await request(url, { ...init, headers, redirect: 'error' }), text = await r.text(); if (!r.ok) throw new Error(`Databento respondió ${r.status}: ${text.slice(0, 300)}`); return text; };
 
-  const answer = (await call(`${API}metadata.get_cost?${new URLSearchParams(query)}`)).trim(), cost = answer === '' ? NaN : Number(answer);
-  if (!Number.isFinite(cost) || cost < 0) throw new Error('Databento no devolvió un costo válido. No se descargó nada.');
+  let cost = 0; const days = [];
+  for (const day of sessionsBetween(start, end)) {
+    const answer = (await call(`${API}metadata.get_cost?${new URLSearchParams({ ...query, ...day })}`)).trim(), c = answer === '' ? NaN : Number(answer);
+    if (!Number.isFinite(c) || c < 0) throw new Error('Databento no devolvió un costo válido. No se descargó nada.');
+    if (c > 0) { cost += c; days.push(day); }
+  }
   const price = (Math.ceil(cost * 100) / 100).toFixed(2);
-  log(`NQ, velas de 1 minuto, del ${start} al ${end}: ${price} USD, costo estimado por Databento. Sale de tu crédito o de tu tarjeta.`);
+  log(`NQ, velas de 1 minuto, de 9:30 a 16:00, del ${start} al ${end} (${days.length} días): ${price} USD, costo estimado por Databento. Sale de tu crédito o de tu tarjeta.\nComprado antes con este programa: ${spent.toFixed(2)} de ${TOPE} USD.`);
   if (!file) { log('Solo era una consulta: no se compró nada.'); return 'consulta'; }
 
+  if (!days.length) throw new Error('No hay datos en esas fechas. No se compró nada.');
+  if (spent + +price > TOPE) throw new Error(`Pasaría el tope de ${TOPE} USD. No se compró nada.`);
   const typed = await ask(`Para comprarlo escribe exactamente: AUTORIZO ${price}\n> `);
   if (typed === null) throw new Error('La autorización solo se acepta escrita en un teclado. No se compró nada.');
   if (typed.trim() !== `AUTORIZO ${price}`) { log('Sin autorización: no se compró nada.'); return 'rechazado'; }
 
-  const csv = await call(`${API}timeseries.get_range`, { method: 'POST', body: new URLSearchParams({ ...query, encoding: 'csv', pretty_px: 'true', pretty_ts: 'true' }) });
-  fs.writeFileSync(raw, csv, { flag: 'wx' }); // lo pagado se guarda tal cual antes de convertirlo
+  fs.writeFileSync(ledger, JSON.stringify([...bought, { date: new Date(now).toISOString(), from: start, to: end, usd: +price }], null, 1)); // se anota antes de pedir: si algo falla, cuenta de más y no de menos
+  let csv = '';
+  for (const day of days) {
+    let part; try { part = await call(`${API}timeseries.get_range`, { method: 'POST', body: new URLSearchParams({ ...query, ...day, encoding: 'csv', pretty_px: 'true', pretty_ts: 'true' }) }); } catch (e) { throw new Error(`Se cortó en ${day.start.slice(0, 10)}; lo anterior quedó en ${raw}. ${e.message}`); }
+    part = part.trim() + '\n'; if (csv) part = part.slice(part.indexOf('\n') + 1);
+    fs.appendFileSync(raw, part); csv += part; // lo pagado se guarda día por día, antes de convertirlo
+  }
   const sessions = sessionsFromCsv(csv); if (!sessions.length) throw new Error(`No hay sesiones completas en esas fechas. Lo descargado quedó en ${raw}.`);
   fs.writeFileSync(file, JSON.stringify({ source: 'Databento · GLBX.MDP3 · NQ.v.0 en velas de 1 minuto, sesión regular · uso personal', date: sessions.at(-1).date, sessions }), { flag: 'wx' });
   log(`${sessions.length} sesiones guardadas en ${file}.\nÁbrelas con: node bridge/puente.mjs --sesiones "${file}"`); return 'descargado';

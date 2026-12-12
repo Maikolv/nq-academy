@@ -75,6 +75,8 @@ Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe h
 
 **Ninguna compra se hace sola.** Con dos fechas solo consulta el costo. Con un archivo de destino muestra el costo y espera a que escribas `AUTORIZO` y el importe exacto. No existe una opción para saltarse ese paso, y se niega si no hay un teclado delante. El crédito gratis también cuenta como gasto.
 
+**Tope de 125 USD.** El programa suma lo que compras con él en `nq-databento-gastos.json`, en tu carpeta de usuario, y se niega a pasar de 125 USD en total. No ve lo que compres desde la web de Databento: pon allí también un límite mensual en **Billing → Usage-based access → Manage**, porque sin él la cuenta queda sin límite.
+
 1. Crea tú la cuenta y la clave en [Databento](https://databento.com/pricing). En PowerShell, guarda la clave solo para esa ventana (no la pegues en el chat ni en un archivo):
 
    ```powershell
@@ -99,7 +101,7 @@ Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe h
    node bridge/puente.mjs --sesiones C:/datos-locales/nq.json
    ```
 
-Solo trae NQ en velas de un minuto, de 9:30 a 16:00 de Nueva York. El perfil, el delta y el footprint siguen siendo estimados. El precio es el original de cada contrato, así que entre una sesión y otra puede haber un salto por el cambio de vencimiento. Junto al archivo queda una copia `.csv` de lo descargado, para no pagarlo dos veces.
+Solo pide y paga NQ en velas de un minuto, de 9:30 a 16:00 de Nueva York, día por día; un año son unas 250 consultas y puede tardar varios minutos. El perfil, el delta y el footprint siguen siendo estimados. El precio es el original de cada contrato, así que entre una sesión y otra puede haber un salto por el cambio de vencimiento. Junto al archivo queda una copia `.csv` de lo descargado, para no pagarlo dos veces.
 
 ## Abrir el puente desde la página publicada
 

@@ -823,13 +823,14 @@ test('Práctica: la fuente local solo acepta direcciones del propio equipo y sus
 });
 
 test('Databento: consulta el costo y nunca compra sin autorización escrita', async () => {
-  const { run, sessionsFromCsv } = await import('../bridge/databento.mjs'), os = await import('node:os'), path = await import('node:path');
+  const { run, sessionsFromCsv, sessionsBetween } = await import('../bridge/databento.mjs'), os = await import('node:os'), path = await import('node:path');
   const bar = i => `${new Date(Date.parse('2026-12-01T14:30:00Z') + i * 60000).toISOString().replace('000Z', '000000000Z')},33,1,9,27000.250000000,27010,26990.5,27005,${100 + i}`;
   const csv = 'ts_event,rtype,publisher_id,instrument_id,open,high,low,close,volume\n' + [-1, ...Array(390).keys(), 390].map(bar).join('\n') + '\n';
   const s = sessionsFromCsv(csv); assert.equal(s.length, 1); assert.equal(s[0].date, '2026-12-01'); assert.equal(s[0].bars.length, 390, 'solo de 9:30 a 16:00'); assert.equal(s[0].bars[0], '570,27000.25,27010,26990.5,27005,100');
   assert.equal(sessionsFromCsv(csv.split('\n').slice(0, 60).join('\n')).length, 0, 'una sesión incompleta no entra'); assert.throws(() => sessionsFromCsv('a,b\n1,2'), /columna/);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nq-db-')), file = path.join(dir, 'nq.json'), key = 'db-secreta'; let calls = [], said = [];
-  const go = (args, typed, cost = '1.231') => { calls = []; said = []; return run(args, { env: { DATABENTO_API_KEY: key }, now: Date.parse('2026-12-12T18:00:00Z'), log: t => said.push(t), ask: async () => typed, request: async (url, init) => { calls.push(String(url).match(/v0\/([\w.]+)/)[1]); return { ok: true, status: 200, text: async () => (String(url).includes('get_cost') ? cost : csv) }; } }); };
+  assert.deepEqual(sessionsBetween('2026-10-30', '2026-11-02'), [{ start: '2026-10-30T13:30:00', end: '2026-10-30T20:00:00' }, { start: '2026-11-02T14:30:00', end: '2026-11-02T21:00:00' }], 'sin fin de semana ni noche, con cambio de horario');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nq-db-')), ledger = path.join(dir, 'gastos.json'), file = path.join(dir, 'nq.json'), key = 'db-secreta'; let calls = [], said = [];
+  const go = (args, typed, cost = '1.231') => { calls = []; said = []; return run(args, { ledger, env: { DATABENTO_API_KEY: key }, now: Date.parse('2026-12-12T18:00:00Z'), log: t => said.push(t), ask: async () => typed, request: async (url, init) => { calls.push(String(url).match(/v0\/([\w.]+)/)[1]); return { ok: true, status: 200, text: async () => (String(url).includes('get_cost') ? cost : csv) }; } }); };
   try {
     const days = ['2026-12-01', '2026-12-01'];
     assert.equal(await go(days, 'AUTORIZO 1.24'), 'consulta'); assert.deepEqual(calls, ['metadata.get_cost'], 'sin archivo solo consulta'); assert.match(said[0], /1\.24 USD/);
@@ -839,8 +840,12 @@ test('Databento: consulta el costo y nunca compra sin autorización escrita', as
     await assert.rejects(go([...days, fileURLToPath(new URL('../data/x.json', import.meta.url))], 'AUTORIZO 1.24'), /fuera del repositorio/); assert.equal(calls.length, 0);
     await assert.rejects(go(['2026-12-01', '2026-12-12'], ''), /anterior a hoy/); await assert.rejects(go(['2026-02-30', '2026-03-01'], ''), /Uso/);
     assert.equal(fs.readdirSync(dir).length, 0, 'sin autorización no se escribe nada');
+    await assert.rejects(go([...days, file], 'AUTORIZO 125.01', '125.01'), /tope de 125/); assert.deepEqual(calls, ['metadata.get_cost'], 'el tope manda aunque se autorice');
     assert.equal(await go([...days, file], 'AUTORIZO 1.24'), 'descargado'); assert.deepEqual(calls, ['metadata.get_cost', 'timeseries.get_range']); assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).sessions[0].bars.length, 390); assert.ok(fs.existsSync(file + '.csv')); assert.ok(!said.join().includes(key));
     await assert.rejects(go([...days, file], 'AUTORIZO 1.24'), /Ya existe/); assert.equal(calls.length, 0, 'no se paga dos veces');
+    await assert.rejects(go([...days, path.join(dir, 'b.json')], 'AUTORIZO 124.00', '124'), /tope de 125/, 'el tope suma las compras anteriores');
+    assert.equal(await go(['2026-12-01', '2026-12-02', path.join(dir, 'c.json')], 'AUTORIZO 2.47'), 'descargado'); assert.equal(calls.length, 4); assert.equal(fs.readFileSync(path.join(dir, 'c.json.csv'), 'utf8').match(/ts_event/g).length, 1, 'una sola cabecera');
+    fs.writeFileSync(ledger, '[{}]'); await assert.rejects(go(days, ''), /ya gastado/); assert.equal(calls.length, 0);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
