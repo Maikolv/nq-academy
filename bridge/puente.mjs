@@ -5,6 +5,7 @@
 //
 //   node bridge/puente.mjs --demo            datos de prueba (repite la última sesión guardada, no es el mercado)
 //   tu_programa | node bridge/puente.mjs     tu programa escribe una línea JSON por evento en la salida estándar
+//   node bridge/puente.mjs --sesiones x.json  repite en F10 las sesiones de tu archivo local (bridge/databento.mjs) en vez de las publicadas
 //   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
 //
 // Eventos de entrada (símbolo: NQ o ES; hora en milisegundos):
@@ -74,7 +75,8 @@ export function parseFrames(buf) {
 
 /* ---------- Servidor ---------- */
 function main() {
-  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo');
+  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
+  if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = normalize(m); if (!e) return false;
@@ -82,9 +84,10 @@ function main() {
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
-      if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
+      if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios
+      req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
       req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
-    const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null;
+    const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (own && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) sf.file = own;
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });

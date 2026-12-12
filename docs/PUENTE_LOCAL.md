@@ -69,6 +69,38 @@ node bridge/ninjatrader.mjs NQ "C:/datos-locales/nq.Last.txt" ES "C:/datos-local
 
 Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe hasta 720 velas por símbolo y el puente queda escuchando. El gráfico puede mostrar el historial cargado. El archivo no aporta operaciones nuevas, delta ni profundidad y, por tanto, no permite practicar con un mercado que se esté moviendo. Se verificó la conversión con filas de prueba, sin conectarse a una plataforma con datos de mercado.
 
+## Historial de Databento para repetir sesiones
+
+`bridge/databento.mjs` trae velas de un minuto de NQ de las fechas que elijas y las deja en un archivo de tu equipo, con el formato que usa F10 en el modo **Repetición**. Sirve para practicar y probar tus reglas sobre más sesiones de las diez que guarda la página.
+
+**Ninguna compra se hace sola.** Con dos fechas solo consulta el costo. Con un archivo de destino muestra el costo y espera a que escribas `AUTORIZO` y el importe exacto. No existe una opción para saltarse ese paso, y se niega si no hay un teclado delante. El crédito gratis también cuenta como gasto.
+
+1. Crea tú la cuenta y la clave en [Databento](https://databento.com/pricing). En PowerShell, guarda la clave solo para esa ventana (no la pegues en el chat ni en un archivo):
+
+   ```powershell
+   $env:DATABENTO_API_KEY = Read-Host "Clave de Databento"
+   ```
+
+2. Consulta el costo, sin comprar:
+
+   ```powershell
+   node bridge/databento.mjs 2026-11-02 2026-11-30
+   ```
+
+3. Si te parece bien, pide la descarga a una carpeta que ya exista fuera del repositorio y escribe la autorización:
+
+   ```powershell
+   node bridge/databento.mjs 2026-11-02 2026-11-30 C:/datos-locales/nq.json
+   ```
+
+4. Abre esas sesiones en `http://127.0.0.1:8765/#sim`:
+
+   ```powershell
+   node bridge/puente.mjs --sesiones C:/datos-locales/nq.json
+   ```
+
+Solo trae NQ en velas de un minuto, de 9:30 a 16:00 de Nueva York. El perfil, el delta y el footprint siguen siendo estimados. El precio es el original de cada contrato, así que entre una sesión y otra puede haber un salto por el cambio de vencimiento. Junto al archivo queda una copia `.csv` de lo descargado, para no pagarlo dos veces.
+
 ## Abrir el puente desde la página publicada
 
 Prueba del 30 de noviembre de 2026 en Windows. El puente escuchaba en `127.0.0.1:8765` y tenía seis velas de prueba por símbolo. Se seleccionó el puente en F10 y luego el modo **En vivo**.
