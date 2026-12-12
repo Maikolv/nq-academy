@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-11T19:12:03.869Z",
+ "updatedAt": "2026-12-12T04:26:53.167Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Cook, Continuous Improvement in Financial Stability Analysis",
+   "url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm",
+   "publishedAt": "2026-12-11T19:15:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Federal Reserve issues FOMC statement",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
@@ -127,12 +133,6 @@
    "title": "Minutes of the Board's discount rate meetings on August 17, September 9, and September 16, 2026",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261013a.htm",
    "publishedAt": "2026-10-13T18:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Waller, The Signaling Value of the Summary of Economic Projections",
-   "url": "https://www.federalreserve.gov/newsevents/speech/waller20261008a.htm",
-   "publishedAt": "2026-10-08T08:30:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
