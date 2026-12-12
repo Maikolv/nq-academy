@@ -122,7 +122,7 @@ function hoy() {
   const N = DY.qs.length, reach = dyReach(DY.heard, DY.picked); if (DY.sl == null || DY.sl > reach) DY.sl = reach; const sl = DY.sl, qi = sl - 1;
   const dots = [...Array(N + 2)].map((_, i) => `<button type="button" data-dysl="${i}" ${i > reach ? "disabled" : ""} class="${i === sl ? "on" : i < reach || (i === N + 1 && DY.spoke) ? "ok" : ""}" aria-label="Diapositiva ${i + 1} de ${N + 2}" ${i === sl ? 'aria-current="step"' : ""}></button>`).join("");
   const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
-  $("#app").innerHTML = `<div class="hoy"><section><h1>Lección de hoy</h1>
+  $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
   ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>

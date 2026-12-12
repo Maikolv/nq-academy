@@ -11,6 +11,8 @@ const D_CHECK = [
   ["mind", "Dormí bien y estoy tranquilo; si no, reduzco tamaño o no opero"],
   ["sim", "Plataforma lista: contrato correcto, tamaño por defecto y stop automático"],
   ["chop", "Si el precio está choppy (velas solapadas, sin dirección, cruzando el VWAP una y otra vez), no entro"],
+  ["sins", "Leí los 7 pecados capitales y hoy no los repito"],
+  ["permite", "Si el mercado no lo permite, no opero: quedarme fuera también es cumplir el plan"],
   ["asia", "Sesión de Asia: solo la opero si el mercado lo permite (hay rango y dirección; si está parado o choppy, no)"],
   ["pts", "Objetivo de 87.5 puntos por operación, sin importar el precio; más de 87.5 solo si las condiciones de mercado lo permiten"],
 ];
@@ -209,6 +211,7 @@ function diario() {
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
   <h2>Resultado del día · capturas y plan</h2><div id="d-day"></div>
+  <h2>Trades malos · los 7 pecados capitales</h2><div id="d-sins"></div>
   <h2>Calendario al payout</h2><div id="d-pay"></div>
   <h2>Operaciones</h2><div id="d-table"></div>
   <h2>Tu avance en cualquier equipo</h2><div id="d-sync"></div>
@@ -217,8 +220,8 @@ function diario() {
   const num = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
   const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda(); if (typeof syncWire === "function") syncWire();
   $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
-  const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-pay").innerHTML = payoutHtml(dToday()); $("#d-day").innerHTML = dayHtml(dToday()); dayThumbs(); $("#d-table").innerHTML = dTable(); check(); };
-  dayWire(() => draw());
+  const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-pay").innerHTML = payoutHtml(dToday()); $("#d-day").innerHTML = dayHtml(dToday()); $("#d-sins").innerHTML = sinHtml(); dayThumbs(); $("#d-table").innerHTML = dTable(); check(); };
+  dayWire(() => draw()); sinWire(() => { $("#d-sins").innerHTML = sinHtml(); });
   $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")), payout: Math.max(0, num("py-payout")), payDaily: Math.max(1, num("py-payday")), payMax: Math.max(1, num("py-paymax")), size: Math.max(0, num("py-size")), floor: Math.max(0, num("py-floor")) }); draw(); });
   const check = () => { $("#d-check").innerHTML = dChecklist();
     const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };

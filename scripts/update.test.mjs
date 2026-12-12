@@ -1189,6 +1189,17 @@ test('Sesión por dentro: perfil de volumen, subasta, delta y footprint estimado
   const L = dayLevels({ last: 100, high: 110, low: 90 }, [{ name: 'POC', price: 104, kind: 'v' }, { name: 'x', price: 0 }, null]); assert.equal(L.find(l => l.name === 'POC').dist, 4); assert.ok(!L.some(l => l.name === 'x'));
 });
 
+test('Trades malos: los 7 pecados, días malos y recuento', () => {
+  const src = fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
+  const { SINS, sinDays, sinCount } = vm.runInNewContext(src.slice(0, src.indexOf('/* ---- Capturas')) + ';({SINS,sinDays,sinCount})');
+  assert.equal(SINS.length, 7); assert.equal(new Set(SINS.map(s => s[0])).size, 7);
+  const v = { '2026-12-07': { color: 'r', ok: true }, '2026-12-08': { color: 'g', ok: true }, '2026-12-09': { color: 'g', ok: false } }, days = sinDays(v, d => v[d]);
+  assert.equal(days.join(), '2026-12-09,2026-12-07', 'pérdida o regla rota, del más reciente al más antiguo');
+  const c = sinCount({ '2026-12-07': ['fomo', 'venganza'], '2026-12-08': ['fomo'], '2026-12-09': 'fomo' }, days); assert.equal(c.fomo, 1, 'ni los días buenos ni lo mal guardado cuentan'); assert.equal(c.venganza, 1); assert.equal(c.duda, 0);
+  assert.equal(sinCount(null, days).fomo, 0);
+  for (const f of ['engine.js', 'diaria.js']) assert.match(fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), /sinBanner\(\)/);
+});
+
 test('Resultado del día: lectura de capturas, registro por día y color con reglas', () => {
   const src = fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
   const { shotNum, shotRead, dayRecords, dayVerdict } = vm.runInNewContext(src.slice(0, src.indexOf('/* ---- Capturas')) + ';({shotNum,shotRead,dayRecords,dayVerdict})');

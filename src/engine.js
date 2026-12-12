@@ -27,7 +27,7 @@ function render() { $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
   const st = l => (streak[l.id] || 0) >= 2 ? '<b class="up">DOMINADO</b>' : scores[l.id] != null ? `mejor nota ${scores[l.id]}% · ${streak[l.id] || 0}/2 aprobados seguidos` : "examen pendiente";
-  $("#app").innerHTML = `<h1>De cero a leer el flujo del Nasdaq</h1>
+  $("#app").innerHTML = `${sinBanner()}<h1>De cero a leer el flujo del Nasdaq</h1>
   <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y te pone una pregunta al instante. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
   <h2>Ruta de estudio</h2>
   ${LEVELS.map((l, i) => `<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}

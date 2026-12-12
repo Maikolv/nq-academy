@@ -42,6 +42,21 @@ function dayVerdict(rec, r) {
   return { color: usd < 0 ? "r" : usd >= r.min ? "g" : "y", ok: !issues.length, issues, notes };
 }
 
+// Los 7 pecados capitales del trading: clave, nombre, color, cómo se ve y qué hacer en su lugar.
+const SINS = [
+  ["confianza", "Exceso de confianza", "#b06cff", "Vienes de ganar y sientes que no puedes fallar.", "Una buena racha no cambia el plan: mismo tamaño y stop puesto siempre."],
+  ["codicia", "Codicia", "#ffd34d", "Ya llegaste a tu meta y quieres un poco más.", "Al llegar a la meta del día, se cierra. El objetivo no se alarga si el mercado no lo permite."],
+  ["sobreoperar", "Sobreoperar", "#ff6fa5", "Abres una operación tras otra sin que se cumpla tu plan.", "Tu máximo de operaciones es un tope, vayas ganando o perdiendo."],
+  ["fomo", "FOMO · miedo a quedarte fuera", "#4fe3b0", "El precio ya se movió y lo persigues.", "Si el movimiento se fue, se fue. Espera tu nivel: siempre hay otra sesión."],
+  ["apalancar", "Sobreapalancarte", "#ffb35c", "Subes contratos para ganar más rápido o recuperar.", `De 1 a ${DAY_RULES.maxQty} contratos. El tamaño se decide antes de abrir, nunca en medio de una pérdida.`],
+  ["venganza", "Venganza", "#ff4b45", "Acabas de perder y quieres quitárselo al mercado.", "Después de una pérdida, aléjate de la pantalla. Cerrar el día también es cumplir."],
+  ["duda", "Duda", "#6cc7ff", "Tu plan se cumple y no actúas, o mueves el stop por miedo.", "Lo que decidiste con calma se respeta. Si no tienes claro el plan, no hay operación."]
+];
+// Día malo: terminó en pérdida o rompió alguna regla. Del más reciente al más antiguo.
+function sinDays(recs, verdictOf) { return Object.keys(recs).sort().reverse().filter(d => { const v = verdictOf(d); return v.color === "r" || !v.ok; }); }
+// Cuántas veces se marcó cada pecado, contando solo los días que siguen siendo malos.
+function sinCount(marks, days) { const out = {}; for (const [k] of SINS) out[k] = days.filter(d => Array.isArray((marks || {})[d]) && marks[d].includes(k)).length; return out; }
+
 /* ---- Capturas en IndexedDB (solo en este navegador) ---- */
 function shotDb() { return new Promise((res, rej) => { const q = indexedDB.open("nq-academy", 1); q.onupgradeneeded = () => q.result.createObjectStore("shots", { keyPath: "id", autoIncrement: true }).createIndex("day", "day"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function shotTx(mode, fn) { const db = await shotDb(); return new Promise((res, rej) => { const tx = db.transaction("shots", mode), q = fn(tx.objectStore("shots")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
@@ -77,6 +92,35 @@ function dayHtml(today) {
      ${v.ok ? '<p class="up" style="margin:4px 0">Dentro del plan.</p>' : `<ul style="margin:4px 0;padding-left:18px">${v.issues.map(i => `<li class="down">${esc(i)}</li>`).join("")}</ul>`}${v.notes.map(n => `<p class="am" style="margin:4px 0">${esc(n)}</p>`).join("")}${r.note ? `<p style="margin:4px 0;overflow-wrap:anywhere">${esc(r.note)}</p>` : ""}
      <div data-shots="${d}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>${r.src === "día" ? `<button type="button" class="btn ghost" data-daydel="${d}" style="margin-top:8px">Borrar este día</button>` : ""}</div>`; }).join("")}</div>` : '<p class="dim">Todavía no hay días guardados.</p>'}`;
 }
+const sinSkull = (col, size) => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M16 3C9 3 5 8 5 14c0 4 1.500 6 4 7.500V26h14v-4.500c2.500-1.500 4-3.500 4-7.500 0-6-4-11-11-11Z"/><circle cx="11.500" cy="14.500" r="2.800" fill="${col}"/><circle cx="20.500" cy="14.500" r="2.800" fill="${col}"/><path d="m16 18-1.500 3h3ZM12.500 26v3M16 26v3M19.500 26v3"/></svg>`;
+function sinState() {
+  const recs = dayRecords(store.get("nq2.days", {}), journalStats(store.get("nq2.journal", [])).rows), plan = payoutPlan(store.get("nq2.payout", {}), Object.fromEntries(Object.entries(recs).map(([d, r]) => [d, r.usd])), dToday()), phase = Object.fromEntries(plan.days.map(x => [x.date, x.phase]));
+  const verdict = d => dayVerdict(recs[d], dayRules(phase[d] ?? 0, plan.c)), days = sinDays(recs, verdict), marks = store.get("nq2.sins", {}) || {};
+  return { recs, verdict, days, marks, count: sinCount(marks, days) };
+}
+// Recordatorio que abre la página (F0 y F1).
+function sinBanner() {
+  const { count } = sinState(), top = SINS.filter(s => count[s[0]] > 0).sort((a, b) => count[b[0]] - count[a[0]])[0];
+  return `<aside id="sin-top" aria-label="Recordatorio antes de operar" style="column-span:all;border:1px solid var(--down);border-left-width:3px;background:var(--panel);padding:10px 12px;margin-bottom:14px"><b class="down" style="letter-spacing:.06em">HOY NO LOS REPITAS · LOS 7 PECADOS CAPITALES DEL TRADING</b>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${SINS.map(([k, n, col]) => `<span style="flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:4px 6px;font-size:12.5px">${sinSkull(col, 20)}<span>${n.split(" ·")[0]}${count[k] ? ` <b class="down">×${count[k]}</b>` : ""}</span></span>`).join("")}</div>
+  ${top ? `<p style="margin:0 0 6px"><b class="am">El que más has repetido: ${top[1]}.</b> ${top[4]}</p>` : ""}
+  <p style="margin:0"><b class="am">Si el mercado no lo permite, no operes.</b> Choppy, sin dirección, o con una noticia fuerte encima: quedarte fuera también es cumplir el plan. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Ver mis trades malos</button></p></aside>`;
+}
+function sinHtml() {
+  const { recs, verdict, days, marks, count } = sinState();
+  return `<p class="dim">Aquí caen solos los días en pérdida y los que rompieron una regla. Marca qué pecado hubo en cada uno: el recuento sale en el recordatorio del inicio. Perder respetando el plan no es pecado; en ese caso no marques nada.</p>
+  <div class="grid fill">${SINS.map(([k, n, col, see, fix], i) => `<div class="box" style="border-color:${col}"><div style="display:flex;gap:10px;align-items:center">${sinSkull(col, 38)}<b style="color:${col}">${i + 1} · ${n}</b>${count[k] ? `<b class="down" style="margin-left:auto">×${count[k]}</b>` : ""}</div><p style="margin:8px 0 4px">${see}</p><p class="up" style="margin:0">${fix}</p></div>`).join("")}</div>
+  <h3>Mis trades malos</h3>${days.length ? `<div class="grid fill">${days.slice(0, 12).map(d => { const r = recs[d], v = verdict(d), on = Array.isArray(marks[d]) ? marks[d] : []; return `<div class="box" style="flex:1 1 300px"><b>${esc(d)}</b> <b class="${r.usd < 0 ? "down" : "up"}">${r.usd < 0 ? "−" : "+"}$${m2(Math.abs(r.usd))}</b>${v.issues.map(i => `<p class="down" style="margin:4px 0">${esc(i)}</p>`).join("")}${r.note ? `<p class="dim" style="margin:4px 0;overflow-wrap:anywhere">${esc(r.note)}</p>` : ""}<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${SINS.map(([k, n, col]) => `<button type="button" data-sin="${k}" data-sinday="${esc(d)}" aria-pressed="${on.includes(k)}" style="flex:1 1 auto;padding:6px 8px;cursor:pointer;border:1px solid ${on.includes(k) ? col : "var(--line)"};background:${on.includes(k) ? col : "var(--panel2)"};color:${on.includes(k) ? "#000" : "var(--fg)"}">${n.split(" ·")[0]}</button>`).join("")}</div></div>`; }).join("")}</div>` : '<p class="dim">No hay días malos guardados.</p>'}
+  <div class="verdict no"><b>Antes de la próxima:</b> si el mercado no lo permite, no operes. Un día sin operaciones deja tu cuenta igual; un día forzado no.</div>`;
+}
+function sinWire(redraw) {
+  $("#d-sins").addEventListener("click", e => {
+    const b = e.target.closest("[data-sin]"); if (!b) return;
+    const all = { ...store.get("nq2.sins", {}) }, d = b.dataset.sinday, k = b.dataset.sin, now = Array.isArray(all[d]) ? all[d] : [];
+    all[d] = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; if (!all[d].length) delete all[d];
+    store.set("nq2.sins", all); redraw(); $(`[data-sin="${k}"][data-sinday="${d}"]`)?.focus({ preventScroll: true });
+  });
+}
 // Miniaturas de las capturas guardadas: se cargan después de pintar, y se abren en grande al tocarlas.
 async function dayThumbs() {
   const root = $("#d-day"); if (!root) return;
@@ -104,7 +148,7 @@ function dayWire(redraw) {
   });
   root.addEventListener("click", async e => {
     const del = e.target.closest("[data-daydel]");
-    if (del) { if (!confirm("¿Borrar el resultado y las capturas del " + del.dataset.daydel + "?")) return; const d = { ...store.get("nq2.days", {}) }; delete d[del.dataset.daydel]; store.set("nq2.days", d); try { await shotDel(del.dataset.daydel); } catch (err) { /* sin capturas */ } return redraw(); }
+    if (del) { if (!confirm("¿Borrar el resultado y las capturas del " + del.dataset.daydel + "?")) return; const d = { ...store.get("nq2.days", {}) }; delete d[del.dataset.daydel]; store.set("nq2.days", d); const sn = { ...store.get("nq2.sins", {}) }; delete sn[del.dataset.daydel]; store.set("nq2.sins", sn); try { await shotDel(del.dataset.daydel); } catch (err) { /* sin capturas */ } return redraw(); }
     if (e.target.id !== "dy-save") return;
     const day = $("#dy-date").value, usd = shotNum($("#dy-usd").value), int = id => { const v = parseInt($("#dy-" + id).value, 10); return isFinite(v) && v >= 0 ? Math.min(v, 999) : null; };
     if (!/^\d{4}-\d\d-\d\d$/.test(day) || usd == null) return say("Pon el día y el resultado en dólares (por ejemplo −203 o 350).", "no");
