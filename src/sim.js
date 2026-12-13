@@ -111,7 +111,8 @@ function simBookStats(bids, asks) {
 function simFlowAdd(f, trades, coin) {
   let last = 0, lastT = 0, vol = 0;
   for (const t of trades) { if (t.coin !== coin) continue; const px = +t.px, sz = +t.sz, sg = t.side === "B" ? 1 : -1; if (!(px > 0 && sz > 0) || t.time < f.since) continue;
-    const mt = Math.floor(t.time / 60000) * 60000; if (mt !== f.mTs) { f.mTs = mt; f.mDelta = 0; }
+    const mt = Math.floor(t.time / 60000) * 60000; if (mt !== f.mTs) { f.mTs = mt; f.mDelta = 0; for (const k in f.fp) if (+k < mt - 30 * 60000) delete f.fp[k]; }
+    const m = (f.fp = f.fp || {})[mt] = f.fp[mt] || {}, c = m[Math.floor(px)] = m[Math.floor(px)] || [0, 0]; c[sg > 0 ? 1 : 0] += sz; // footprint del panel en vivo: por punto y minuto, última media hora
     f.cvd += sg * sz; f.mDelta += sg * sz; f.tape.unshift({ t: t.time, sg, px, sz }); last = px; lastT = t.time; vol += sz; }
   if (f.tape.length > 10) f.tape.length = 10; if (last) { f.hist.push(f.cvd); if (f.hist.length > 300) f.hist.shift(); }
   return { last, lastT, vol };
@@ -308,7 +309,7 @@ function simInfo() {
   let extra = box("Posición", "Sin posición");
   if (p) { const n = simNet({ ...p, stop: p.stop0, exit: b[4], fee: 0 }); extra = box("Posición", `${p.dir === "short" ? "Corto" : "Largo"} ${p.qty} ${p.c} · ${m2(p.entry)}`) + box("Resultado abierto", `${n.pts >= 0 ? "+" : ""}${m2(n.pts)} pts · ${n.r.toFixed(2)}R · $${m2(n.usd)}`, n.pts > 0 ? "up" : n.pts < 0 ? "down" : ""); }
   else if (o) extra = box("Orden pendiente", `${o.type === "limit" ? "Límite" : "Stop"} de ${o.dir === "short" ? "venta" : "compra"} · ${o.qty} ${o.c} en ${m2(o.price)}`, "am");
-  document.getElementById("sim-info").innerHTML = `<div class="out" style="margin-top:8px">${SIM.live ? box("Modo", SIM.liveErr >= 5 ? "Sin conexión" : "● En vivo", SIM.liveErr >= 5 ? "down" : "up") : ""}${box("Hora de Nueva York", simClock(b[0]))}${box(SIM.live ? (SIM.fam === "ES" ? "Precio S&P 500 (perp.)" : "Precio Nasdaq-100 (perp.)") : `Precio ${SIM.fam}`, m2(b[4]))}${SIM.live && SIM.ctx && SIM.ctx.other > 0 ? box(SIM.fam === "ES" ? "Nasdaq-100 (perp.)" : "S&P 500 (perp.)", m2(SIM.ctx.other)) + (SIM.ctx.vix > 0 ? box("VIX (perp.)", m2(SIM.ctx.vix)) : "") : ""}${box("VWAP", m2(vw))}${box("Frente al VWAP", (b[4] >= vw ? "+" : "") + m2(b[4] - vw) + " pts", b[4] >= vw ? "up" : "down")}${extra}</div>${SIM.msg ? `<div class="verdict ${SIM.msgOk ? "go" : "no"}" role="status">${SIM.msg}</div>` : ""}`;
+  document.getElementById("sim-info").innerHTML = `<div class="out" style="margin-top:8px">${SIM.live ? box("Modo", SIM.liveErr >= 5 ? "Sin conexión" : "● En vivo", SIM.liveErr >= 5 ? "down" : "up") : ""}${box("Hora de Nueva York", simClock(b[0]))}${box(SIM.live && SIM.feedSrc === "hl" ? (SIM.fam === "ES" ? "Precio S&P 500 (perp.)" : "Precio Nasdaq-100 (perp.)") : `Precio ${SIM.fam}`, m2(b[4]))}${SIM.live && SIM.ctx && SIM.ctx.other > 0 ? box(SIM.fam === "ES" ? "Nasdaq-100 (perp.)" : "S&P 500 (perp.)", m2(SIM.ctx.other)) + (SIM.ctx.vix > 0 ? box("VIX (perp.)", m2(SIM.ctx.vix)) : "") : ""}${box("VWAP", m2(vw))}${box("Frente al VWAP", (b[4] >= vw ? "+" : "") + m2(b[4] - vw) + " pts", b[4] >= vw ? "up" : "down")}${extra}</div>${SIM.msg ? `<div class="verdict ${SIM.msgOk ? "go" : "no"}" role="status">${SIM.msg}</div>` : ""}`;
   const acc = simAccount(simCfg().balance, simPaper(), p, b[4], SIM.run), money = v => `${v >= 0 ? "+" : "−"}$${m2(Math.abs(v))}`, tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
   const pnl = document.getElementById("sim-pnl");
   if (pnl) pnl.innerHTML = `<div class="simpnl"><div class="big ${acc.open ? tone(acc.open.usd) : ""}"><small>Resultado abierto</small><b>${acc.open ? money(acc.open.usd) : "Sin posición"}</b>${acc.open ? `<span>${acc.open.pts >= 0 ? "+" : ""}${m2(acc.open.pts)} pts · ${acc.open.r.toFixed(2)}R</span>` : ""}</div>
@@ -463,6 +464,7 @@ function sim() {
    <p class="dim" style="font-size:12.5px">El puente local es un programa que corre en tu equipo (<code>node bridge/puente.mjs</code>, incluido en el repositorio) y le pasa a esta página los datos de la fuente que tú tengas autorizada. Solo acepta direcciones de este equipo. Lo más seguro es abrir la página desde el propio puente, en <code>http://127.0.0.1:8765/#sim</code>: desde la página publicada el navegador puede pedirte permiso de red local o bloquear la conexión. Al cambiar la fuente, vuelve a elegir «En vivo».</p>
     <p class="dim" style="margin:8px 0 0">Una orden límite se ejecuta a su precio cuando una vela posterior lo toca; una stop, cuando lo rompe, con deslizamiento. Si una vela toca stop y objetivo, cuenta el stop. La práctica sigue siendo más benévola que el mercado real: no hay cola de órdenes ni huecos dentro del minuto.</p><h3>Editar condiciones de práctica</h3><div id="sim-condition-editor">${simConditionsEditor(conditions)}</div><p id="sim-condition-status" role="status"></p></details>
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p></section></div>
+  ${vivoHtml()}
   <div id="sim-flow" style="margin-bottom:14px"></div>
   ${stratHtml()}
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>

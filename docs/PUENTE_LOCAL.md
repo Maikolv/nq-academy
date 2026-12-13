@@ -64,6 +64,12 @@ Después: abre el puente, abre **Strategy Runner** en Quantower, elige «NQ Acad
 
 Comprobado: compila contra la versión 1.146.18 y envía, se corta y se reconecta con datos simulados. Falta probarlo dentro de Quantower con el mercado abierto.
 
+## Panel en vivo
+
+En F10, con **En vivo · tiempo real**, aparece el panel: noticias con tu pausa, posición frente al valor y al VWAP que se están formando, gamma que copiaste en F4, niveles más cercanos con su distancia en puntos y dólares, flujo agresivo en cada nivel, footprint desde que conectaste y cuánto stop cabe en tu pérdida diaria. No avisa de entradas.
+
+El puente toma el mercado, el calendario y las sesiones nuevas de la página publicada (cada 5 minutos como mucho); sin internet usa la copia de esta carpeta. Si el calendario tiene más de 36 horas, el panel lo dice en lugar de afirmar que no hay noticias.
+
 ## Alternativas locales si Tradeify no autoriza Rithmic
 
 Usa tu conexión existente solo si la licencia permite procesar sus datos en una aplicación local. Conserva los archivos exportados fuera del repositorio. Para una cuenta Tradeify Rithmic, el candidato es Quantower. Su exportación histórica está documentada y se pidió confirmación sobre su uso con esa conexión y sobre la disponibilidad de un flujo local de nivel 1. NinjaTrader queda como alternativa para quien ya disponga de una conexión compatible y autorizada. [Configuración oficial de Quantower para Tradeify](https://help.tradeify.co/en/articles/12294317-quantower-setup-guide).

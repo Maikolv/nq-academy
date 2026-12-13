@@ -76,11 +76,20 @@ export function parseFrames(buf) {
 }
 
 /* ---------- Servidor ---------- */
+const PAGES = 'https://maikolv.github.io/nq-academy/data/', FRESH = ['market.json', 'calendar.json', 'feed.json', 'news.json', 'streams.json', 'alerts.json', 'holidays.json'];
+// Añade a las sesiones propias las publicadas que sean posteriores a la última, y las de ES si faltan.
+export function addLater(own, pub) {
+  const last = own.sessions.reduce((a, s) => (s.date > a ? s.date : a), ''), more = (pub.sessions || []).filter(s => s.date > last); own.sessions.push(...more);
+  if (!own.sessionsES && pub.sessionsES) own.sessionsES = pub.sessionsES; return more.length;
+}
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
   if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
   // Las sesiones propias se preparan una vez al arrancar: para ver datos nuevos se reinicia el puente.
   let mine = null; if (own) { try { const d = addFlow(JSON.parse(fs.readFileSync(own, 'utf8')), path.dirname(own), m => console.error(m)); mine = Buffer.from(JSON.stringify(d)); console.error(`${d.sessions.length} sesiones tuyas, ${d.sessions.filter(s => s.flow).length} con flujo real.`); } catch (e) { console.error('No pude leer el archivo de --sesiones: ' + e.message); process.exitCode = 1; return; } }
+  // Mercado, calendario y noticias se toman de la página publicada (se actualiza sola); sin internet se sirve la copia de esta carpeta.
+  const fresh = new Map(), pages = async f => { const c = fresh.get(f); if (c && Date.now() - c.at < 300000) return c.data; let data = c && c.data || null; try { const r = await fetch(PAGES + f, { signal: AbortSignal.timeout(4000) }); if (r.ok) { const t = await r.text(); JSON.parse(t); data = Buffer.from(t); } } catch { /* sin conexión */ } fresh.set(f, { at: Date.now(), data }); return data; };
+  if (mine && !demo) pages('replay.json').then(b => { if (!b) return; const d = JSON.parse(mine), n = addLater(d, JSON.parse(b)); if (n) { mine = Buffer.from(JSON.stringify(d)); console.error(`Añadidas ${n} sesiones más recientes de la página publicada.`); } });
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = normalize(m); if (!e) return false;
@@ -92,6 +101,7 @@ function main() {
       req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
       req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
     const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (mine && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) { res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); return res.end(mine); }
+    if (sf && !demo && FRESH.includes(path.relative(path.join(ROOT, 'data'), sf.file))) return pages(path.basename(sf.file)).then(b => { try { const d = b || fs.readFileSync(sf.file); res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(d); } catch { res.writeHead(404); res.end(); } });
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });

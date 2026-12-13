@@ -902,6 +902,22 @@ test('Flujo real en la página: footprint, delta y límite de pérdida antes de 
   const bs = Array.from({ length: 60 }, (_, i) => `${570 + i},1,2,1,2,3`); assert.ok(g.simSessions({ sessions: [{ date: 'a', bars: bs, flow }] })[0].flow); assert.ok(!('flow' in g.simSessions({ sessions: [{ date: 'a', bars: bs }] })[0]));
 });
 
+test('Panel en vivo: niveles, footprint, noticias y riesgo describen sin dar señales', async () => {
+  const read = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), fl = read('flujo.js'), vi = read('vivo.js'), sim = read('sim.js');
+  const v = vm.runInNewContext(fl.slice(0, fl.indexOf('// Filas extra de la escalera')) + vi.slice(0, vi.indexOf('const vivoCfg')) + sim.slice(sim.indexOf('function simFlowAdd'), sim.indexOf('// Transmisión por WebSocket')) + ';({vivoBars,vivoAuction,vivoNear,vivoAt,vivoFootprint,vivoNews,vivoRoom,vivoPlan,simFlowAdd})'), J = x => JSON.parse(JSON.stringify(x));
+  const T = 1796000100000 - 1796000100000 % 300000, bar = (m, p) => Object.assign([m, p, p + 2, p - 2, p, 10], { ts: T + (m - 570) * 60000 }), day = [bar(560, 50), ...Array.from({ length: 70 }, (_, i) => bar(570 + i, 100 + i % 3))];
+  const a = v.vivoAuction(day); assert.equal(a.rth, true); assert.equal(a.lo, 98, 'lo anterior a las 9:30 no entra'); assert.ok(a.val < a.poc && a.poc < a.vah); assert.equal(v.vivoAuction(day.slice(0, 3)).rth, false); assert.equal(v.vivoAuction([]), null);
+  assert.deepEqual(J(v.vivoNear([{ name: 'a', price: 110 }, { name: 'b', price: 110 }, { name: 'c', price: 90 }, { name: 'd', price: 80 }, { name: 'e', price: 120 }], 100, 1)), [{ name: 'a · b', price: 110, dist: 10 }, { name: 'c', price: 90, dist: -10 }]);
+  const f = { since: 0, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [] }, tr = (t, px, sz, side) => ({ coin: 'NQ', time: T + t * 1000, px, sz, side });
+  v.simFlowAdd(f, [tr(-1860, 90, 9, 'B'), tr(1, 100.25, 3, 'A'), tr(2, 100.75, 4, 'B'), tr(70, 103, 5, 'B')], 'NQ'); assert.equal(Object.keys(f.fp).length, 2, 'se olvida lo de hace más de media hora'); assert.deepEqual(J(v.vivoAt(f.fp, 100.5, 1, T + 80000)), { sell: 3, buy: 4 });
+  const p = v.vivoFootprint(f.fp, T + 80000); assert.equal(p.step, 1); assert.equal(p.cols.length, 1); assert.deepEqual(J(p.cols[0].cells.at(-1)), [3, 4]); assert.equal(p.cols[0].buy, 9); assert.equal(v.vivoFootprint({}, T), null);
+  const cal = { updatedAt: new Date(T).toISOString(), events: [{ d: new Date(T + 20 * 60000).toISOString(), t: 'CPI' }] }, at = m => v.vivoNews(cal, T + m * 60000, 15, 10);
+  assert.equal(at(0).state, 'libre'); assert.equal(at(0).next.mins, 20); assert.equal(at(6).state, 'pausa'); assert.equal(at(29).left, 1); assert.equal(at(31).state, 'libre'); assert.equal(at(60 * 40).state, 'viejo', 'un calendario viejo no dice «sin noticias»'); assert.equal(v.vivoNews({}, T, 15, 10).state, 'viejo');
+  const r = v.vivoRoom(200, 0, 3, 2, 2.5); assert.deepEqual(J(r.rows.map(x => x.pts)), [32, 15.25, 9.75]); assert.equal(v.vivoRoom(200, 209.5, 2, 2, 2.5).rows[0].pts, 0); 
+  assert.equal(v.vivoPlan(100, 90, 120, 2, 2, 2.5).risk, 45); assert.equal(v.vivoPlan(100, 110, 80, 1, 2, 2.5).gain, 37.5); assert.equal(v.vivoPlan(100, 110, 120, 1, 2, 2.5), null);
+  const { addLater } = await import('../bridge/puente.mjs'), own = { sessions: [{ date: '2026-12-10' }] }; assert.equal(addLater(own, { sessions: [{ date: '2026-12-09' }, { date: '2026-12-11' }], sessionsES: [] }), 1); assert.equal(own.sessions.length, 2);
+});
+
 test('Complemento de Quantower: solo lee el mercado y solo envía a este equipo', () => {
   const src = ['Envio.cs', 'PuenteNQ.cs'].map(f => fs.readFileSync(new URL('../bridge/quantower/' + f, import.meta.url), 'utf8')).join('\n');
   assert.doesNotMatch(src, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders/); assert.deepEqual([...src.matchAll(/https?:\/\/[^"\s]*/g)].map(m => m[0]), ['http://127.0.0.1:']);

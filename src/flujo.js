@@ -116,7 +116,7 @@ function flowRender() {
 function gammaRender() {
   const o = $("#g-out"); if (!o) return;
   const num = id => { const v = parseFloat(String($("#g-" + id).value).replace(/,/g, "")); return isFinite(v) && v > 0 ? v : null; };
-  const g = { unit: $("#g-unit").value, zero: num("zero"), call: num("call"), put: num("put") }; store.set("nq2.gamma", g);
+  const g = { unit: $("#g-unit").value, zero: num("zero"), call: num("call"), put: num("put") }, was = store.get("nq2.gamma", {}); g.day = ["unit", "zero", "call", "put"].some(k => (was[k] || null) !== (g[k] || null)) ? new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : was.day; store.set("nq2.gamma", g);
   const L = gammaLevels(g, MARKET.ratio), last = +MARKET.last || 0;
   o.innerHTML = L.length ? `<div class="out fill">${L.map(l => `<div><small>${l.name} en NQ</small><b>${m2(l.price)}</b><small class="${l.price > last ? "up" : "down"}">${last ? (l.price > last ? "+" : "−") + m2(Math.abs(l.price - last)) + " pts del cierre" : ""}</small></div>`).join("")}${g.zero && last ? `<div><small>Cierre frente a zero gamma</small><b style="font-size:15px">${last >= L[0].price ? "Por encima · gamma positiva" : "Por debajo · gamma negativa"}</b></div>` : ""}</div>${g.unit === "QQQ" ? `<p class="dim" style="font-size:12.5px">Convertido con la razón NQ/QQQ del último cierre (${MARKET.ratio}). La razón se mueve durante el día: cuenta con unos 30 puntos de margen.</p>` : ""}` : '<p class="dim">Escribe al menos un nivel para verlo convertido.</p>';
   const lv = $("#lv-box"); if (lv && typeof levelsHtml === "function") lv.innerHTML = levelsHtml(MARKET, flowExtraLevels());
