@@ -314,4 +314,4 @@ Promise.all([fetch("data/market.json").then(r => r.ok ? r.json() : null), fetch(
 /* Sin conexión: el servicio (sw.js) guarda la página y los datos la primera vez; después abre sin internet. En el artefacto privado no existe sw.js y el registro simplemente no ocurre. */
 const netTag = () => { const el = $("#net"); if (el) el.hidden = navigator.onLine !== false; };
 addEventListener("online", netTag); addEventListener("offline", netTag); netTag();
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.hostname !== "127.0.0.1") addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });

@@ -5,7 +5,8 @@
 //
 //   node bridge/puente.mjs --demo            datos de prueba (repite la última sesión guardada, no es el mercado)
 //   tu_programa | node bridge/puente.mjs     tu programa escribe una línea JSON por evento en la salida estándar
-//   node bridge/puente.mjs --sesiones x.json  repite en F10 las sesiones de tu archivo local (bridge/databento.mjs) en vez de las publicadas
+//   node bridge/puente.mjs --sesiones x.json  repite en F10 las sesiones de tu archivo local (bridge/databento.mjs) en vez de las publicadas,
+//                                            con el flujo real (flujo-AAAA-MM-DD.json) que haya en su misma carpeta
 //   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
 //
 // Eventos de entrada (símbolo: NQ o ES; hora en milisegundos):
@@ -18,6 +19,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addFlow } from './flujo.mjs';
 
 const HOST = '127.0.0.1', MAX_BARS = 720;
 const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173']);
@@ -77,6 +79,8 @@ export function parseFrames(buf) {
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
   if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
+  // Las sesiones propias se preparan una vez al arrancar: para ver datos nuevos se reinicia el puente.
+  let mine = null; if (own) { try { const d = addFlow(JSON.parse(fs.readFileSync(own, 'utf8')), path.dirname(own), m => console.error(m)); mine = Buffer.from(JSON.stringify(d)); console.error(`${d.sessions.length} sesiones tuyas, ${d.sessions.filter(s => s.flow).length} con flujo real.`); } catch (e) { console.error('No pude leer el archivo de --sesiones: ' + e.message); process.exitCode = 1; return; } }
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = normalize(m); if (!e) return false;
@@ -87,7 +91,7 @@ function main() {
       if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios
       req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
       req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
-    const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (own && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) sf.file = own;
+    const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (mine && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) { res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); return res.end(mine); }
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
@@ -104,6 +108,7 @@ function main() {
         if (m.type === 'subscribe' && (m.symbol === 'NQ' || m.symbol === 'ES')) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
+  server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El puerto ${port} ya está en uso: seguramente el puente ya está abierto en otra pestaña. Ciérralo allí con Ctrl+C y vuelve a intentarlo.` : e.message); process.exit(1); });
   server.listen(port, HOST, () => console.error(`Abre la página en http://${HOST}:${port}/#sim\nPuente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`));
 
   if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);

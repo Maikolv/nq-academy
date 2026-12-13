@@ -853,6 +853,55 @@ test('Databento: consulta el costo y nunca compra sin autorización escrita', as
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
 
+test('Flujo real: operaciones, libro de 10 niveles y libro completo por minuto', async () => {
+  const { flowReader, addFlow } = await import('../bridge/flujo.mjs'), open = Date.parse('2026-12-11T14:30:00Z'), ts = s => String(open + s * 1000) + '000000';
+  const feed = (type, head, rows) => { const r = flowReader(type); r.start(open, false); r.line(head); rows.forEach(x => r.line(x)); return JSON.parse(JSON.stringify(r.end())); };
+  const th = 'ts_recv,ts_event,rtype,publisher_id,instrument_id,action,side,depth,price,size,flags,ts_in_delta,sequence', t = (s, side, px, sz, a = 'T') => `${ts(s)},0,0,1,9,${a},${side},0,${px},${sz},0,0,1`;
+  const tr = feed('trades', th, [t(1, 'B', '100.750000000', 3), t(2, 'A', '100.250000000', 5), t(59, 'N', '100', 7), t(60, 'A', '99.75', 2)]);
+  assert.deepEqual(tr['570'], { c: [[100, 5, 3]], x: 7, g: [100.25, 5, 'A'] }, 'lo que no trae lado no entra en el delta'); assert.deepEqual(tr['571'].c, [[99, 2, 0]]);
+  assert.throws(() => feed('trades', 'a,b', ['1,2']), /columna/);
+  const lv = Array.from({ length: 10 }, (_, i) => ['bid_px', 'ask_px', 'bid_sz', 'ask_sz', 'bid_ct', 'ask_ct'].map(n => `${n}_0${i}`)).flat().join(), row = (b, a) => Array.from({ length: 10 }, (_, i) => [b - i, a + i, i + 1, i + 2, 1, 2]).flat().join();
+  const mb = feed('mbp-10', th + ',' + lv, [t(1, 'B', 101, 4) + ',' + row(100, 101), t(30, 'A', 101, 1, 'A') + ',' + row(99, 100), t(61, 'A', 101, 1, 'C') + ',' + row(98, 99)]);
+  assert.equal(mb['570'].b.length, 10); assert.deepEqual(mb['570'].b[0], [99, 1, 1], 'la foto es la última del minuto'); assert.deepEqual(mb['571'].a[0], [99, 2, 2]); assert.deepEqual(mb['570'].c, [[101, 0, 4]]);
+  const mh = 'ts_recv,ts_event,rtype,publisher_id,instrument_id,action,side,price,size,channel_id,order_id,flags,ts_in_delta,sequence', o = (s, a, side, px, sz, id) => `${ts(s)},0,160,1,9,${a},${side},${px},${sz},0,${id},0,0,1`;
+  const book = feed('mbo', mh, [o(1, 'A', 'B', 100, 5, 1), o(2, 'A', 'B', 100, 2, 2), o(3, 'A', 'A', 101, 9, 3), o(4, 'C', 'B', 100, 3, 1), o(5, 'M', 'A', 102, 4, 3), o(6, 'M', 'B', 99, 8, 77), o(7, 'C', 'B', 98, 1, 999), o(8, 'T', 'A', 100, 2, 0), o(9, 'F', 'B', 100, 2, 2), o(10, 'C', 'B', 100, 2, 2), o(61, 'R', 'N', '', 0, 0)]);
+  assert.deepEqual(book['570'].b, [[100, 2, 1], [99, 8, 1]], 'cancelación parcial, orden previa al tramo y ejecución'); assert.deepEqual(book['570'].a, [[102, 4, 1]]); assert.deepEqual(book['570'].o[0], [99, 8, 'B']); assert.deepEqual(book['570'].c, [[100, 2, 0]]); assert.deepEqual(book['571'].b, [], 'vaciar el libro');
+  const os = await import('node:os'), path = await import('node:path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nq-fl-')), bad = [];
+  try { fs.writeFileSync(path.join(dir, 'flujo-2026-12-11.json'), JSON.stringify({ m: tr })); fs.writeFileSync(path.join(dir, 'flujo-2026-12-10.json'), '{roto');
+    const d = addFlow({ sessions: [{ date: '2026-12-10' }, { date: '2026-12-11' }] }, dir, m => bad.push(m)); assert.equal(d.sessions[0].flow, undefined); assert.equal(d.sessions[1].flow['570'].x, 7); assert.equal(bad.length, 1);
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('Databento: el flujo se pide por trozos y nunca se paga dos veces lo ya descargado', async () => {
+  const { run, flowPieces } = await import('../bridge/databento.mjs'), os = await import('node:os'), path = await import('node:path');
+  assert.deepEqual(flowPieces('2026-12-11', '2026-12-12', '09:45-10:30').map(p => [p.name, p.start, p.end]), [['0945-1000', '2026-12-11T14:45:00', '2026-12-11T15:00:00'], ['1000-1030', '2026-12-11T15:00:00', '2026-12-11T15:30:00']]);
+  for (const bad of ['09:00-10:00', '10:00-09:30', '10-11', '15:00-16:30']) assert.throws(() => flowPieces('2026-12-11', '2026-12-11', bad), /horas/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nq-dbf-')), ledger = path.join(dir, 'gastos.json'); let calls = [], said = [], cut = 0;
+  const csv = start => 'ts_recv,ts_event,rtype,publisher_id,instrument_id,action,side,depth,price,size,flags,ts_in_delta,sequence\n' + Date.parse(start + 'Z') + '000000,0,0,1,9,T,B,0,27000.25,3,0,0,1\n';
+  const request = async (url, init) => { const cost = String(url).includes('get_cost'), q = cost ? new URL(url).searchParams : init.body; calls.push((cost ? 'costo ' : 'compra ') + q.get('start').slice(11, 16)); assert.equal(q.get('schema'), 'trades');
+    if (!cost && q.get('start').includes('15:00') && cut-- > 0) return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('ts')); }, pull(c) { c.error(new TypeError('terminated')); } }));
+    return new Response(cost ? '0.1' : csv(q.get('start'))); };
+  const go = (typed, args = ['2026-12-11', '2026-12-11', dir, '--tipo', 'trades', '--horas', '09:30-10:30']) => { calls = []; said = []; return run(args, { ledger, env: {}, key: async () => 'db-secreta', now: Date.parse('2026-12-12T18:00:00Z'), log: x => said.push(x), ask: async () => typed, request, wait: async () => {} }); };
+  try {
+    assert.equal(await go('', ['2026-12-11', '2026-12-11', '--tipo', 'trades', '--horas', '09:30-10:30']), 'consulta'); assert.match(said[0], /0\.20 USD/); assert.deepEqual(fs.readdirSync(dir), []);
+    assert.equal(await go('no'), 'rechazado'); assert.ok(!calls.some(c => c.startsWith('compra'))); await assert.rejects(go('', ['2026-12-11', '2026-12-11', '--tipo', 'otro']), /--tipo/);
+    cut = 1; await assert.rejects(go('AUTORIZO 0.20'), /solo pedirá y cobrará lo que falta/); assert.deepEqual(calls.filter(c => c.startsWith('compra')), ['compra 14:30', 'compra 15:00'], 'a mitad de descarga no se reintenta');
+    assert.equal(await go('AUTORIZO 0.10'), 'descargado'); assert.deepEqual(calls, ['costo 15:00', 'compra 15:00'], 'solo lo que falta');
+    const j = JSON.parse(fs.readFileSync(path.join(dir, 'flujo-2026-12-11.json'), 'utf8')); assert.deepEqual(Object.keys(j.m), ['570', '600']); assert.deepEqual(j.m['600'].c, [[27000, 0, 3]]);
+    assert.equal(await go('AUTORIZO 0.10'), 'reutilizado'); assert.deepEqual(calls, []); assert.ok(!said.join().includes('secreta'));
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test('Flujo real en la página: footprint, delta y límite de pérdida antes de entrar', () => {
+  const src = fs.readFileSync(new URL('../src/flujo.js', import.meta.url), 'utf8'), sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
+  const f = vm.runInNewContext(src.slice(0, src.indexOf('// Filas extra de la escalera')) + ';({flowDelta,flowFootprint})'), bars = [[570, 100, 104, 100, 104, 50], [571, 104, 105, 101, 101, 50]], flow = { 570: { c: [[103, 40, 5], [100, 5, 0]] } };
+  const d = f.flowDelta(bars, 30, flow)[0]; assert.equal(d.delta, -40 - 50, 'real en un minuto y estimado en el otro'); assert.equal(d.real, 1); assert.equal(d.n, 2);
+  assert.equal(f.flowFootprint(bars, 570, 30, 5, 24, flow).real, false, 'un tramo a medias no se llama real'); const fp = f.flowFootprint(bars, 570, 30, 5, 24, { ...flow, 571: { c: [[102, 1, 2]] } }); assert.equal(fp.real, true); assert.equal(fp.step, 1); assert.equal(fp.cols[0].sell, 46); assert.equal(fp.cols[0].buy, 7);
+  const g = vm.runInNewContext(sim.slice(0, sim.indexOf('let SIM = null')) + ';({simOverLimit,simSessions})', {});
+  assert.equal(g.simOverLimit(0, 0, 500, 5), null); assert.equal(g.simOverLimit(200, 0, 190, 5), null); assert.equal(g.simOverLimit(200, 0, 200, 5).total, 205); assert.equal(g.simOverLimit(200, 120, 100, 5).left, 80); assert.equal(g.simOverLimit(200, -50, 200, 5), null, 'lo ganado amplía el margen');
+  const bs = Array.from({ length: 60 }, (_, i) => `${570 + i},1,2,1,2,3`); assert.ok(g.simSessions({ sessions: [{ date: 'a', bars: bs, flow }] })[0].flow); assert.ok(!('flow' in g.simSessions({ sessions: [{ date: 'a', bars: bs }] })[0]));
+});
+
 test('Puente local: sirve solo los archivos de la página', async () => {
   const { staticFile } = await import('../bridge/puente.mjs');
   assert.ok(staticFile('/').file.endsWith('index.html')); assert.equal(staticFile('/data/market.json?x=1').type, 'application/json'); assert.ok(staticFile('/assets/logo.svg'));

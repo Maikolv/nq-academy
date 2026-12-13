@@ -10,7 +10,7 @@ function strategyPlan(s, val, autoStop, balance, cost = 0) {
   const stop = s.stopMode === "auto" ? autoStop : s.stopPts, p = s.win / 100, warn = [];
   const qty = stop > 0 && val > 0 ? Math.floor(s.risk / (stop * val)) : 0, riskUsd = qty * stop * val, target = Math.round(stop * s.rr * 4) / 4;
   const costUsd = qty * cost, exp = riskUsd * (p * s.rr - (1 - p)) - costUsd, beWin = riskUsd > 0 ? 100 * (riskUsd + costUsd) / (riskUsd * (1 + s.rr)) : 0, tradesToGoal = exp > 0 ? Math.ceil(s.goal / exp) : Infinity;
-  const winsToGoal = riskUsd * s.rr - costUsd > 0 ? Math.ceil(s.goal / (riskUsd * s.rr - costUsd)) : Infinity, lossesToLimit = riskUsd > 0 ? Math.floor(s.maxLoss / riskUsd) : 0;
+  const winsToGoal = riskUsd * s.rr - costUsd > 0 ? Math.ceil(s.goal / (riskUsd * s.rr - costUsd)) : Infinity, lossesToLimit = riskUsd > 0 ? Math.floor(s.maxLoss / (riskUsd + costUsd)) : 0; // con costes: es lo que de verdad se pierde en un stop
   if (qty < 1) warn.push(`Con $${s.risk} de riesgo y un stop de ${stop} puntos no cabe ni un contrato de ${s.c} ($${stop * val} por contrato). Cabe con un contrato más pequeño, un stop más corto o más riesgo por operación.`);
   else {
     if (exp <= 0) warn.push(`Con ${s.win}% de aciertos y objetivo de ${s.rr}R la esperanza por operación es $${exp.toFixed(2)}: de media no se llega a la meta. El acierto mínimo para no perder con ${s.rr}R${costUsd ? " y tus costes" : ""} es ${beWin.toFixed(1)}%.`);

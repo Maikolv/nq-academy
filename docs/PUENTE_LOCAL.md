@@ -83,6 +83,8 @@ Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe h
    $env:DATABENTO_API_KEY = Read-Host "Clave de Databento"
    ```
 
+   Si no la guardas, el programa te la pide y no la muestra en pantalla.
+
 2. Consulta el costo, sin comprar:
 
    ```powershell
@@ -101,7 +103,33 @@ Abre `http://127.0.0.1:8765/#sim` y selecciona el puente. El adaptador escribe h
    node bridge/puente.mjs --sesiones C:/datos-locales/nq.json
    ```
 
-Solo pide y paga NQ en velas de un minuto, de 9:30 a 16:00 de Nueva York, día por día; un año son unas 250 consultas y puede tardar varios minutos. El perfil, el delta y el footprint siguen siendo estimados. El precio es el original de cada contrato, así que entre una sesión y otra puede haber un salto por el cambio de vencimiento. Junto al archivo queda una copia `.csv` de lo descargado, para no pagarlo dos veces.
+Solo pide y paga NQ en velas de un minuto, de 9:30 a 16:00 de Nueva York, día por día; un año son unas 250 consultas y puede tardar varios minutos. Con estas velas, el perfil, el delta y el footprint son estimados. El precio es el original de cada contrato, así que entre una sesión y otra puede haber un salto por el cambio de vencimiento. Junto al archivo queda una copia `.csv` de lo descargado, para no pagarlo dos veces.
+
+## Flujo real: operaciones y libro de Databento
+
+El mismo programa trae el flujo real de una franja del día. F10 lo muestra en la repetición (delta, footprint y libro del minuto) y F4 lo usa en «Sesión por dentro» en lugar de la estimación.
+
+| `--tipo` | Qué añade | Costo de NQ, un mes completo de 24 horas |
+| --- | --- | --- |
+| `trades` | Delta, footprint y operación más grande | 17.44 USD (668.8 MB) |
+| `mbo` | Lo anterior, libro de 10 niveles, número de órdenes y órdenes más grandes | unos 108 USD (64.2 GB a 1.80) |
+| `mbp-10` | Delta, footprint y libro de 10 niveles exacto desde el primer segundo | unos 166 USD (357.3 GB a 0.50) |
+
+Cifras de la calculadora de Databento del 12 de noviembre al 11 de diciembre de 2026, con todos los vencimientos. Las de MBO y MBP-10 salen de multiplicar su tamaño por la tarifa. El programa pide solo el contrato con más volumen y la franja que elijas, así que cuesta mucho menos.
+
+Para gastar menos: usa `trades` de forma habitual y `mbo` solo en momentos concretos. No compres `trades` y `mbo` de la misma franja, porque `mbo` ya trae las operaciones. `mbp-10` solo compensa si necesitas el libro exacto desde el primer minuto.
+
+```powershell
+node bridge/databento.mjs 2026-12-11 2026-12-11 --tipo trades --horas 09:30-10:30
+node bridge/databento.mjs 2026-12-11 2026-12-11 C:/datos-locales --tipo trades --horas 09:30-10:30
+```
+
+La primera línea solo consulta. La segunda muestra el costo y espera tu `AUTORIZO`. Descarga por trozos de media hora y guarda cada uno: si se corta, al repetir el comando solo se pide y se paga lo que falta. El resultado es `flujo-AAAA-MM-DD.json`, y el puente lo encuentra solo si está en la misma carpeta que tu archivo de `--sesiones`. Reinicia el puente para ver días nuevos.
+
+- Con `mbo` el libro se reconstruye desde el inicio de la franja. Faltan las órdenes anteriores que nadie modificó; Databento solo da la foto completa a medianoche UTC y pedir desde entonces saldría bastante más caro.
+- Las operaciones sin lado conocido no entran en el delta.
+- El libro es una foto al cerrar cada minuto, no su movimiento dentro del minuto.
+- Los tres tipos se probaron con respuestas simuladas según la documentación de Databento, todavía no con una descarga real.
 
 ## Abrir el puente desde la página publicada
 
