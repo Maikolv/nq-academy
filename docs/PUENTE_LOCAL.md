@@ -51,6 +51,19 @@ El punto de entrada `bridge/rithmic.mjs` avisa de las variables que faltan y ter
 
 El comando de integración será `node bridge/rithmic.mjs | node bridge/puente.mjs`. Las primeras pruebas de protocolo usarán mensajes de prueba o capturas autorizadas y anonimizadas. El alcance es datos de mercado de solo lectura, sin órdenes, cuentas ni posiciones.
 
+## Complemento de Quantower (en vivo, solo lectura)
+
+`bridge/quantower` lee las operaciones y hasta 10 niveles del libro de NQ o ES en tu Quantower y los envía a `http://127.0.0.1:8765/push`. No usa cuentas ni órdenes, y los datos no salen del equipo. **Instálalo solo cuando tu proveedor confirme por escrito que puedes usar sus datos en una aplicación local.**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File bridge/quantower/instalar.ps1            # solo compila, para comprobar
+powershell -ExecutionPolicy Bypass -File bridge/quantower/instalar.ps1 -Instalar  # compila y lo copia a Quantower
+```
+
+Después: abre el puente, abre **Strategy Runner** en Quantower, elige «NQ Academy - Puente (solo lectura)», selecciona NQ y pulsa **Run**. Si el puente se cierra, el complemento se reconecta y reenvía el historial. Las operaciones sin lado conocido no se envían. Si tu conexión solo incluye nivel 1, el libro puede salir vacío o con un solo nivel.
+
+Comprobado: compila contra la versión 1.146.18 y envía, se corta y se reconecta con datos simulados. Falta probarlo dentro de Quantower con el mercado abierto.
+
 ## Alternativas locales si Tradeify no autoriza Rithmic
 
 Usa tu conexión existente solo si la licencia permite procesar sus datos en una aplicación local. Conserva los archivos exportados fuera del repositorio. Para una cuenta Tradeify Rithmic, el candidato es Quantower. Su exportación histórica está documentada y se pidió confirmación sobre su uso con esa conexión y sobre la disponibilidad de un flujo local de nivel 1. NinjaTrader queda como alternativa para quien ya disponga de una conexión compatible y autorizada. [Configuración oficial de Quantower para Tradeify](https://help.tradeify.co/en/articles/12294317-quantower-setup-guide).

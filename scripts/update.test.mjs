@@ -902,6 +902,11 @@ test('Flujo real en la página: footprint, delta y límite de pérdida antes de 
   const bs = Array.from({ length: 60 }, (_, i) => `${570 + i},1,2,1,2,3`); assert.ok(g.simSessions({ sessions: [{ date: 'a', bars: bs, flow }] })[0].flow); assert.ok(!('flow' in g.simSessions({ sessions: [{ date: 'a', bars: bs }] })[0]));
 });
 
+test('Complemento de Quantower: solo lee el mercado y solo envía a este equipo', () => {
+  const src = ['Envio.cs', 'PuenteNQ.cs'].map(f => fs.readFileSync(new URL('../bridge/quantower/' + f, import.meta.url), 'utf8')).join('\n');
+  assert.doesNotMatch(src, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders/); assert.deepEqual([...src.matchAll(/https?:\/\/[^"\s]*/g)].map(m => m[0]), ['http://127.0.0.1:']);
+});
+
 test('Puente local: sirve solo los archivos de la página', async () => {
   const { staticFile } = await import('../bridge/puente.mjs');
   assert.ok(staticFile('/').file.endsWith('index.html')); assert.equal(staticFile('/data/market.json?x=1').type, 'application/json'); assert.ok(staticFile('/assets/logo.svg'));

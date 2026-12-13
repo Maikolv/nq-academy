@@ -1,0 +1,102 @@
+// Envío al puente local. No conoce Quantower: así se prueba sin abrir la plataforma.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+
+namespace NqAcademy
+{
+    public sealed class Envio : IDisposable
+    {
+        const int Tope = 20000, Lote = 2000; // con el puente cerrado se conservan como mucho estas operaciones
+        static readonly DateTime Epoca = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        readonly object llave = new object();
+        readonly List<string> cola = new List<string>();
+        readonly HttpClient http;
+        readonly string url, simbolo;
+        readonly Func<List<string>> historial, libro;
+        readonly Action<string> aviso;
+        readonly Timer reloj;
+        int ocupado, fallos;
+        bool conectado, parado;
+        DateTime esperar = DateTime.MinValue;
+
+        // El destino es siempre este equipo: solo se elige el puerto.
+        public Envio(int puerto, string simbolo, Func<List<string>> historial, Func<List<string>> libro, Action<string> aviso, int cadaMs)
+        {
+            url = "http://127.0.0.1:" + puerto.ToString(CultureInfo.InvariantCulture) + "/push";
+            this.simbolo = simbolo; this.historial = historial; this.libro = libro; this.aviso = aviso;
+            http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+            reloj = new Timer(Pulso, null, cadaMs, cadaMs);
+        }
+
+        // NQ, MNQ, ES o MES con cualquier vencimiento (NQZ6, /MNQ...). Otro instrumento devuelve null.
+        public static string Simbolo(string nombre)
+        {
+            string s = (nombre ?? "").Trim().TrimStart('/', '@', 'F', '.').ToUpperInvariant();
+            foreach (string r in new[] { "MNQ", "MES", "NQ", "ES" })
+                if (s.StartsWith(r, StringComparison.Ordinal) && (s.Length == r.Length || !char.IsLetter(s[r.Length]) || (s.Length > r.Length + 1 && "FGHJKMNQUVXZ".IndexOf(s[r.Length]) >= 0 && char.IsDigit(s[r.Length + 1])))) return r;
+            return null;
+        }
+        static string N(double v) { return v.ToString("0.########", CultureInfo.InvariantCulture); }
+        public static long Ms(DateTime t) { return (long)((t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : t) - Epoca).TotalMilliseconds; }
+
+        public static string Vela(string s, DateTime t, double o, double h, double l, double c, double v)
+        {
+            return "{\"type\":\"bar\",\"symbol\":\"" + s + "\",\"t\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + ",\"o\":" + N(o) + ",\"h\":" + N(h) + ",\"l\":" + N(l) + ",\"c\":" + N(c) + ",\"v\":" + N(v) + "}";
+        }
+        public static string Libro(string s, IEnumerable<double[]> compras, IEnumerable<double[]> ventas)
+        {
+            return "{\"type\":\"book\",\"symbol\":\"" + s + "\",\"bids\":[" + Niveles(compras) + "],\"asks\":[" + Niveles(ventas) + "]}";
+        }
+        static string Niveles(IEnumerable<double[]> filas)
+        {
+            var b = new StringBuilder(); foreach (double[] f in filas) { if (b.Length > 0) b.Append(','); b.Append('[').Append(N(f[0])).Append(',').Append(N(f[1])).Append(']'); } return b.ToString();
+        }
+        // lado: 'B' compra agresiva, 'A' venta agresiva
+        public void Operacion(DateTime t, double precio, double cantidad, char lado)
+        {
+            string linea = "{\"type\":\"trade\",\"symbol\":\"" + simbolo + "\",\"price\":" + N(precio) + ",\"size\":" + N(cantidad) + ",\"side\":\"" + lado + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + "}";
+            lock (llave) { if (cola.Count >= Tope) cola.RemoveRange(0, Lote); cola.Add(linea); }
+        }
+
+        void Pulso(object _)
+        {
+            if (parado || DateTime.UtcNow < esperar || Interlocked.Exchange(ref ocupado, 1) == 1) return;
+            try
+            {
+                if (!conectado)
+                {
+                    // Al conectar o reconectar, el historial ya incluye lo ocurrido durante el corte: las operaciones en cola se descartan para no contarlas dos veces.
+                    List<string> h = historial();
+                    Enviar(h);
+                    lock (llave) cola.Clear();
+                    conectado = true; fallos = 0; aviso("Conectado al puente: " + h.Count + " velas enviadas.");
+                }
+                List<string> lote;
+                do
+                {
+                    lock (llave) { lote = cola.GetRange(0, Math.Min(Lote, cola.Count)); cola.RemoveRange(0, lote.Count); }
+                    Enviar(lote);
+                } while (lote.Count == Lote);
+                Enviar(libro());
+            }
+            catch (Exception e)
+            {
+                if (parado) return;
+                if (fallos == 0) aviso("No llego al puente en " + url + ". Ábrelo y me conecto solo. " + e.GetBaseException().Message);
+                conectado = false; esperar = DateTime.UtcNow.AddSeconds(Math.Min(30, 1 << Math.Min(5, ++fallos)));
+            }
+            finally { Interlocked.Exchange(ref ocupado, 0); }
+        }
+        void Enviar(List<string> lineas)
+        {
+            if (lineas == null || lineas.Count == 0) return;
+            using (var cuerpo = new StringContent(string.Join("\n", lineas), Encoding.UTF8, "text/plain"))
+            using (HttpResponseMessage r = http.PostAsync(url, cuerpo).GetAwaiter().GetResult()) r.EnsureSuccessStatusCode();
+        }
+        public void Dispose() { parado = true; reloj.Dispose(); http.Dispose(); }
+    }
+}
