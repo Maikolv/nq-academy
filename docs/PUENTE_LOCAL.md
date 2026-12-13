@@ -68,6 +68,8 @@ Comprobado: compila contra la versión 1.146.18 y envía, se corta y se reconect
 
 En F10, con **En vivo · tiempo real**, aparece el panel: noticias con tu pausa, posición frente al valor y al VWAP que se están formando, gamma que copiaste en F4, niveles más cercanos con su distancia en puntos y dólares, flujo agresivo en cada nivel, footprint desde que conectaste y cuánto stop cabe en tu pérdida diaria. No avisa de entradas.
 
+**Sin permiso para usar los datos de Quantower:** deja la fuente en **Perpetuo en Hyperliquid** y escribe en **NQ ahora en tu plataforma** el precio que ves. El panel desplaza velas, niveles y footprint a esa escala, solo durante ese día. Un precio con más de un 2 % de diferencia se ignora. El volumen y el footprint siguen siendo los del perpetuo, no los de CME.
+
 El puente toma el mercado, el calendario y las sesiones nuevas de la página publicada (cada 5 minutos como mucho); sin internet usa la copia de esta carpeta. Si el calendario tiene más de 36 horas, el panel lo dice en lugar de afirmar que no hay noticias.
 
 ## Alternativas locales si Tradeify no autoriza Rithmic
