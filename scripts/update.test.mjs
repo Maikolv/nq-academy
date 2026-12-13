@@ -845,6 +845,10 @@ test('Databento: consulta el costo y nunca compra sin autorización escrita', as
     await assert.rejects(go([...days, file], 'AUTORIZO 1.24'), /Ya existe/); assert.equal(calls.length, 0, 'no se paga dos veces');
     await assert.rejects(go([...days, path.join(dir, 'b.json')], 'AUTORIZO 124.00', '124'), /tope de 125/, 'el tope suma las compras anteriores');
     assert.equal(await go(['2026-12-01', '2026-12-02', path.join(dir, 'c.json')], 'AUTORIZO 2.47'), 'descargado'); assert.equal(calls.length, 4); assert.equal(fs.readFileSync(path.join(dir, 'c.json.csv'), 'utf8').match(/ts_event/g).length, 1, 'una sola cabecera');
+    let tries = 0; const waits = [], net = fail => run(days, { ledger, env: { DATABENTO_API_KEY: key }, now: Date.parse('2026-12-12T18:00:00Z'), log() {}, wait: async ms => { waits.push(ms); }, request: async () => { tries++; return fail(); } });
+    assert.equal(await net(() => { if (tries < 3) throw new TypeError('fetch failed'); return { ok: true, text: async () => '1' }; }), 'consulta'); assert.deepEqual(waits, [2000, 4000], 'un corte de red se reintenta');
+    tries = 0; await assert.rejects(net(() => { throw new TypeError('fetch failed'); }), /fetch failed/); assert.equal(tries, 5, 'no insiste sin fin');
+    tries = 0; await assert.rejects(net(() => ({ ok: false, status: 402, text: async () => 'limite' })), /402/); assert.equal(tries, 1, 'un rechazo no se reintenta');
     fs.writeFileSync(ledger, '[{}]'); await assert.rejects(go(days, ''), /ya gastado/); assert.equal(calls.length, 0);
   } finally { fs.rmSync(dir, { recursive: true }); }
 });

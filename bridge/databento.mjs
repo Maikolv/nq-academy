@@ -50,7 +50,7 @@ async function askKeyboard(text) {
   try { return await rl.question(text); } finally { rl.close(); }
 }
 
-export async function run(args, { request = fetch, ask = askKeyboard, env = process.env, now = Date.now(), log = console.log, ledger = LEDGER } = {}) {
+export async function run(args, { request = fetch, ask = askKeyboard, env = process.env, now = Date.now(), log = console.log, ledger = LEDGER, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const [start, end, out] = args, key = env.DATABENTO_API_KEY;
   if (args.length < 2 || args.length > 3 || !isDay(start) || !isDay(end) || start > end) throw new Error('Uso: node bridge/databento.mjs AAAA-MM-DD AAAA-MM-DD [archivo.json]');
   if (end >= ny(now).day) throw new Error('La última fecha debe ser anterior a hoy: el día en curso necesita un plan con datos en vivo.');
@@ -67,7 +67,9 @@ export async function run(args, { request = fetch, ask = askKeyboard, env = proc
   const bought = fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')) : [], spent = bought.reduce((a, b) => a + b.usd, 0);
   if (!Number.isFinite(spent)) throw new Error(`No puedo leer lo ya gastado en ${ledger}. No se compró nada.`);
   const headers = { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
-  const call = async (url, init) => { const r = await request(url, { ...init, headers, redirect: 'error' }), text = await r.text(); if (!r.ok) throw new Error(`Databento respondió ${r.status}: ${text.slice(0, 300)}`); return text; };
+  const once = async (url, init) => { const r = await request(url, { ...init, headers, redirect: 'error' }), text = await r.text(); if (!r.ok) throw new Error(`Databento respondió ${r.status}: ${text.slice(0, 300)}`); return text; };
+  // Un corte de red se reintenta (2, 4, 8 y 16 s); un rechazo de Databento, no. Repetir un día costaría como mucho lo de ese día otra vez.
+  const call = async (url, init) => { for (let n = 1; ; n++) try { return await once(url, init); } catch (e) { if (!(e instanceof TypeError) || n > 4) throw e; await wait(2 ** n * 1000); } };
 
   let cost = 0; const days = [];
   for (const day of sessionsBetween(start, end)) {
