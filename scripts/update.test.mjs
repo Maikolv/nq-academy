@@ -1189,7 +1189,9 @@ test('Actualizador: se repite dentro de la sesión y no pierde datos si otro emp
 
 test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo propio del payout y semanas', () => {
   const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
-  const { payoutPlan, payoutNextDay, payoutWeeks, payoutCushion } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay,payoutWeeks,payoutCushion})');
+  const { payoutPlan, payoutNextDay, payoutWeeks, payoutCushion, payoutChoices } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay,payoutWeeks,payoutCushion,payoutChoices})');
+  assert.equal(JSON.stringify(payoutChoices({ recover: 573.5 }, { '2026-12-07': 685, '2026-12-14': -428.5 }, '2026-12-14')), JSON.stringify([{ daily: 200, days: 8, end: '2026-12-24' }, { daily: 350, days: 5, end: '2026-12-21' }, { daily: 500, days: 4, end: '2026-12-18' }]));
+  assert.equal(payoutChoices({}, { '2026-12-07': 1750 }, '2026-12-08')[0].days, 0, 'evaluación ya completa');
   assert.equal(payoutCushion({ recover: 573.5 }, 843, 200), null, 'sin piso no hay colchón');
   { const k = payoutCushion({ size: 25000, recover: 573.5, floor: 24270 }, 843, 200); assert.equal(k.bal, 25269.5); assert.equal(k.room, 999.5); assert.equal(k.cls, 'up');
     assert.equal(payoutCushion({ recover: 573.5, floor: 24270 }, 220, 200).cls, 'am', 'caben menos de dos pérdidas diarias'); assert.equal(payoutCushion({ recover: 573.5, floor: 24270 }, 0, 200).cls, 'down'); }
