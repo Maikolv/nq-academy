@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-14T19:31:17.687Z",
+ "updatedAt": "2026-12-15T08:52:12.184Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Bowman, Supervision and Regulation",
+   "url": "https://www.federalreserve.gov/newsevents/testimony/bowman20261215a.htm",
+   "publishedAt": "2026-12-14T21:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Cook, Continuous Improvement in Financial Stability Analysis",
    "url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm",
@@ -121,12 +127,6 @@
    "title": "Federal Reserve issues FOMC statement",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
    "publishedAt": "2026-10-28T18:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Bowman, Supervisory Modernization After Silicon Valley Bank",
-   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261014a.htm",
-   "publishedAt": "2026-10-15T02:55:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
