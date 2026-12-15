@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-15T10:44:39.283Z",
+ "updatedAt": "2026-12-15T15:29:52.662Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Bowman, Introductory Remarks",
+   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261215a.htm",
+   "publishedAt": "2026-12-15T12:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Supervision and Regulation",
    "url": "https://www.federalreserve.gov/newsevents/testimony/bowman20261215a.htm",
@@ -115,12 +121,6 @@
    "title": "Bowman, The U.S. Economy and Considerations for Monetary Policy",
    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261110a.htm",
    "publishedAt": "2026-11-10T20:30:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Waller, The Economic Outlook and Some Thoughts on Labor Market Dynamism",
-   "url": "https://www.federalreserve.gov/newsevents/speech/waller20261110a.htm",
-   "publishedAt": "2026-11-10T09:00:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
