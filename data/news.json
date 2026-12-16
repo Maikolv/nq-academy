@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-16T11:54:51.660Z",
+ "updatedAt": "2026-12-16T20:23:43.962Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Bowman, Cross Currents in the U.S. Economy and Outlook for Monetary Policy",
+   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm",
+   "publishedAt": "2026-12-16T14:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Introductory Remarks",
    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261215a.htm",
@@ -115,12 +121,6 @@
    "title": "Barr, American Inequality and the Future of AI",
    "url": "https://www.federalreserve.gov/newsevents/speech/barr20261112a.htm",
    "publishedAt": "2026-11-12T15:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Bowman, The U.S. Economy and Considerations for Monetary Policy",
-   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261110a.htm",
-   "publishedAt": "2026-11-10T20:30:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
