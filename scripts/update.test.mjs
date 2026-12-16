@@ -795,6 +795,11 @@ test('Práctica en vivo: arrastrar no corta el precio y el día nuevo reinicia l
   assert.equal(simNewDay(Date.parse('2026-12-02T03:00:00Z'), Date.parse('2026-12-02T04:30:00Z')), false, 'las 22:00 y las 23:30 de Nueva York son el mismo día');
 });
 
+test('La página abre de verdad la conexión con el puente (ningún comentario // se la come)', async () => {
+  const fs = await import('node:fs'), linea = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').split('\n').find(l => l.includes('new WebSocket(simBridgeUrl'));
+  assert.ok(linea, 'la conexión existe'); assert.ok(!/\/\/ .*new WebSocket\(simBridgeUrl/.test(linea), 'la conexión no queda detrás de un comentario de línea');
+  for (const f of fs.readdirSync(new URL('../src/', import.meta.url)).filter(f => f.endsWith('.js'))) for (const l of fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').split('\n')) assert.ok(!/[;,] \/\/ [^"'`]*\b(try|const|let|return|if) [^"'`]*[;{]\s*$/.test(l) || /https?:\/\//.test(l), f + ': código detrás de un comentario //: ' + l.slice(0, 90));
+});
 test('Puente local: valida eventos, construye velas y habla WebSocket', async () => {
   const { normalize, apply, newState, frame, parseFrames, track, motivo } = await import('../bridge/puente.mjs');
   { const q = newState(), ok = { type: 'trade', symbol: 'MNQ', price: 5, size: 1, side: 'B', time: 60000 };

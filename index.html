@@ -3474,7 +3474,7 @@ function simBridgeBars(raw) {
 // Conecta con el puente y resuelve con el historial; después cada operación y cada libro llegan por el mismo canal.
 function simBridgeOpen() {
   return new Promise((res, rej) => {
-    let ws, ready = false; const sym = SIM.fam, sub = ["NQ", "MNQ", "ES", "MES"].includes(simCfg().c) ? simCfg().c : sym; // el puente separa el micro del mini try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
+    let ws, ready = false; const sym = SIM.fam, sub = ["NQ", "MNQ", "ES", "MES"].includes(simCfg().c) ? simCfg().c : sym; /* el puente separa el micro del mini */ try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
     const to = setTimeout(() => { if (!ready) { rej(new Error("sin respuesta")); try { ws.close(); } catch (e) { /* ya cerrado */ } } }, 4000);
     SIM.ws = ws; SIM.flow = { coin: sym, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() }; SIM.book = null;
     ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sub }));
