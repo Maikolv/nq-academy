@@ -1,7 +1,7 @@
 /* ---- Escáner de tus reglas: revisa las condiciones que tú escribes con los datos del puente local.
    Solo lee y cuenta. No decide entradas ni salidas y no contiene código de órdenes ni de cuenta.
    El mismo archivo lo usan la página (#sim) y la extensión de Chrome (extension/), que lo copia al compilar. ---- */
-const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)" };
+const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)" };
 const regEsc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Solo pasan reglas completas: medida conocida, comparación > o <, valor numérico. Máximo 30.
 function regNorm(list) {
@@ -20,8 +20,10 @@ function regMedidas(bars, flow, book) {
   const b = Array.isArray(bars) && bars.length ? bars : null, px = b ? +b[b.length - 1][4] : NaN;
   let start = 0; if (b) for (let i = 1; i < b.length; i++) if (b[i][0] >= 1080 && b[i - 1][0] < 1080) start = i;
   let pv = 0, v = 0; if (b) for (let i = start; i < b.length; i++) { const k = b[i], vol = +k[5] || 0; pv += (k[2] + k[3] + k[4]) / 3 * vol; v += vol; }
-  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN };
+  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN, rvol: regRvol(b) };
 }
+// Volumen relativo corto: volumen del último minuto entre la media de los 20 anteriores (lección «Volumen relativo»).
+function regRvol(b) { if (!b || b.length < 21) return NaN; const prev = b.slice(-21, -1), m = prev.reduce((a, k) => a + (+k[5] || 0), 0) / 20; return m > 0 ? (+b[b.length - 1][5] || 0) / m : NaN; }
 const regNum = (x, m) => !Number.isFinite(x) ? "sin dato" : m === "libro" ? Math.round(x) + " %" : (Math.round(x * 100) / 100).toLocaleString("en-US");
 // Resultado: una caja por lista con el conteo y una fila por regla. Sin palabras de compra o venta: los nombres los pones tú.
 function regResultHtml(res) {

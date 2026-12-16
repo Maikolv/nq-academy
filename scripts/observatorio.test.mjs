@@ -154,6 +154,8 @@ test('Escáner de reglas: cuenta tus reglas, sin dato no cuenta como cumplida y 
   const m = regMedidas(bars, { cvd: -3, mDelta: 2 }, { imb: 0.25 });
   assert.equal(m.precio, 30); assert.equal(m.vwap, 5); assert.equal(m.cvd, -3); assert.equal(m.delta, 2); assert.equal(m.libro, 25);
   assert.ok(Number.isNaN(regMedidas([], null, null).cvd));
+  const vols = Array.from({ length: 21 }, (_, i) => [600 + i, 1, 1, 1, 1, i < 20 ? 100 : 250]);
+  assert.equal(regMedidas(vols, null, null).rvol, 2.5); assert.ok(Number.isNaN(regMedidas(vols.slice(1), null, null).rvol));
   assert.doesNotMatch(src, /\b(order|placeOrder|buy|sell|account)\b/i);
 });
 
