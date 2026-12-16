@@ -10,7 +10,13 @@ $salida = Join-Path $env:TEMP 'NqAcademy.Puente.dll'
 $refs = 'System.Private.CoreLib','System.Runtime','System.Collections','System.Linq','System.Net.Http','System.Net.Primitives','System.Threading','System.Private.Uri','mscorlib','netstandard','System.ComponentModel.Primitives','System.ObjectModel' | ForEach-Object { "/r:$($net.FullName)\$_.dll" }
 & $csc /noconfig /nostdlib+ /optimize+ /nologo /nowarn:1701 /codepage:65001 /target:library "/out:$salida" $refs "/r:$($api.FullName)" "$PSScriptRoot\Envio.cs" "$PSScriptRoot\PuenteNQ.cs"
 if ($LASTEXITCODE) { throw 'No se pudo compilar.' }
-if (-not $Instalar) { "Compilado bien en $salida. No se instalo nada."; return }
+# Indicadores: se calculan y se ven dentro de Quantower; no envian nada fuera.
+$ind = Join-Path $env:TEMP 'NqAcademy.Indicadores.dll'
+& $csc /noconfig /nostdlib+ /optimize+ /nologo /nowarn:1701 /codepage:65001 /target:library "/out:$ind" $refs "/r:$($net.FullName)\System.Drawing.Primitives.dll" "/r:$($api.FullName)" "$PSScriptRoot\Indicadores.cs"
+if ($LASTEXITCODE) { throw 'No se pudieron compilar los indicadores.' }
+if (-not $Instalar) { "Compilado bien en $salida y $ind. No se instalo nada."; return }
 $destino = New-Item -ItemType Directory -Force "$Quantower\Settings\Scripts\Strategies\NqAcademyPuente"
 Copy-Item $salida $destino.FullName -Force
-"Instalado. En Quantower abre Strategy Runner y elige 'NQ Academy - Puente (solo lectura)'."
+$dInd = New-Item -ItemType Directory -Force "$Quantower\Settings\Scripts\Indicators\NqAcademy"
+Copy-Item $ind $dInd.FullName -Force
+"Instalado. Puente: Strategy Runner > 'NQ Academy - Puente (solo lectura)'. Indicadores: en el grafico, Indicadores > buscar 'NQA'."
