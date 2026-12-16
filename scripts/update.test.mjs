@@ -1388,8 +1388,8 @@ test('La página compilada no tiene errores de sintaxis', () => {
   for (const m of fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
 });
 
-test('Repetición evento a evento: mismo orden, misma espera, nada adelantado; y la calidad cuenta saltos, retrocesos y libro cruzado', async () => {
-  const { planRepetir } = await import('../bridge/puente.mjs'), { calidad } = await import('../bridge/calidad.mjs');
+test('Repetición con reloj virtual: historial previo, nada adelantado, pausa y velocidad; y la calidad cuenta saltos, retrocesos y libro cruzado', async () => {
+  const { crearRepeticion, horaNY } = await import('../bridge/puente.mjs'), { calidad } = await import('../bridge/calidad.mjs');
   const L = [
     { type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time: 1000, recv: 1010, seq: 1 },
     { type: 'book', symbol: 'MNQ', bids: [[100, 5]], asks: [[99.75, 5]], time: 3000, recv: 3005, seq: 2 },
@@ -1397,9 +1397,17 @@ test('Repetición evento a evento: mismo orden, misma espera, nada adelantado; y
     { type: 'trade', symbol: 'MNQ', price: 102, size: 1, side: 'B', time: 950, recv: 3000, seq: 3 },
     { type: 'bar', symbol: 'MNQ', t: 60000, o: 1, h: 1, l: 1, c: 1 },
   ].map(e => JSON.stringify(e)).concat('basura');
-  const p = planRepetir(L, 50000, 2);
-  assert.deepEqual(p.map(x => x.delay), [0, 998, 1005, 1005]); // ritmo = llegada al puente; un evento que llegó antes no se adelanta al anterior
-  assert.deepEqual(p.map(x => x.event.time), [50000, 50998, 51005, 51005]); assert.equal(p[0].event.seq, undefined); assert.equal(p[2].event.price, 101);
+  const o = crearRepeticion(L, 0); const todo = [...o.calentar(), ...o.avanzar(1e9)]; assert.deepEqual(todo.map(e => e.price ?? 'libro'), [100, 'libro', 101, 102]); assert.equal(todo[0].seq, undefined); assert.equal(todo[0].recv, undefined); // orden de llegada
+  const T = recv => ({ type: 'trade', symbol: 'MNQ', price: recv, size: 1, side: 'B', time: recv - 5, recv });
+  const r = crearRepeticion([1, 400000, 401000, 402000].map(T), 1000000, { velocidad: 2 }), pre = r.calentar();
+  assert.equal(pre.length, 1); assert.equal(pre[0].time, -4 + 720000); // 5 min de historial; horas trasladadas en minutos enteros
+  assert.equal(r.avanzar(49990).length, 0); assert.equal(r.avanzar(10).length, 1); // a ×2: 50 s reales = 100 s de mercado, ni uno antes
+  r.control({ accion: 'pausa' }); assert.equal(r.avanzar(10000).length, 0); assert.equal(r.estado().pausa, true);
+  r.control({ accion: 'sigue' }); r.control({ accion: 'velocidad', valor: 1 }); r.control({ accion: 'velocidad', valor: 3 }); assert.equal(r.estado().velocidad, 1);
+  assert.equal(r.avanzar(999).length, 1); assert.equal(r.avanzar(500).length, 0); assert.equal(r.avanzar(500).length, 1); assert.equal(r.estado().fin, true);
+  const g = crearRepeticion([{ type: 'trade', symbol: 'MNQ', price: 1, size: 1, side: 'B', time: 0, recv: 1 }, { type: 'trade', symbol: 'MNQ', price: 2, size: 1, side: 'B', time: 0, recv: 3600000 }, { type: 'trade', symbol: 'MNQ', price: 3, size: 1, side: 'B', time: 0, recv: 7200000 }], 0, { desde: 1 });
+  assert.equal(g.calentar().length, 1); assert.equal(g.avanzar(10).length, 0); assert.equal(g.avanzar(1000).length, 1); assert.equal(g.avanzar(10).length, 0); // arranca con 5 min de historial y salta el hueco de una hora, sin adelantar el último
+  assert.equal(horaNY('09:30', Date.parse('2026-12-16T15:00:00Z')), Date.parse('2026-12-16T14:30:00Z')); assert.equal(horaNY('9h', 1), 0);
   const q = calidad(L).MNQ;
   assert.equal(q.operaciones, 3); assert.equal(q.libros, 1); assert.equal(q.saltosDeSecuencia, 1); assert.equal(q.desordenEnDisco, 1); assert.equal(q.horasQueRetroceden, 2); assert.equal(q.libroCruzado, 1); assert.equal(q.latenciaMs.max, 2120);
   // Tras reiniciar el puente (seq vuelve a 1) los eventos siguientes no cuentan como desorden.

@@ -9,6 +9,7 @@
 //                                            con el flujo real (flujo-AAAA-MM-DD.json) que haya en su misma carpeta
 //   node bridge/puente.mjs --grabar C:\datos-locales\eventos   guarda en tu equipo cada operación y cada libro que llega (un archivo por día)
 //   node bridge/puente.mjs --repetir eventos-AAAA-MM-DD.jsonl [--velocidad 4]   repite un día grabado evento a evento, en su orden y a su ritmo
+//     [--desde 09:30] hora de Nueva York donde empieza (lo anterior se carga como historial); pausa y velocidad se controlan desde la página
 //   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
 //
 // Eventos de entrada (símbolo: NQ, MNQ, ES o MES, cada uno por separado; hora en milisegundos):
@@ -64,12 +65,31 @@ export function apply(state, e) {
     else if (!last || t > last.t) bars.push({ t, o: e.price, h: e.price, l: e.price, c: e.price, v: e.size }); }
   if (bars.length > MAX_BARS) bars.splice(0, bars.length - MAX_BARS);
 }
-// Repetición evento a evento: cada evento grabado sale en su orden y con su espera original (dividida por la velocidad).
-// Nunca adelanta nada: un evento solo existe cuando llega su momento. Las horas se trasladan a «ahora».
-export function planRepetir(lines, now, speed = 1) {
-  const ev = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(e => e && (e.type === 'trade' || e.type === 'book') && (e.recv ?? e.time) > 0);
-  if (!ev.length) return []; const t = e => e.recv ?? e.time, base = t(ev[0]); let prev = 0;
-  return ev.map(e => { const delay = prev = Math.max(prev, Math.round((t(e) - base) / (speed > 0 ? speed : 1))), { seq, recv, sinHora, ...rest } = e; return { delay, event: { ...rest, time: now + delay } }; });
+// Repetición con reloj virtual: avanza al ritmo real × velocidad y se puede pausar. Nunca entrega un evento antes de su momento.
+// Lo anterior a «desde» se carga de golpe como historial (es pasado respecto al punto de arranque). Las horas se trasladan a «ahora»
+// en minutos enteros, así cada vela conserva su minuto original.
+export const VELOCIDADES = [0.5, 1, 2, 4, 8, 16, 32];
+export function crearRepeticion(lines, now, { desde = 0, velocidad = 1 } = {}) {
+  const ev = lines.map(l => { try { return typeof l === 'string' ? JSON.parse(l) : l; } catch { return null; } }).filter(e => e && (e.type === 'trade' || e.type === 'book') && (e.recv ?? e.time) > 0);
+  let prev = 0; const t = ev.map(e => (prev = Math.max(prev, e.recv ?? e.time))); // orden de llegada al puente; nada se adelanta al anterior
+  const inicio = t.length ? Math.min(Math.max(desde || 0, t[0] + 300000), t.at(-1)) : 0, // al menos 5 minutos de historial: la página pide 5 velas para arrancar
+    shift = Math.round((now - inicio) / 60000) * 60000;
+  const out = e => { const { seq, recv, sinHora, ...rest } = e; return { ...rest, time: (sinHora ? recv : e.time ?? recv) + shift }; };
+  let i = 0, v = inicio, pausa = false, vel = VELOCIDADES.includes(velocidad) ? velocidad : 1;
+  const hasta = lim => { const r = []; while (i < ev.length && t[i] <= lim) r.push(out(ev[i++])); return r; };
+  return {
+    calentar: () => hasta(inicio - 1),
+    avanzar(ms) { if (!pausa && i < ev.length) { v += ms * vel; if (t[i] - v > 120000) v = t[i] - 1000; } return hasta(v); }, // hueco de más de 2 min sin eventos (mercado cerrado o grabación cortada): se salta
+    control(m) { if (m.accion === 'pausa') pausa = true; else if (m.accion === 'sigue') pausa = false; else if (m.accion === 'velocidad' && VELOCIDADES.includes(+m.valor)) vel = +m.valor; },
+    estado: () => ({ type: 'repeticion', pausa, velocidad: vel, hora: Math.min(v, t.at(-1) || 0), desde: t[0] || 0, hasta: t.at(-1) || 0, fin: i >= ev.length, total: ev.length, hechos: i })
+  };
+}
+// Hora de Nueva York «HH:MM» del día en que empieza la grabación, en milisegundos; 0 si no se entiende.
+export function horaNY(hhmm, ref) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '')); if (!m || !ref) return 0;
+  const d = new Date(ref).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), guess = Date.parse(d + 'T' + m[1].padStart(2, '0') + ':' + m[2] + ':00Z');
+  const ny = Date.parse(new Date(guess).toLocaleString('sv-SE', { timeZone: 'America/New_York' }).replace(' ', 'T') + 'Z');
+  return guess + (guess - ny);
 }
 // Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -117,9 +137,9 @@ function main() {
   if (grabar) fs.mkdirSync(grabar, { recursive: true });
   // shortcut: sin rotación ni límite de tamaño; un día de libro puede pesar cientos de MB, borra los archivos viejos a mano.
   let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || e.type === 'bar') return; const day = new Date(e.recv).toISOString().slice(0, 10);
-    if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); } // un solo flujo: las líneas quedan en el orden de llegada
+    if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
-  const state = newState(), clients = new Set(); let count = 0;
+  const state = newState(), clients = new Set(); let count = 0, rep = null;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
     count++; rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
@@ -144,6 +164,7 @@ function main() {
     sock.on('data', d => { const r = parseFrames(Buffer.concat([buf, d])); buf = r.rest; if (r.bad) return sock.destroy();
       for (const f of r.out) { if (f.op === 8) return sock.end(Buffer.from([0x88, 0])); if (f.op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, f.data.length]), f.data.subarray(0, 125)])); continue; } if (f.op !== 1) continue;
         let m; try { m = JSON.parse(f.data.toString()); } catch { continue; }
+        if (m.type === 'repeticion' && rep) { rep.control(m); const st = rep.estado(); for (const k of clients) if (k.symbol) send(k, { ...st, symbol: k.symbol }); continue; }
         if (m.type === 'subscribe' && SYMBOLS.includes(m.symbol)) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo || repetir ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
@@ -153,8 +174,12 @@ function main() {
   if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);
   if (demo) startDemo(ingest);
   // shortcut: carga el archivo entero en memoria; para días de más de ~500 MB habrá que leerlo por líneas.
-  if (repetir) { const plan = planRepetir(fs.readFileSync(repetir, 'utf8').split('\n'), Date.now(), +arg('--velocidad') || 1), t0 = Date.now(); console.error(`REPETICIÓN de ${plan.length} eventos grabados: no es el mercado de ahora.`);
-    (async () => { for (const p of plan) { const w = t0 + p.delay - Date.now(); if (w > 0) await new Promise(r => setTimeout(r, w)); ingest(p.event); } console.error('Repetición terminada.'); })(); }
+  if (repetir) { const lines = fs.readFileSync(repetir, 'utf8').split('\n'), first = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).find(x => x && x.recv);
+    rep = crearRepeticion(lines, Date.now(), { desde: horaNY(arg('--desde'), first && first.recv), velocidad: +arg('--velocidad') || 1 });
+    const pre = rep.calentar(); pre.forEach(ingest); const st0 = rep.estado();
+    console.error(`REPETICIÓN de ${st0.total} eventos grabados: no es el mercado de ahora. ${pre.length} cargados como historial; la página controla pausa y velocidad.`);
+    let last = Date.now(), fin = false; setInterval(() => { const n = Date.now(); rep.avanzar(n - last).forEach(ingest); last = n; const st = rep.estado(); if (st.fin && !fin) { fin = true; console.error('Repetición terminada.'); } }, 50);
+    setInterval(() => { const st = rep.estado(); for (const c of clients) if (c.symbol) send(c, { ...st, symbol: c.symbol }); }, 1000); }
 }
 // Demo: repite la última sesión guardada como si pasara ahora, con operaciones y libro sintéticos. Sirve para probar la conexión.
 function startDemo(ingest) {

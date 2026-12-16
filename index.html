@@ -150,7 +150,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .reg-lista h3{font-size:13px;margin:8px 0 4px}.reg-cuenta{color:var(--amber);font-family:var(--mono);font-size:12px}.reg-lista ul{list-style:none;margin:0;padding:0}.reg-lista li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}.reg-lista li small{color:var(--dim)}.reg-lista li button{margin-left:auto;background:none;border:1px solid var(--line);color:inherit;cursor:pointer}.reg-si b{color:var(--up)}.reg-no b{color:var(--down)}.reg-nd{opacity:.7}.reg-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;min-width:0;flex:1 1 120px}.reg-form input,.reg-form select{min-width:0;padding:6px;background:var(--panel2);border:1px solid var(--line);color:inherit}.reg-form button{padding:7px 12px;cursor:pointer}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
 .gl-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}.gl-top input{flex:1 1 260px;max-width:520px;margin:0}
 .gl-idx{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}.gl-idx button{min-width:30px;padding:4px 6px;font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--amber);cursor:pointer}
-.gl-l.gl-cat{display:table;margin:0 0 4px;padding:0 6px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em}.gl-first{border-top:2px solid var(--amber)!important;scroll-margin-top:52px}.gl-l{display:inline-block;min-width:20px;margin-right:6px;padding:0 4px;background:var(--amber);color:#000;text-align:center;font-weight:700}.gl-piso{display:block;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.sim-rep{border-color:var(--amber)!important;margin-bottom:10px}.sim-rep-top{margin-bottom:6px}.sim-rep-ctl{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.sim-rep-ctl button{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--fg);padding:4px 8px;cursor:pointer}.sim-rep-ctl button[aria-pressed=true]{background:var(--amber);color:#000}.sim-rep-ctl .btn{background:var(--amber);color:#000}.sim-rep-bar{height:6px;background:var(--panel2);border:1px solid var(--line)}.sim-rep-bar i{display:block;height:100%;background:var(--amber)}.gl-l.gl-cat{display:table;margin:0 0 4px;padding:0 6px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em}.gl-first{border-top:2px solid var(--amber)!important;scroll-margin-top:52px}.gl-l{display:inline-block;min-width:20px;margin-right:6px;padding:0 4px;background:var(--amber);color:#000;text-align:center;font-weight:700}.gl-piso{display:block;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .gl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:0}
 .gl-grid>div{border:1px solid var(--line);background:var(--panel);padding:8px 10px;min-width:0}.gl-grid dt{font-family:var(--mono);color:var(--amber);font-size:13px;overflow-wrap:anywhere}.gl-grid dd{margin:3px 0 0;font-size:13.5px}
 .gl-mn{margin-top:22px}.gl-mn-grid .btn{padding:2px 8px;white-space:normal;text-align:left}.gl-mn-grid p{margin:6px 0 0;font-size:13.5px}
@@ -3691,7 +3691,9 @@ function simFlow() {
   <p class="dim" style="font-size:12.5px">${SIM.feedSrc === "local" ? "Flujo que envía tu puente local: operaciones agresivas (CVD y delta) y órdenes en reposo (libro) de la fuente que tú conectaste." : SIM.feedSrc === "demo" ? "<b>Puente en modo demo:</b> son datos de prueba que repiten una sesión guardada. No son el mercado." : "Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME."}</p>`;
 }
 /* ---- Puente local: la misma vista en vivo, alimentada por un programa en el equipo del usuario (bridge/puente.mjs) ---- */
-const SIM_BRIDGE = "ws://127.0.0.1:8765";
+// Si la página la sirve un puente local (normal en 8765 o una repetición en 8766), se conecta a ese mismo puente.
+const SIM_SELF = typeof location !== "undefined" && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !!location.port;
+const SIM_BRIDGE = SIM_SELF ? "ws://" + location.host : "ws://127.0.0.1:8765";
 // Solo se acepta una dirección del propio equipo: el puente nunca apunta a otra máquina.
 const simBridgeUrl = u => (/^ws:\/\/(127\.0\.0\.1|localhost)(:\d{2,5})?\/?$/.test(String(u || "").trim()) ? String(u).trim() : SIM_BRIDGE);
 const simLocal = () => simCfg().feed === "local";
@@ -3700,6 +3702,18 @@ function simBridgeBars(raw) {
   return (Array.isArray(raw) ? raw : []).filter(k => k && +k.t > 0).map(k => { const b = [simNyMin(+k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = Math.floor(+k.t / 60000) * 60000; return b; })
     .filter(b => b.ts > 0 && b.slice(1, 5).every(x => Number.isFinite(x) && x > 0) && b[2] >= b[3]).sort((a, b) => a.ts - b.ts).slice(-600);
 }
+// Barra de la repetición (fase 5): el puente repite un día grabado y la página lo pausa o cambia la velocidad. Nunca adelanta eventos.
+const SIM_VEL = [0.5, 1, 2, 4, 8, 16, 32];
+function simRepPaint() {
+  const el = document.getElementById("sim-rep"), r = SIM && SIM.rep; if (!el) return; if (!r) { el.hidden = true; return; }
+  const hora = new Date(r.hora).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour12: false }), pct = r.total ? Math.round(r.hechos / r.total * 100) : 0;
+  el.hidden = false;
+  el.innerHTML = `<div class="sim-rep-top"><b class="am">REPETICIÓN</b> <span class="dim">día grabado, no es el mercado de ahora</span> · <b>${hora}</b> NY · ${pct}%${r.fin ? " · terminada" : ""}</div>
+  <div class="sim-rep-ctl"><button type="button" class="btn" data-rep="${r.pausa ? "sigue" : "pausa"}" ${r.fin ? "disabled" : ""}>${r.pausa ? "▶ Seguir" : "⏸ Pausa"}</button>${SIM_VEL.map(v => `<button type="button" data-rep-vel="${v}" aria-pressed="${v === r.velocidad}">×${v}</button>`).join("")}</div>
+  <div class="sim-rep-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
+}
+if (document.addEventListener) document.addEventListener("click", e => { const b = e.target.closest("[data-rep],[data-rep-vel]"); if (!b || !SIM || !SIM.ws || SIM.ws.readyState !== 1) return;
+  SIM.ws.send(JSON.stringify(b.dataset.rep ? { type: "repeticion", accion: b.dataset.rep } : { type: "repeticion", accion: "velocidad", valor: +b.dataset.repVel })); });
 // Conecta con el puente y resuelve con el historial; después cada operación y cada libro llegan por el mismo canal.
 function simBridgeOpen() {
   return new Promise((res, rej) => {
@@ -3709,6 +3723,7 @@ function simBridgeOpen() {
     ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sub }));
     ws.onmessage = e => { if (!SIM || SIM.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || m.symbol !== sub) return; SIM.wsAt = Date.now();
       if (m.type === "history") { if (ready) return; const bars = simBridgeBars(m.bars); if (bars.length < 5) { clearTimeout(to); rej(new Error("pocas velas")); try { ws.close(); } catch (err) { /* ya cerrado */ } return; } ready = true; clearTimeout(to); SIM.feedSrc = m.source === "demo" ? "demo" : "local"; res(bars); }
+      else if (m.type === "repeticion") { SIM.rep = m; simRepPaint(); }
       else if (!ready || !SIM.live) return;
       else if (m.type === "trade") { const r = simFlowAdd(SIM.flow, [{ coin: sym, side: m.side, px: m.price, sz: m.size, time: +m.time }], sym); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
       else if (m.type === "book") { const lv = a => (Array.isArray(a) ? a : []).map(l => ({ px: l[0], sz: l[1] })), bids = lv(m.bids), asks = lv(m.asks); SIM.book = { ...simBookStats(bids, asks), bids: bids.slice(0, 5), asks: asks.slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } } };
@@ -3746,7 +3761,7 @@ async function simLiveStart() {
     catch (e) { if (++SIM.liveErr === 5) { simSay("Se perdió la conexión con los precios en vivo. Tu stop y tu objetivo no se vigilan hasta que vuelva.", false); simInfo(); } } };
   SIM.timer = setInterval(poll, 2000); poll(); if (!local) simWsOpen(); simSave(); return true;
 }
-const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, balance: 50000, tf: 1, setup: SIM_SETUPS[0], ...store.get("nq2.simcfg", {}) });
+const simCfg = () => ({ c: "MNQ", qty: 1, stop: 20, target: 40, speed: 600, slip: 1, fee: 1.5, limit: 0, balance: 50000, tf: 1, setup: SIM_SETUPS[0], ...(SIM_SELF ? { feed: "local" } : {}), ...store.get("nq2.simcfg", {}) });
 const simSes = () => (SIM.live && SIMLIVE.bars.length ? SIMLIVE : SIMS.find(s => s.date === SIM.date) || SIMS[SIMS.length - 1]);
 const simBars = () => simSes().bars;
 const simSave = () => store.set("nq2.simstate", SIM.resume ? { live: true, fam: SIM.fam, date: "vivo", i: 0, run: SIM.run, ...SIM.resume } : { fam: SIM.fam, date: SIM.date, i: SIM.i, pos: SIM.pos, pend: SIM.pend, run: SIM.run, live: !!SIM.live, lastTs: SIM.lastTs || 0 });
@@ -4001,6 +4016,7 @@ function sim() {
     <p class="dim" style="margin:8px 0 0">Una orden límite se ejecuta a su precio cuando una vela posterior lo toca; una stop, cuando lo rompe, con deslizamiento. Si una vela toca stop y objetivo, cuenta el stop. La práctica sigue siendo más benévola que el mercado real: no hay cola de órdenes ni huecos dentro del minuto.</p><h3>Editar condiciones de práctica</h3><div id="sim-condition-editor">${simConditionsEditor(conditions)}</div><p id="sim-condition-status" role="status"></p></details>
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p></section></div>
   ${vivoHtml()}
+  <div id="sim-rep" class="box sim-rep" hidden></div>
   <div id="sim-flow" style="margin-bottom:14px"></div>
   <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
   ${stratHtml()}
