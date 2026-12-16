@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-15T20:12:31.348Z",
- "date": "2026-12-15 20:12 UTC",
+ "updatedAt": "2026-12-16T05:10:16.529Z",
+ "date": "2026-12-16 05:10 UTC",
  "videos": [
   {
    "id": "h0n27DN8MR4",
@@ -262,16 +262,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-11-20T21:35:23Z",
    "publishedAt": "2026-11-21T01:14:59Z"
-  },
-  {
-   "id": "DUrafSaXjps",
-   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-08T22:41:54Z",
-   "publishedAt": "2026-11-09T16:09:08Z"
   }
  ]
 }

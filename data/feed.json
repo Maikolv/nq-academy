@@ -1,6 +1,18 @@
 {
- "updatedAt": "2026-12-15T20:12:34.568Z",
+ "updatedAt": "2026-12-16T05:10:17.312Z",
  "videos": [
+  {
+   "id": "YrVsuvyTquw",
+   "t": "HD 02 - 12/15/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-16",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "vpE_3gZ0ffM",
+   "t": "HD 01 - 12/15/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-16",
+   "src": "Forex Trading"
+  },
   {
    "id": "QgR799R-qxM",
    "t": "HD 02 - 12/14/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
@@ -383,18 +395,6 @@
    "id": "NL5ewRgMT4E",
    "t": "HD 01 - 11/9/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
    "d": "2026-11-10",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "DUrafSaXjps",
-   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
-   "d": "2026-11-09",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "lmKkTdxr8lw",
-   "t": "HD 02 - 11/6/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
-   "d": "2026-11-07",
    "src": "Forex Trading"
   },
   {
