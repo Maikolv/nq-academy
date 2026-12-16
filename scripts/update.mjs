@@ -353,7 +353,7 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     await news();
     await market();
     await calendar();
-    await replay();
+    // replay() ya no corre aquí: publicar velas de CME (NQ=F, ES=F) en la página sería redistribuirlas. Se usa solo en local.
   }
   return { run, youtube, feeds, telegram, news, market, calendar, replay };
 }
