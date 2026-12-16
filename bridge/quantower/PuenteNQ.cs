@@ -64,7 +64,7 @@ namespace NqAcademy
             libroNuevo = false;
             DepthOfMarketAggregatedCollections d = Instrumento.DepthOfMarket.GetDepthOfMarketAggregatedCollections(new GetLevel2ItemsParameters { AggregateMethod = AggregateMethod.ByPriceLVL, LevelsCount = 10 });
             if (d == null || d.Bids == null || d.Asks == null) return null;
-            return new List<string> { Envio.Libro(simbolo, Instrumento.Name, d.Bids.Take(10).Select(n => new[] { n.Price, n.Size }), d.Asks.Take(10).Select(n => new[] { n.Price, n.Size })) };
+            return new List<string> { Envio.Libro(simbolo, Instrumento.Name, DateTime.UtcNow, d.Bids.Take(10).Select(n => new[] { n.Price, n.Size }), d.Asks.Take(10).Select(n => new[] { n.Price, n.Size })) };
         }
     }
 }

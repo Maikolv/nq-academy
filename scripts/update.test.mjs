@@ -796,7 +796,12 @@ test('Práctica en vivo: arrastrar no corta el precio y el día nuevo reinicia l
 });
 
 test('Puente local: valida eventos, construye velas y habla WebSocket', async () => {
-  const { normalize, apply, newState, frame, parseFrames } = await import('../bridge/puente.mjs');
+  const { normalize, apply, newState, frame, parseFrames, track, motivo } = await import('../bridge/puente.mjs');
+  { const q = newState(), ok = { type: 'trade', symbol: 'MNQ', price: 5, size: 1, side: 'B', time: 60000 };
+    assert.equal(track(q, ok).seq, 1); assert.equal(track(q, { ...ok, time: undefined }).seq, 2); assert.equal(track(q, { ...ok, symbol: 'NQ' }).seq, 1, 'la secuencia es por símbolo');
+    assert.equal(track(q, { ...ok, side: 'N' }), null); assert.equal(track(q, { ...ok, symbol: 'CL' }), null); assert.equal(track(q, { ...ok, price: 0 }), null); assert.equal(track(q, { type: 'book', symbol: 'ES' }), null);
+    assert.deepEqual(q.rechazos, { LADO_NO_INFORMADO: 1, SIMBOLO_NO_ADMITIDO: 1, PRECIO_O_TAMANO_INVALIDO: 1, LIBRO_VACIO: 1 }); assert.equal(q.sinHora, 1); assert.equal(q.bars.get('MNQ').length >= 1, true); assert.equal(motivo(null), 'NO_ES_OBJETO');
+    assert.equal(track(q, { type: 'book', symbol: 'ES', bids: [[1, 1]], time: 5 }).time, 5); }
   assert.equal(normalize({ type: 'trade', symbol: 'CL', price: 70, size: 1, side: 'B' }), null, 'solo NQ y ES');
   assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 'x', size: 1, side: 'B' }), null); assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 1, size: 1, side: 'C' }), null);
   assert.equal(normalize({ type: 'trade', symbol: 'mnq', price: 27100, size: 2, side: 'A', time: 60000 }).symbol, 'MNQ', 'el micro va aparte: no se mezcla con NQ');

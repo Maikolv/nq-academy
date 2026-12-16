@@ -25,7 +25,7 @@ const HOST = '127.0.0.1', MAX_BARS = 720, SYMBOLS = ['NQ', 'MNQ', 'ES', 'MES'];
 const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173']);
 
 /* ---------- Estado y normalización (funciones puras, con prueba) ---------- */
-export const newState = () => ({ bars: new Map(), book: new Map() });
+export const newState = () => ({ bars: new Map(), book: new Map(), seq: new Map(), rechazos: {}, sinHora: 0 });
 const num = x => (typeof x === 'number' || (typeof x === 'string' && x.trim() !== '')) && Number.isFinite(+x) ? +x : NaN;
 const levels = a => (Array.isArray(a) ? a : []).map(l => [num(l?.[0]), num(l?.[1])]).filter(l => l[0] > 0 && l[1] >= 0).slice(0, 20);
 // Valida un evento de entrada y lo devuelve limpio, o null si no sirve.
@@ -36,9 +36,21 @@ export function normalize(m) {
   // v2 (fase 5): el contrato exacto viaja con el evento, y cada operación dice cuándo llegó y si la fuente no traía hora.
   const k = String(m.contract || '').toUpperCase().replace(/[^A-Z0-9./]/g, '').slice(0, 24), contract = k ? { contract: k } : {};
   if (m.type === 'trade') { const price = num(m.price), size = num(m.size), recv = Date.now(), time = num(m.time ?? recv); return price > 0 && size > 0 && time > 0 && (m.side === 'B' || m.side === 'A') ? { type: 'trade', symbol, ...contract, price, size, side: m.side, time, recv, ...(m.time == null ? { sinHora: true } : {}) } : null; }
-  if (m.type === 'book') { const bids = levels(m.bids), asks = levels(m.asks); return bids.length || asks.length ? { type: 'book', symbol, ...contract, bids, asks } : null; }
+  if (m.type === 'book') { const bids = levels(m.bids), asks = levels(m.asks); return bids.length || asks.length ? { type: 'book', symbol, ...contract, bids, asks, ...(num(m.time) > 0 ? { time: num(m.time) } : {}), recv: Date.now() } : null; }
   if (m.type === 'bar') { const b = { type: 'bar', symbol, ...contract, t: Math.floor(num(m.t) / 60000) * 60000, o: num(m.o), h: num(m.h), l: num(m.l), c: num(m.c), v: num(m.v ?? 0) || 0 }; return b.t > 0 && [b.o, b.h, b.l, b.c].every(x => x > 0) && b.h >= b.l ? b : null; }
   return null;
+}
+// Por qué normalize descarta un evento: se cuenta por motivo en vez de perderlo en silencio.
+export function motivo(m) {
+  if (!m || typeof m !== 'object') return 'NO_ES_OBJETO';
+  if (!SYMBOLS.includes(String(m.symbol || '').toUpperCase())) return 'SIMBOLO_NO_ADMITIDO';
+  if (m.type === 'trade') return m.side !== 'B' && m.side !== 'A' ? 'LADO_NO_INFORMADO' : 'PRECIO_O_TAMANO_INVALIDO';
+  return m.type === 'book' ? 'LIBRO_VACIO' : m.type === 'bar' ? 'VELA_INVALIDA' : 'TIPO_DESCONOCIDO';
+}
+// Valida, numera y cuenta: cada evento aceptado lleva `seq`, la secuencia que asigna ESTE puente por símbolo (no es la de CME).
+export function track(state, m) {
+  const e = normalize(m); if (!e) { const r = motivo(m); state.rechazos[r] = (state.rechazos[r] || 0) + 1; return null; }
+  e.seq = (state.seq.get(e.symbol) || 0) + 1; state.seq.set(e.symbol, e.seq); if (e.sinHora) state.sinHora++; apply(state, e); return e;
 }
 // Aplica un evento ya normalizado al estado: las operaciones construyen la vela del minuto.
 export function apply(state, e) {
@@ -94,8 +106,8 @@ function main() {
   if (mine && !demo) pages('replay.json').then(b => { if (!b) return; const d = JSON.parse(mine), n = addLater(d, JSON.parse(b)); if (n) { mine = Buffer.from(JSON.stringify(d)); console.error(`Añadidas ${n} sesiones más recientes de la página publicada.`); } });
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
-  const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = normalize(m); if (!e) return false;
-    apply(state, e); count++; if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+  const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
+    count++; if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
@@ -107,7 +119,7 @@ function main() {
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\n`);
+    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';

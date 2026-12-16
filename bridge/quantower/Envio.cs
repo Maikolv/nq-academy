@@ -49,9 +49,9 @@ namespace NqAcademy
         {
             return "{\"type\":\"bar\",\"symbol\":\"" + s + "\",\"contract\":\"" + Contrato(k) + "\",\"t\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + ",\"o\":" + N(o) + ",\"h\":" + N(h) + ",\"l\":" + N(l) + ",\"c\":" + N(c) + ",\"v\":" + N(v) + "}";
         }
-        public static string Libro(string s, string k, IEnumerable<double[]> compras, IEnumerable<double[]> ventas)
+        public static string Libro(string s, string k, DateTime t, IEnumerable<double[]> compras, IEnumerable<double[]> ventas)
         {
-            return "{\"type\":\"book\",\"symbol\":\"" + s + "\",\"contract\":\"" + Contrato(k) + "\",\"bids\":[" + Niveles(compras) + "],\"asks\":[" + Niveles(ventas) + "]}";
+            return "{\"type\":\"book\",\"symbol\":\"" + s + "\",\"contract\":\"" + Contrato(k) + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + ",\"bids\":[" + Niveles(compras) + "],\"asks\":[" + Niveles(ventas) + "]}";
         }
         static string Niveles(IEnumerable<double[]> filas)
         {

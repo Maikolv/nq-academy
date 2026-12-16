@@ -15,7 +15,7 @@ Copia de trabajo duradera: en este equipo (rama `observatorio`). Acceso directo 
 | **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ⏸ En espera | Claude | $0 | Depende de la fase 1 |
 | **3** | Permisos por escrito de Databento/CME y Lucid | ⏳ Sin enviar | **Tú** | $0 | Enviar los mensajes de `OBSERVATORIO.md` §6 |
 | **4** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
-| **5** | Contrato v2 en el puente y el complemento | 🟡 Iniciada: el puente ya guarda el contrato, la hora de llegada y marca los eventos sin hora | Claude | $0 | Secuencia y motivos; que el complemento envíe hora de origen del libro; procedencia por columna en F4/F10 |
+| **5** | Contrato v2 en el puente y el complemento | 🟡 Avanzada: contrato, hora de llegada, secuencia del puente, motivos de rechazo y conteos en `/estado`; el libro lleva hora | Claude | $0 | Procedencia por columna en F4/F10; probar con el complemento en marcha (fase 1) |
 | **6** | Repetición evento a evento sin mirar al futuro | ⏳ Pendiente | Claude | $0 | Depende de la fase 4 |
 | **7** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
 | **8** | Opciones (option flow), COT y macro con fuente autorizada | ⏳ Pendiente | **Tú** eliges proveedor | Según proveedor | Todo |
