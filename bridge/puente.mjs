@@ -9,7 +9,7 @@
 //                                            con el flujo real (flujo-AAAA-MM-DD.json) que haya en su misma carpeta
 //   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
 //
-// Eventos de entrada (símbolo: NQ o ES; hora en milisegundos):
+// Eventos de entrada (símbolo: NQ, MNQ, ES o MES, cada uno por separado; hora en milisegundos):
 //   {"type":"trade","symbol":"NQ","price":27100.25,"size":3,"side":"B","time":1796000000000}   side: B compra agresiva, A venta agresiva
 //   {"type":"book","symbol":"NQ","bids":[[27100,12],[27099.75,30]],"asks":[[27100.25,9]]}
 //   {"type":"bar","symbol":"NQ","t":1796000000000,"o":27090,"h":27105,"l":27088,"c":27100,"v":812}   vela de 1 minuto (para cargar historial)
@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addFlow } from './flujo.mjs';
 
-const HOST = '127.0.0.1', MAX_BARS = 720;
+const HOST = '127.0.0.1', MAX_BARS = 720, SYMBOLS = ['NQ', 'MNQ', 'ES', 'MES'];
 const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173']);
 
 /* ---------- Estado y normalización (funciones puras, con prueba) ---------- */
@@ -31,8 +31,8 @@ const levels = a => (Array.isArray(a) ? a : []).map(l => [num(l?.[0]), num(l?.[1
 // Valida un evento de entrada y lo devuelve limpio, o null si no sirve.
 export function normalize(m) {
   if (!m || typeof m !== 'object') return null;
-  const symbol = String(m.symbol || '').toUpperCase().replace(/^M(?=NQ$|ES$)/, ''); // MNQ y MES comparten precio con NQ y ES
-  if (symbol !== 'NQ' && symbol !== 'ES') return null;
+  const symbol = String(m.symbol || '').toUpperCase(); // MNQ y MES van aparte: su volumen y su delta no son los de NQ y ES
+  if (!SYMBOLS.includes(symbol)) return null;
   if (m.type === 'trade') { const price = num(m.price), size = num(m.size), time = num(m.time ?? Date.now()); return price > 0 && size > 0 && time > 0 && (m.side === 'B' || m.side === 'A') ? { type: 'trade', symbol, price, size, side: m.side, time } : null; }
   if (m.type === 'book') { const bids = levels(m.bids), asks = levels(m.asks); return bids.length || asks.length ? { type: 'book', symbol, bids, asks } : null; }
   if (m.type === 'bar') { const b = { type: 'bar', symbol, t: Math.floor(num(m.t) / 60000) * 60000, o: num(m.o), h: num(m.h), l: num(m.l), c: num(m.c), v: num(m.v ?? 0) || 0 }; return b.t > 0 && [b.o, b.h, b.l, b.c].every(x => x > 0) && b.h >= b.l ? b : null; }
@@ -105,7 +105,7 @@ function main() {
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas NQ: ${(state.bars.get('NQ') || []).length} · ES: ${(state.bars.get('ES') || []).length}\n`);
+    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';
@@ -115,7 +115,7 @@ function main() {
     sock.on('data', d => { const r = parseFrames(Buffer.concat([buf, d])); buf = r.rest; if (r.bad) return sock.destroy();
       for (const f of r.out) { if (f.op === 8) return sock.end(Buffer.from([0x88, 0])); if (f.op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, f.data.length]), f.data.subarray(0, 125)])); continue; } if (f.op !== 1) continue;
         let m; try { m = JSON.parse(f.data.toString()); } catch { continue; }
-        if (m.type === 'subscribe' && (m.symbol === 'NQ' || m.symbol === 'ES')) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
+        if (m.type === 'subscribe' && SYMBOLS.includes(m.symbol)) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
   server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El puerto ${port} ya está en uso: seguramente el puente ya está abierto en otra pestaña. Ciérralo allí con Ctrl+C y vuelve a intentarlo.` : e.message); process.exit(1); });
@@ -127,7 +127,7 @@ function main() {
 // Demo: repite la última sesión guardada como si pasara ahora, con operaciones y libro sintéticos. Sirve para probar la conexión.
 function startDemo(ingest) {
   const R = JSON.parse(fs.readFileSync(new URL('../data/replay.json', import.meta.url), 'utf8'));
-  for (const [symbol, list] of [['NQ', R.sessions], ['ES', R.sessionsES]]) {
+  for (const [symbol, list] of [['NQ', R.sessions], ['MNQ', R.sessions], ['ES', R.sessionsES], ['MES', R.sessionsES]]) {
     const bars = (list || []).at(-1)?.bars.map(s => s.split(',').map(Number)); if (!bars || bars.length < 60) continue;
     const now = Math.floor(Date.now() / 60000) * 60000, hist = bars.slice(0, 120), tick = 0.25;
     hist.forEach((b, i) => ingest({ type: 'bar', symbol, t: now - (hist.length - i) * 60000, o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }));

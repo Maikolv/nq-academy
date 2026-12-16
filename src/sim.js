@@ -169,11 +169,11 @@ function simBridgeBars(raw) {
 // Conecta con el puente y resuelve con el historial; después cada operación y cada libro llegan por el mismo canal.
 function simBridgeOpen() {
   return new Promise((res, rej) => {
-    let ws, ready = false; const sym = SIM.fam; try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
+    let ws, ready = false; const sym = SIM.fam, sub = ["NQ", "MNQ", "ES", "MES"].includes(simCfg().c) ? simCfg().c : sym; // el puente separa el micro del mini try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
     const to = setTimeout(() => { if (!ready) { rej(new Error("sin respuesta")); try { ws.close(); } catch (e) { /* ya cerrado */ } } }, 4000);
     SIM.ws = ws; SIM.flow = { coin: sym, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() }; SIM.book = null;
-    ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sym }));
-    ws.onmessage = e => { if (!SIM || SIM.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || m.symbol !== sym) return; SIM.wsAt = Date.now();
+    ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sub }));
+    ws.onmessage = e => { if (!SIM || SIM.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || m.symbol !== sub) return; SIM.wsAt = Date.now();
       if (m.type === "history") { if (ready) return; const bars = simBridgeBars(m.bars); if (bars.length < 5) { clearTimeout(to); rej(new Error("pocas velas")); try { ws.close(); } catch (err) { /* ya cerrado */ } return; } ready = true; clearTimeout(to); SIM.feedSrc = m.source === "demo" ? "demo" : "local"; res(bars); }
       else if (!ready || !SIM.live) return;
       else if (m.type === "trade") { const r = simFlowAdd(SIM.flow, [{ coin: sym, side: m.side, px: m.price, sz: m.size, time: +m.time }], sym); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
@@ -199,7 +199,7 @@ async function simLiveStart() {
     SIMLIVE = { date: "vivo " + new Date(now).toLocaleDateString("en-CA", { timeZone: "America/New_York" }), live: true, bars };
   } catch (e) { SIM.live = false; if (!SIMS.some(s => s.date === SIM.date)) Object.assign(SIM, { date: SIMS[SIMS.length - 1].date, i: 30 });
     if (SIM.ws) { const w = SIM.ws; SIM.ws = null; try { w.close(); } catch (err) { /* ya cerrado */ } }
-    simSay((local ? "No se pudo conectar al puente local en " + simBridgeUrl(simCfg().feedUrl) + " o aún no tiene cinco velas. Comprueba que el puente esté iniciado. Si Chrome o Edge pide acceso a aplicaciones del dispositivo o red local, puedes pulsar «Permitir» para este sitio y volver a elegir «En vivo». Si ya lo bloqueaste, revisa los permisos junto a la barra de direcciones. También puedes abrir http://127.0.0.1:8765/#sim directamente desde tu equipo." : "No se pudo conectar con los precios en vivo. Revisa tu conexión y vuelve a intentarlo.") + " Mientras tanto puedes usar la repetición." + (SIM.resume ? " Tu posición en vivo sigue guardada." : ""), false); return false; }
+    simSay((local ? "No se pudo conectar al puente local en " + simBridgeUrl(simCfg().feedUrl) + " o aún no tiene cinco velas. Comprueba que el puente esté iniciado y que el contrato elegido aquí (NQ o MNQ) sea el mismo que envía Quantower. Si Chrome o Edge pide acceso a aplicaciones del dispositivo o red local, puedes pulsar «Permitir» para este sitio y volver a elegir «En vivo». Si ya lo bloqueaste, revisa los permisos junto a la barra de direcciones. También puedes abrir http://127.0.0.1:8765/#sim directamente desde tu equipo." : "No se pudo conectar con los precios en vivo. Revisa tu conexión y vuelve a intentarlo.") + " Mientras tanto puedes usar la repetición." + (SIM.resume ? " Tu posición en vivo sigue guardada." : ""), false); return false; }
   if (SIM.resume) { Object.assign(SIM, SIM.resume); delete SIM.resume; }
   SIM.live = true; SIM.date = SIMLIVE.date; SIM.i = SIMLIVE.bars.length - 1;
   if (!SIM.pos && !SIM.pend && simNewDay(SIM.run, now)) SIM.run = now;

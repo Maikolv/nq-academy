@@ -15,7 +15,7 @@ namespace NqAcademy
         readonly object llave = new object();
         readonly List<string> cola = new List<string>();
         readonly HttpClient http;
-        readonly string url, simbolo;
+        readonly string url, simbolo, contrato;
         readonly Func<List<string>> historial, libro;
         readonly Action<string> aviso;
         readonly Timer reloj;
@@ -24,10 +24,10 @@ namespace NqAcademy
         DateTime esperar = DateTime.MinValue;
 
         // El destino es siempre este equipo: solo se elige el puerto.
-        public Envio(int puerto, string simbolo, Func<List<string>> historial, Func<List<string>> libro, Action<string> aviso, int cadaMs)
+        public Envio(int puerto, string simbolo, string contrato, Func<List<string>> historial, Func<List<string>> libro, Action<string> aviso, int cadaMs)
         {
             url = "http://127.0.0.1:" + puerto.ToString(CultureInfo.InvariantCulture) + "/push";
-            this.simbolo = simbolo; this.historial = historial; this.libro = libro; this.aviso = aviso;
+            this.simbolo = simbolo; this.contrato = Contrato(contrato); this.historial = historial; this.libro = libro; this.aviso = aviso;
             http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
             reloj = new Timer(Pulso, null, cadaMs, cadaMs);
         }
@@ -40,16 +40,18 @@ namespace NqAcademy
                 if (s.StartsWith(r, StringComparison.Ordinal) && (s.Length == r.Length || !char.IsLetter(s[r.Length]) || (s.Length > r.Length + 1 && "FGHJKMNQUVXZ".IndexOf(s[r.Length]) >= 0 && char.IsDigit(s[r.Length + 1])))) return r;
             return null;
         }
+        // Nombre del contrato tal como lo da Quantower (NQH7, MNQH27…), solo letras, cifras, punto y barra.
+        public static string Contrato(string nombre) { var b = new StringBuilder(); foreach (char ch in (nombre ?? "").ToUpperInvariant()) if (char.IsLetterOrDigit(ch) || ch == '.' || ch == '/') b.Append(ch); return b.ToString(); }
         static string N(double v) { return v.ToString("0.########", CultureInfo.InvariantCulture); }
         public static long Ms(DateTime t) { return (long)((t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : t) - Epoca).TotalMilliseconds; }
 
-        public static string Vela(string s, DateTime t, double o, double h, double l, double c, double v)
+        public static string Vela(string s, string k, DateTime t, double o, double h, double l, double c, double v)
         {
-            return "{\"type\":\"bar\",\"symbol\":\"" + s + "\",\"t\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + ",\"o\":" + N(o) + ",\"h\":" + N(h) + ",\"l\":" + N(l) + ",\"c\":" + N(c) + ",\"v\":" + N(v) + "}";
+            return "{\"type\":\"bar\",\"symbol\":\"" + s + "\",\"contract\":\"" + Contrato(k) + "\",\"t\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + ",\"o\":" + N(o) + ",\"h\":" + N(h) + ",\"l\":" + N(l) + ",\"c\":" + N(c) + ",\"v\":" + N(v) + "}";
         }
-        public static string Libro(string s, IEnumerable<double[]> compras, IEnumerable<double[]> ventas)
+        public static string Libro(string s, string k, IEnumerable<double[]> compras, IEnumerable<double[]> ventas)
         {
-            return "{\"type\":\"book\",\"symbol\":\"" + s + "\",\"bids\":[" + Niveles(compras) + "],\"asks\":[" + Niveles(ventas) + "]}";
+            return "{\"type\":\"book\",\"symbol\":\"" + s + "\",\"contract\":\"" + Contrato(k) + "\",\"bids\":[" + Niveles(compras) + "],\"asks\":[" + Niveles(ventas) + "]}";
         }
         static string Niveles(IEnumerable<double[]> filas)
         {
@@ -58,7 +60,7 @@ namespace NqAcademy
         // lado: 'B' compra agresiva, 'A' venta agresiva
         public void Operacion(DateTime t, double precio, double cantidad, char lado)
         {
-            string linea = "{\"type\":\"trade\",\"symbol\":\"" + simbolo + "\",\"price\":" + N(precio) + ",\"size\":" + N(cantidad) + ",\"side\":\"" + lado + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + "}";
+            string linea = "{\"type\":\"trade\",\"symbol\":\"" + simbolo + "\",\"contract\":\"" + contrato + "\",\"price\":" + N(precio) + ",\"size\":" + N(cantidad) + ",\"side\":\"" + lado + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + "}";
             lock (llave) { if (cola.Count >= Tope) cola.RemoveRange(0, Lote); cola.Add(linea); }
         }
 
