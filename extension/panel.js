@@ -1,0 +1,32 @@
+// Panel lateral: lee el puente local y pinta tus reglas. Sin órdenes, sin cuentas, sin enviar datos a ningún sitio.
+let reglas = [], ws = null, bars = [], flow = null, book = null, vivoAt = 0, sym = "MNQ";
+const $ = id => document.getElementById(id);
+// Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
+const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
+function pintar() {
+  const m = regMedidas(bars, flow, book), f = k => regNum(m[k], k);
+  $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
+  $("reg-out").innerHTML = regResultHtml(regEval(reglas, m));
+  const viejo = Date.now() - vivoAt > 20000;
+  $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? "Puente abierto, sin operaciones recientes." : "En vivo · puente local";
+  $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";
+}
+function conectar() {
+  try { ws = new WebSocket("ws://127.0.0.1:8765"); } catch (e) { return setTimeout(conectar, 3000); }
+  bars = []; flow = { cvd: 0, mDelta: 0, mTs: 0 }; book = null;
+  ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sym }));
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (!m || m.symbol !== sym) return;
+    if (m.type === "history") bars = (m.bars || []).filter(k => +k.t > 0).map(k => { const b = [nyMin(+k.t), +k.o, +k.h, +k.l, +k.c, +k.v || 0]; b.ts = Math.floor(+k.t / 60000) * 60000; return b; }).sort((a, b) => a.ts - b.ts);
+    else if (m.type === "trade") { const px = +m.price, sz = +m.size, t = +m.time; if (!(px > 0 && sz > 0 && t > 0)) return; vivoAt = Date.now();
+      const mt = Math.floor(t / 60000) * 60000, sg = m.side === "B" ? 1 : -1; if (mt !== flow.mTs) { flow.mTs = mt; flow.mDelta = 0; } flow.cvd += sg * sz; flow.mDelta += sg * sz;
+      const last = bars[bars.length - 1]; if (last && last.ts === mt) { last[2] = Math.max(last[2], px); last[3] = Math.min(last[3], px); last[4] = px; last[5] += sz; }
+      else if (!last || mt > last.ts) { const b = [nyMin(t), px, px, px, px, sz]; b.ts = mt; bars.push(b); if (bars.length > 1500) bars.shift(); } }
+    else if (m.type === "book") { const s = a => (Array.isArray(a) ? a : []).slice(0, 10).reduce((x, l) => x + (+l[1] || 0), 0), b = s(m.bids), a = s(m.asks); book = { imb: b + a > 0 ? (b - a) / (b + a) : NaN }; } };
+  ws.onclose = () => { ws = null; pintar(); setTimeout(conectar, 3000); };
+  ws.onerror = () => {};
+}
+chrome.storage.local.get({ reglas: [], sym: "MNQ" }, v => { reglas = regNorm(v.reglas); sym = v.sym; $("sym").value = sym; pintar(); conectar(); });
+$("reg-raiz").insertAdjacentHTML("beforeend", regFormHtml());
+regWire($("reg-raiz"), () => reglas, v => { reglas = v; chrome.storage.local.set({ reglas: v }); }, pintar);
+$("sym").addEventListener("change", e => { sym = e.target.value; chrome.storage.local.set({ sym }); if (ws) ws.close(); else conectar(); });
+setInterval(pintar, 1000);

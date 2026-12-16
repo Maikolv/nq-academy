@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "NQ Academy · Escáner de tus reglas",
+  "version": "1.0.0",
+  "description": "Revisa tus reglas con los datos del puente local de NQ Academy (127.0.0.1:8765). Solo lectura: sin órdenes ni cuentas.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxASOpOHo1cMsmBiQE4mG2o0tjDKMGNJNyfCe+7cV1AqsTr9xwpwFCzbQK1O5bPwKcDXhVTTsuBKMgiicfS+kLnEJKu0U5BRcHeH4K789gHiB9yfpLTDqWT01ag3i31JIXJhGv+tduHbksQ3hbDP1ZOC7n1RXb4saCbgUGXxR23uisSEdZEcb0ECxDb3ekO1qvTWUCI429q5HgjOYKQVNtOhPYGUSVpzzUkSt71I4O3PfkNdJmgUxa3MqAyoVEi2GU5z3WXxH3SWvRfXEJN3xhs6RIVXWFSZzmWx5r7pSU9yKUnbqi8X6QbUt3tx313Qp3MLrKOmSMVxbTpLlhDLfQQIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "Abrir el escáner de tus reglas"
+  }
+}

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 
 const src = fs.readFileSync(new URL('../src/motor.js', import.meta.url), 'utf8');
 const M = vm.runInNewContext(src + '\n({obsSymbol,obsFrontMonth,obsExpiry,obsSession,obsV2,obsSequence,obsAvailable,obsLatency,obsStale,obsBook,obsTrades,obsVwapTrades,obsVwapBars,obsProfile,obsRealizedVol,obsRisk,obsDeltaFlow,obsPivots,obsDeltaRotation,obsCotHL,obsFootprintMixed,obsVal,obsDemo,OBS_STATES,OBS_SPECS})', { Intl, Date, Math });
@@ -138,4 +139,32 @@ test('catálogo: 328 identificadores individuales con estados válidos', () => {
   for (const x of L) { assert.ok(M.OBS_STATES.includes(x.estado), x.id); assert.ok(x.definicion && x.limite, x.id); }
   assert.ok(L.filter(x => x.familia === 'O').every(x => x.estado !== 'OBSERVADO'), 'sin cadena de opciones autorizada');
   assert.match(L.find(x => x.id === 'QT03').definicion + L.find(x => x.id === 'QT03').notas, /CFTC/);
+});
+
+test('Escáner de reglas: cuenta tus reglas, sin dato no cuenta como cumplida y el VWAP arranca a las 18:00', () => {
+  const src = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
+  const { regEval, regMedidas, regNorm } = vm.runInNewContext(src + '\n({regEval,regMedidas,regNorm})', {});
+  const reglas = [{ id: 'a', lista: 'A', m: 'cvd', op: '>', v: 0 }, { id: 'b', lista: 'A', m: 'precio', op: '<', v: 100 }, { id: 'c', lista: 'A', m: 'libro', op: '>', v: 20 }, { id: 'x', m: 'nada', op: '>', v: 1 }, { id: 'y', m: 'cvd', op: '=', v: 1 }, { id: 'z', m: 'cvd', op: '>', v: '' }];
+  assert.equal(regNorm(reglas).length, 3);
+  const r = regEval(reglas, { cvd: 5, precio: 101, libro: NaN });
+  assert.deepEqual(r.rows.map(x => x.ok), [true, false, null]);
+  assert.deepEqual({ ...r.listas.A }, { si: 1, total: 3, sinDato: 1 });
+  // dos velas antes de las 18:00 y dos después: el VWAP solo usa las dos últimas
+  const bars = [[1070, 10, 10, 10, 10, 100], [1079, 10, 10, 10, 10, 100], [1080, 20, 20, 20, 20, 1], [1081, 30, 30, 30, 30, 1]];
+  const m = regMedidas(bars, { cvd: -3, mDelta: 2 }, { imb: 0.25 });
+  assert.equal(m.precio, 30); assert.equal(m.vwap, 5); assert.equal(m.cvd, -3); assert.equal(m.delta, 2); assert.equal(m.libro, 25);
+  assert.ok(Number.isNaN(regMedidas([], null, null).cvd));
+  assert.doesNotMatch(src, /\b(order|placeOrder|buy|sell|account)\b/i);
+});
+
+test('Extensión de Chrome: usa el mismo escáner, solo lee el puente local y el puente solo acepta su id', () => {
+  const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  assert.equal(rd('extension/reglas.js'), rd('src/reglas.js').replace(/\r\n/g, '\n'));
+  const man = JSON.parse(rd('extension/manifest.json'));
+  assert.deepEqual(man.permissions, ['sidePanel', 'storage']); assert.equal(man.host_permissions, undefined);
+  const id = [...crypto.createHash('sha256').update(Buffer.from(man.key, 'base64')).digest('hex').slice(0, 32)].map(h => String.fromCharCode(97 + parseInt(h, 16))).join('');
+  assert.match(rd('bridge/puente.mjs'), new RegExp(`'chrome-extension://${id}'`));
+  const panel = rd('extension/panel.js') + rd('extension/background.js');
+  assert.deepEqual([...panel.matchAll(/(?:wss?|https?):\/\/[^"\s`]*/g)].map(m => m[0]), ['ws://127.0.0.1:8765']);
+  assert.doesNotMatch(panel, /fetch\(|XMLHttpRequest|order|account/i);
 });

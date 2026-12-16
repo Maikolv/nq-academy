@@ -934,7 +934,9 @@ test('Panel en vivo: niveles, footprint, noticias y riesgo describen sin dar se�
 
 test('Complemento de Quantower: solo lee el mercado y solo envía a este equipo', () => {
   const src = ['Envio.cs', 'PuenteNQ.cs'].map(f => fs.readFileSync(new URL('../bridge/quantower/' + f, import.meta.url), 'utf8')).join('\n');
-  assert.doesNotMatch(src, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders/); assert.deepEqual([...src.matchAll(/https?:\/\/[^"\s]*/g)].map(m => m[0]), ['http://127.0.0.1:']);
+  // Core solo se permite para volver a pedir el símbolo tras reiniciar Quantower; cualquier otro uso (cuentas, órdenes) falla.
+  assert.equal((src.match(/\bCore\b/g) || []).length, 1); assert.match(src, /Core\.Instance\.GetSymbol\(Instrumento\.CreateInfo\(\)\)/);
+  assert.doesNotMatch(src.replace("Core.Instance.GetSymbol(Instrumento.CreateInfo())", ""), /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders/); assert.deepEqual([...src.matchAll(/https?:\/\/[^"\s]*/g)].map(m => m[0]), ['http://127.0.0.1:']);
 });
 
 test('Puente local: sirve solo los archivos de la página', async () => {

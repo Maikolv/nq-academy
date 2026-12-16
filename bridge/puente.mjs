@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { addFlow } from './flujo.mjs';
 
 const HOST = '127.0.0.1', MAX_BARS = 720, SYMBOLS = ['NQ', 'MNQ', 'ES', 'MES'];
-const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173']);
+const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173', 'chrome-extension://ekbooffidmfgjfkfigpajimbbckmkcff']); // la última es la extensión extension/ (su clave fija ese id)
 
 /* ---------- Estado y normalización (funciones puras, con prueba) ---------- */
 export const newState = () => ({ bars: new Map(), book: new Map(), seq: new Map(), rechazos: {}, sinHora: 0 });

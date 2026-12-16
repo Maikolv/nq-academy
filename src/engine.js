@@ -22,7 +22,7 @@ function nav() {
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca", "glosario"].includes(view())); nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario, sim })[view()](); window.scrollTo(0, 0); }
+function render() { $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca"].includes(view())); nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario, sim })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
@@ -286,10 +286,20 @@ function biblioteca() {
   $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
 
+// Glosario: términos agrupados por letra en una rejilla que llena el ancho (móvil: una columna), con índice de letras y buscador.
+const glLetra = t => { const c = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><input id="cmd" placeholder="Buscar término…" aria-label="Buscar término" style="max-width:420px;margin:8px 0 12px"><div class="tw"><table id="gl"></table></div>${mnemoHtml()}`;
-  const draw = () => { const s = $("#cmd").value.toLowerCase(); $("#gl").innerHTML = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)).map(g => `<tr><td class="am" style="white-space:nowrap;font-family:var(--mono)">${g[0]}</td><td>${g[1]}</td></tr>`).join("") || `<tr><td class="dim">Sin resultados.</td></tr>`; };
-  $("#cmd").addEventListener("input", draw); draw();
+  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir a la letra"></nav><div id="gl"></div>${mnemoHtml()}`;
+  const draw = () => { const s = $("#cmd").value.toLowerCase(), hits = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)), by = {};
+    for (const g of hits) (by[glLetra(g[0])] = by[glLetra(g[0])] || []).push(g);
+    const ls = Object.keys(by).sort((a, b) => (a === "#") - (b === "#") || a.localeCompare(b));
+    $("#gl-n").textContent = hits.length + (hits.length === 1 ? " término" : " términos");
+    $("#gl-idx").innerHTML = ls.map(l => `<button type="button" data-gl-letra="${l}">${l}</button>`).join("");
+    // Una sola rejilla continua (sin huecos al final de cada letra): la letra va marcada en la primera tarjeta de su grupo.
+    $("#gl").innerHTML = ls.length ? `<dl class="gl-grid">${ls.map(l => by[l].map((g, i) => `<div${i ? "" : ` class="gl-first" id="gl-${l === "#" ? "num" : l}"`}><dt>${i ? "" : `<span class="gl-l">${l}</span>`}${g[0]}</dt><dd>${g[1]}</dd></div>`).join("")).join("")}</dl>` : '<p class="dim">Sin resultados.</p>'; };
+  $("#cmd").addEventListener("input", draw);
+  $("#gl-idx").addEventListener("click", e => { const b = e.target.closest("[data-gl-letra]"); if (b) document.getElementById("gl-" + (b.dataset.glLetra === "#" ? "num" : b.dataset.glLetra)).scrollIntoView({ behavior: "smooth", block: "start" }); });
+  draw();
 }
 
 document.addEventListener("click", e => {

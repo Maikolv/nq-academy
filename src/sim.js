@@ -145,6 +145,7 @@ function simRealFlow(ses, i) {
   <p class="dim" style="font-size:12.5px">Datos de CME que tú descargaste, solo en este equipo. Cada fila reúne un punto de precio. Las ventas y compras son operaciones agresivas.${book ? " El libro es la foto al cerrar el minuto." : ""}${q.o ? " Se reconstruye desde el inicio de tu descarga: faltan las órdenes anteriores que nadie tocó, sobre todo en los primeros minutos." : ""}</p>`;
 }
 function simFlow() {
+  regPintar();
   const el = document.getElementById("sim-flow"); if (!el) return; if (!SIM.live) { el.innerHTML = simRealFlow(simSes(), SIM.i); return; }
   const f = SIM.flow || { cvd: 0, mDelta: 0, tape: [], hist: [] }, k = SIM.book, sg = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
   const mn = Math.min(0, ...f.hist), mx = Math.max(0, ...f.hist), pts = f.hist.map((v, i) => `${(i / Math.max(1, f.hist.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
@@ -418,6 +419,8 @@ function simRisk() {
 }
 function simPaint() { simDraw(); simInfo(); simStats(); }
 
+// Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; o.innerHTML = regResultHtml(regEval(store.get("nq2.reglas", []), regMedidas(simBars().slice(0, SIM.i + 1), SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null))); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);
@@ -466,10 +469,12 @@ function sim() {
    <h2>Alertas de tu bot</h2><div id="sim-alerts">${pAlerts()}</div><p class="dim" style="font-size:12.5px">NQ y ES, tal como las recibió tu bot. Los directos de heatmap y gamma están en <a href="#directo">F5</a>.</p></section></div>
   ${vivoHtml()}
   <div id="sim-flow" style="margin-bottom:14px"></div>
+  <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
   ${stratHtml()}
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
+  regWire(el("sim-reglas"), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), regPintar);
   const checks = el("sim-condition-checks"), editor = el("sim-condition-editor");
   checks.addEventListener("change", event => {
     const box = event.target.closest("[data-cond]");

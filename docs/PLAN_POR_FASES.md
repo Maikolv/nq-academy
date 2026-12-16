@@ -20,6 +20,7 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **6** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
 | **7** | Opciones (option flow), COT y macro con fuente autorizada | 🟡 Iniciada: COT de la CFTC publicado en el observatorio (156 semanas, se actualiza solo) | **Tú** eliges proveedor de opciones | COT $0; opciones según proveedor | Flujo de opciones y macro |
 | **8** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
+| **9** | Escáner de tus reglas: en la práctica (#sim) y como panel lateral de Chrome (carpeta `extension/`) | ✅ Hecho el 16-dic: lee el puente local, marca ✓/✗ cada regla que tú escribes y cuenta por lista. No decide entradas ni tiene órdenes | Claude | $0 | — |
 
 ## Indicadores NQA en Quantower
 
@@ -49,3 +50,9 @@ Por qué fallaba: cambiar los ajustes de un indicador ya puesto no se guardaba e
 Hallazgos de la prueba en vivo (16-dic): el reloj de este equipo va 3,4 s adelantado, así que la latencia medida (3,6 s) es casi toda desfase de reloj; la real ronda 0,2 s. El libro llega con 1 nivel por lado (el Level 2 es la fase 6). Las grabaciones quedan en `C:\datos-locales\eventos` y nunca se publican. En Strategies Manager hay otra estrategia, «Futuros Lab PAPER (A/B)», que no pertenece a este proyecto: no usar «START ALL».
 
 Los pasos de la fase 1, como prompt para un agente y con la regla de no operar: [PROMPT_FASE_1.md](PROMPT_FASE_1.md).
+
+### Escáner en Chrome: cómo instalarlo
+1. Abre `chrome://extensions` y activa «Modo de desarrollador» (arriba a la derecha).
+2. Pulsa «Cargar descomprimida» y elige la carpeta `extension` del repositorio.
+3. Fija el icono y púlsalo: se abre el panel lateral. Necesita el puente abierto (acceso directo «NQ Academy») y el complemento en marcha en Quantower.
+El puente solo acepta esta extensión (su clave fija el id); cualquier otra recibe 403.

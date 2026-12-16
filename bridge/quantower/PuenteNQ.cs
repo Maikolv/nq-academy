@@ -26,6 +26,8 @@ namespace NqAcademy
 
         protected override void OnRun()
         {
+            // Tras reiniciar Quantower el símbolo guardado no está unido a la conexión nueva (llegaban 0 velas): se pide el vivo.
+            if (Instrumento != null) Instrumento = Core.Instance.GetSymbol(Instrumento.CreateInfo()) ?? Instrumento;
             simbolo = Instrumento == null ? null : Envio.Simbolo(Instrumento.Name);
             if (simbolo == null) { Log("Elige NQ o ES (o sus micros) y vuelve a pulsar Run.", StrategyLoggingLevel.Error); Stop(); return; }
             envio = new Envio(Puerto, simbolo, Instrumento.Name, Historial, LibroActual, m => Log(m), 250);
