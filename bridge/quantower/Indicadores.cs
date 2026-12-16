@@ -106,4 +106,100 @@ namespace NqAcademy
             SetValue((a * qb + b * qa) / (qb + qa), 0);
         }
     }
+
+    static class Ny
+    {
+        static readonly TimeZoneInfo Zona = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+        public static DateTime De(DateTime t) { return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : t, DateTimeKind.Utc), Zona); }
+    }
+
+    // Sesiones y niveles clave: máximo y mínimo de Asia, Londres y Nueva York (hora de Nueva York), y máximo y mínimo de la sesión de NY anterior.
+    // Cada línea se queda en el nivel de la última sesión hasta que empieza la siguiente. Solo describe niveles; no es una señal.
+    public class NqaSesiones : Indicator
+    {
+        [InputParameter("Asia: inicio (HHMM, Nueva York)", 0, 0, 2359, 1, 0)] public int AsiaIni = 1800;
+        [InputParameter("Asia: fin (HHMM)", 1, 0, 2359, 1, 0)] public int AsiaFin = 300;
+        [InputParameter("Londres: inicio (HHMM)", 2, 0, 2359, 1, 0)] public int LonIni = 300;
+        [InputParameter("Londres: fin (HHMM)", 3, 0, 2359, 1, 0)] public int LonFin = 930;
+        [InputParameter("Nueva York: inicio (HHMM)", 4, 0, 2359, 1, 0)] public int NyIni = 930;
+        [InputParameter("Nueva York: fin (HHMM)", 5, 0, 2359, 1, 0)] public int NyFin = 1600;
+        readonly DateTime[] id = new DateTime[3]; readonly double[] hi = new double[3], lo = new double[3]; double pH = double.NaN, pL = double.NaN;
+        public NqaSesiones()
+        {
+            Name = "NQA · Sesiones y niveles clave"; Description = "Máximo y mínimo de Asia, Londres y Nueva York, y de la sesión de NY anterior. Horas de Nueva York."; SeparateWindow = false;
+            AddLineSeries("Asia máx", Color.MediumPurple, 1, LineStyle.Solid); AddLineSeries("Asia mín", Color.MediumPurple, 1, LineStyle.Solid);
+            AddLineSeries("Londres máx", Color.DarkOrange, 1, LineStyle.Solid); AddLineSeries("Londres mín", Color.DarkOrange, 1, LineStyle.Solid);
+            AddLineSeries("NY máx", Color.DodgerBlue, 1, LineStyle.Solid); AddLineSeries("NY mín", Color.DodgerBlue, 1, LineStyle.Solid);
+            AddLineSeries("NY anterior máx", Color.Gray, 1, LineStyle.Dash); AddLineSeries("NY anterior mín", Color.Gray, 1, LineStyle.Dash);
+        }
+        protected override void OnInit() { for (int k = 0; k < 3; k++) { id[k] = DateTime.MinValue; hi[k] = lo[k] = double.NaN; } pH = pL = double.NaN; }
+        // Fecha de inicio de la sesión que contiene «t», o MinValue si está fuera. Admite sesiones que cruzan la medianoche.
+        static DateTime Dentro(DateTime t, int ini, int fin) { int m = t.Hour * 100 + t.Minute; if (ini < fin) return m >= ini && m < fin ? t.Date : DateTime.MinValue; return m >= ini ? t.Date : m < fin ? t.Date.AddDays(-1) : DateTime.MinValue; }
+        protected override void OnUpdate(UpdateArgs args)
+        {
+            if (Count == 0) return; DateTime t = Ny.De(Time(0)); int[] ini = { AsiaIni, LonIni, NyIni }, fin = { AsiaFin, LonFin, NyFin };
+            for (int k = 0; k < 3; k++)
+            {
+                DateTime d = Dentro(t, ini[k], fin[k]);
+                if (d != DateTime.MinValue)
+                {
+                    if (d != id[k]) { if (k == 2) { pH = hi[2]; pL = lo[2]; } id[k] = d; hi[k] = High(0); lo[k] = Low(0); }
+                    else { hi[k] = Math.Max(hi[k], High(0)); lo[k] = Math.Min(lo[k], Low(0)); }
+                }
+                SetValue(hi[k], 2 * k); SetValue(lo[k], 2 * k + 1);
+            }
+            SetValue(pH, 6); SetValue(pL, 7);
+        }
+    }
+
+    // Big Trades Delta: volumen de las operaciones grandes de compra y de venta agresiva por vela. Solo en vivo: cuenta desde que se carga.
+    public class NqaBigTrades : Indicator
+    {
+        [InputParameter("Tamaño mínimo (contratos). 0 = automático: NQ 20, MNQ 200, ES 50, MES 500", 0, 0, 100000, 1, 0)] public int Minimo = 0;
+        readonly Dictionary<DateTime, double[]> velas = new Dictionary<DateTime, double[]>(); Symbol sym; double umbral;
+        public NqaBigTrades() { Name = "NQA · Big Trades Delta"; Description = "Compras y ventas agresivas de tamaño grande por vela, desde que se carga."; SeparateWindow = true; AddLineSeries("Compras grandes", Color.LimeGreen, 3, LineStyle.Histogramm); AddLineSeries("Ventas grandes", Color.IndianRed, 3, LineStyle.Histogramm); }
+        protected override void OnInit()
+        {
+            sym = Symbol; if (sym == null) return; string n = (sym.Name ?? "").ToUpperInvariant().TrimStart('/'), r = n.StartsWith("MNQ") ? "MNQ" : n.StartsWith("MES") ? "MES" : n.StartsWith("ES") ? "ES" : "NQ";
+            umbral = Minimo > 0 ? Minimo : r == "MNQ" ? 200 : r == "ES" ? 50 : r == "MES" ? 500 : 20; sym.NewLast += AlOperar;
+        }
+        protected override void OnClear() { if (sym != null) sym.NewLast -= AlOperar; sym = null; lock (velas) velas.Clear(); }
+        void AlOperar(Symbol s, Last x)
+        {
+            if (x.Size < umbral || HistoricalData == null || Count == 0) return; double[] v; DateTime t = Time(0);
+            lock (velas) { if (!velas.TryGetValue(t, out v)) velas[t] = v = new double[2]; }
+            if (x.AggressorFlag == AggressorFlag.Buy) v[0] += x.Size; else if (x.AggressorFlag == AggressorFlag.Sell) v[1] += x.Size;
+        }
+        protected override void OnUpdate(UpdateArgs args) { if (Count == 0) return; double[] v; lock (velas) { if (!velas.TryGetValue(Time(0), out v)) return; } SetValue(v[0], 0); SetValue(-v[1], 1); }
+    }
+
+    // Velocidad de la cinta: número de operaciones por vela y tamaño medio de cada una (Volume Analysis).
+    public class NqaCinta : NqaFlujo
+    {
+        public NqaCinta() { Name = "NQA · Velocidad de la cinta"; Description = "Operaciones por vela y tamaño medio por operación."; SeparateWindow = true; AddLineSeries("Operaciones", Color.SkyBlue, 2, LineStyle.Histogramm); AddLineSeries("Tamaño medio", Color.Gold, 1, LineStyle.Solid); }
+        protected override void Calc(int o)
+        {
+            var va = HistoricalData[o, SeekOriginHistory.End].VolumeAnalysisData; if (va == null || va.Total == null) return;
+            SetValue(va.Total.Trades, 0, o); SetValue(va.Total.Trades > 0 ? va.Total.Volume / va.Total.Trades : double.NaN, 1, o);
+        }
+    }
+
+    // Stop Runs: la vela pasa el máximo (o mínimo) de las velas anteriores por pocos ticks, con volumen, y cierra de vuelta dentro.
+    // Describe una barrida ya ocurrida al cerrar la vela; no es una señal.
+    public class NqaStopRuns : Indicator
+    {
+        [InputParameter("Buscar máximos y mínimos de las últimas (velas)", 0, 3, 500, 1, 0)] public int Velas = 20;
+        [InputParameter("Penetración mínima (ticks)", 1, 1, 200, 1, 0)] public int MinTicks = 2;
+        [InputParameter("Penetración máxima (ticks)", 2, 1, 1000, 1, 0)] public int MaxTicks = 40;
+        [InputParameter("Volumen mínimo de la vela (contratos)", 3, 0, 1000000, 1, 0)] public int VolMin = 0;
+        public NqaStopRuns() { Name = "NQA · Stop Runs"; Description = "Marca velas que barren un máximo o mínimo reciente y cierran de vuelta dentro."; SeparateWindow = false; AddLineSeries("Barrida arriba", Color.Magenta, 5, LineStyle.Points); AddLineSeries("Barrida abajo", Color.Lime, 5, LineStyle.Points); }
+        protected override void OnUpdate(UpdateArgs args)
+        {
+            if (Count < Velas + 2 || Symbol == null) return; double tick = Symbol.TickSize, mx = double.MinValue, mn = double.MaxValue;
+            for (int p = 1; p <= Velas; p++) { mx = Math.Max(mx, High(p)); mn = Math.Min(mn, Low(p)); }
+            bool vol = Volume(0) >= VolMin; double a = (High(0) - mx) / tick, b = (mn - Low(0)) / tick;
+            SetValue(vol && a >= MinTicks && a <= MaxTicks && Close(0) < mx ? High(0) : double.NaN, 0);
+            SetValue(vol && b >= MinTicks && b <= MaxTicks && Close(0) > mn ? Low(0) : double.NaN, 1);
+        }
+    }
 }
