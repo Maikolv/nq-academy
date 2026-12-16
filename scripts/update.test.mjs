@@ -800,6 +800,7 @@ test('Puente local: valida eventos, construye velas y habla WebSocket', async ()
   assert.equal(normalize({ type: 'trade', symbol: 'CL', price: 70, size: 1, side: 'B' }), null, 'solo NQ y ES');
   assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 'x', size: 1, side: 'B' }), null); assert.equal(normalize({ type: 'trade', symbol: 'NQ', price: 1, size: 1, side: 'C' }), null);
   assert.equal(normalize({ type: 'trade', symbol: 'mnq', price: 27100, size: 2, side: 'A', time: 60000 }).symbol, 'MNQ', 'el micro va aparte: no se mezcla con NQ');
+  { const a = normalize({ type: 'trade', symbol: 'MNQ', contract: 'mnqh7"<', price: 1, size: 1, side: 'B', time: 60000 }), b = normalize({ type: 'trade', symbol: 'MNQ', price: 1, size: 1, side: 'B' }); assert.equal(a.contract, 'MNQH7'); assert.equal(a.sinHora, undefined); assert.ok(a.recv > 60000); assert.equal(b.sinHora, true, 'sin hora de la fuente se dice, no se inventa en silencio'); assert.equal(b.contract, undefined); assert.equal(normalize({ type: 'bar', symbol: 'ES', contract: 'ESH7', t: 60000, o: 1, h: 2, l: 1, c: 2 }).contract, 'ESH7'); }
   const st = newState(), t0 = Date.parse('2026-12-01T15:00:00Z');
   for (const [p, s, dt] of [[27100, 2, 1000], [27104, 1, 20000], [27098, 3, 40000], [27110, 1, 61000]]) apply(st, normalize({ type: 'trade', symbol: 'NQ', price: p, size: s, side: 'B', time: t0 + dt }));
   assert.deepEqual(st.bars.get('NQ'), [{ t: t0, o: 27100, h: 27104, l: 27098, c: 27098, v: 6 }, { t: t0 + 60000, o: 27110, h: 27110, l: 27110, c: 27110, v: 1 }]);
