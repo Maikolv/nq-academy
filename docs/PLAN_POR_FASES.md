@@ -12,7 +12,7 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **0b** | Práctica pública con sesiones simuladas (no son el mercado) | ✅ Hecha y publicada (`0d6c079`) | Claude | $0 | — |
 | **1** | Prueba en vivo local: puente + complemento con MNQ/NQ separados | 🟡 A medias: el complemento del puente no se ha arrancado | **Tú** (Run en Strategy Runner) | $0 | Arrancar el complemento y revisar `/estado` |
 | **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H, ES 5m y MES 1m | Claude | $0 | Big Trades solo en vivo |
-| **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ⏸ En espera | Claude | $0 | Depende de la fase 1 |
+| **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ✅ Publicada el 16-dic | Claude | $0 | Depende de la fase 1 |
 | **3** | Permisos por escrito de Databento/CME y Lucid | ⏳ Sin enviar | **Tú** | $0 | Enviar los mensajes de `OBSERVATORIO.md` §6 |
 | **4** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
 | **5** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
@@ -38,3 +38,9 @@ Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera 
 | Stop Runs | Velas cerradas | Sí |
 
 Pruebas: 116 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
+
+## Tradesea (gráfico MNQ 5m) — 16 de diciembre
+
+El indicador nativo «Trading Sessions» marca solo las sesiones, sin agente ni pasos manuales: Asia 18:00–03:00, Londres 03:00–09:30 y Nueva York 09:30–16:00 (hora de Nueva York), con etiquetas de máximo y mínimo, proyección de máximo/mínimo hacia adelante y máximo/mínimo del día anterior. Son los mismos horarios que usa «NQA · Sesiones y niveles clave» en Quantower. Diseño guardado.
+
+Los pasos de la fase 1, como prompt para un agente y con la regla de no operar: [PROMPT_FASE_1.md](PROMPT_FASE_1.md).
