@@ -5,6 +5,8 @@ const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
+// Guardado automático del avance: una lección cuenta al acertar su pregunta o al completar su lección del día (antes solo contaba con «Marcar como leída»).
+const markDone = id => { if (!id || done[id]) return; done[id] = true; store.set("nq.done", done); };
 const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"], ["sim", "F10", "PRÁCTICA"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
 const lvName = id => (LEVELS.find(l => l.id === id) || { name: String(id) }).name; // un piso desconocido en datos guardados no rompe la vista
@@ -16,6 +18,7 @@ function nav() {
   const v = view();
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}${id === "hoy" && !dyDone() ? ' <span class="down" title="Pendiente hoy">●</span>' : ""}</button>`).join("");
   $('#nav [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  for (const id of dyState().completed || []) markDone(id);
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b> · RACHA <b>${streakNow(dyState(), dyDay())}</b>`;
   $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
@@ -311,7 +314,7 @@ document.addEventListener("click", e => {
   else if (d.done) { done[d.done] = !done[d.done]; store.set("nq.done", done); render(); }
   else if (d.quiz) startQuiz(d.quiz);
   else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
-  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); nav(); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
   else if (d.newcheck) { cur.check = { lesson: cur.lesson, q: oneQuestion((ALL.find(x => x.id === cur.lesson) || ALL[0]).lv, miss), picked: null }; $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
   else if (d.next && z) { if (z.practice) z.qs = buildExam([z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
   else if (d.stop) { cur.quiz = null; render(); }

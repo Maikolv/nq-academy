@@ -54,6 +54,7 @@ h1::before{content:"";display:inline-block;width:.45em;height:.85em;background:v
 .sig{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--mono);letter-spacing:.08em;color:var(--amber);font-weight:700}.sig svg{width:26px;height:26px}.sig small{color:var(--dim);font-weight:400;letter-spacing:.02em}
 .tick{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .tick b{color:var(--fg);font-weight:500}
+.save-btn{font-family:var(--mono);background:var(--panel2);border:1px solid var(--amber);color:var(--amber);padding:1px 8px;cursor:pointer}.save-btn:hover{background:var(--amber);color:#000}
 nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px 8px}
 nav button{background:var(--panel2);border:1px solid var(--line);padding:5px 10px;cursor:pointer;font-size:12px;letter-spacing:.04em}
 nav button i{font-style:normal;color:var(--amber);margin-right:6px}
@@ -176,6 +177,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <span class="tick">MNQ <b>$2/pt</b> · tick 0.25 = <b>$0.50</b></span>
     <span class="tick" id="mkt"></span>
     <span class="tick" id="prog"></span>
+    <button type="button" class="tick save-btn" id="save-prog" title="Guarda tu avance en el servidor con tu código">Guardar progreso</button><span class="tick" id="save-st" role="status" aria-live="polite"></span>
     <span class="tick" id="net" hidden style="color:var(--amber)">SIN CONEXIÓN · datos guardados</span>
   </div>
   <nav id="nav"></nav>
@@ -3067,19 +3069,30 @@ async function syncPush() {
   const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
-// Sustituye lo guardado en este navegador por lo que hay en el servidor para ese código.
+// Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,
+// las listas de registros se unen sin duplicar; en lo demás manda el servidor (es lo más reciente).
+function syncMerge(local, remote) {
+  const out = { ...local, ...remote }, obj = v => v && typeof v === "object" && !Array.isArray(v);
+  for (const k of Object.keys(local)) { const a = local[k], b = remote[k]; if (b === undefined) continue;
+    if (k === "nq.done" && obj(a) && obj(b)) { out[k] = { ...b }; for (const id in a) if (a[id]) out[k][id] = true; }
+    else if ((k === "nq2.scores" || k === "nq2.streak") && obj(a) && obj(b)) { out[k] = { ...b }; for (const id in a) out[k][id] = Math.max(+a[id] || 0, +b[id] || 0); }
+    else if (k === "nq2.daily" && obj(a) && obj(b)) out[k] = (+a.n || 0) > (+b.n || 0) ? a : b;
+    else if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(b.map(x => JSON.stringify(x))); out[k] = [...b, ...a.filter(x => !seen.has(JSON.stringify(x)))]; } }
+  return out;
+}
+// Trae lo que hay en el servidor para ese código y lo combina con lo de este navegador.
 function syncApply(code, r) {
-  const data = backupRead({ app: BK_APP, data: r.data });
-  for (const k of Object.keys(localStorage)) if (BK_KEY.test(k)) localStorage.removeItem(k);
+  const local = {}; for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") { try { local[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* valor roto: se ignora */ } }
+  const data = syncMerge(local, backupRead({ app: BK_APP, data: r.data }));
   for (const k of Object.keys(data)) if (k !== "nq2.sync") localStorage.setItem(k, JSON.stringify(data[k]));
-  syncSet({ code, at: r.updated_at, dirty: false });
+  syncSet({ code, at: r.updated_at, dirty: true }); // lo combinado se vuelve a subir
 }
 // Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
 let syncTimer = 0;
 function syncSoon() {
   const s = syncState(); if (!s.code) return;
   if (!s.dirty) syncSet({ ...s, dirty: true });
-  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().catch(() => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
@@ -3111,12 +3124,20 @@ function syncWire() {
     on("sync-load", async () => {
       const code = syncParse($("#sync-code").value); if (!code) return draw(bad("Ese código no es válido: son 16 letras y números."));
       const r = await syncPull(code); if (!r) return draw(bad("No hay ningún avance guardado con ese código."));
-      if (!confirm(`Vas a sustituir TODO lo guardado en este navegador por el avance del ${new Date(r.updated_at).toLocaleString("es")}. No se puede deshacer. ¿Continuar?`)) return;
+      if (!confirm(`Se combinará el avance del ${new Date(r.updated_at).toLocaleString("es")} con lo de este navegador: no se borra ninguna lección leída ni registro. ¿Continuar?`)) return;
       syncApply(code, r); location.reload();
     });
   };
   draw();
 }
+
+// Botón «Guardar progreso» de la cabecera: sube el avance ya (con código) o lleva a crear el código.
+function saveStatus(t) { const el = typeof document !== "undefined" && document.getElementById && document.getElementById("save-st"); if (el) el.textContent = t; }
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async e => {
+  if (!e.target.closest("#save-prog")) return;
+  if (!syncState().code) { saveStatus("Guardado en este navegador. Crea tu código abajo para tenerlo en cualquier equipo."); location.hash = "diario"; setTimeout(() => document.getElementById("d-sync")?.scrollIntoView({ block: "center" }), 300); return; }
+  saveStatus("Guardando…"); try { await syncPush(); saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); } catch (err) { saveStatus("Sin conexión: guardado solo en este navegador"); }
+});
 
 /* ============ VOZ: escuchar las lecciones y explicarlas hablando ============
    Usa la voz y el reconocimiento del propio navegador: gratis, sin claves y sin enviar nada a este sitio.
@@ -4679,6 +4700,8 @@ const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
+// Guardado automático del avance: una lección cuenta al acertar su pregunta o al completar su lección del día (antes solo contaba con «Marcar como leída»).
+const markDone = id => { if (!id || done[id]) return; done[id] = true; store.set("nq.done", done); };
 const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"], ["sim", "F10", "PRÁCTICA"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
 const lvName = id => (LEVELS.find(l => l.id === id) || { name: String(id) }).name; // un piso desconocido en datos guardados no rompe la vista
@@ -4690,6 +4713,7 @@ function nav() {
   const v = view();
   $("#nav").innerHTML = VIEWS.map(([id, k, n]) => `<button data-go="${id}" aria-current="${v === id}"><i>${k}</i>${n}${id === "hoy" && !dyDone() ? ' <span class="down" title="Pendiente hoy">●</span>' : ""}</button>`).join("");
   $('#nav [aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  for (const id of dyState().completed || []) markDone(id);
   const n = ALL.filter(x => done[x.id]).length;
   $("#prog").innerHTML = `AVANCE <b>${n}/${ALL.length}</b> · RACHA <b>${streakNow(dyState(), dyDay())}</b>`;
   $("#mkt").innerHTML = MARKET.last ? `NQ cierre <b>${m2(MARKET.last)}</b> · ${MARKET.date} · NQ/QQQ <b>${MARKET.ratio}</b>` : "";
@@ -4985,7 +5009,7 @@ document.addEventListener("click", e => {
   else if (d.done) { done[d.done] = !done[d.done]; store.set("nq.done", done); render(); }
   else if (d.quiz) startQuiz(d.quiz);
   else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
-  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); nav(); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
   else if (d.newcheck) { cur.check = { lesson: cur.lesson, q: oneQuestion((ALL.find(x => x.id === cur.lesson) || ALL[0]).lv, miss), picked: null }; $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
   else if (d.next && z) { if (z.practice) z.qs = buildExam([z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
   else if (d.stop) { cur.quiz = null; render(); }

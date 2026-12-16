@@ -21,6 +21,7 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **7** | Opciones (option flow), COT y macro con fuente autorizada | 🟡 Iniciada: COT de la CFTC publicado en el observatorio (156 semanas, se actualiza solo) | **Tú** eliges proveedor de opciones | COT $0; opciones según proveedor | Flujo de opciones y macro |
 | **8** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
 | **9** | Escáner de tus reglas: en la práctica (#sim) y como panel lateral de Chrome (carpeta `extension/`) | ✅ Hecho el 16-dic: lee el puente local, marca ✓/✗ cada regla que tú escribes y cuenta por lista. No decide entradas ni tiene órdenes | Claude | $0 | — |
+| **10** | Volumen profesional, glosario por tipos con sección Indicadores, guía PDF de indicadores y guardado automático del avance | ✅ Hecha el 16-dic: lección de volumen, glosario en 7 tipos (89 términos), PDF local con Quantower y Tradesea numerados, extensión con logo NQ; el avance de lecciones se guarda solo y hay botón «Guardar progreso» | Claude | $0 | — |
 
 ## Indicadores NQA en Quantower
 

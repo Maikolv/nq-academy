@@ -17,19 +17,30 @@ async function syncPush() {
   const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
-// Sustituye lo guardado en este navegador por lo que hay en el servidor para ese código.
+// Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,
+// las listas de registros se unen sin duplicar; en lo demás manda el servidor (es lo más reciente).
+function syncMerge(local, remote) {
+  const out = { ...local, ...remote }, obj = v => v && typeof v === "object" && !Array.isArray(v);
+  for (const k of Object.keys(local)) { const a = local[k], b = remote[k]; if (b === undefined) continue;
+    if (k === "nq.done" && obj(a) && obj(b)) { out[k] = { ...b }; for (const id in a) if (a[id]) out[k][id] = true; }
+    else if ((k === "nq2.scores" || k === "nq2.streak") && obj(a) && obj(b)) { out[k] = { ...b }; for (const id in a) out[k][id] = Math.max(+a[id] || 0, +b[id] || 0); }
+    else if (k === "nq2.daily" && obj(a) && obj(b)) out[k] = (+a.n || 0) > (+b.n || 0) ? a : b;
+    else if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(b.map(x => JSON.stringify(x))); out[k] = [...b, ...a.filter(x => !seen.has(JSON.stringify(x)))]; } }
+  return out;
+}
+// Trae lo que hay en el servidor para ese código y lo combina con lo de este navegador.
 function syncApply(code, r) {
-  const data = backupRead({ app: BK_APP, data: r.data });
-  for (const k of Object.keys(localStorage)) if (BK_KEY.test(k)) localStorage.removeItem(k);
+  const local = {}; for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") { try { local[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* valor roto: se ignora */ } }
+  const data = syncMerge(local, backupRead({ app: BK_APP, data: r.data }));
   for (const k of Object.keys(data)) if (k !== "nq2.sync") localStorage.setItem(k, JSON.stringify(data[k]));
-  syncSet({ code, at: r.updated_at, dirty: false });
+  syncSet({ code, at: r.updated_at, dirty: true }); // lo combinado se vuelve a subir
 }
 // Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
 let syncTimer = 0;
 function syncSoon() {
   const s = syncState(); if (!s.code) return;
   if (!s.dirty) syncSet({ ...s, dirty: true });
-  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().catch(() => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
@@ -61,9 +72,17 @@ function syncWire() {
     on("sync-load", async () => {
       const code = syncParse($("#sync-code").value); if (!code) return draw(bad("Ese código no es válido: son 16 letras y números."));
       const r = await syncPull(code); if (!r) return draw(bad("No hay ningún avance guardado con ese código."));
-      if (!confirm(`Vas a sustituir TODO lo guardado en este navegador por el avance del ${new Date(r.updated_at).toLocaleString("es")}. No se puede deshacer. ¿Continuar?`)) return;
+      if (!confirm(`Se combinará el avance del ${new Date(r.updated_at).toLocaleString("es")} con lo de este navegador: no se borra ninguna lección leída ni registro. ¿Continuar?`)) return;
       syncApply(code, r); location.reload();
     });
   };
   draw();
 }
+
+// Botón «Guardar progreso» de la cabecera: sube el avance ya (con código) o lleva a crear el código.
+function saveStatus(t) { const el = typeof document !== "undefined" && document.getElementById && document.getElementById("save-st"); if (el) el.textContent = t; }
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async e => {
+  if (!e.target.closest("#save-prog")) return;
+  if (!syncState().code) { saveStatus("Guardado en este navegador. Crea tu código abajo para tenerlo en cualquier equipo."); location.hash = "diario"; setTimeout(() => document.getElementById("d-sync")?.scrollIntoView({ block: "center" }), 300); return; }
+  saveStatus("Guardando…"); try { await syncPush(); saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); } catch (err) { saveStatus("Sin conexión: guardado solo en este navegador"); }
+});

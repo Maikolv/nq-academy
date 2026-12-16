@@ -1438,3 +1438,15 @@ test('Glosario: cada término tiene tipo y cada tipo apunta a un término que ex
   assert.equal(g.GL_TIPOS.flatMap(x => x[1]).filter(t => !nombres.has(t)).join(', '), '');
   assert.ok(g.GL_TIPOS.some(x => x[0] === 'Indicadores' && x[1].length >= 10));
 });
+
+test('Sincronización: al unir un equipo se combinan las lecciones, notas, rachas y registros sin perder nada', () => {
+  const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8');
+  const syncMerge = vm.runInNewContext(src.slice(src.indexOf('function syncMerge'), src.indexOf('// Trae lo que hay en el servidor')) + ';syncMerge');
+  const m = syncMerge(
+    { 'nq.done': { futuro: true, vp: true }, 'nq2.scores': { n0: 90, n1: 40 }, 'nq2.daily': { n: 3 }, 'nq2.journal': [{ id: 1 }, { id: 2 }], 'nq2.solo': 'aquí' },
+    { 'nq.done': { contrato: true, futuro: true }, 'nq2.scores': { n0: 70, n2: 80 }, 'nq2.daily': { n: 1 }, 'nq2.journal': [{ id: 2 }, { id: 3 }], 'nq2.risk': { max: 200 } });
+  assert.equal(Object.keys(m['nq.done']).sort().join(), 'contrato,futuro,vp');
+  assert.equal(JSON.stringify(m['nq2.scores']), JSON.stringify({ n0: 90, n2: 80, n1: 40 }));
+  assert.equal(m['nq2.daily'].n, 3); assert.equal(m['nq2.journal'].map(x => x.id).join(), '2,3,1');
+  assert.equal(m['nq2.solo'], 'aquí'); assert.equal(m['nq2.risk'].max, 200);
+});
