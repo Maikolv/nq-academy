@@ -42,8 +42,8 @@ Un v1 se convierte con `obsV2`: lo que v1 no trae queda `null` y su motivo va en
 
 | Afirmación del proyecto | Evidencia | Veredicto | Impacto | Corrección | Fuente |
 |---|---|---|---|---|---|
-| 1. Las velas de práctica se pueden publicar | `data/replay.json` dice «Yahoo Finance · NQ=F y ES=F». Distribuir datos de CME, en tiempo real o históricos, requiere licencia; publicar cotizaciones en un sitio cuenta como distribución. | NO COMPROBADO (riesgo alto) | Legal | Dejar de publicar velas de CME en Pages; servirlas solo desde el puente local o confirmar por escrito con CME/Yahoo. | databento.com/legal/exchange-data-policy; cmegroup.com (licencias) |
-| 2. El footprint real tiene resolución de tick | `flujo.mjs` agrupa por `Math.floor(price)` | INCORRECTO | Alto: 4 ticks en una celda | Guardar `priceTicks` enteros. | `bridge/flujo.mjs` |
+| 1. Las velas de práctica se pueden publicar (ya retiradas de Pages) | `data/replay.json` dice «Yahoo Finance · NQ=F y ES=F». Distribuir datos de CME, en tiempo real o históricos, requiere licencia; publicar cotizaciones en un sitio cuenta como distribución. | NO COMPROBADO (riesgo alto) | Legal | Dejar de publicar velas de CME en Pages; servirlas solo desde el puente local o confirmar por escrito con CME/Yahoo. | databento.com/legal/exchange-data-policy; cmegroup.com (licencias) |
+| 2. El footprint real tiene resolución de tick | `flujo.mjs` agrupaba por `Math.floor(price)`; corregido en la rama | CORREGIDO | Alto: 4 ticks en una celda | Guardar `priceTicks` enteros. | `bridge/flujo.mjs` |
 | 3. El libro MBO reconstruido es el libro real | Empieza vacío a las 9:30; el snapshot de Databento llega al inicio del día UTC | PARCIAL | Alto: tamaños y «órdenes grandes» incompletos | Pedir desde el snapshot de 00:00 UTC o marcar el libro `INCOMPLETO_SIN_SNAPSHOT`. | DATOS_Y_PERMISOS.md §1 mbo |
 | 4. MNQ y NQ se pueden mezclar | `puente.mjs` y el complemento convierten MNQ en NQ | INCORRECTO para volumen y delta | Medio | Mantener `canonicalSymbol` separado; solo el precio se comparte. | `bridge/puente.mjs` |
 | 5. Cada evento tiene hora fiable | v1 rellena `Date.now()` si falta `time` | INCORRECTO | Medio | `null` + motivo (hecho en v2). | `bridge/puente.mjs` |
@@ -60,10 +60,10 @@ Un v1 se convierte con `obsV2`: lo que v1 no trae queda `null` y su motivo va en
 
 | # | Corrección | Archivos | Complejidad | Depende de | Aceptación |
 |---|---|---|---|---|---|
-| 1 | Dejar de publicar velas de CME en Pages (o licencia escrita) | `scripts/update.mjs`, `data/replay.json`, `src/sim.js` | Media | Decisión del usuario | Pages no sirve velas de NQ/ES; la práctica funciona desde el puente local |
-| 2 | Footprint en ticks enteros | `bridge/flujo.mjs`, `src/flujo.js`, pruebas | Baja | — | Una celda por 0.25; prueba con dos ticks del mismo punto |
+| 1 | **APLICADO 2026-12-15 (b6eee7e, publicado).** Dejar de publicar velas de CME en Pages | `scripts/update.mjs`, `data/replay.json`, `src/sim.js` | Media | Decisión del usuario | Pages no sirve velas de NQ/ES; la práctica funciona desde el puente local |
+| 2 | **APLICADO en la rama.** Footprint a resolución de tick | `bridge/flujo.mjs`, `src/flujo.js`, pruebas | Baja | — | Una celda por 0.25; prueba con dos ticks del mismo punto |
 | 3 | Snapshot MBO o marca de libro incompleto | `bridge/databento.mjs`, `bridge/flujo.mjs` | Media | Coste de pedir desde 00:00 UTC | El libro usa F_SNAPSHOT/R; sin snapshot dice INCOMPLETO |
-| 4 | Usar `ts_event` para el minuto y guardar `sequence`, `flags`, `instrument_id` | `bridge/flujo.mjs`, `bridge/databento.mjs` | Baja | — | Prueba con filas desordenadas y un hueco de secuencia |
+| 4 | **PARCIAL en la rama:** el minuto ya usa `ts_event`; falta guardar `sequence`, `flags`, `instrument_id` | `bridge/flujo.mjs`, `bridge/databento.mjs` | Baja | — | Prueba con filas desordenadas y un hueco de secuencia |
 | 5 | No fusionar MNQ con NQ | `bridge/puente.mjs`, `bridge/quantower/Envio.cs` | Baja | Recompilar el complemento | Delta de MNQ y NQ por separado |
 | 6 | Puente acepta v2 y deja de inventar hora | `bridge/puente.mjs` | Media | `src/motor.js` | Un v1 sin `time` queda `null`; un v2 pasa sin pérdida |
 | 7 | Procedencia por celda en el footprint de F4/F10 | `src/flujo.js` | Baja | `obsFootprintMixed` | Tramo mixto muestra cada columna con su estado |

@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 
 const LEVELS = 10;
 // Lector por líneas. Cada minuto queda como:
-//   c  [[punto, vendido, comprado], …]   operaciones agresivas por punto entero de precio
+//   c  [[punto, vendido, comprado], …]   operaciones agresivas por precio exacto (resolución de tick)
 //   x  contratos sin lado conocido        (no entran en el delta)
 //   g  [precio, tamaño, lado]             la operación más grande
 //   b, a  [[precio, contratos, órdenes], …]   10 mejores niveles de compra y de venta al cerrar el minuto (mbp-10 y mbo)
@@ -37,15 +37,16 @@ export function flowReader(type) {
     start(open, follows) { if (!follows) { snap(); min = null; clear(); } openMs = open; header = true; },
     line(text) {
       if (!text) return;
-      if (header) { header = false; ix = Object.fromEntries(text.split(',').map((n, i) => [n, i])); for (const n of ['ts_recv', 'action', 'side', 'price', 'size', ...(type === 'mbo' ? ['order_id'] : type === 'mbp-10' ? ['bid_px_00', 'ask_ct_09'] : [])]) if (!(n in ix)) throw new Error(`A la respuesta de Databento le falta la columna ${n}.`); return; }
-      const f = text.split(',', 16), ms = +f[ix.ts_recv].slice(0, 13), m = 570 + Math.floor((ms - openMs) / 60000); if (!Number.isFinite(m)) return;
+      if (header) { header = false; ix = Object.fromEntries(text.split(',').map((n, i) => [n, i])); for (const n of ['ts_recv', 'ts_event', 'action', 'side', 'price', 'size', ...(type === 'mbo' ? ['order_id'] : type === 'mbp-10' ? ['bid_px_00', 'ask_ct_09'] : [])]) if (!(n in ix)) throw new Error(`A la respuesta de Databento le falta la columna ${n}.`); return; }
+      const f = text.split(',', 16), ev = f[ix.ts_event], ms = +(+ev > 0 ? ev : f[ix.ts_recv]).toString().slice(0, 13), // hora del motor de CME; ts_recv solo si falta
+      m = 570 + Math.floor((ms - openMs) / 60000); if (!Number.isFinite(m)) return;
       if (m !== min) { snap(); min = m; minute(m); }
       lastRow = text;
       const action = f[ix.action], s = f[ix.side], price = +f[ix.price], size = +f[ix.size];
       if (action === 'T') {
         if (!(price > 0 && size > 0)) return; const q = out[m];
         if (s !== 'A' && s !== 'B') { q.x += size; return; }
-        const k = Math.floor(price), c = q.cells.get(k) || [0, 0]; c[s === 'B' ? 1 : 0] += size; q.cells.set(k, c);
+        const k = price, c = q.cells.get(k) || [0, 0]; c[s === 'B' ? 1 : 0] += size; q.cells.set(k, c);
         if (!q.g || size > q.g[1]) q.g = [price, size, s];
       } else if (type === 'mbo') {
         if (action === 'R') return clear();

@@ -858,7 +858,7 @@ test('Flujo real: operaciones, libro de 10 niveles y libro completo por minuto',
   const feed = (type, head, rows) => { const r = flowReader(type); r.start(open, false); r.line(head); rows.forEach(x => r.line(x)); return JSON.parse(JSON.stringify(r.end())); };
   const th = 'ts_recv,ts_event,rtype,publisher_id,instrument_id,action,side,depth,price,size,flags,ts_in_delta,sequence', t = (s, side, px, sz, a = 'T') => `${ts(s)},0,0,1,9,${a},${side},0,${px},${sz},0,0,1`;
   const tr = feed('trades', th, [t(1, 'B', '100.750000000', 3), t(2, 'A', '100.250000000', 5), t(59, 'N', '100', 7), t(60, 'A', '99.75', 2)]);
-  assert.deepEqual(tr['570'], { c: [[100, 5, 3]], x: 7, g: [100.25, 5, 'A'] }, 'lo que no trae lado no entra en el delta'); assert.deepEqual(tr['571'].c, [[99, 2, 0]]);
+  assert.deepEqual(tr['570'], { c: [[100.75, 0, 3], [100.25, 5, 0]], x: 7, g: [100.25, 5, 'A'] }, 'lo que no trae lado no entra en el delta'); assert.deepEqual(tr['571'].c, [[99.75, 2, 0]]);
   assert.throws(() => feed('trades', 'a,b', ['1,2']), /columna/);
   const lv = Array.from({ length: 10 }, (_, i) => ['bid_px', 'ask_px', 'bid_sz', 'ask_sz', 'bid_ct', 'ask_ct'].map(n => `${n}_0${i}`)).flat().join(), row = (b, a) => Array.from({ length: 10 }, (_, i) => [b - i, a + i, i + 1, i + 2, 1, 2]).flat().join();
   const mb = feed('mbp-10', th + ',' + lv, [t(1, 'B', 101, 4) + ',' + row(100, 101), t(30, 'A', 101, 1, 'A') + ',' + row(99, 100), t(61, 'A', 101, 1, 'C') + ',' + row(98, 99)]);
@@ -887,7 +887,7 @@ test('Databento: el flujo se pide por trozos y nunca se paga dos veces lo ya des
     assert.equal(await go('no'), 'rechazado'); assert.ok(!calls.some(c => c.startsWith('compra'))); await assert.rejects(go('', ['2026-12-11', '2026-12-11', '--tipo', 'otro']), /--tipo/);
     cut = 1; await assert.rejects(go('AUTORIZO 0.20'), /solo pedirá y cobrará lo que falta/); assert.deepEqual(calls.filter(c => c.startsWith('compra')), ['compra 14:30', 'compra 15:00'], 'a mitad de descarga no se reintenta');
     assert.equal(await go('AUTORIZO 0.10'), 'descargado'); assert.deepEqual(calls, ['costo 15:00', 'compra 15:00'], 'solo lo que falta');
-    const j = JSON.parse(fs.readFileSync(path.join(dir, 'flujo-2026-12-11.json'), 'utf8')); assert.deepEqual(Object.keys(j.m), ['570', '600']); assert.deepEqual(j.m['600'].c, [[27000, 0, 3]]);
+    const j = JSON.parse(fs.readFileSync(path.join(dir, 'flujo-2026-12-11.json'), 'utf8')); assert.deepEqual(Object.keys(j.m), ['570', '600']); assert.deepEqual(j.m['600'].c, [[27000.25, 0, 3]]);
     assert.equal(await go('AUTORIZO 0.10'), 'reutilizado'); assert.deepEqual(calls, []); assert.ok(!said.join().includes('secreta'));
   } finally { fs.rmSync(dir, { recursive: true }); }
 });
