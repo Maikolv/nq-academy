@@ -12,7 +12,7 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **0b** | Práctica pública con sesiones simuladas (no son el mercado) | ✅ Hecha y publicada (`0d6c079`) | Claude | $0 | — |
 | **1** | Prueba en vivo local: puente + complemento con MNQ/NQ separados | 🟡 A medias: el complemento del puente no se ha arrancado | **Tú** (Run en Strategy Runner) | $0 | Arrancar el complemento y revisar `/estado` |
 | **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H, ES 5m y MES 5m | Claude | $0 | Big Trades solo en vivo |
-| **1c** | Sesiones automáticas en Tradesea (Asia, Londres, NY con máximo y mínimo) | 🟡 Configurado dos veces, pero Tradesea no conserva los ajustes entre aperturas | **Tú** (2 min) | $0 | Ponerlo en tu propia pestaña de Tradesea: pasos abajo |
+| **1c** | Sesiones automáticas en Tradesea (Asia, Londres, NY con máximo y mínimo) | ✅ Guardado y comprobado el 16-dic (recarga y pestaña nueva) | Claude | $0 | — |
 | **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ✅ Publicada el 16-dic | Claude | $0 | Depende de la fase 1 |
 | **4** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
 | **5** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
@@ -41,9 +41,9 @@ Pruebas: 116 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/obser
 
 ## Tradesea (gráfico MNQ 5m) — 16 de diciembre
 
-El indicador nativo «Trading Sessions» de Tradesea marca solo las sesiones una vez configurado. Se configuró el 16 de diciembre (Asia 18:00–03:00, Londres 03:00–09:30, Nueva York 09:30–16:00, hora de Nueva York; etiquetas High y Low) y se comprobó que dibuja «H» y «L» en la caja de Asia, pero al abrir Tradesea de nuevo volvió a Tokio 09:00–15:00 y Londres 08:00–14:30; «Save as default» tampoco quedó. Causa no confirmada: otra sesión de Tradesea abierta que guarda su propio diseño, o un fallo de guardado de la versión beta.
+El indicador nativo «Trading Sessions» de Tradesea marca solo las sesiones: Asia 18:00–03:00, Londres 03:00–09:30 y Nueva York 09:30–16:00 (hora de Nueva York), con etiquetas «H» y «L» en cada caja, proyección del máximo y mínimo, y máximo y mínimo del día anterior. Comprobado el 16 de diciembre tras recargar y tras cerrar y abrir una pestaña nueva.
 
-Pasos en tu pestaña: pasa el ratón por «Trading Sessions» en la leyenda → engranaje → Inputs → marca High (y Low) → First session: nombre Asia, 18:00–03:00, zona New York → Second session: 03:00–09:30, zona New York → Third session: 09:30–16:00, New York → Ok → Save en el nombre del diseño. En Quantower, «NQA · Sesiones y niveles clave» ya marca esos niveles y sí se conserva.
+Por qué fallaba: cambiar los ajustes de un indicador ya puesto no se guardaba en el diseño. Lo que sí quedó: guardar los ajustes como predeterminados («Defaults → Save as default»), quitar el indicador, volver a añadirlo desde «Indicators» y pulsar «Save» en el diseño. Si alguna vez vuelve a Tokio/Londres, basta con quitarlo y añadirlo otra vez.
 
 **Fase 3 (permisos por escrito): retirada el 16 de diciembre por decisión del usuario**, que informa de que ya escribió y no hubo objeción, con el respaldo de su mentor. No hay constancia escrita en este repositorio.
 
