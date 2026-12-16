@@ -1,32 +1,40 @@
 # Plan por fases del observatorio NQ Academy
 
-Fecha: 2026-12-15. Cada fase se aplica solo cuando escribas **«Aplica la fase N»**. Ninguna fase compra datos, conecta cuentas ni envía órdenes. Si una fase tiene costo, lo decides tú antes de empezar.
+Actualizado: 2026-12-16. Cada fase se aplica solo cuando escribas **«Aplica la fase N»**. Ninguna fase compra datos, conecta cuentas ni envía órdenes. Si una fase tiene costo, lo decides tú antes de empezar.
+
+Copia de trabajo duradera: en este equipo (rama `observatorio`). Acceso directo «NQ Academy» en el escritorio.
 
 ## Fases
 
-| Fase | Qué incluye | Quién | Costo | Cuándo aplicarla | Listo cuando |
+| Fase | Qué incluye | Estado | Quién | Costo | Falta |
 |---|---|---|---|---|---|
-| **0 · Hecha** | Retirar de GitHub Pages las velas de CME (Yahoo NQ=F/ES=F) | Claude | $0 | Ya publicada (`b6eee7e`) | `data/replay.json` da 404 en Pages ✅ |
-| **1 · Prueba en vivo local** | Puente nuevo + complemento de Quantower con MNQ/NQ separados; comprobar contrato, % sin lado y velas | **Tú**, con el mercado abierto; yo reviso `/estado` | $0 | Una mañana de sesión, antes o después de operar, nunca durante tu operación | `/estado` muestra velas del contrato que elegiste y F10 deja de decir «no de CME» |
-| **2 · Publicar el observatorio** | Tarjetas de F4 (demo), catálogo de 328, documentación, MNQ separado, flujo a resolución de tick | Claude | $0 | Después de la fase 1, si salió bien | Pages coincide byte a byte; pruebas en verde |
-| **3 · Permisos por escrito** | Enviar las preguntas a Databento/CME (datos derivados) y a Lucid (profundidad y complemento) | **Tú** | $0 | En paralelo, cuando quieras | Respuestas guardadas en `docs/` |
-| **4 · Calidad de datos de Databento** | Guardar `sequence`, `flags` e `instrument_id`; libro MBO desde el snapshot de las 00:00 UTC o marcado incompleto | Claude | Cotizar primero; compra solo con tu «AUTORIZO» y dentro del tope de 125 USD | Cuando vayas a comprar otro día de flujo | Prueba con huecos de secuencia y libro con snapshot |
-| **5 · Contrato v2 en el puente** | El puente y el complemento envían v2 (hora de origen y de llegada, secuencia, motivos); footprint de F4/F10 con procedencia por columna | Claude (recompila el complemento) | $0 | Después de la fase 1 | Un evento sin hora queda `null`; cada columna dice si es real o estimada |
-| **6 · Repetición evento a evento** | Reloj virtual con tus archivos privados: delta, CVD y libro sin mirar al futuro | Claude | $0 con lo ya comprado | Después de la fase 4 | Ningún cálculo usa un evento posterior al reloj |
-| **7 · Profundidad en vivo** | Market Depth CME en Lucid → heatmap, imbalance multinivel, pulling/stacking | **Tú** compras ($13/mes); Claude activa | $13/mes | Solo si decides comprarlo | El DOM muestra 10 niveles; B13–B28 dejan de estar bloqueados |
-| **8 · Opciones, COT y macro** | Cadena NDX/QQQ con licencia (GEX solo como escenario), importador del COT de la CFTC con hora de publicación | **Tú** eliges proveedor; Claude integra | Según proveedor | Cuando el resto esté estable | O* con fuente y derecho de uso; COT con su `availableAt` |
-| **9 · Laboratorio estadístico** | Modelos (TimesFM, Kronos) fuera del sitio, con línea base, holdout cronológico y costos | Claude | $0 (local) | Al final | Informe con Brier/cobertura; si no gana a la línea base: «sin ventaja demostrada» |
+| **0** | Retirar de GitHub Pages las velas de CME | ✅ Hecha y publicada (`b6eee7e`) | Claude | $0 | — |
+| **0b** | Práctica pública con sesiones simuladas (no son el mercado) | ✅ Hecha y publicada (`0d6c079`) | Claude | $0 | — |
+| **1** | Prueba en vivo local: puente + complemento con MNQ/NQ separados | 🟡 A medias: el complemento del puente no se ha arrancado | **Tú** (Run en Strategy Runner) | $0 | Arrancar el complemento y revisar `/estado` |
+| **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H y ES 5m | Claude | $0 | Gráfico de MES (no existe la pestaña); Big Trades solo en vivo |
+| **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ⏸ En espera | Claude | $0 | Depende de la fase 1 |
+| **3** | Permisos por escrito de Databento/CME y Lucid | ⏳ Sin enviar | **Tú** | $0 | Enviar los mensajes de `OBSERVATORIO.md` §6 |
+| **4** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
+| **5** | Contrato v2 en el puente y el complemento | ⏳ Pendiente | Claude | $0 | Todo |
+| **6** | Repetición evento a evento sin mirar al futuro | ⏳ Pendiente | Claude | $0 | Depende de la fase 4 |
+| **7** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
+| **8** | Opciones (option flow), COT y macro con fuente autorizada | ⏳ Pendiente | **Tú** eliges proveedor | Según proveedor | Todo |
+| **9** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
 
-## Cambios hechos hasta hoy
+## Indicadores NQA en Quantower
 
-| Commit | Cambio | Dónde está aplicado |
+Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera de Quantower.
+
+| Indicador | Datos | Historial |
 |---|---|---|
-| `7473e91` | Complemento de Quantower de solo lectura | Rama local · instalado en Quantower |
-| `a9fad11` | Panel en vivo: niveles, footprint, noticias y riesgo | Rama local |
-| `ea385d8` | Panel en vivo: perpetuo ajustado al precio de NQ | Rama local |
-| `b6eee7e` | Velas de CME fuera de GitHub Pages | **Publicado** |
-| `9c0ec11` | Observatorio: motor v2, catálogo de 328, tarjetas en F4, revisión crítica y documentos | Rama local `observatorio` |
-| `82106dc` | Flujo de Databento a resolución de tick y minuto por `ts_event` | Rama local `observatorio` |
-| `185bd7a` | MNQ y MES separados de NQ y ES; el complemento envía el contrato | Rama local · **recompilado e instalado en Quantower** |
+| Delta de la vela | Volume Analysis | Sí |
+| CVD (reinicio 18:00 NY) | Volume Analysis | Sí |
+| Delta Flow (QT01) | Volume Analysis | Sí |
+| Rotación y COT High/Low | Volume Analysis | Sí |
+| Microprice L1 | Mejor bid y ask | Solo en vivo |
+| Sesiones y niveles clave | Velas | Sí |
+| Big Trades Delta | Operaciones en vivo | Solo en vivo |
+| Velocidad de la cinta | Volume Analysis | Sí |
+| Stop Runs | Velas cerradas | Sí |
 
-Pruebas: 114 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
+Pruebas: 116 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
