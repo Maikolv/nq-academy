@@ -14,11 +14,11 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H, ES 5m y MES 5m | Claude | $0 | Big Trades solo en vivo |
 | **1c** | Sesiones automáticas en Tradesea (Asia, Londres, NY con máximo y mínimo) | ✅ Guardado y comprobado el 16-dic (recarga y pestaña nueva) | Claude | $0 | — |
 | **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ✅ Publicada el 16-dic | Claude | $0 | Depende de la fase 1 |
-| **3** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
+| **3** | Calidad de datos (secuencia, horas, latencia, libro) | 🟡 Iniciada: `bridge/calidad.mjs` revisa lo que graba el puente desde Quantower, sin costo. Falta la parte de Databento (flags, snapshot MBO) | Claude | Databento: cotizar; solo con tu «AUTORIZO», tope 125 USD | Un día grabado en vivo; tu clave y tu «AUTORIZO» para Databento |
 | **4** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
-| **5** | Repetición evento a evento sin mirar al futuro | ⏳ Pendiente | Claude | $0 | Depende de la fase 3 |
+| **5** | Repetición evento a evento sin mirar al futuro | 🟡 Iniciada: el puente graba (`--grabar`) y repite un día en su orden y a su ritmo (`--repetir`) | Claude | $0 | Un día grabado en vivo para repetir; controles de pausa en la página |
 | **6** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
-| **7** | Opciones (option flow), COT y macro con fuente autorizada | ⏳ Pendiente | **Tú** eliges proveedor | Según proveedor | Todo |
+| **7** | Opciones (option flow), COT y macro con fuente autorizada | 🟡 Iniciada: COT de la CFTC publicado en el observatorio (156 semanas, se actualiza solo) | **Tú** eliges proveedor de opciones | COT $0; opciones según proveedor | Flujo de opciones y macro |
 | **8** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
 
 ## Indicadores NQA en Quantower
@@ -37,7 +37,7 @@ Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera 
 | Velocidad de la cinta | Volume Analysis | Sí |
 | Stop Runs | Velas cerradas | Sí |
 
-Pruebas: 117 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
+Pruebas: 119 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
 
 ## Tradesea (gráfico MNQ 5m) — 16 de diciembre
 

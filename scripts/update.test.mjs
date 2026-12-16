@@ -1385,3 +1385,28 @@ test('Práctica: sin velas publicadas se usan sesiones simuladas, iguales en cad
 test('La página compilada no tiene errores de sintaxis', () => {
   for (const m of fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
 });
+
+test('Repetición evento a evento: mismo orden, misma espera, nada adelantado; y la calidad cuenta saltos, retrocesos y libro cruzado', async () => {
+  const { planRepetir } = await import('../bridge/puente.mjs'), { calidad } = await import('../bridge/calidad.mjs');
+  const L = [
+    { type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time: 1000, recv: 1010, seq: 1 },
+    { type: 'book', symbol: 'MNQ', bids: [[100, 5]], asks: [[99.75, 5]], time: 3000, recv: 3005, seq: 2 },
+    { type: 'trade', symbol: 'MNQ', price: 101, size: 2, side: 'A', time: 2000, recv: 3020, seq: 4 },
+    { type: 'bar', symbol: 'MNQ', t: 60000, o: 1, h: 1, l: 1, c: 1 },
+  ].map(e => JSON.stringify(e)).concat('basura');
+  const p = planRepetir(L, 50000, 2);
+  assert.deepEqual(p.map(x => x.delay), [0, 1000, 1000]); // la hora que retrocede no adelanta el evento
+  assert.deepEqual(p.map(x => x.event.time), [50000, 51000, 51000]); assert.equal(p[0].event.seq, undefined); assert.equal(p[2].event.price, 101);
+  const q = calidad(L).MNQ;
+  assert.equal(q.operaciones, 2); assert.equal(q.libros, 1); assert.equal(q.saltosDeSecuencia, 1); assert.equal(q.horasQueRetroceden, 1); assert.equal(q.libroCruzado, 1); assert.equal(q.latenciaMs.max, 1020);
+});
+
+test('COT: guarda el neto por categoría en orden de fecha y conserva el archivo si la respuesta no vale', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cot-')), row = (d, l) => ({ report_date_as_yyyy_mm_dd: d + 'T00:00:00.000', open_interest_all: '10', dealer_positions_long_all: '1', dealer_positions_short_all: '4', asset_mgr_positions_long: '5', asset_mgr_positions_short: '2', lev_money_positions_long: l, lev_money_positions_short: '3', nonrept_positions_long_all: '1', nonrept_positions_short_all: '1' });
+  let body = [row('2026-12-08', '9'), row('2026-12-01', '2')];
+  const u = createUpdater({ dataDir: dir, fetchImpl: async () => ({ ok: true, json: async () => body }), log: () => {} });
+  await u.cot(); const c = JSON.parse(fs.readFileSync(path.join(dir, 'cot.json'), 'utf8'));
+  assert.deepEqual(c.weeks.map(w => [w.d, w.lev, w.dealer, w.asset, w.small]), [['2026-12-01', -1, -3, 3, 0], ['2026-12-08', 6, -3, 3, 0]]);
+  body = [{ report_date_as_yyyy_mm_dd: '2026-12-15T00:00:00.000' }]; await u.cot();
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'cot.json'), 'utf8')).weeks.length, 2);
+});

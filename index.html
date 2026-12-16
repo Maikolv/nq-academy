@@ -4397,11 +4397,23 @@ function obsCatHtml() {
   <div class="tw"><table><thead><tr><th scope="col">Id</th><th scope="col">Indicador</th><th scope="col">Insumo</th><th scope="col">Estado hoy</th><th scope="col">Qué lo desbloquea</th><th scope="col">Límite</th></tr></thead><tbody>${L.slice(0, 120).map(x => `<tr><td>${esc(x.id)}</td><td><b>${esc(x.nombre)}</b><br><span class="dim">${esc(x.definicion)}</span>${x.formula ? `<br><code>${esc(x.formula)}</code>` : ""}</td><td>${esc(x.insumo)}</td><td>${esc(OBS_LABEL[x.estado] || x.estado)}</td><td>${esc(x.requiere || "—")}</td><td>${esc(x.limite)}</td></tr>`).join("")}</tbody></table></div>${L.length > 120 ? '<p class="dim">Se muestran 120. Filtra para ver el resto.</p>' : ""}`;
 }
 
+// COT de la CFTC: contexto semanal. Índice = dónde cae el neto de hoy entre el mínimo y el máximo de las semanas guardadas (hasta 156).
+let COT = null;
+function obsCotIndex(weeks, k) { const v = weeks.map(w => w[k]), lo = Math.min(...v), hi = Math.max(...v); return hi > lo ? Math.round((v[v.length - 1] - lo) / (hi - lo) * 100) : null; }
+function obsCotHtml() {
+  if (!COT || !Array.isArray(COT.weeks) || !COT.weeks.length) return '<p class="dim">COT de la CFTC: sin datos todavía.</p>';
+  const W = COT.weeks, w = W[W.length - 1], p = W[W.length - 2], sg = n => (n > 0 ? "+" : "") + n.toLocaleString("es");
+  return `<h3 style="margin:0 0 4px">COT de la CFTC · Nasdaq-100 (mini + micro)</h3><div><span class="tag">Contexto externo</span> <span class="dim">Semanal: posición del martes ${esc(w.d)}, publicada el viernes siguiente. No dice nada del día de hoy ni del minuto de entrada.</span></div>
+  <div class="tw"><table><thead><tr><th scope="col">Categoría</th><th scope="col">Neto (contratos)</th><th scope="col">Cambio semanal</th><th scope="col">Índice ${W.length} sem.</th></tr></thead><tbody>${[["Fondos apalancados", "lev"], ["Gestores de activos", "asset"], ["Intermediarios (dealers)", "dealer"], ["No declarantes (pequeños)", "small"]].map(([n, k]) => `<tr><th scope="row">${n}</th><td>${sg(w[k])}</td><td>${p ? sg(w[k] - p[k]) : "—"}</td><td>${obsCotIndex(W, k) ?? "—"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="dim">Interés abierto: ${w.oi.toLocaleString("es")} contratos. Índice: 0 = el neto más bajo del periodo, 100 = el más alto. Fuente: ${esc(COT.source)}.</p>`;
+}
 function obsHtml() {
+  if (!COT && typeof fetch === "function") { COT = {}; fetch("data/cot.json").then(r => r.ok ? r.json() : null).then(j => { if (!j) return; COT = j; const b = document.getElementById("obs-cot"); if (b) b.innerHTML = obsCotHtml(); }).catch(() => {}); }
   if (!CATALOGO && typeof fetch === "function") fetch("data/catalogo.json").then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.indicadores) return; CATALOGO = j; const box = document.getElementById("obs-cards"); if (box) box.innerHTML = obsCards().map(obsCardHtml).join(""); const fam = document.getElementById("obs-fam"); if (fam) fam.innerHTML = '<option value="">Todas</option>' + Object.entries(j.familias).map(([k, v]) => `<option value="${k}">${k} · ${esc(v)}</option>`).join(""); const c = document.getElementById("obs-cat"); if (c) c.innerHTML = obsCatHtml(); }).catch(() => {});
   return `<h2>Observatorio · qué se puede medir y con qué</h2>
   <div class="verdict no" role="status"><b>DEMO.</b> Estos valores salen de datos inventados: sirven para aprender cómo se calcula cada indicador, no para leer el mercado. Repetición con tus archivos y modo en vivo: bloqueados hasta verificar fuente, derechos, secuencia y conexión.</div>
   <div class="grid" id="obs-cards">${obsCards().map(obsCardHtml).join("")}</div>
+  <div class="box" id="obs-cot">${obsCotHtml()}</div>
   <details><summary>Catálogo completo de indicadores</summary>
   <div class="row" style="margin:8px 0;flex-wrap:wrap"><label>Buscar <input id="obs-q" type="search" value="${esc(obsCatState)}" autocomplete="off"></label>
   <label>Familia <select id="obs-fam"><option value="">Todas</option>${CATALOGO ? Object.entries(CATALOGO.familias).map(([k, v]) => `<option value="${k}">${k} · ${esc(v)}</option>`).join("") : ""}</select></label>

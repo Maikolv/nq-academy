@@ -7,6 +7,8 @@
 //   tu_programa | node bridge/puente.mjs     tu programa escribe una línea JSON por evento en la salida estándar
 //   node bridge/puente.mjs --sesiones x.json  repite en F10 las sesiones de tu archivo local (bridge/databento.mjs) en vez de las publicadas,
 //                                            con el flujo real (flujo-AAAA-MM-DD.json) que haya en su misma carpeta
+//   node bridge/puente.mjs --grabar C:\datos-locales\eventos   guarda en tu equipo cada operación y cada libro que llega (un archivo por día)
+//   node bridge/puente.mjs --repetir eventos-AAAA-MM-DD.jsonl [--velocidad 4]   repite un día grabado evento a evento, en su orden y a su ritmo
 //   POST http://127.0.0.1:8765/push          lo mismo, por HTTP (una línea JSON por evento)
 //
 // Eventos de entrada (símbolo: NQ, MNQ, ES o MES, cada uno por separado; hora en milisegundos):
@@ -62,6 +64,13 @@ export function apply(state, e) {
     else if (!last || t > last.t) bars.push({ t, o: e.price, h: e.price, l: e.price, c: e.price, v: e.size }); }
   if (bars.length > MAX_BARS) bars.splice(0, bars.length - MAX_BARS);
 }
+// Repetición evento a evento: cada evento grabado sale en su orden y con su espera original (dividida por la velocidad).
+// Nunca adelanta nada: un evento solo existe cuando llega su momento. Las horas se trasladan a «ahora».
+export function planRepetir(lines, now, speed = 1) {
+  const ev = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(e => e && (e.type === 'trade' || e.type === 'book') && (e.time ?? e.recv) > 0);
+  if (!ev.length) return []; const t = e => e.time ?? e.recv, base = t(ev[0]); let prev = 0;
+  return ev.map(e => { const delay = prev = Math.max(prev, Math.round((t(e) - base) / (speed > 0 ? speed : 1))), { seq, recv, sinHora, ...rest } = e; return { delay, event: { ...rest, time: now + delay } }; });
+}
 // Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 export function staticFile(url) {
@@ -90,24 +99,28 @@ export function parseFrames(buf) {
 }
 
 /* ---------- Servidor ---------- */
-const PAGES = 'https://maikolv.github.io/nq-academy/data/', FRESH = ['market.json', 'calendar.json', 'feed.json', 'news.json', 'streams.json', 'alerts.json', 'holidays.json'];
+const PAGES = 'https://maikolv.github.io/nq-academy/data/', FRESH = ['market.json', 'calendar.json', 'feed.json', 'news.json', 'streams.json', 'alerts.json', 'holidays.json', 'cot.json'];
 // Añade a las sesiones propias las publicadas que sean posteriores a la última, y las de ES si faltan.
 export function addLater(own, pub) {
   const last = own.sessions.reduce((a, s) => (s.date > a ? s.date : a), ''), more = (pub.sessions || []).filter(s => s.date > last); own.sessions.push(...more);
   if (!own.sessionsES && pub.sessionsES) own.sessionsES = pub.sessionsES; return more.length;
 }
 function main() {
-  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
+  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
   if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
   // Las sesiones propias se preparan una vez al arrancar: para ver datos nuevos se reinicia el puente.
   let mine = null; if (own) { try { const d = addFlow(JSON.parse(fs.readFileSync(own, 'utf8')), path.dirname(own), m => console.error(m)); mine = Buffer.from(JSON.stringify(d)); console.error(`${d.sessions.length} sesiones tuyas, ${d.sessions.filter(s => s.flow).length} con flujo real.`); } catch (e) { console.error('No pude leer el archivo de --sesiones: ' + e.message); process.exitCode = 1; return; } }
   // Mercado, calendario y noticias se toman de la página publicada (se actualiza sola); sin internet se sirve la copia de esta carpeta.
   const fresh = new Map(), pages = async f => { const c = fresh.get(f); if (c && Date.now() - c.at < 300000) return c.data; let data = c && c.data || null; try { const r = await fetch(PAGES + f, { signal: AbortSignal.timeout(4000) }); if (r.ok) { const t = await r.text(); JSON.parse(t); data = Buffer.from(t); } } catch { /* sin conexión */ } fresh.set(f, { at: Date.now(), data }); return data; };
   if (mine && !demo) pages('replay.json').then(b => { if (!b) return; const d = JSON.parse(mine), n = addLater(d, JSON.parse(b)); if (n) { mine = Buffer.from(JSON.stringify(d)); console.error(`Añadidas ${n} sesiones más recientes de la página publicada.`); } });
+  if (repetir && !(fs.existsSync(repetir) && fs.statSync(repetir).isFile())) { console.error('No encuentro el archivo de --repetir.'); process.exitCode = 1; return; }
+  if (grabar) fs.mkdirSync(grabar, { recursive: true });
+  // shortcut: sin rotación ni límite de tamaño; un día de libro puede pesar cientos de MB, borra los archivos viejos a mano.
+  const rec = e => grabar && !repetir && e.type !== 'bar' && fs.appendFile(path.join(grabar, `eventos-${new Date(e.recv).toISOString().slice(0, 10)}.jsonl`), JSON.stringify(e) + '\n', err => { if (err) console.error('No pude grabar: ' + err.message); });
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
-    count++; if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+    count++; rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
@@ -129,7 +142,7 @@ function main() {
     sock.on('data', d => { const r = parseFrames(Buffer.concat([buf, d])); buf = r.rest; if (r.bad) return sock.destroy();
       for (const f of r.out) { if (f.op === 8) return sock.end(Buffer.from([0x88, 0])); if (f.op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, f.data.length]), f.data.subarray(0, 125)])); continue; } if (f.op !== 1) continue;
         let m; try { m = JSON.parse(f.data.toString()); } catch { continue; }
-        if (m.type === 'subscribe' && SYMBOLS.includes(m.symbol)) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
+        if (m.type === 'subscribe' && SYMBOLS.includes(m.symbol)) { c.symbol = m.symbol; send(c, { type: 'history', symbol: c.symbol, source: demo || repetir ? 'demo' : 'local', bars: state.bars.get(c.symbol) || [] }); const k = state.book.get(c.symbol); if (k) send(c, k); } } });
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
   server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El puerto ${port} ya está en uso: seguramente el puente ya está abierto en otra pestaña. Ciérralo allí con Ctrl+C y vuelve a intentarlo.` : e.message); process.exit(1); });
@@ -137,6 +150,9 @@ function main() {
 
   if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);
   if (demo) startDemo(ingest);
+  // shortcut: carga el archivo entero en memoria; para días de más de ~500 MB habrá que leerlo por líneas.
+  if (repetir) { const plan = planRepetir(fs.readFileSync(repetir, 'utf8').split('\n'), Date.now(), +arg('--velocidad') || 1), t0 = Date.now(); console.error(`REPETICIÓN de ${plan.length} eventos grabados: no es el mercado de ahora.`);
+    (async () => { for (const p of plan) { const w = t0 + p.delay - Date.now(); if (w > 0) await new Promise(r => setTimeout(r, w)); ingest(p.event); } console.error('Repetición terminada.'); })(); }
 }
 // Demo: repite la última sesión guardada como si pasara ahora, con operaciones y libro sintéticos. Sirve para probar la conexión.
 function startDemo(ingest) {

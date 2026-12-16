@@ -306,6 +306,20 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     } catch { keep('Calendario'); }
   }
 
+  // COT de la CFTC (informe TFF, solo futuros, Nasdaq-100 consolidado: mini + micro). Dato público del gobierno de EE. UU., semanal:
+  // la posición es la del martes y se publica el viernes, así que no dice nada del día de hoy.
+  async function cot() {
+    try {
+      const rows = await (await request('https://publicreporting.cftc.gov/resource/gpe5-46if.json?cftc_contract_market_code=20974%2B&$order=report_date_as_yyyy_mm_dd%20DESC&$limit=156')).json();
+      if (!Array.isArray(rows) || !rows.length) throw new Error('COT vacío');
+      const n = (r, k) => { const v = Number(r[k]); if (!Number.isFinite(v)) throw new Error('COT inválido'); return v; }, net = (r, k, all = '') => n(r, k + '_long' + all) - n(r, k + '_short' + all);
+      const weeks = rows.map(r => { if (!dateOK(r.report_date_as_yyyy_mm_dd)) throw new Error('COT inválido'); return { d: r.report_date_as_yyyy_mm_dd.slice(0, 10), oi: n(r, 'open_interest_all'), dealer: net(r, 'dealer_positions', '_all'), asset: net(r, 'asset_mgr_positions'), lev: net(r, 'lev_money_positions'), small: net(r, 'nonrept_positions', '_all') }; }).reverse();
+      read('cot.json', {});
+      write('cot.json', { source: 'CFTC · Traders in Financial Futures, solo futuros · NASDAQ-100 Consolidated (CME)', note: 'Posición neta (largos − cortos) en contratos. Fecha = martes del informe; se publica el viernes siguiente.', updatedAt: now().toISOString(), weeks });
+      log(`COT: ${weeks.length} semanas; la última, ${weeks.at(-1).d}.`);
+    } catch { keep('COT'); }
+  }
+
   // Sesiones regulares ya cerradas de NQ y ES en velas de un minuto, para la práctica (F10).
   async function minutesOf(sym) {
     try {
@@ -353,9 +367,10 @@ export function createUpdater({ dataDir = DATA, fetchImpl = globalThis.fetch, en
     await news();
     await market();
     await calendar();
+    await cot();
     // replay() ya no corre aquí: publicar velas de CME (NQ=F, ES=F) en la página sería redistribuirlas. Se usa solo en local.
   }
-  return { run, youtube, feeds, telegram, news, market, calendar, replay };
+  return { run, youtube, feeds, telegram, news, market, calendar, cot, replay };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await createUpdater().run();
