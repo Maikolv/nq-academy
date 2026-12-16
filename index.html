@@ -3740,7 +3740,7 @@ function sim() {
   const opt = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("");
   const conditions = simConditionList(store.get("nq2.conds", null));
   $("#app").innerHTML = `<h1>Práctica · paper trading sin dinero</h1>
-  <p class="dim">Dos modos: <b>en vivo</b>, con el precio moviéndose en tiempo real, y <b>repetición</b> de sesiones reales de NQ minuto a minuto. En los dos operas contratos simulados: nada de esto toca una cuenta real. Atajos: <kbd>Espacio</kbd> reproducir, <kbd>→</kbd> siguiente vela, <kbd>B</kbd> comprar, <kbd>S</kbd> vender, <kbd>C</kbd> cerrar.</p>
+  <p class="dim">Dos modos: <b>en vivo</b>, con el precio moviéndose en tiempo real, y <b>repetición</b> de ${REPLAY && REPLAY.synthetic ? "sesiones <b>simuladas</b> (generadas en tu navegador: no son el mercado; para sesiones reales abre la práctica desde tu puente local)" : "sesiones reales de NQ"} minuto a minuto. En los dos operas contratos simulados: nada de esto toca una cuenta real. Atajos: <kbd>Espacio</kbd> reproducir, <kbd>→</kbd> siguiente vela, <kbd>B</kbd> comprar, <kbd>S</kbd> vender, <kbd>C</kbd> cerrar.</p>
   <div class="simgrid"><section>
    <div class="row" style="margin:0 0 8px"><label class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Modo <select id="sim-mode" ${st}>${opt([["replay", "Repetición de una sesión"], ["live", "En vivo · tiempo real"]], wantLive ? "live" : "replay")}</select></label>
     <label class="dim" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">Sesión <select id="sim-date" ${st}>${opt(SIMS.map(s => [s.date, `${s.date} · ${s.bars.length} min`]).reverse(), SIM.date)}</select></label>
@@ -3886,8 +3886,15 @@ function sim() {
 window.addEventListener("resize", () => { if (document.getElementById("sim-cv")) simDraw(); });
 window.addEventListener("hashchange", () => { if (SIM) simPause(); });
 // Las velas llegan después de pintar: al recibirlas se repinta la vista que las usa, salvo que estés escribiendo en ella.
+// Sesiones SIMULADAS para la página pública, que no publica velas de CME: paseo aleatorio con semilla fija, generado en el navegador. No son el mercado.
+function simSynth() {
+  let x = 20261215; const rnd = () => { x |= 0; x = x + 0x6D2B79F5 | 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const q = v => Math.round(v * 4) / 4, day = (n, base, vol) => { let c = base; const bars = []; for (let m = 570; m < 960; m++) { const o = c, k = m < 600 || m >= 930 ? 1.8 : 1, d = (rnd() + rnd() + rnd() - 1.5) * vol * k; c = q(Math.max(1, o + d)); const h = q(Math.max(o, c) + rnd() * vol * k * 0.6), l = q(Math.min(o, c) - rnd() * vol * k * 0.6); bars.push([m, o, h, l, c, Math.round((300 + rnd() * 900) * k)].join(",")); } return { date: "simulada-" + String(n + 1).padStart(2, "0"), bars, close: c }; };
+  const run = (base, vol) => { const out = []; for (let n = 0; n < 10; n++) { const s = day(n, base, vol); base = s.close; out.push({ date: s.date, bars: s.bars }); } return out; };
+  return { source: "Simulado en el navegador · no es el mercado", synthetic: true, sessions: run(20000, 9), sessionsES: run(5000, 2.2) };
+}
 let replayState = typeof REPLAY !== "undefined" && simSessions(REPLAY).length ? "ok" : "cargando";
-fetch("data/replay.json").then(r => r.ok ? r.json() : null).then(j => { if (!(j && simSessions(j).length)) { if (replayState !== "ok") replayState = "error"; return; } REPLAY = j; replayState = "ok"; const h = location.hash, typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName); if (h === "#sim" && !(SIM && (SIM.pos || SIM.pend))) sim(); else if ((h === "#tpsl" || h === "#panel") && !typing && typeof render === "function") render(); }).catch(() => { if (replayState !== "ok") replayState = "error"; });
+fetch("data/replay.json").then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (!(j && simSessions(j).length)) { if (replayState === "ok") return; j = simSynth(); } REPLAY = j; replayState = "ok"; const h = location.hash, typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement && document.activeElement.tagName); if (h === "#sim" && !(SIM && (SIM.pos || SIM.pend))) sim(); else if ((h === "#tpsl" || h === "#panel") && !typing && typeof render === "function") render(); }).catch(() => { if (replayState !== "ok") replayState = "error"; });
 
 /* ============ MI ESTRATEGIA: las reglas del trader convertidas en parámetros de la práctica ============
    El trader responde cómo opera (meta diaria, pérdida máxima, riesgo, relación objetivo-riesgo, aciertos esperados…)

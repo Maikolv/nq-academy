@@ -596,7 +596,7 @@ test('Auditoría: la práctica y la lección diaria conservan su estado; el vers
 });
 
 const simFns = () => { const source = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8').replace(/\nfetch\("data\/replay\.json"\)[^\n]*\n?$/, '\n');
-  return vm.runInNewContext(source + '\n({simExit,simPendingFill,simAgg,simVwap,simMetrics,simNet,simClock,simSessions})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } }); };
+  return vm.runInNewContext(source + '\n({simExit,simPendingFill,simAgg,simVwap,simMetrics,simNet,simClock,simSessions,simSynth})', { window: { addEventListener() {} }, document: {}, store: { get: (k, d) => d } }); };
 
 test('Práctica: el stop manda si la vela toca stop y objetivo; largos y cortos', () => {
   const { simExit, simClock } = simFns();
@@ -1339,4 +1339,14 @@ test('Terminal: la calculadora se rellena con Mi estrategia y la página públic
   assert.ok(build.includes("'let REPLAY = /*REPLAY*/{};'")); assert.ok(page.includes('let REPLAY = /*REPLAY*/{};'), 'la página pública pide las velas al abrir'); assert.ok(sw.includes('data/replay.json'), 'y quedan guardadas sin conexión');
   assert.ok(page.length < 760000, 'la página pública pesa menos de 760 KB');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'); assert.match(d, /el resultado del día guardado manda sobre la suma de operaciones/);
+});
+
+test('Práctica: sin velas publicadas se usan sesiones simuladas, iguales en cada carga y marcadas como tales', () => {
+  const { simSynth, simSessions } = simFns(), a = simSynth(), b = simSynth();
+  assert.equal(JSON.stringify(a), JSON.stringify(b)); assert.equal(a.synthetic, true); assert.match(a.source, /no es el mercado/);
+  for (const fam of ['NQ', 'ES']) { const S = simSessions(a, fam); assert.equal(S.length, 10); for (const s of S) { assert.equal(s.bars.length, 390); assert.match(s.date, /^simulada-/); for (const [m, o, h, l, c, v] of s.bars) assert.ok(m >= 570 && m < 960 && h >= Math.max(o, c) && l <= Math.min(o, c) && l > 0 && v > 0 && (o * 4) % 1 === 0); } }
+});
+
+test('La página compilada no tiene errores de sintaxis', () => {
+  for (const m of fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]);
 });
