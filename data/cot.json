@@ -1,16 +1,8 @@
 {
  "source": "CFTC · Traders in Financial Futures, solo futuros · NASDAQ-100 Consolidated (CME)",
  "note": "Posición neta (largos − cortos) en contratos. Fecha = martes del informe; se publica el viernes siguiente.",
- "updatedAt": "2026-12-16T20:23:45.041Z",
+ "updatedAt": "2026-12-16T21:38:20.777Z",
  "weeks": [
-  {
-   "d": "2023-12-19",
-   "oi": 283394,
-   "dealer": -47060,
-   "asset": 89338,
-   "lev": -42820,
-   "small": 2020
-  },
   {
    "d": "2023-12-26",
    "oi": 286224,
@@ -1250,6 +1242,14 @@
    "asset": 83454,
    "lev": -2147,
    "small": 16719
+  },
+  {
+   "d": "2026-12-14",
+   "oi": 324233,
+   "dealer": -84330,
+   "asset": 80421,
+   "lev": -2968,
+   "small": 15329
   }
  ]
 }
