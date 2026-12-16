@@ -150,7 +150,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .reg-lista h3{font-size:13px;margin:8px 0 4px}.reg-cuenta{color:var(--amber);font-family:var(--mono);font-size:12px}.reg-lista ul{list-style:none;margin:0;padding:0}.reg-lista li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}.reg-lista li small{color:var(--dim)}.reg-lista li button{margin-left:auto;background:none;border:1px solid var(--line);color:inherit;cursor:pointer}.reg-si b{color:var(--up)}.reg-no b{color:var(--down)}.reg-nd{opacity:.7}.reg-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;min-width:0;flex:1 1 120px}.reg-form input,.reg-form select{min-width:0;padding:6px;background:var(--panel2);border:1px solid var(--line);color:inherit}.reg-form button{padding:7px 12px;cursor:pointer}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
 .gl-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}.gl-top input{flex:1 1 260px;max-width:520px;margin:0}
 .gl-idx{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}.gl-idx button{min-width:30px;padding:4px 6px;font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--amber);cursor:pointer}
-.gl-first{border-top:2px solid var(--amber)!important;scroll-margin-top:52px}.gl-l{display:inline-block;min-width:20px;margin-right:6px;padding:0 4px;background:var(--amber);color:#000;text-align:center;font-weight:700}.gl-piso{display:block;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.gl-l.gl-cat{display:table;margin:0 0 4px;padding:0 6px;font-size:.78em;text-transform:uppercase;letter-spacing:.04em}.gl-first{border-top:2px solid var(--amber)!important;scroll-margin-top:52px}.gl-l{display:inline-block;min-width:20px;margin-right:6px;padding:0 4px;background:var(--amber);color:#000;text-align:center;font-weight:700}.gl-piso{display:block;color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .gl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin:0}
 .gl-grid>div{border:1px solid var(--line);background:var(--panel);padding:8px 10px;min-width:0}.gl-grid dt{font-family:var(--mono);color:var(--amber);font-size:13px;overflow-wrap:anywhere}.gl-grid dd{margin:3px 0 0;font-size:13.5px}
 .gl-mn{margin-top:22px}.gl-mn-grid .btn{padding:2px 8px;white-space:normal;text-align:left}.gl-mn-grid p{margin:6px 0 0;font-size:13.5px}
@@ -2081,6 +2081,39 @@ FACTS.n4.V.push(
 FACTS.n4.F.push(
   ["Si el volumen confirma con fuerza, se puede pasar el límite de pérdida del día.", "Ningún volumen justifica pasar tu pérdida máxima: el límite se respeta antes de mirar el volumen."]
 );
+
+// Glosario por tipo de concepto, y la sección «Indicadores» con lo que tienes cargado en Quantower y Tradesea.
+GLOSS.push(
+  ["Lvl2 (Quantower)", "Quantower. Libro de nivel 2 dibujado junto al precio: contratos esperando en cada nivel de compra y de venta. Con el plan actual de Lucid llega solo el mejor nivel; el complemento Market Depth añade más."],
+  ["NQA · Microprice L1", "Quantower. Precio medio ponderado por los tamaños del mejor bid y del mejor ask. Dice hacia qué lado pesa el libro ahora; no predice dirección. Solo en vivo."],
+  ["NQA · Sesiones y niveles clave", "Quantower. Máximo y mínimo de Asia, Londres y Nueva York, y de la sesión de NY anterior, en hora de Nueva York. Ahí se acumulan stops y el precio acepta o rechaza."],
+  ["NQA · Stop Runs", "Quantower. Marca la vela que pasó un máximo o mínimo reciente por pocos ticks, con volumen, y cerró de vuelta dentro: una barrida ya ocurrida, no una señal."],
+  ["NQA · Delta de la vela", "Quantower. Compras agresivas menos ventas agresivas de cada vela. Delta grande con la vela quieta suele ser absorción. Incluye el % de volumen sin lado conocido."],
+  ["NQA · CVD", "Quantower. Delta acumulado con reinicio a las 18:00 de Nueva York. Precio en máximo nuevo sin el CVD acompañando es divergencia."],
+  ["NQA · Delta Flow (QT01)", "Quantower. Delta de la vela multiplicado por su rango: alto si la agresión mueve el precio, bajo si la agresión no consigue avanzar."],
+  ["NQA · Rotación y COT High/Low", "Quantower. Delta desde el último pivote confirmado y desde el máximo y el mínimo de la ventana: la agresión acumulada desde que el precio giró. No es el informe COT de la CFTC."],
+  ["NQA · Big Trades Delta", "Quantower. Volumen de las operaciones grandes de compra y de venta por vela, contado desde que se carga el indicador."],
+  ["NQA · Velocidad de la cinta", "Quantower. Operaciones por vela y tamaño medio por operación: muchas pequeñas es actividad minorista; pocas y grandes, participantes grandes."],
+  ["Volumen (barras)", "Quantower y Tradesea. Contratos de cada vela al pie del gráfico. Mídelo contra la misma hora de otros días (volumen relativo), no contra la vela anterior."],
+  ["VPVR (Tradesea)", "Tradesea. Perfil de volumen del rango visible: volumen por precio del tramo en pantalla, con compras y ventas separadas. Muestra POC, HVN y LVN; cambia al mover el gráfico."],
+  ["VWAP de sesión (Tradesea)", "Tradesea. VWAP con precio típico hlc3 que arranca en cada sesión. Referencia de valor del día: por encima, el comprador de hoy va ganando en promedio."],
+  ["Trading Sessions (Tradesea)", "Tradesea. Cajas de Asia (18:00–03:00), Londres (03:00–09:30) y Nueva York (09:30–16:00) con su máximo y mínimo, en hora de Nueva York."],
+  ["Stoch RSI (Tradesea)", "Tradesea. Oscilador de 0 a 100 que ubica el RSI dentro de su propio rango (14, 14, 3, 3). Arriba de 80 o abajo de 20 es extensión, no giro. Indicador de precio, no de flujo."],
+  ["PDH / PDL", "Máximo y mínimo del día anterior. Niveles de referencia donde suelen estar los stops; Tradesea los rotula en el borde derecho."]
+);
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+// Tipo de cada término. Un término sin tipo cae en «Otros» (la prueba avisa si pasa).
+const GL_TIPOS = [
+  ["Subasta y perfil (AMT)", ["AMT", "Aceptación", "Área de valor", "Balance", "Balance inicial", "Initial Balance", "Descubrimiento de precio", "HVN / LVN", "Iniciativa / respuesta", "Naked POC", "Perfil compuesto", "POC", "POC en desarrollo", "Poor high / low", "Subasta fallida", "TPO", "Reclaim", "Retesteo", "Flipping"]],
+  ["Order flow y footprint", ["Absorción", "Agotamiento", "Ask / Bid", "CVD", "Delta (order flow)", "Delta estimado", "Esfuerzo y resultado", "Footprint", "Imbalance", "Stop run", "Sweep", "Barras de rango"]],
+  ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
+  ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
+  ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Prima", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
+  ["Mercado y riesgo", ["COT", "Dark pool", "MNQ / NQ", "R", "RTH", "Tick", "VIX", "VXN"]],
+  ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)", "PDH / PDL"]]
+];
+const glTipo = t => (GL_TIPOS.find(x => x[1].includes(t)) || ["Otros"])[0];
 
 /* ============ VISTAS NUEVAS: directo, promedio de entradas, nemotecnias ============ */
 const selH = (id, l, opts) => `<label>${l}<select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`;
@@ -4911,19 +4944,19 @@ function biblioteca() {
   $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
 
-// Glosario: términos agrupados por letra en una rejilla que llena el ancho (móvil: una columna), con índice de letras y buscador.
-const glLetra = t => { const c = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
+// Glosario: términos agrupados por tipo de concepto en una sola rejilla que llena el ancho (móvil: una columna), con índice de tipos y buscador.
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir a la letra"></nav><div id="gl"></div>${mnemoHtml()}`;
+  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
+  const orden = GL_TIPOS.map(x => x[0]).concat("Otros");
   const draw = () => { const s = $("#cmd").value.toLowerCase(), hits = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)), by = {};
-    for (const g of hits) (by[glLetra(g[0])] = by[glLetra(g[0])] || []).push(g);
-    const ls = Object.keys(by).sort((a, b) => (a === "#") - (b === "#") || a.localeCompare(b));
+    for (const g of hits) (by[glTipo(g[0])] = by[glTipo(g[0])] || []).push(g);
+    const ts = orden.filter(t => by[t]);
     $("#gl-n").textContent = hits.length + (hits.length === 1 ? " término" : " términos");
-    $("#gl-idx").innerHTML = ls.map(l => `<button type="button" data-gl-letra="${l}">${l}</button>`).join("");
-    // Una sola rejilla continua (sin huecos al final de cada letra): la letra va marcada en la primera tarjeta de su grupo.
-    $("#gl").innerHTML = ls.length ? `<dl class="gl-grid">${ls.map(l => by[l].map((g, i) => `<div${i ? "" : ` class="gl-first" id="gl-${l === "#" ? "num" : l}"`}><dt>${i ? "" : `<span class="gl-l">${l}</span>`}${g[0]}</dt><dd>${g[1]}</dd></div>`).join("")).join("")}</dl>` : '<p class="dim">Sin resultados.</p>'; };
+    $("#gl-idx").innerHTML = ts.map(t => `<button type="button" data-gl-tipo="${orden.indexOf(t)}">${t} <span class="dim">${by[t].length}</span></button>`).join("");
+    // Una sola rejilla continua (sin huecos al final de cada tipo): el tipo va marcado en la primera tarjeta de su grupo.
+    $("#gl").innerHTML = ts.length ? `<dl class="gl-grid">${ts.map(t => by[t].map((g, i) => `<div${i ? "" : ` class="gl-first" id="gl-t${orden.indexOf(t)}"`}><dt>${i ? "" : `<span class="gl-l gl-cat">${t}</span>`}${g[0]}</dt><dd>${g[1]}</dd></div>`).join("")).join("")}</dl>` : '<p class="dim">Sin resultados.</p>'; };
   $("#cmd").addEventListener("input", draw);
-  $("#gl-idx").addEventListener("click", e => { const b = e.target.closest("[data-gl-letra]"); if (b) document.getElementById("gl-" + (b.dataset.glLetra === "#" ? "num" : b.dataset.glLetra)).scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("#gl-idx").addEventListener("click", e => { const b = e.target.closest("[data-gl-tipo]"); if (b) document.getElementById("gl-t" + b.dataset.glTipo).scrollIntoView({ behavior: "smooth", block: "start" }); });
   draw();
 }
 

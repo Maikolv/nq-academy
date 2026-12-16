@@ -1402,6 +1402,9 @@ test('Repetición evento a evento: mismo orden, misma espera, nada adelantado; y
   assert.deepEqual(p.map(x => x.event.time), [50000, 50998, 51005, 51005]); assert.equal(p[0].event.seq, undefined); assert.equal(p[2].event.price, 101);
   const q = calidad(L).MNQ;
   assert.equal(q.operaciones, 3); assert.equal(q.libros, 1); assert.equal(q.saltosDeSecuencia, 1); assert.equal(q.desordenEnDisco, 1); assert.equal(q.horasQueRetroceden, 2); assert.equal(q.libroCruzado, 1); assert.equal(q.latenciaMs.max, 2120);
+  // Tras reiniciar el puente (seq vuelve a 1) los eventos siguientes no cuentan como desorden.
+  const re = calidad([1, 2, 3, 1, 2, 3].map((seq, i) => JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 1, size: 1, side: 'B', time: i, recv: i, seq }))).MNQ;
+  assert.equal(re.reinicios, 1); assert.equal(re.desordenEnDisco, 0); assert.equal(re.saltosDeSecuencia, 0);
 });
 
 test('COT: guarda el neto por categoría en orden de fecha y conserva el archivo si la respuesta no vale', async () => {
@@ -1412,4 +1415,18 @@ test('COT: guarda el neto por categoría en orden de fecha y conserva el archivo
   assert.deepEqual(c.weeks.map(w => [w.d, w.lev, w.dealer, w.asset, w.small]), [['2026-12-01', -1, -3, 3, 0], ['2026-12-08', 6, -3, 3, 0]]);
   body = [{ report_date_as_yyyy_mm_dd: '2026-12-15T00:00:00.000' }]; await u.cot();
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'cot.json'), 'utf8')).weeks.length, 2);
+});
+
+test('Glosario: cada término tiene tipo y cada tipo apunta a un término que existe', () => {
+  const r = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const c2 = r('content2.js'), i = c2.indexOf('const GLOSS = [');
+  // Solo las sentencias del glosario: el resto de esos archivos necesita la página entera.
+  const pushes = ['content4.js', 'volumen.js'].flatMap(f => r(f).match(/GLOSS\.push\([\s\S]*?\);/g));
+  const src = c2.slice(i, c2.indexOf('\n];', i) + 3) + '\n' + pushes.join('\n') + '\n' + r('glosario.js');
+  const g = vm.runInNewContext(src + '\n({GLOSS,GL_TIPOS,glTipo})', {});
+  const sinTipo = g.GLOSS.map(x => x[0]).filter(t => g.glTipo(t) === 'Otros');
+  assert.equal(sinTipo.join(', '), '');
+  const nombres = new Set(g.GLOSS.map(x => x[0]));
+  assert.equal(g.GL_TIPOS.flatMap(x => x[1]).filter(t => !nombres.has(t)).join(', '), '');
+  assert.ok(g.GL_TIPOS.some(x => x[0] === 'Indicadores' && x[1].length >= 10));
 });

@@ -286,19 +286,19 @@ function biblioteca() {
   $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
 
-// Glosario: términos agrupados por letra en una rejilla que llena el ancho (móvil: una columna), con índice de letras y buscador.
-const glLetra = t => { const c = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
+// Glosario: términos agrupados por tipo de concepto en una sola rejilla que llena el ancho (móvil: una columna), con índice de tipos y buscador.
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir a la letra"></nav><div id="gl"></div>${mnemoHtml()}`;
+  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
+  const orden = GL_TIPOS.map(x => x[0]).concat("Otros");
   const draw = () => { const s = $("#cmd").value.toLowerCase(), hits = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)), by = {};
-    for (const g of hits) (by[glLetra(g[0])] = by[glLetra(g[0])] || []).push(g);
-    const ls = Object.keys(by).sort((a, b) => (a === "#") - (b === "#") || a.localeCompare(b));
+    for (const g of hits) (by[glTipo(g[0])] = by[glTipo(g[0])] || []).push(g);
+    const ts = orden.filter(t => by[t]);
     $("#gl-n").textContent = hits.length + (hits.length === 1 ? " término" : " términos");
-    $("#gl-idx").innerHTML = ls.map(l => `<button type="button" data-gl-letra="${l}">${l}</button>`).join("");
-    // Una sola rejilla continua (sin huecos al final de cada letra): la letra va marcada en la primera tarjeta de su grupo.
-    $("#gl").innerHTML = ls.length ? `<dl class="gl-grid">${ls.map(l => by[l].map((g, i) => `<div${i ? "" : ` class="gl-first" id="gl-${l === "#" ? "num" : l}"`}><dt>${i ? "" : `<span class="gl-l">${l}</span>`}${g[0]}</dt><dd>${g[1]}</dd></div>`).join("")).join("")}</dl>` : '<p class="dim">Sin resultados.</p>'; };
+    $("#gl-idx").innerHTML = ts.map(t => `<button type="button" data-gl-tipo="${orden.indexOf(t)}">${t} <span class="dim">${by[t].length}</span></button>`).join("");
+    // Una sola rejilla continua (sin huecos al final de cada tipo): el tipo va marcado en la primera tarjeta de su grupo.
+    $("#gl").innerHTML = ts.length ? `<dl class="gl-grid">${ts.map(t => by[t].map((g, i) => `<div${i ? "" : ` class="gl-first" id="gl-t${orden.indexOf(t)}"`}><dt>${i ? "" : `<span class="gl-l gl-cat">${t}</span>`}${g[0]}</dt><dd>${g[1]}</dd></div>`).join("")).join("")}</dl>` : '<p class="dim">Sin resultados.</p>'; };
   $("#cmd").addEventListener("input", draw);
-  $("#gl-idx").addEventListener("click", e => { const b = e.target.closest("[data-gl-letra]"); if (b) document.getElementById("gl-" + (b.dataset.glLetra === "#" ? "num" : b.dataset.glLetra)).scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("#gl-idx").addEventListener("click", e => { const b = e.target.closest("[data-gl-tipo]"); if (b) document.getElementById("gl-t" + b.dataset.glTipo).scrollIntoView({ behavior: "smooth", block: "start" }); });
   draw();
 }
 

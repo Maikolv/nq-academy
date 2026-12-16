@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<title>Escáner de tus reglas</title>
+<title>NQ Academy · Escáner de tus reglas</title>
+<link rel="icon" href="icons/icon-32.png">
 <style>
 :root{color-scheme:dark;--bg:#000;--panel:#0b0b09;--panel2:#14130f;--line:#2c2a22;--fg:#e9e6da;--dim:#8d8a7a;--amber:#ff9e1b;--up:#35e06f;--down:#ff4b45;--mono:"IBM Plex Mono",Consolas,"Courier New",monospace}
 *{box-sizing:border-box}body{margin:0;padding:10px;background:var(--bg);color:var(--fg);font:13px/1.5 var(--mono)}button,input,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-h1{font-size:14px;margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}h1 b{color:var(--amber)}.dim{color:var(--dim)}.top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+h1{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 8px;padding-bottom:8px;border-bottom:2px solid var(--amber);letter-spacing:.06em;text-transform:uppercase}h1 b{color:var(--amber)}.dim{color:var(--dim)}.top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 select,input,button{background:var(--panel2);border:1px solid var(--line);color:inherit;padding:5px;min-width:0}
 #estado{font-size:12px}.ok{color:var(--up)}.mal{color:var(--down)}
 #medidas{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px;margin:6px 0;padding:6px 8px;border:1px solid var(--line);background:var(--panel)}
@@ -16,7 +17,7 @@ select,input,button{background:var(--panel2);border:1px solid var(--line);color:
 .reg-form{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;flex:1 1 110px}
 .reg-form button{cursor:pointer;background:var(--amber);color:#000;border:0;padding:6px 12px;font-weight:600}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
 </style>
-<h1><b>NQ</b> Academy · Escáner de tus reglas</h1>
+<h1><img src="icons/logo.svg" width="28" height="28" alt=""><span><b>NQ</b> Academy · Escáner de tus reglas</span></h1>
 <div class="top"><label>Contrato <select id="sym"><option>MNQ</option><option>NQ</option><option>ES</option><option>MES</option></select></label><span id="estado" role="status">Conectando…</span></div>
 <div id="medidas" aria-live="polite"></div>
 <div id="reg-raiz"><div id="reg-out" aria-live="polite"></div></div>
