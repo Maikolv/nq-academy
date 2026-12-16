@@ -33,7 +33,7 @@ export function normalize(m) {
   if (!m || typeof m !== 'object') return null;
   const symbol = String(m.symbol || '').toUpperCase(); // MNQ y MES van aparte: su volumen y su delta no son los de NQ y ES
   if (!SYMBOLS.includes(symbol)) return null;
-  // v2 (fase 5): el contrato exacto viaja con el evento, y cada operación dice cuándo llegó y si la fuente no traía hora.
+  // v2 (fase 4): el contrato exacto viaja con el evento, y cada operación dice cuándo llegó y si la fuente no traía hora.
   const k = String(m.contract || '').toUpperCase().replace(/[^A-Z0-9./]/g, '').slice(0, 24), contract = k ? { contract: k } : {};
   if (m.type === 'trade') { const price = num(m.price), size = num(m.size), recv = Date.now(), time = num(m.time ?? recv); return price > 0 && size > 0 && time > 0 && (m.side === 'B' || m.side === 'A') ? { type: 'trade', symbol, ...contract, price, size, side: m.side, time, recv, ...(m.time == null ? { sinHora: true } : {}) } : null; }
   if (m.type === 'book') { const bids = levels(m.bids), asks = levels(m.asks); return bids.length || asks.length ? { type: 'book', symbol, ...contract, bids, asks, ...(num(m.time) > 0 ? { time: num(m.time) } : {}), recv: Date.now() } : null; }

@@ -94,20 +94,10 @@ Un v1 se convierte con `obsV2`: lo que v1 no trae queda `null` y su motivo va en
 - Predicciones de TimesFM o Kronos, o cualquier score como probabilidad.
 - Equivalencia con los indicadores de Bookmap o Quantower: solo se puede afirmar con el mismo proveedor, contrato, sesión y parámetros.
 
-## 6. Solicitud al proveedor
-
-Para Databento (soporte) y, si lo indican, CME Derived Data:
-
-> Hello. I am a non-professional individual subscriber. I use CME GLBX.MDP3 historical data (trades, MBP-10, MBO) only on my own computer for personal study. Please confirm in writing: (1) whether I may display indicators derived from that historical data (for example, per-minute delta or a volume profile, never the raw prices) on a public, free, non-commercial educational website; (2) whether that requires a CME Derived Data License; (3) whether a local study app that does not route orders may use real-time CME data under the non-professional policy. Thank you.
-
-Para Lucid (soporte), sobre la profundidad:
-
-> Hello. Before buying Market Depth (CME only, $13/month): does it deliver the full 10-level CME book through Rithmic in Quantower, and does it renew monthly until cancelled? Thank you.
-
-## 7. Protocolo de comparación entre plataformas
+## 6. Protocolo de comparación entre plataformas
 
 Comparar Bookmap, Quantower y este motor solo cuando coincidan: proveedor, símbolo, vencimiento, periodo, sesión, secuencia, granularidad, profundidad, filtro, paso de precio, reinicio del CVD y ancla. Diferencias esperadas aunque todo coincida: el VWAP de transacciones frente al de barras; TPO (tiempo) frente a perfil de volumen; operaciones ejecutadas frente a liquidez pasiva; MBP agregado frente a MBO. Una imagen parecida no valida los datos: se compara el valor numérico en la misma marca de tiempo.
 
-## 8. Evaluación estadística
+## 7. Evaluación estadística
 
 Antes de experimentar se fija el objetivo, el horizonte, la hora de disponibilidad, la población, los costes y una línea base (persistencia o regla simple). Particiones cronológicas con ventanas móviles, embargo cuando las etiquetas se solapan, un holdout que no se reoptimiza y registro de intentos. Probabilidades: Brier y calibración. Cuantiles: cobertura y pinball. Alertas: precisión, recall, tasa base y falsos positivos. Estrategias simuladas: spread, comisión, slippage, latencia, fills parciales, incertidumbre y drawdown. Si el modelo no supera la línea base y los costes fuera de muestra: «sin ventaja demostrada».

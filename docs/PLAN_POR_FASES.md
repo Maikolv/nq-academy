@@ -14,12 +14,12 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 | **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H, ES 5m y MES 5m | Claude | $0 | Big Trades solo en vivo |
 | **1c** | Sesiones automáticas en Tradesea (Asia, Londres, NY con máximo y mínimo) | ✅ Guardado y comprobado el 16-dic (recarga y pestaña nueva) | Claude | $0 | — |
 | **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ✅ Publicada el 16-dic | Claude | $0 | Depende de la fase 1 |
-| **4** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
-| **5** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
-| **6** | Repetición evento a evento sin mirar al futuro | ⏳ Pendiente | Claude | $0 | Depende de la fase 4 |
-| **7** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
-| **8** | Opciones (option flow), COT y macro con fuente autorizada | ⏳ Pendiente | **Tú** eliges proveedor | Según proveedor | Todo |
-| **9** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
+| **3** | Calidad de datos de Databento (secuencia, flags, snapshot MBO) | ⏳ Pendiente | Claude | Cotizar; solo con tu «AUTORIZO», tope 125 USD | Todo |
+| **4** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
+| **5** | Repetición evento a evento sin mirar al futuro | ⏳ Pendiente | Claude | $0 | Depende de la fase 3 |
+| **6** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
+| **7** | Opciones (option flow), COT y macro con fuente autorizada | ⏳ Pendiente | **Tú** eliges proveedor | Según proveedor | Todo |
+| **8** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
 
 ## Indicadores NQA en Quantower
 
@@ -37,7 +37,7 @@ Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera 
 | Velocidad de la cinta | Volume Analysis | Sí |
 | Stop Runs | Velas cerradas | Sí |
 
-Pruebas: 116 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
+Pruebas: 117 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
 
 ## Tradesea (gráfico MNQ 5m) — 16 de diciembre
 
@@ -45,6 +45,5 @@ El indicador nativo «Trading Sessions» de Tradesea marca solo las sesiones: As
 
 Por qué fallaba: cambiar los ajustes de un indicador ya puesto no se guardaba en el diseño. Lo que sí quedó: guardar los ajustes como predeterminados («Defaults → Save as default»), quitar el indicador, volver a añadirlo desde «Indicators» y pulsar «Save» en el diseño. Si alguna vez vuelve a Tokio/Londres, basta con quitarlo y añadirlo otra vez.
 
-**Fase 3 (permisos por escrito): retirada el 16 de diciembre por decisión del usuario**, que informa de que ya escribió y no hubo objeción, con el respaldo de su mentor. No hay constancia escrita en este repositorio.
 
 Los pasos de la fase 1, como prompt para un agente y con la regla de no operar: [PROMPT_FASE_1.md](PROMPT_FASE_1.md).
