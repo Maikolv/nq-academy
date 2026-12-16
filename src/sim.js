@@ -424,7 +424,7 @@ function sim() {
   SIMS = simSessions(REPLAY, fam);
   if (!SIMS.length && fam === "ES") { store.set("nq2.simcfg", { ...simCfg(), c: "MNQ" }); return sim(); } // aún no hay sesiones de ES guardadas
   if (SIM && SIM.fam !== fam) { simPause(); SIM = null; SIMLIVE = { date: "", bars: [] }; }
-  if (!SIMS.length) { $("#app").innerHTML = `<h1>Práctica · paper trading</h1><p class="dim">${typeof replayState !== "undefined" && replayState === "cargando" ? "Cargando las sesiones de práctica…" : "Todavía no hay una sesión guardada para repetir. Se descarga sola después del cierre de cada día hábil."}</p>`; return; }
+  if (!SIMS.length) { $("#app").innerHTML = `<h1>Práctica · paper trading</h1><p class="dim">${typeof replayState !== "undefined" && replayState === "cargando" ? "Cargando las sesiones de práctica…" : "La página pública ya no publica velas de CME para practicar. Abre la práctica desde tu puente local (http://127.0.0.1:8765/#sim) con tus propias sesiones, o desde tu copia privada."}</p>`; return; }
   const cfg = simCfg(), saved0 = store.get("nq2.simstate", null), saved = saved0 && (saved0.fam || "NQ") === fam ? saved0 : null;
   if (SIM) simPause();
   const wantLive = SIM ? !!SIM.live || !!SIM.resume : !!(saved && saved.live);
