@@ -195,11 +195,12 @@ namespace NqAcademy
         public NqaStopRuns() { Name = "NQA · Stop Runs"; Description = "Marca velas que barren un máximo o mínimo reciente y cierran de vuelta dentro."; SeparateWindow = false; AddLineSeries("Barrida arriba", Color.Magenta, 5, LineStyle.Points); AddLineSeries("Barrida abajo", Color.Lime, 5, LineStyle.Points); }
         protected override void OnUpdate(UpdateArgs args)
         {
-            if (Count < Velas + 2 || Symbol == null) return; double tick = Symbol.TickSize, mx = double.MinValue, mn = double.MaxValue;
-            for (int p = 1; p <= Velas; p++) { mx = Math.Max(mx, High(p)); mn = Math.Min(mn, Low(p)); }
-            bool vol = Volume(0) >= VolMin; double a = (High(0) - mx) / tick, b = (mn - Low(0)) / tick;
-            SetValue(vol && a >= MinTicks && a <= MaxTicks && Close(0) < mx ? High(0) : double.NaN, 0);
-            SetValue(vol && b >= MinTicks && b <= MaxTicks && Close(0) > mn ? Low(0) : double.NaN, 1);
+            if (Count < Velas + 3 || Symbol == null) return; double tick = Symbol.TickSize, mx = double.MinValue, mn = double.MaxValue;
+            for (int p = 2; p <= Velas + 1; p++) { mx = Math.Max(mx, High(p)); mn = Math.Min(mn, Low(p)); }
+            // Se evalúa la vela ya cerrada (la anterior a la actual): la marca no aparece ni desaparece mientras la vela se forma.
+            bool vol = Volume(1) >= VolMin; double a = (High(1) - mx) / tick, b = (mn - Low(1)) / tick;
+            SetValue(vol && a >= MinTicks && a <= MaxTicks && Close(1) < mx ? High(1) : double.NaN, 0, 1);
+            SetValue(vol && b >= MinTicks && b <= MaxTicks && Close(1) > mn ? Low(1) : double.NaN, 1, 1);
         }
     }
 }
