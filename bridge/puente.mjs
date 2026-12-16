@@ -67,8 +67,8 @@ export function apply(state, e) {
 // Repetición evento a evento: cada evento grabado sale en su orden y con su espera original (dividida por la velocidad).
 // Nunca adelanta nada: un evento solo existe cuando llega su momento. Las horas se trasladan a «ahora».
 export function planRepetir(lines, now, speed = 1) {
-  const ev = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(e => e && (e.type === 'trade' || e.type === 'book') && (e.time ?? e.recv) > 0);
-  if (!ev.length) return []; const t = e => e.time ?? e.recv, base = t(ev[0]); let prev = 0;
+  const ev = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(e => e && (e.type === 'trade' || e.type === 'book') && (e.recv ?? e.time) > 0);
+  if (!ev.length) return []; const t = e => e.recv ?? e.time, base = t(ev[0]); let prev = 0;
   return ev.map(e => { const delay = prev = Math.max(prev, Math.round((t(e) - base) / (speed > 0 ? speed : 1))), { seq, recv, sinHora, ...rest } = e; return { delay, event: { ...rest, time: now + delay } }; });
 }
 // Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
@@ -116,7 +116,9 @@ function main() {
   if (repetir && !(fs.existsSync(repetir) && fs.statSync(repetir).isFile())) { console.error('No encuentro el archivo de --repetir.'); process.exitCode = 1; return; }
   if (grabar) fs.mkdirSync(grabar, { recursive: true });
   // shortcut: sin rotación ni límite de tamaño; un día de libro puede pesar cientos de MB, borra los archivos viejos a mano.
-  const rec = e => grabar && !repetir && e.type !== 'bar' && fs.appendFile(path.join(grabar, `eventos-${new Date(e.recv).toISOString().slice(0, 10)}.jsonl`), JSON.stringify(e) + '\n', err => { if (err) console.error('No pude grabar: ' + err.message); });
+  let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || e.type === 'bar') return; const day = new Date(e.recv).toISOString().slice(0, 10);
+    if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); } // un solo flujo: las líneas quedan en el orden de llegada
+    out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(); let count = 0;
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;

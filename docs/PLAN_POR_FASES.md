@@ -10,13 +10,13 @@ Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo �
 |---|---|---|---|---|---|
 | **0** | Retirar de GitHub Pages las velas de CME | ✅ Hecha y publicada (`b6eee7e`) | Claude | $0 | — |
 | **0b** | Práctica pública con sesiones simuladas (no son el mercado) | ✅ Hecha y publicada (`0d6c079`) | Claude | $0 | — |
-| **1** | Prueba en vivo local: puente + complemento con MNQ/NQ separados | 🟡 A medias: el complemento del puente no se ha arrancado | **Tú** (Run en Strategy Runner) | $0 | Arrancar el complemento y revisar `/estado` |
+| **1** | Prueba en vivo local: puente + complemento con MNQ/NQ separados | ✅ Hecha el 16-dic con MNQ real: 662 velas de historial, operaciones y libro en vivo, 0 rechazados, 0 sin hora; la página mostró «puente local activo» | Claude | $0 | — |
 | **1b** | Indicadores NQA en Quantower (9) | ✅ En NQ 5m, MNQ 5m, NQ 1H, ES 5m y MES 5m | Claude | $0 | Big Trades solo en vivo |
 | **1c** | Sesiones automáticas en Tradesea (Asia, Londres, NY con máximo y mínimo) | ✅ Guardado y comprobado el 16-dic (recarga y pestaña nueva) | Claude | $0 | — |
 | **2** | Publicar el observatorio (F4, catálogo, documentos, MNQ separado) | ✅ Publicada el 16-dic | Claude | $0 | Depende de la fase 1 |
-| **3** | Calidad de datos (secuencia, horas, latencia, libro) | 🟡 Iniciada: `bridge/calidad.mjs` revisa lo que graba el puente desde Quantower, sin costo. Falta la parte de Databento (flags, snapshot MBO) | Claude | Databento: cotizar; solo con tu «AUTORIZO», tope 125 USD | Un día grabado en vivo; tu clave y tu «AUTORIZO» para Databento |
+| **3** | Calidad de datos (secuencia, horas, latencia, libro) | 🟡 Iniciada: `bridge/calidad.mjs` sobre datos reales grabados: 0 saltos, 0 horas que retroceden, 0 libros cruzados. Falta la parte de Databento (flags, snapshot MBO) | Claude | Databento: cotizar; solo con tu «AUTORIZO», tope 125 USD | Tu clave y tu «AUTORIZO» para Databento |
 | **4** | Contrato v2 en el puente y el complemento | ✅ Hecha: contrato, hora de llegada, secuencia del puente, motivos de rechazo, conteos en `/estado`, hora en el libro y procedencia por columna en el footprint de F4 | Claude | $0 | Solo su prueba en vivo, que es la fase 1 |
-| **5** | Repetición evento a evento sin mirar al futuro | 🟡 Iniciada: el puente graba (`--grabar`) y repite un día en su orden y a su ritmo (`--repetir`) | Claude | $0 | Un día grabado en vivo para repetir; controles de pausa en la página |
+| **5** | Repetición evento a evento sin mirar al futuro | 🟡 Iniciada y probada con un archivo real: el puente graba (`--grabar`, ya activo en el acceso directo) y repite en su orden y a su ritmo (`--repetir archivo --velocidad N`) | Claude | $0 | Controles de pausa en la página; un día completo grabado |
 | **6** | Profundidad en vivo (Level 2): icebergs, pulls, heatmap | ⏳ Pendiente | **Tú** compras; Claude activa | $13/mes | Tu decisión de compra |
 | **7** | Opciones (option flow), COT y macro con fuente autorizada | 🟡 Iniciada: COT de la CFTC publicado en el observatorio (156 semanas, se actualiza solo) | **Tú** eliges proveedor de opciones | COT $0; opciones según proveedor | Flujo de opciones y macro |
 | **8** | Laboratorio estadístico fuera del sitio | ⏳ Pendiente | Claude | $0 | Todo |
@@ -45,5 +45,7 @@ El indicador nativo «Trading Sessions» de Tradesea marca solo las sesiones: As
 
 Por qué fallaba: cambiar los ajustes de un indicador ya puesto no se guardaba en el diseño. Lo que sí quedó: guardar los ajustes como predeterminados («Defaults → Save as default»), quitar el indicador, volver a añadirlo desde «Indicators» y pulsar «Save» en el diseño. Si alguna vez vuelve a Tokio/Londres, basta con quitarlo y añadirlo otra vez.
 
+
+Hallazgos de la prueba en vivo (16-dic): el reloj de este equipo va 3,4 s adelantado, así que la latencia medida (3,6 s) es casi toda desfase de reloj; la real ronda 0,2 s. El libro llega con 1 nivel por lado (el Level 2 es la fase 6). Las grabaciones quedan en `C:\datos-locales\eventos` y nunca se publican. En Strategies Manager hay otra estrategia, «Futuros Lab PAPER (A/B)», que no pertenece a este proyecto: no usar «START ALL».
 
 Los pasos de la fase 1, como prompt para un agente y con la regla de no operar: [PROMPT_FASE_1.md](PROMPT_FASE_1.md).

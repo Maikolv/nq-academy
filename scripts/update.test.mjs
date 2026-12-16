@@ -1391,14 +1391,15 @@ test('Repetición evento a evento: mismo orden, misma espera, nada adelantado; y
   const L = [
     { type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time: 1000, recv: 1010, seq: 1 },
     { type: 'book', symbol: 'MNQ', bids: [[100, 5]], asks: [[99.75, 5]], time: 3000, recv: 3005, seq: 2 },
-    { type: 'trade', symbol: 'MNQ', price: 101, size: 2, side: 'A', time: 2000, recv: 3020, seq: 4 },
+    { type: 'trade', symbol: 'MNQ', price: 101, size: 2, side: 'A', time: 900, recv: 3020, seq: 4 },
+    { type: 'trade', symbol: 'MNQ', price: 102, size: 1, side: 'B', time: 950, recv: 3000, seq: 3 },
     { type: 'bar', symbol: 'MNQ', t: 60000, o: 1, h: 1, l: 1, c: 1 },
   ].map(e => JSON.stringify(e)).concat('basura');
   const p = planRepetir(L, 50000, 2);
-  assert.deepEqual(p.map(x => x.delay), [0, 1000, 1000]); // la hora que retrocede no adelanta el evento
-  assert.deepEqual(p.map(x => x.event.time), [50000, 51000, 51000]); assert.equal(p[0].event.seq, undefined); assert.equal(p[2].event.price, 101);
+  assert.deepEqual(p.map(x => x.delay), [0, 998, 1005, 1005]); // ritmo = llegada al puente; un evento que llegó antes no se adelanta al anterior
+  assert.deepEqual(p.map(x => x.event.time), [50000, 50998, 51005, 51005]); assert.equal(p[0].event.seq, undefined); assert.equal(p[2].event.price, 101);
   const q = calidad(L).MNQ;
-  assert.equal(q.operaciones, 2); assert.equal(q.libros, 1); assert.equal(q.saltosDeSecuencia, 1); assert.equal(q.horasQueRetroceden, 1); assert.equal(q.libroCruzado, 1); assert.equal(q.latenciaMs.max, 1020);
+  assert.equal(q.operaciones, 3); assert.equal(q.libros, 1); assert.equal(q.saltosDeSecuencia, 1); assert.equal(q.desordenEnDisco, 1); assert.equal(q.horasQueRetroceden, 2); assert.equal(q.libroCruzado, 1); assert.equal(q.latenciaMs.max, 2120);
 });
 
 test('COT: guarda el neto por categoría en orden de fecha y conserva el archivo si la respuesta no vale', async () => {
