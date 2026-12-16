@@ -173,6 +173,7 @@ function tpsl() {
   ${quickHtml()}
   <div id="lv-box">${levelsHtml(MARKET, flowExtraLevels())}</div>
   ${flowHtml()}
+  ${obsHtml()}
   <h2>1 · Confluencia (mínimo 3 de 5)</h2>
   <div class="check box">${CHECKS.map((c, i) => `<label><input type="checkbox" id="k-${i}"> ${c}</label>`).join("")}</div>
   <h2>2 · La operación</h2>
