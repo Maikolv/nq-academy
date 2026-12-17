@@ -254,3 +254,8 @@ Los tests utilizan respuestas simuladas y directorios temporales: no consumen cu
 - **Diario (F9) · Resultado del día.** Se anota el resultado del día, las operaciones, los contratos y si hubo stop; se guarda en `nq2.days` (viaja con el código de avance). Ese resultado manda sobre la suma de operaciones del diario al calcular el calendario.
 - **Capturas.** Las imágenes adjuntas se reducen y se guardan solo en el navegador (IndexedDB `nq-academy`); no se suben a ningún servidor ni se sincronizan. El texto se lee en el propio navegador con Tesseract.js 5.1.1 (Apache-2.0), que se descarga de jsDelivr la primera vez que se adjunta una imagen. Lo leído (RP&L, UP&L, saldo) se propone y el usuario lo confirma.
 - **Calendario al payout con colores.** Verde: el día llegó al mínimo; amarillo: positivo pero corto; rojo: pérdida. ⚠ marca un día que rompió una regla (pérdida diaria máxima, máximo de operaciones, más de 3 contratos, operación sin stop). Lo que falta se reparte otra vez entre los días que quedan. No da señales ni dice si operar.
+
+
+## Daily Bulletin y liquidaciones de CME (descartado el 16-dic-2026)
+
+Las «CME Data Terms of Use» (cmegroup.com/trading/market-data-explanation-disclaimer.html) solo permiten ver los datos en la web para uso personal. Prohíben, sin permiso escrito, descargarlos o recorrerlos con programas, crear obras derivadas (por ejemplo niveles de gamma), publicarlos y usarlos con herramientas de IA. Por eso no se usa como fuente de gamma, ni siquiera en local.
