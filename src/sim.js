@@ -451,7 +451,7 @@ function simRisk() {
 function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
-function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; o.innerHTML = regResultHtml(regEval(store.get("nq2.reglas", []), regMedidas(simBars().slice(0, SIM.i + 1), SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null))); }
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; regPon(o, regResultHtml(regEval(store.get("nq2.reglas", []), regMedidas(simBars().slice(0, SIM.i + 1), SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {})))); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);
@@ -506,7 +506,7 @@ function sim() {
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
-  regWire(el("sim-reglas"), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), regPintar);
+  regWire(el("sim-reglas"), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), regPintar, () => store.get("nq2.reglasCfg", {}), v => store.set("nq2.reglasCfg", v));
   const checks = el("sim-condition-checks"), editor = el("sim-condition-editor");
   checks.addEventListener("change", event => {
     const box = event.target.closest("[data-cond]");

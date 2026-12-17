@@ -1,12 +1,14 @@
 // Panel lateral: lee el puente local y pinta tus reglas. Sin órdenes, sin cuentas, sin enviar datos a ningún sitio.
-let reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
+// Abierto como página normal (sin Chrome de extensión) guarda en localStorage: sirve para revisarlo en el navegador.
+const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local : { get: (d, f) => f({ ...d, ...JSON.parse(localStorage.getItem("nqa-panel") || "{}") }), set: v => localStorage.setItem("nqa-panel", JSON.stringify({ ...JSON.parse(localStorage.getItem("nqa-panel") || "{}"), ...v })) };
+let cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
 const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 function pintar() {
   const m = regMedidas(bars, flow, book), f = k => regNum(m[k], k);
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
-  const res = regEval(reglas, m), llenas = Object.keys(res.listas).filter(n => res.listas[n].si === res.listas[n].total).join("|"); $("reg-out").innerHTML = regResultHtml(res);
+  const res = regEval(reglas, m, cfg), llenas = Object.keys(res.listas).filter(n => res.listas[n].si === res.listas[n].total).join("|"); regPon($("reg-out"), regResultHtml(res));
   if (llenas && llenas !== pintar.antes) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ } pintar.antes = llenas;
   const viejo = Date.now() - vivoAt > 20000;
   $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "Puente abierto, esperando la primera operación.") : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
@@ -26,8 +28,8 @@ function conectar() {
   ws.onclose = () => { ws = null; pintar(); setTimeout(conectar, 3000); };
   ws.onerror = () => {};
 }
-chrome.storage.local.get({ reglas: [], sym: "MNQ" }, v => { reglas = regNorm(v.reglas); sym = v.sym; $("sym").value = sym; pintar(); conectar(); });
+almacen.get({ reglas: [], sym: "MNQ", cfg: {} }, v => { reglas = regNorm(v.reglas); cfg = v.cfg || {}; sym = v.sym; $("sym").value = sym; pintar(); conectar(); });
 $("reg-raiz").insertAdjacentHTML("beforeend", regFormHtml());
-regWire($("reg-raiz"), () => reglas, v => { reglas = v; chrome.storage.local.set({ reglas: v }); }, pintar);
-$("sym").addEventListener("change", e => { sym = e.target.value; chrome.storage.local.set({ sym }); if (ws) ws.close(); else conectar(); });
+regWire($("reg-raiz"), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); }, pintar, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); });
+$("sym").addEventListener("change", e => { sym = e.target.value; almacen.set({ sym }); if (ws) ws.close(); else conectar(); });
 setInterval(pintar, 1000);

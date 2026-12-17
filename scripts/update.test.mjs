@@ -1489,14 +1489,34 @@ test('Profundidad con tamaños fraccionarios (página pública) y distancia al e
   assert.equal(m.dMin, 5); assert.equal(m.dMax, 1); assert.ok(Number.isNaN(regMedidas([], null, null).dMin));
 });
 
-test('Plantillas del escáner y aviso con precio e invalidación cuando una lista se cumple completa', () => {
+test('Escáner: SL y TP por lista con niveles exactos, plantillas de ejemplo y restablecer a 25', () => {
   const src = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
-  const { regEval, regResultHtml, regConPlantillas } = vm.runInNewContext(src + '\n({ regEval, regResultHtml, regConPlantillas })');
-  const pl = regConPlantillas([]); assert.equal(pl.length, 10); assert.equal(new Set(pl.map(r => r.lista)).size, 3);
-  assert.equal(regConPlantillas(pl).length, 10, 'no duplica');
-  const med = { precio: 100, dMin: 2, delta: 5, ice: 1, dMax: 50, retC: 0, vwap: -1, cvd: 0, rvol: 1, libro: 0 };
-  const html = regResultHtml(regEval(pl, med));
-  assert.equal(html.split('Se cumple completa en 100').length, 2, 'solo la lista completa avisa');
-  assert.ok(html.includes('75 por abajo, 125 por arriba'));
-  assert.ok(!regResultHtml(regEval(pl, { ...med, ice: NaN })).includes('Se cumple completa'), 'sin dato no avisa');
+  const { regEval, regResultHtml, regConPlantillas, regCfgPlantillas, regCfg, regNiveles } = vm.runInNewContext(src + '\n({ regEval, regResultHtml, regConPlantillas, regCfgPlantillas, regCfg, regNiveles })');
+  const pl = regConPlantillas([]); assert.equal(pl.length, 9); assert.deepEqual([...new Set(pl.map(r => r.lista))], ['Reversión en mínimo', 'Continuación VWAP', 'Agotamiento']);
+  assert.equal(regConPlantillas(pl).length, 9, 'no duplica');
+  const cfg = regCfgPlantillas({ Agotamiento: { sl: 8, tp: 16, dir: -1 } });
+  assert.deepEqual({ ...regCfg(cfg, 'Reversión en mínimo') }, { sl: 15, tp: 40, dir: 1 }); assert.deepEqual({ ...regCfg(cfg, 'Agotamiento') }, { sl: 8, tp: 16, dir: -1 }, 'lo tuyo manda sobre el ejemplo');
+  assert.deepEqual({ ...regCfg({}, 'Otra') }, { sl: 25, tp: 25, dir: 1 }); assert.deepEqual({ ...regCfg({ X: { sl: 'abc', tp: -3 } }, 'X') }, { sl: 25, tp: 25, dir: 1 }, 'valores inválidos vuelven a 25');
+  assert.deepEqual({ ...regNiveles(100, { sl: 12, tp: 30, dir: -1 }) }, { sl: 112, tp: 70 });
+  const med = { precio: 100, ice: 5, delta: 5, dMin: 2, vwap: -1, cvd: 0, rvol: 1, libro: 0 }, html = regResultHtml(regEval(pl, med, cfg));
+  assert.equal(html.split('role="alert"').length, 2, 'solo la lista completa avisa');
+  assert.ok(html.includes('<b>Reversión en mínimo</b> · entrada 100 · SL 85 · TP 140'));
+  assert.ok(html.includes('data-reg-reset="Agotamiento"') && html.includes('data-reg-cfg="sl" data-lista="Agotamiento" inputmode="decimal" value="8"'));
+  assert.ok(!regResultHtml(regEval(pl, { ...med, ice: NaN }, cfg)).includes('role="alert"'), 'sin dato no avisa');
+});
+test('Laboratorio: entrada, SL, TP y máximos a favor y en contra a 1, 5 y 15 minutos, sin mirar al futuro', async () => {
+  const { cargaReglas, labNuevo, labEvento, labInforme } = await import('../bridge/laboratorio.mjs');
+  const R = cargaReglas(), B = 1797500000000, tr = (ms, price) => ({ type: 'trade', symbol: 'MNQ', price, size: 1, side: 'B', time: B + ms });
+  const reglas = [{ id: 'a', lista: 'L', m: 'precio', op: '>', v: 90 }];
+  const S = labNuevo(R, reglas, { L: { sl: 5, tp: 10, dir: 1 } });
+  labEvento(S, tr(0, 89)); assert.equal(S.filas.length, 0, 'aún no se cumple');
+  labEvento(S, tr(2000, 101)); assert.equal(S.filas.length, 1); const f = S.filas[0];
+  assert.deepEqual([f.entrada, f.sl, f.tp, f.t], [101, 96, 111, B + 2000]); assert.deepEqual([f.fav[15], f.con[15]], [0, 0], 'al marcar no conoce lo que viene');
+  for (const [ms, px] of [[32000, 103], [122000, 98], [602000, 110], [1022000, 130], [1023000, 50]]) labEvento(S, tr(ms, px));
+  assert.deepEqual({ ...f.fav }, { 1: 2, 5: 2, 15: 9 }); assert.deepEqual({ ...f.con }, { 1: 0, 5: 3, 15: 3 }); assert.equal(f.primero, '', 'ni SL ni TP en 15 minutos');
+  assert.equal(S.filas.length, 1, 'mientras siga cumplida no vuelve a contar');
+  const S2 = labNuevo(R, reglas, { L: { sl: 5, tp: 10, dir: -1 } }); for (const [ms, px] of [[0, 89], [2000, 101], [5000, 107], [9000, 80]]) labEvento(S2, tr(ms, px));
+  assert.deepEqual([S2.filas[0].sl, S2.filas[0].tp, S2.filas[0].primero], [106, 91, 'SL'], 'objetivo abajo: el SL queda arriba y se tocó antes');
+  labEvento(S2, { type: 'trade', symbol: 'NQ', price: 1, size: 1, side: 'S', time: B + 9500 }); assert.equal(S2.filas[0].fav[1], 21, 'otro contrato no cuenta');
+  assert.ok(labInforme(S.filas, ['x.jsonl'], 'MNQ').includes('| L | 1 | 0 | 0 | 1 |'));
 });
