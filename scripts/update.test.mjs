@@ -1450,3 +1450,17 @@ test('Sincronización: al unir un equipo se combinan las lecciones, notas, racha
   assert.equal(m['nq2.daily'].n, 3); assert.equal(m['nq2.journal'].map(x => x.id).join(), '2,3,1');
   assert.equal(m['nq2.solo'], 'aquí'); assert.equal(m['nq2.risk'].max, 200);
 });
+
+test('Profundidad: retirada solo si un nivel grande encoge sin que el precio llegue; posible iceberg si se negocia el doble de lo mostrado', () => {
+  const src = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
+  const { libNuevo, libTrade, libBook, libMedidas } = vm.runInNewContext(src + '\n({ libNuevo, libTrade, libBook, libMedidas })');
+  const bids = n => [[100, 2], [99.75, 2], [99.5, n], [99.25, 2]], asks = n => [[100.25, n], [100.5, 2], [100.75, 2], [101, 2]];
+  let L = libNuevo(); assert.equal(libBook(L, bids(40), asks(2), 1000).length, 0, 'la primera foto no compara');
+  const r = libBook(L, bids(3), asks(2), 2000); assert.equal(r.length, 1); assert.equal(`${r[0].k} ${r[0].lado} ${r[0].px} ${r[0].sz}`, 'retirada compra 99.5 37');
+  assert.equal(libMedidas(L, 2500).retC, 37); assert.equal(libMedidas(L, 2500).retV, 0); assert.equal(libMedidas(L, 70000).retC, 0, 'pasado un minuto ya no cuenta');
+  L = libNuevo(); libBook(L, bids(40), asks(2), 1000); assert.equal(libBook(L, [[99.25, 2], [99, 2]], [[99.5, 5], [99.75, 2]], 2000).length, 0, 'el precio atravesó el nivel: se negoció, no se retiró');
+  L = libNuevo(); libBook(L, bids(2), asks(2), 1000); assert.equal(libBook(L, bids(1), asks(2), 2000).length, 0, 'un nivel pequeño no cuenta');
+  L = libNuevo(); libBook(L, bids(2), asks(6), 1000); for (let i = 0; i < 4; i++) libTrade(L, 100.25, 5, 'B', 1100 + i);
+  const ic = libBook(L, bids(2), asks(6), 2000); assert.equal(`${ic[0].k} ${ic[0].lado} ${ic[0].px} ${ic[0].sz}`, 'iceberg venta 100.25 20'); assert.equal(libMedidas(L, 2000).ice, 1);
+  assert.equal(libBook(L, bids(2), asks(6), 3000).length, 0, 'el mismo iceberg no se repite'); assert.equal(L.fotos.length, 3);
+});

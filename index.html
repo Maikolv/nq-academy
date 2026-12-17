@@ -3503,7 +3503,7 @@ function autoInject() {
 /* ---- Escáner de tus reglas: revisa las condiciones que tú escribes con los datos del puente local.
    Solo lee y cuenta. No decide entradas ni salidas y no contiene código de órdenes ni de cuenta.
    El mismo archivo lo usan la página (#sim) y la extensión de Chrome (extension/), que lo copia al compilar. ---- */
-const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)" };
+const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)", retC: "Retiradas en compra, último minuto (contratos)", retV: "Retiradas en venta, último minuto (contratos)", ice: "Posibles icebergs en 5 minutos" };
 const regEsc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Solo pasan reglas completas: medida conocida, comparación > o <, valor numérico. Máximo 30.
 function regNorm(list) {
@@ -3522,7 +3522,7 @@ function regMedidas(bars, flow, book) {
   const b = Array.isArray(bars) && bars.length ? bars : null, px = b ? +b[b.length - 1][4] : NaN;
   let start = 0; if (b) for (let i = 1; i < b.length; i++) if (b[i][0] >= 1080 && b[i - 1][0] < 1080) start = i;
   let pv = 0, v = 0; if (b) for (let i = start; i < b.length; i++) { const k = b[i], vol = +k[5] || 0; pv += (k[2] + k[3] + k[4]) / 3 * vol; v += vol; }
-  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN, rvol: regRvol(b) };
+  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN, rvol: regRvol(b), retC: book ? +book.retC : NaN, retV: book ? +book.retV : NaN, ice: book ? +book.ice : NaN };
 }
 // Volumen relativo corto: volumen del último minuto entre la media de los 20 anteriores (lección «Volumen relativo»).
 function regRvol(b) { if (!b || b.length < 21) return NaN; const prev = b.slice(-21, -1), m = prev.reduce((a, k) => a + (+k[5] || 0), 0) / 20; return m > 0 ? (+b[b.length - 1][5] || 0) / m : NaN; }
@@ -3549,6 +3549,47 @@ function regWire(root, get, set, pintar) {
     f.querySelector(".reg-estado").textContent = ok ? "Regla guardada." : get().length >= 30 ? "Máximo 30 reglas." : "Escribe un valor numérico.";
     if (ok) { set(next); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
   root.addEventListener("click", e => { const btn = e.target.closest("[data-reg-del]"); if (!btn) return; set(regNorm(get()).filter(r => r.id !== btn.dataset.regDel)); pintar(); });
+}
+
+/* ---- Profundidad (Level 2): retiradas de liquidez («liquidez falsa»), posibles icebergs y operaciones grandes,
+   con el libro de 10 niveles y la cinta. Solo describe lo ocurrido; no decide nada. ---- */
+const libNuevo = () => ({ prev: null, um: 0, com: {}, ice: {}, ev: [], fotos: [], grandes: [], tn: 0, ts: 0 });
+// Operación agresiva: "B" consume la venta en reposo (lado "a"); "S" consume la compra (lado "b").
+function libTrade(L, px, sz, side, t) {
+  px = +px; sz = +sz; if (!(px > 0 && sz > 0)) return;
+  const k = (side === "B" ? "a" : "b") + px, i = L.ice[k] = L.ice[k] || { n: 0, max: 0, visto: false }; i.n += sz;
+  const media = L.tn ? L.ts / L.tn : 0; L.tn++; L.ts += sz;
+  if (L.tn > 20 && sz >= Math.max(10, 5 * media)) { L.grandes.push({ t: +t, px, sz, lado: side === "B" ? "compra" : "venta" }); if (L.grandes.length > 100) L.grandes.shift(); }
+}
+// Foto del libro: bids y asks como [[precio, tamaño], …], el mejor primero. Devuelve los eventos nuevos.
+function libBook(L, bids, asks, t) {
+  const lv = a => (Array.isArray(a) ? a : []).map(l => [+l[0], +l[1]]).filter(l => l[0] > 0 && l[1] >= 0); bids = lv(bids); asks = lv(asks); t = +t;
+  const cur = { b: new Map(bids), a: new Map(asks) }, nuevos = [], nombre = { b: "compra", a: "venta" };
+  if (L.prev && bids.length && asks.length) for (const lado of ["b", "a"]) {
+    const antes = [...L.prev[lado]], mejorAntes = antes.length ? antes[0][0] : NaN, mejor = (lado === "b" ? bids : asks)[0][0], fondo = (lado === "b" ? bids : asks).at(-1)[0];
+    for (const [px, sz] of antes) {
+      // Retirada: un nivel grande, detrás del mejor precio, que encoge sin que el mercado haya llegado a él. Como no se negoció ahí, fue una cancelación.
+      const detras = lado === "b" ? px < mejorAntes && px < mejor && px >= fondo : px > mejorAntes && px > mejor && px <= fondo;
+      if (!detras || sz < L.um) continue;
+      const quita = sz - (cur[lado].get(px) || 0); if (quita >= L.um) nuevos.push({ k: "retirada", lado: nombre[lado], px, sz: quita, t });
+    }
+  }
+  // Posible iceberg: en un precio se negocia al menos el doble de lo que llegó a mostrarse, y el nivel sigue ahí.
+  for (const k of Object.keys(L.ice)) {
+    const lado = k[0], px = +k.slice(1), i = L.ice[k], ve = cur[lado].get(px);
+    if (ve === undefined) { delete L.ice[k]; continue; }
+    i.max = Math.max(i.max, ve);
+    if (!i.visto && ve > 0 && i.max > 0 && i.n >= Math.max(10, 2 * i.max)) { i.visto = true; nuevos.push({ k: "iceberg", lado: nombre[lado], px, sz: i.n, t }); }
+  }
+  const todos = [...bids, ...asks].map(l => l[1]).filter(x => x > 0); L.um = todos.length ? Math.max(5, 3 * todos.reduce((x, y) => x + y, 0) / todos.length) : Infinity; // «grande» = 3 veces el nivel medio, mínimo 5
+  L.prev = cur; L.ev.push(...nuevos); if (L.ev.length > 200) L.ev.splice(0, L.ev.length - 200);
+  const u = L.fotos.at(-1); if (!u || t - u.t >= 1000) { L.fotos.push({ t, b: bids, a: asks }); if (L.fotos.length > 240) L.fotos.shift(); } // una foto por segundo, 4 minutos
+  return nuevos;
+}
+// Medidas para tus reglas: contratos retirados por lado en el último minuto y posibles icebergs en 5 minutos.
+function libMedidas(L, ahora) {
+  const s = (lado) => L.ev.filter(e => e.k === "retirada" && e.lado === lado && ahora - e.t <= 60000).reduce((x, e) => x + e.sz, 0);
+  return { retC: s("compra"), retV: s("venta"), ice: L.ev.filter(e => e.k === "iceberg" && ahora - e.t <= 300000).length };
 }
 
 let REPLAY = /*REPLAY*/{};
@@ -3704,12 +3745,27 @@ function simFlow() {
   const f = SIM.flow || { cvd: 0, mDelta: 0, tape: [], hist: [] }, k = SIM.book, sg = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n3 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2), box = (t, v, c) => `<div><small>${t}</small><b class="${c || ""}" style="font-size:15px">${v}</b></div>`;
   const mn = Math.min(0, ...f.hist), mx = Math.max(0, ...f.hist), pts = f.hist.map((v, i) => `${(i / Math.max(1, f.hist.length - 1) * 300).toFixed(1)},${(30 - (v - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(" ");
   const hh = t => new Date(t).toLocaleTimeString("es-MX", { timeZone: "America/New_York", hour12: false });
+  const lib = SIM.lib, prof = !!(k && lib && lib.fotos.length > 1 && lib.fotos.at(-1).b.length > 1), ev = prof ? lib.ev.slice(-6).reverse() : []; // con un solo nivel (sin Level 2) no hay mapa
   el.innerHTML = `<h3 style="margin:12px 0 6px;color:var(--amber);font-size:12px;letter-spacing:.08em;text-transform:uppercase">Flujo en tiempo real ${simWsLive() ? `<span class="tag">${SIM.feedSrc === "local" ? "puente local activo" : SIM.feedSrc === "demo" ? "puente · demo" : "transmisión activa"}</span>` : '<span class="tag lock">reconectando</span>'}</h3>
-  <div class="out" style="margin-top:0">${box("CVD desde que conectaste", n3(f.cvd), sg(f.cvd))}${box("Delta de este minuto", n3(f.mDelta), sg(f.mDelta))}${k ? box("Mejor compra / venta", m2(k.bid) + " / " + m2(k.ask)) + box("Libro · 10 niveles", `${k.b.toFixed(1)} compra · ${k.a.toFixed(1)} venta`) + box("Desequilibrio del libro", (k.imb >= 0 ? "+" : "−") + Math.abs(100 * k.imb).toFixed(0) + "%", sg(k.imb)) : ""}</div>
+  <div class="out" style="margin-top:0">${box("CVD desde que conectaste", n3(f.cvd), sg(f.cvd))}${box("Delta de este minuto", n3(f.mDelta), sg(f.mDelta))}${k ? box("Mejor compra / venta", m2(k.bid) + " / " + m2(k.ask)) + box("Libro · 10 niveles", `${k.b.toFixed(1)} compra · ${k.a.toFixed(1)} venta`) + box("Desequilibrio del libro", (k.imb >= 0 ? "+" : "−") + Math.abs(100 * k.imb).toFixed(0) + "%", sg(k.imb)) + (prof ? box("Retiradas 1 min · compra / venta", `${simSz(k.retC || 0)} / ${simSz(k.retV || 0)}`) + box("Posibles icebergs · 5 min", String(k.ice || 0)) : "") : ""}</div>
+  ${prof ? `<canvas id="sim-heat" height="190" role="img" aria-label="Mapa de calor del libro: órdenes en reposo por precio en los últimos 4 minutos" style="display:block;width:100%;height:190px;margin-top:6px;border:1px solid var(--line);background:#000"></canvas><p class="dim" style="font-size:12px;margin:4px 0 0">Mapa de calor de 4 minutos: <span class="up">verde</span> compra en reposo, <span class="down">rojo</span> venta; más brillo = más contratos. <b class="am">○</b> operación grande · <b style="color:#e24bd8">■</b> retirada · <b style="color:#3ec9e8">◆</b> posible iceberg.</p>${ev.length ? `<div class="tw" style="margin-top:6px"><table><tr><th>Hora NY</th><th>Qué pasó</th><th>Lado</th><th>Precio</th><th>Contratos</th></tr>${ev.map(e => `<tr><td>${hh(e.t)}</td><td>${e.k === "iceberg" ? "posible iceberg" : "retirada"}</td><td class="${e.lado === "compra" ? "up" : "down"}">${e.lado}</td><td>${m2(e.px)}</td><td>${simSz(e.sz)}</td></tr>`).join("")}</table></div>` : ""}` : ""}
   ${f.hist.length > 1 ? `<svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="CVD en tiempo real" style="width:100%;height:42px;margin-top:6px;border:1px solid var(--line);background:var(--panel)"><polyline points="${pts}" fill="none" stroke="${f.cvd >= 0 ? "var(--up)" : "var(--down)"}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>` : ""}
   <div class="simflow">${k ? `<div class="tw"><table><tr><th>Compra</th><th>Precio</th><th>Venta</th></tr>${[...k.asks].reverse().map(l => `<tr><td></td><td class="down">${m2(+l.px)}</td><td>${simSz(l.sz)}</td></tr>`).join("")}${k.bids.map(l => `<tr><td>${simSz(l.sz)}</td><td class="up">${m2(+l.px)}</td><td></td></tr>`).join("")}</table></div>` : ""}
    <div class="tw"><table><tr><th>Hora NY</th><th>Agresor</th><th>Precio</th><th>Tamaño</th></tr>${f.tape.length ? f.tape.map(t => `<tr><td>${hh(t.t)}</td><td class="${t.sg > 0 ? "up" : "down"}">${t.sg > 0 ? "compra" : "venta"}</td><td>${m2(t.px)}</td><td>${simSz(t.sz)}</td></tr>`).join("") : '<tr><td colspan="4" class="dim">Esperando operaciones…</td></tr>'}</table></div></div>
   <p class="dim" style="font-size:12.5px">${SIM.feedSrc === "local" ? "Flujo que envía tu puente local: operaciones agresivas (CVD y delta) y órdenes en reposo (libro) de la fuente que tú conectaste." : SIM.feedSrc === "demo" ? "<b>Puente en modo demo:</b> son datos de prueba que repiten una sesión guardada. No son el mercado." : "Flujo del perpetuo en Hyperliquid, al instante: operaciones agresivas (CVD y delta), y órdenes en reposo (libro). Es el mismo tipo de lectura que enseña el piso 2, pero de este mercado, no del libro de CME."}</p>`;
+  if (prof) simHeat(document.getElementById("sim-heat"), lib);
+}
+// Mapa de calor del libro: una columna por foto (1 por segundo) y una fila por precio; el brillo es el tamaño respecto al mayor visto.
+function simHeat(cv, L) {
+  if (!cv || !cv.getContext) return; const F = L.fotos, w = cv.width = cv.clientWidth || 600, h = cv.height = 190, g = cv.getContext("2d");
+  let lo = Infinity, hi = -Infinity, mx = 0, paso = Infinity; for (const f of F) for (const l of [...f.b, ...f.a]) { lo = Math.min(lo, l[0]); hi = Math.max(hi, l[0]); mx = Math.max(mx, l[1]); }
+  const u = F.at(-1), ps = [...u.b, ...u.a].map(l => l[0]).sort((x, y) => x - y); for (let i = 1; i < ps.length; i++) if (ps[i] > ps[i - 1]) paso = Math.min(paso, ps[i] - ps[i - 1]);
+  if (!(hi > lo) || !(mx > 0) || !Number.isFinite(paso)) return;
+  const filas = Math.round((hi - lo) / paso) + 1, rh = Math.max(1, h / filas), cw = w / F.length, y = px => h - ((px - lo) / paso + 1) * rh, t0 = F[0].t, x = t => (t - t0) / Math.max(1, u.t - t0) * (w - cw);
+  F.forEach((f, i) => { for (const [lado, c] of [["b", "53,224,111"], ["a", "255,75,69"]]) for (const l of f[lado]) { g.fillStyle = `rgba(${c},${Math.min(1, 0.08 + 0.92 * l[1] / mx).toFixed(2)})`; g.fillRect(i * cw, y(l[0]), Math.ceil(cw), Math.ceil(rh)); } });
+  for (const b of L.grandes) if (b.t >= t0 && b.px >= lo && b.px <= hi) { g.strokeStyle = "#ff9e1b"; g.lineWidth = 1.5; g.beginPath(); g.arc(x(b.t), y(b.px) + rh / 2, 5, 0, 7); g.stroke(); }
+  for (const e of L.ev) if (e.t >= t0 && e.px >= lo && e.px <= hi) { g.fillStyle = e.k === "iceberg" ? "#3ec9e8" : "#e24bd8"; g.fillRect(x(e.t) - 3, y(e.px) + rh / 2 - 3, 6, 6); }
+  g.fillStyle = "#8d8a7a"; g.font = "11px IBM Plex Mono, monospace"; g.fillText(m2(hi), 4, 12); g.fillText(m2(lo), 4, h - 4);
 }
 /* ---- Puente local: la misma vista en vivo, alimentada por un programa en el equipo del usuario (bridge/puente.mjs) ---- */
 // Si la página la sirve un puente local (normal en 8765 o una repetición en 8766), se conecta a ese mismo puente.
@@ -3740,14 +3796,14 @@ function simBridgeOpen() {
   return new Promise((res, rej) => {
     let ws, ready = false; const sym = SIM.fam, sub = ["NQ", "MNQ", "ES", "MES"].includes(simCfg().c) ? simCfg().c : sym; /* el puente separa el micro del mini */ try { ws = new WebSocket(simBridgeUrl(simCfg().feedUrl)); } catch (e) { return rej(e); }
     const to = setTimeout(() => { if (!ready) { rej(new Error("sin respuesta")); try { ws.close(); } catch (e) { /* ya cerrado */ } } }, 4000);
-    SIM.ws = ws; SIM.flow = { coin: sym, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() }; SIM.book = null;
+    SIM.ws = ws; SIM.flow = { coin: sym, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() }; SIM.book = null; SIM.lib = libNuevo();
     ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", symbol: sub }));
     ws.onmessage = e => { if (!SIM || SIM.ws !== ws) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (!m || m.symbol !== sub) return; SIM.wsAt = Date.now();
       if (m.type === "history") { if (ready) return; const bars = simBridgeBars(m.bars); if (bars.length < 5) { clearTimeout(to); rej(new Error("pocas velas")); try { ws.close(); } catch (err) { /* ya cerrado */ } return; } ready = true; clearTimeout(to); SIM.feedSrc = m.source === "demo" ? "demo" : "local"; res(bars); }
       else if (m.type === "repeticion") { SIM.rep = m; simRepPaint(); }
       else if (!ready || !SIM.live) return;
-      else if (m.type === "trade") { const r = simFlowAdd(SIM.flow, [{ coin: sym, side: m.side, px: m.price, sz: m.size, time: +m.time }], sym); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
-      else if (m.type === "book") { const lv = a => (Array.isArray(a) ? a : []).map(l => ({ px: l[0], sz: l[1] })), bids = lv(m.bids), asks = lv(m.asks); SIM.book = { ...simBookStats(bids, asks), bids: bids.slice(0, 5), asks: asks.slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } } };
+      else if (m.type === "trade") { libTrade(SIM.lib, m.price, m.size, m.side, +m.time); const r = simFlowAdd(SIM.flow, [{ coin: sym, side: m.side, px: m.price, sz: m.size, time: +m.time }], sym); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
+      else if (m.type === "book") { const lv = a => (Array.isArray(a) ? a : []).map(l => ({ px: l[0], sz: l[1] })), bids = lv(m.bids), asks = lv(m.asks); const bt = +m.time || Date.now(); libBook(SIM.lib, m.bids, m.asks, bt); SIM.book = { ...simBookStats(bids, asks), ...libMedidas(SIM.lib, bt), bids: bids.slice(0, 5), asks: asks.slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } } };
     ws.onerror = () => {};
     ws.onclose = () => { clearTimeout(to); if (!ready) return rej(new Error("cerrado")); if (SIM && SIM.ws === ws) { SIM.ws = null; simBridgeRetry(); } };
   });
