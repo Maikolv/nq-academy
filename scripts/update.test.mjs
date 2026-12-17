@@ -939,6 +939,12 @@ test('Complemento de Quantower: solo lee el mercado y solo envía a este equipo'
   assert.doesNotMatch(src.replace("Core.Instance.GetSymbol(Instrumento.CreateInfo())", ""), /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders/); assert.deepEqual([...src.matchAll(/https?:\/\/[^"\s]*/g)].map(m => m[0]), ['http://127.0.0.1:']);
 });
 
+test('Complemento de Quantower: una llamada que no vuelve no deja el envío parado', () => {
+  const env = fs.readFileSync(new URL('../bridge/quantower/Envio.cs', import.meta.url), 'utf8');
+  // El comportamiento se probó con un historial que nunca responde (17-dic); aquí se vigila que la salida del atasco siga en el código.
+  assert.match(env, /Interlocked\.Read\(ref desde\) < Atasco\) return;/); assert.match(env, /if \(yo != ronda\) return;/); assert.match(env, /finally \{ if \(yo == ronda\) Interlocked\.Exchange\(ref ocupado, 0\); \}/);
+});
+
 test('Puente local: sirve solo los archivos de la página', async () => {
   const { staticFile } = await import('../bridge/puente.mjs');
   assert.ok(staticFile('/').file.endsWith('index.html')); assert.equal(staticFile('/data/market.json?x=1').type, 'application/json'); assert.ok(staticFile('/assets/logo.svg'));

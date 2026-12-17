@@ -67,35 +67,55 @@ namespace NqAcademy
             lock (llave) { if (cola.Count >= Tope) cola.RemoveRange(0, Lote); cola.Add(linea); }
         }
 
+        // Una llamada a Quantower (historial o libro) puede no volver nunca si el proveedor se cae: el 17-dic dejó la estrategia en «Working» sin enviar 7 horas.
+        // Pasado este tiempo la ronda atascada se abandona y la siguiente continúa sin ese paso.
+        const long Atasco = 60 * TimeSpan.TicksPerSecond;
+        int ronda; long desde; string paso = ""; bool sinHistorial; DateTime sinLibro = DateTime.MinValue;
+
         void Pulso(object _)
         {
-            if (parado || DateTime.UtcNow < esperar || Interlocked.Exchange(ref ocupado, 1) == 1) return;
+            if (parado || DateTime.UtcNow < esperar) return;
+            if (Interlocked.Exchange(ref ocupado, 1) == 1)
+            {
+                if (DateTime.UtcNow.Ticks - Interlocked.Read(ref desde) < Atasco) return;
+                if (paso == "historial") sinHistorial = true; else if (paso == "libro") sinLibro = DateTime.UtcNow.AddMinutes(5);
+                aviso("Quantower no respondió en 60 s al pedir «" + paso + "». Sigo enviando sin ese paso.");
+            }
+            int yo = Interlocked.Increment(ref ronda); Interlocked.Exchange(ref desde, DateTime.UtcNow.Ticks);
             try
             {
                 if (!dueno && !(dueno = turno.WaitOne(0))) return; // ya envía otro; si se detiene, este toma el relevo
                 if (!conectado)
                 {
-                    // Al conectar o reconectar, el historial ya incluye lo ocurrido durante el corte: las operaciones en cola se descartan para no contarlas dos veces.
-                    List<string> h = historial();
-                    Enviar(h);
-                    lock (llave) cola.Clear();
-                    conectado = true; fallos = 0; aviso("Conectado al puente: " + h.Count + " velas enviadas.");
+                    int n = 0;
+                    if (sinHistorial) sinHistorial = false; // tras un atasco se conecta sin historial y se conserva la cola
+                    else
+                    {
+                        // Al conectar o reconectar, el historial ya incluye lo ocurrido durante el corte: las operaciones en cola se descartan para no contarlas dos veces.
+                        paso = "historial"; List<string> h = historial(); if (yo != ronda) return;
+                        paso = "envío"; Enviar(h); n = h.Count;
+                        lock (llave) cola.Clear();
+                    }
+                    conectado = true; fallos = 0; aviso("Conectado al puente: " + n + " velas enviadas.");
                 }
+                paso = "envío";
                 List<string> lote;
                 do
                 {
                     lock (llave) { lote = cola.GetRange(0, Math.Min(Lote, cola.Count)); cola.RemoveRange(0, lote.Count); }
                     Enviar(lote);
                 } while (lote.Count == Lote);
-                Enviar(libro());
+                if (DateTime.UtcNow < sinLibro) return;
+                paso = "libro"; List<string> l = libro(); if (yo != ronda) return;
+                paso = "envío"; Enviar(l);
             }
             catch (Exception e)
             {
-                if (parado) return;
+                if (parado || yo != ronda) return;
                 if (fallos == 0) aviso("No llego al puente en " + url + ". Ábrelo y me conecto solo. " + e.GetBaseException().Message);
                 conectado = false; esperar = DateTime.UtcNow.AddSeconds(Math.Min(30, 1 << Math.Min(5, ++fallos)));
             }
-            finally { Interlocked.Exchange(ref ocupado, 0); }
+            finally { if (yo == ronda) Interlocked.Exchange(ref ocupado, 0); }
         }
         void Enviar(List<string> lineas)
         {
