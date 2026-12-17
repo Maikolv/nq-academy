@@ -1464,3 +1464,16 @@ test('Profundidad: retirada solo si un nivel grande encoge sin que el precio lle
   const ic = libBook(L, bids(2), asks(6), 2000); assert.equal(`${ic[0].k} ${ic[0].lado} ${ic[0].px} ${ic[0].sz}`, 'iceberg venta 100.25 20'); assert.equal(libMedidas(L, 2000).ice, 1);
   assert.equal(libBook(L, bids(2), asks(6), 3000).length, 0, 'el mismo iceberg no se repite'); assert.equal(L.fotos.length, 3);
 });
+
+test('Sincronización: un perfil sustituye lo del navegador y solo se suma si tú lo pides; el avance propio se reconoce', () => {
+  const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8');
+  const mem = { 'nq.done': '{"vp":true}', 'nq2.journal': '[{"id":1}]', 'otra.cosa': '"x"', 'nq2.sync': '{"code":"ABCDEFGH23456789"}' };
+  const localStorage = new Proxy(mem, { get: (o, k) => k === 'getItem' ? x => o[x] ?? null : k === 'setItem' ? (x, v) => { o[x] = String(v); } : k === 'removeItem' ? x => { delete o[x]; } : o[k] });
+  const ctx = { localStorage, BK_KEY: /^nq2?\.[\w.-]{1,40}$/, BK_APP: 'nq-academy', backupRead: x => x.data, syncSet: v => { mem['nq2.sync'] = JSON.stringify(v); } };
+  const { syncApply, syncHayAvance } = vm.runInNewContext(src.slice(src.indexOf('function syncMerge'), src.indexOf('// Cada cambio guardado se sube solo')) + ';({ syncApply, syncHayAvance })', ctx);
+  assert.equal(syncHayAvance({}), false); assert.equal(syncHayAvance({ 'nq.done': { a: false } }), false); assert.equal(syncHayAvance({ 'nq.done': { a: true } }), true); assert.equal(syncHayAvance({ 'nq2.daily': { n: 2 } }), true);
+  syncApply('ABCDEFGH23456789', { data: { 'nq.done': { futuro: true } }, updated_at: 'T1' }, true);
+  assert.equal(mem['nq.done'], '{"futuro":true,"vp":true}'); assert.equal(JSON.parse(mem['nq2.sync']).dirty, true, 'lo sumado se vuelve a subir');
+  syncApply('ABCDEFGH23456789', { data: { 'nq.done': { contrato: true } }, updated_at: 'T2' });
+  assert.equal(mem['nq.done'], '{"contrato":true}', 'sin sumar, queda solo el perfil'); assert.equal(mem['nq2.journal'], undefined); assert.equal(mem['otra.cosa'], '"x"', 'lo que no es de la academia no se toca'); assert.equal(JSON.parse(mem['nq2.sync']).dirty, false);
+});

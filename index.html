@@ -54,7 +54,7 @@ h1::before{content:"";display:inline-block;width:.45em;height:.85em;background:v
 .sig{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-family:var(--mono);letter-spacing:.08em;color:var(--amber);font-weight:700}.sig svg{width:26px;height:26px}.sig small{color:var(--dim);font-weight:400;letter-spacing:.02em}
 .tick{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .tick b{color:var(--fg);font-weight:500}
-.save-btn{font-family:var(--mono);background:var(--panel2);border:1px solid var(--amber);color:var(--amber);padding:1px 8px;cursor:pointer}.save-btn:hover{background:var(--amber);color:#000}
+select{max-width:100%}.row>label{min-width:0;max-width:100%}.save-btn{font-family:var(--mono);background:var(--panel2);border:1px solid var(--amber);color:var(--amber);padding:1px 8px;cursor:pointer}.save-btn:hover{background:var(--amber);color:#000}
 nav{display:flex;flex-wrap:wrap;gap:4px;padding-block:4px 8px}
 nav button{background:var(--panel2);border:1px solid var(--line);padding:5px 10px;cursor:pointer;font-size:12px;letter-spacing:.04em}
 nav button i{font-style:normal;color:var(--amber);margin-right:6px}
@@ -3080,19 +3080,23 @@ function syncMerge(local, remote) {
     else if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(b.map(x => JSON.stringify(x))); out[k] = [...b, ...a.filter(x => !seen.has(JSON.stringify(x)))]; } }
   return out;
 }
-// Trae lo que hay en el servidor para ese código y lo combina con lo de este navegador.
-function syncApply(code, r) {
-  const local = {}; for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") { try { local[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* valor roto: se ignora */ } }
-  const data = syncMerge(local, backupRead({ app: BK_APP, data: r.data }));
+// Trae lo que hay en el servidor para ese código. Un perfil no se mezcla con otro: por defecto lo de este navegador se sustituye por el perfil.
+// Solo con `sumar` (lo decides tú al conectar un navegador que tenía avance sin perfil) se combina y se vuelve a subir.
+const syncLocal = () => { const o = {}; for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") { try { o[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* valor roto: se ignora */ } } return o; };
+// ¿Hay avance propio en este navegador? Lecciones leídas, lecciones del día o registros en el diario.
+const syncHayAvance = d => Object.values(d["nq.done"] || {}).some(Boolean) || +((d["nq2.daily"] || {}).n) > 0 || (Array.isArray(d["nq2.journal"]) && d["nq2.journal"].length > 0);
+function syncApply(code, r, sumar) {
+  const remoto = backupRead({ app: BK_APP, data: r.data }), data = sumar ? syncMerge(syncLocal(), remoto) : remoto;
+  if (!sumar) for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") localStorage.removeItem(k);
   for (const k of Object.keys(data)) if (k !== "nq2.sync") localStorage.setItem(k, JSON.stringify(data[k]));
-  syncSet({ code, at: r.updated_at, dirty: true }); // lo combinado se vuelve a subir
+  syncSet({ code, at: r.updated_at, dirty: !!sumar });
 }
 // Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
 let syncTimer = 0;
 function syncSoon() {
   const s = syncState(); if (!s.code) return;
   if (!s.dirty) syncSet({ ...s, dirty: true });
-  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
@@ -3124,19 +3128,22 @@ function syncWire() {
     on("sync-load", async () => {
       const code = syncParse($("#sync-code").value); if (!code) return draw(bad("Ese código no es válido: son 16 letras y números."));
       const r = await syncPull(code); if (!r) return draw(bad("No hay ningún avance guardado con ese código."));
-      if (!confirm(`Se combinará el avance del ${new Date(r.updated_at).toLocaleString("es")} con lo de este navegador: no se borra ninguna lección leída ni registro. ¿Continuar?`)) return;
-      syncApply(code, r); location.reload();
+      const cuando = new Date(r.updated_at).toLocaleString("es"); let sumar = false;
+      if (syncHayAvance(syncLocal())) { sumar = confirm(`Este navegador ya tiene avance guardado sin perfil.\n\nAceptar: SUMARLO a tu perfil (${cuando}).\nCancelar: NO sumarlo.`); if (!sumar && !confirm("Se usará solo tu perfil: el avance que había en este navegador se borra y no se puede recuperar. ¿Continuar?")) return; }
+      syncApply(code, r, sumar); location.reload();
     });
   };
   draw();
 }
 
 // Botón «Guardar progreso» de la cabecera: sube el avance ya (con código) o lleva a crear el código.
+const syncPerfil = () => { const c = syncState().code; return c ? "Perfil ····" + c.slice(-4) : "Sin perfil · solo este navegador"; };
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("DOMContentLoaded", () => saveStatus(syncPerfil()));
 function saveStatus(t) { const el = typeof document !== "undefined" && document.getElementById && document.getElementById("save-st"); if (el) el.textContent = t; }
 if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async e => {
   if (!e.target.closest("#save-prog")) return;
   if (!syncState().code) { saveStatus("Guardado en este navegador. Crea tu código abajo para tenerlo en cualquier equipo."); location.hash = "diario"; setTimeout(() => document.getElementById("d-sync")?.scrollIntoView({ block: "center" }), 300); return; }
-  saveStatus("Guardando…"); try { await syncPush(); saveStatus("Guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); } catch (err) { saveStatus("Sin conexión: guardado solo en este navegador"); }
+  saveStatus("Guardando…"); try { await syncPush(); saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); } catch (err) { saveStatus("Sin conexión: guardado solo en este navegador"); }
 });
 
 /* ============ VOZ: escuchar las lecciones y explicarlas hablando ============

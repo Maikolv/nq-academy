@@ -1,3 +1,8 @@
 
 # Velas de CME: solo en local, nunca en la página pública
 data/replay.json
+
+# Claves y grabaciones: nunca en el repositorio
+*.key
+*.jsonl
+*.dbn*
