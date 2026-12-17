@@ -1,16 +1,16 @@
 // Panel lateral: lee el puente local y pinta tus reglas. Sin órdenes, sin cuentas, sin enviar datos a ningún sitio.
 // Abierto como página normal (sin Chrome de extensión) guarda en localStorage: sirve para revisarlo en el navegador.
 const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local : { get: (d, f) => f({ ...d, ...JSON.parse(localStorage.getItem("nqa-panel") || "{}") }), set: v => localStorage.setItem("nqa-panel", JSON.stringify({ ...JSON.parse(localStorage.getItem("nqa-panel") || "{}"), ...v })) };
-let cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
+let codigo = "", ver = 0, turno = 0, seg = regSegNuevo(), cob = cobNuevo(), res = null, cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
 const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 function pintar() {
   const m = regMedidas(bars, flow, book), f = k => regNum(m[k], k);
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
-  const res = regEval(reglas, m, cfg), llenas = Object.keys(res.listas).filter(n => res.listas[n].si === res.listas[n].total).join("|"); regPon($("reg-out"), regResultHtml(res));
-  if (llenas && llenas !== pintar.antes) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ } pintar.antes = llenas;
-  const viejo = Date.now() - vivoAt > 20000;
+  const viejo = Date.now() - vivoAt > 20000; res = regEval(reglas, m, cfg);
+  const suena = regSeguir(seg, res, Date.now()); cobPaso(cob, res, viejo ? [] : bars, Date.now()); regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
+  if (suena) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ }
   $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "Puente abierto, esperando la primera operación.") : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";
 }
@@ -28,8 +28,21 @@ function conectar() {
   ws.onclose = () => { ws = null; pintar(); setTimeout(conectar, 3000); };
   ws.onerror = () => {};
 }
-almacen.get({ reglas: [], sym: "MNQ", cfg: {} }, v => { reglas = regNorm(v.reglas); cfg = v.cfg || {}; sym = v.sym; $("sym").value = sym; pintar(); conectar(); });
+// Reglas en tu perfil: al abrir y tras cada cambio se trae el perfil, se combina lista por lista (gana el cambio más reciente) y se sube.
+const dice = t => { $("perfil-estado").textContent = t; };
+function sincronizar() {
+  if (!codigo) return dice("Sin perfil: las reglas se quedan solo en este navegador."); const v = ver;
+  regSync(syncCall, codigo, { reglas, cfg }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+    if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; almacen.set({ reglas, cfg }); pintar(); }
+    dice("Perfil conectado · reglas al día " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); },
+  e => dice(e.message === "perfil" ? "Ese código no tiene perfil. Créalo en la página (Mi perfil) y pégalo aquí." : "Sin conexión con el perfil: se reintenta con el próximo cambio."));
+}
+const cambio = () => { ver++; clearTimeout(turno); turno = setTimeout(sincronizar, 3000); };
+almacen.get({ reglas: [], sym: "MNQ", cfg: {}, code: "" }, v => { reglas = regNorm(v.reglas); cfg = v.cfg || {}; codigo = syncParse(v.code); sym = v.sym; $("sym").value = sym; $("perfil").placeholder = codigo ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; pintar(); conectar(); sincronizar(); });
+$("perfil").addEventListener("change", e => { const c = syncParse(e.target.value); if (e.target.value && !c) return dice("El código tiene 16 letras y cifras."); codigo = c; almacen.set({ code: c }); e.target.value = ""; e.target.placeholder = c ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; sincronizar(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
 $("reg-raiz").insertAdjacentHTML("beforeend", regFormHtml());
-regWire($("reg-raiz"), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); }, pintar, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); });
+regWire($("reg-raiz"), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); cambio(); }, pintar, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); cambio(); });
+cobWire($("reg-raiz"), () => ({ C: cob, G: seg, res }), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); cambio(); }, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); cambio(); }, pintar);
 $("sym").addEventListener("change", e => { sym = e.target.value; almacen.set({ sym }); if (ws) ws.close(); else conectar(); });
 setInterval(pintar, 1000);

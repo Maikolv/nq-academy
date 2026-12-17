@@ -3060,13 +3060,21 @@ function syncNewCode(bytes) { return [...bytes].slice(0, 16).map(b => SYNC_ABC[b
 function syncParse(t) { const c = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return /^[A-Z2-9]{16}$/.test(c) ? c : ""; }
 const syncShow = c => c.replace(/(.{4})(?=.)/g, "$1-");
 
+const syncCall = (fn, body) => fetch(SYNC_URL + fn, { method: "POST", headers: { "content-type": "application/json", apikey: SYNC_KEY }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("servidor " + r.status); return r.json(); });
+// Hasta aquí lo comparte la extensión (scripts/build.mjs lo copia a extension/sync-base.js).
 const syncState = () => { const s = store.get("nq2.sync", {}); return syncParse(s.code) ? s : {}; };
 const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // directo: guardar el propio estado de la copia no cuenta como cambio pendiente
-const syncCall = (fn, body) => fetch(SYNC_URL + fn, { method: "POST", headers: { "content-type": "application/json", apikey: SYNC_KEY }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error("servidor " + r.status); return r.json(); });
 function syncData() { return backupMake(localStorage, "").data; } // backupMake ya deja fuera el código
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
+  await syncReglas(s.code).catch(() => {}); // sin red aquí, falla también la subida de abajo y se reintenta
   const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
+}
+// Las reglas del escáner se combinan lista por lista antes de subir: así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
+async function syncReglas(code) {
+  const r = await syncPull(code); if (!r) return;
+  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: r.data["nq2.reglas"], cfg: r.data["nq2.reglasCfg"] });
+  if (m.reglas.length || Object.keys(m.cfg).length) { localStorage.setItem("nq2.reglas", JSON.stringify(m.reglas)); localStorage.setItem("nq2.reglasCfg", JSON.stringify(m.cfg)); }
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
 // Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,
@@ -3512,14 +3520,18 @@ function autoInject() {
    El mismo archivo lo usan la página (#sim) y la extensión de Chrome (extension/), que lo copia al compilar. ---- */
 const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)", retC: "Retiradas en compra, último minuto (contratos)", retV: "Retiradas en venta, último minuto (contratos)", ice: "Posibles icebergs en 5 minutos", dMin: "Precio − mínimo de la sesión (puntos)", dMax: "Máximo de la sesión − precio (puntos)" };
 const regEsc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-// Solo pasan reglas completas: medida conocida, comparación > o <, valor numérico. Máximo 30.
+const REG_OPS = { ">": "mayor que", ">=": "mayor o igual que", "<": "menor que", "<=": "menor o igual que" };
+const regOp = op => op.replace(">=", "≥").replace("<=", "≤");
+const regCmp = (op, x, v) => op === ">" ? x > v : op === ">=" ? x >= v : op === "<" ? x < v : x <= v;
+// Solo pasan reglas completas: medida conocida, comparación conocida, valor numérico. Máximo 30.
+// La plantilla vieja «icebergs > 4» se convierte sola en «icebergs ≥ 5», que es lo que quería decir.
 function regNorm(list) {
-  return (Array.isArray(list) ? list : []).filter(r => r && REG_MED[r.m] && (r.op === ">" || r.op === "<") && r.v !== "" && r.v != null && Number.isFinite(+r.v)).slice(0, 30)
-    .map(r => ({ id: String(r.id || ""), lista: String(r.lista || "Mi lista").trim().slice(0, 30) || "Mi lista", nombre: String(r.nombre || "").trim().slice(0, 60), m: r.m, op: r.op, v: +r.v }));
+  return (Array.isArray(list) ? list : []).filter(r => r && REG_MED[r.m] && typeof REG_OPS[r.op] === "string" && r.v !== "" && r.v != null && Number.isFinite(+r.v)).slice(0, 30)
+    .map(r => ({ id: String(r.id || ""), lista: String(r.lista || "Mi lista").trim().slice(0, 30) || "Mi lista", nombre: String(r.nombre || "").trim().slice(0, 60), m: r.m, ...(r.id === "pl0" && r.op === ">" && +r.v === 4 ? { op: ">=", v: 5 } : { op: r.op, v: +r.v }) }));
 }
 // Cada regla: cumple (true), no cumple (false) o sin dato (null). Cada lista: cuántas se cumplen de cuántas.
 function regEval(list, med, cfg) {
-  const rows = regNorm(list).map(r => { const x = med ? med[r.m] : NaN, ok = Number.isFinite(x) ? (r.op === ">" ? x > r.v : x < r.v) : null; return { ...r, x, ok }; });
+  const rows = regNorm(list).map(r => { const x = med ? med[r.m] : NaN, ok = Number.isFinite(x) ? regCmp(r.op, x, r.v) : null; return { ...r, x, ok }; });
   const listas = {};
   for (const r of rows) { const l = listas[r.lista] = listas[r.lista] || { si: 0, total: 0, sinDato: 0 }; l.total++; if (r.ok === true) l.si++; if (r.ok === null) l.sinDato++; }
   return { rows, listas, med, cfg };
@@ -3537,7 +3549,7 @@ const regNum = (x, m) => !Number.isFinite(x) ? "sin dato" : m === "libro" ? Math
 // Plantillas de ejemplo: tres listas con su SL y TP. Los números son un punto de partida; cámbialos por los tuyos.
 const REG_PTS = 25; // SL y TP por defecto, en puntos
 const REG_PLANTILLAS = [
-  ["Reversión en mínimo", "Posibles icebergs: 5 o más", "ice", ">", 4], ["Reversión en mínimo", "Delta del minuto positivo", "delta", ">", 0], ["Reversión en mínimo", "A menos de 10 puntos del mínimo", "dMin", "<", 10],
+  ["Reversión en mínimo", "Posibles icebergs: 5 o más", "ice", ">=", 5], ["Reversión en mínimo", "Delta del minuto positivo", "delta", ">", 0], ["Reversión en mínimo", "A menos de 10 puntos del mínimo", "dMin", "<", 10],
   ["Continuación VWAP", "Precio sobre el VWAP", "vwap", ">", 0], ["Continuación VWAP", "CVD positivo", "cvd", ">", 0], ["Continuación VWAP", "Volumen relativo mayor que 1.5", "rvol", ">", 1.5],
   ["Agotamiento", "Delta del minuto mayor que 50", "delta", ">", 50], ["Agotamiento", "Libro por debajo de −15 %", "libro", "<", -15], ["Agotamiento", "Más de 100 puntos sobre el VWAP", "vwap", ">", 100],
 ].map(([lista, nombre, m, op, v], i) => ({ id: "pl" + i, lista, nombre, m, op, v }));
@@ -3549,33 +3561,65 @@ const regCfgPlantillas = cfg => ({ ...REG_PLANTILLAS_CFG, ...(cfg || {}) });
 const regCfg = (cfg, lista) => { const c = (cfg && cfg[lista]) || {}, n = x => (Number.isFinite(+x) && +x > 0 ? +x : REG_PTS); return { sl: n(c.sl), tp: n(c.tp), dir: +c.dir === -1 ? -1 : 1 }; };
 const regNiveles = (precio, c) => ({ sl: precio - c.dir * c.sl, tp: precio + c.dir * c.tp });
 // Pinta sin pisar lo que estás escribiendo: si el cursor está en un campo del resultado, espera.
-function regPon(o, html) { const a = typeof document !== "undefined" && document.activeElement; if (a && o.contains(a) && /^(INPUT|SELECT)$/.test(a.tagName)) return; o.innerHTML = html; }
+function regPon(o, html) { const a = typeof document !== "undefined" && document.activeElement; if (a && o.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return; o.innerHTML = html; }
 // Resultado: una caja por lista con el conteo y una fila por regla. Sin palabras de compra o venta: los nombres los pones tú.
-function regResultHtml(res) {
+// Sigue cada aviso desde que su lista pasa a cumplirse: la entrada queda fija y se mide cuántos puntos lleva hasta tocar SL o TP.
+// G = regSegNuevo(). Devuelve true cuando se abre un aviso nuevo. Es una medición de tus reglas, no una orden ni una recomendación.
+const regSegNuevo = () => ({ ab: {}, antes: {}, hist: [], t: 0 });
+function regSeguir(G, res, t) {
+  const p = res.med ? res.med.precio : NaN; let nuevo = false; G.t = t;
+  for (const n of Object.keys(res.listas)) { const l = res.listas[n], llena = l.si === l.total, a = G.ab[n];
+    if (a && !a.fin) { if (Number.isFinite(p)) { a.pts = a.dir * (p - a.entrada); a.fin = a.pts >= a.tpPts ? "TP" : -a.pts >= a.slPts ? "SL" : ""; if (a.fin) a.tFin = t; } }
+    else if (llena && !G.antes[n] && Number.isFinite(p)) { const c = regCfg(res.cfg, n), nv = regNiveles(p, c); G.hist.push(G.ab[n] = { lista: n, t, entrada: p, sl: nv.sl, tp: nv.tp, dir: c.dir, slPts: c.sl, tpPts: c.tp, pts: 0, fin: "" }); nuevo = true; }
+    G.antes[n] = llena; }
+  return nuevo;
+}
+const regPts = x => (x > 0 ? "+" : x < 0 ? "−" : "") + regNum(Math.abs(x));
+// Combina dos copias de las reglas (este equipo y el perfil) lista por lista: gana la que se cambió más tarde (cfg[lista].t).
+// Una lista borrada conserva su sello en cfg, así el borrado también viaja. En empate, o sin sello, manda b (el perfil).
+function regMerge(a, b) {
+  const A = regNorm(a && a.reglas), B = regNorm(b && b.reglas), ca = (a && a.cfg) || {}, cb = (b && b.cfg) || {}, out = { reglas: [], cfg: {} };
+  for (const n of new Set([...B.map(r => r.lista), ...A.map(r => r.lista), ...Object.keys(cb), ...Object.keys(ca)])) {
+    const sabe = (R, c) => !!c[n] || R.some(r => r.lista === n);
+    let [R, c] = (+(ca[n] || {}).t || 0) > (+(cb[n] || {}).t || 0) ? [A, ca] : [B, cb]; if (!sabe(R, c)) [R, c] = R === A ? [B, cb] : [A, ca];
+    out.reglas.push(...R.filter(r => r.lista === n)); if (c[n]) out.cfg[n] = c[n]; }
+  out.reglas = regNorm(out.reglas); return out;
+}
+// Trae el perfil, combina las reglas y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
+async function regSync(call, code, local) {
+  const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
+  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {} }, m = regMerge(local, remoto);
+  if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([remoto.reglas, remoto.cfg])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg } });
+  return m;
+}
+function regResultHtml(res, G) {
   const names = Object.keys(res.listas);
   if (!names.length) return '<p class="dim">Aún no tienes reglas. Escribe la primera abajo: por ejemplo «CVD &gt; 0» o «Precio &gt; 26,500».</p>';
   return names.map(n => { const l = res.listas[n];
     return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${(() => { const c = regCfg(res.cfg, n), p = res.med ? res.med.precio : NaN, nv = regNiveles(p, c), campo = "display:flex;flex-direction:column;font-size:11px;flex:1 1 70px;min-width:0";
-      return (l.si === l.total && Number.isFinite(p) ? `<p class="reg-aviso" role="alert" style="margin:4px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b;overflow-wrap:anywhere"><b>${regEsc(n)}</b> · entrada ${regNum(p)} · SL ${regNum(nv.sl)} · TP ${regNum(nv.tp)}</p>` : "") +
+      const a = G && G.ab[n], av = (e, s, t, mas) => `<p class="reg-aviso" role="alert" style="margin:4px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b;overflow-wrap:anywhere"><b>${regEsc(n)}</b> · entrada ${regNum(e)} · SL ${regNum(s)} · TP ${regNum(t)}${mas}</p>`;
+      return (G ? (a && (!a.fin || G.t - a.tFin < 60000) ? av(a.entrada, a.sl, a.tp, a.fin ? ` · <b>Tocó ${a.fin}: ${regPts(a.pts)} pts</b>` : ` · <b>En curso: ${regPts(a.pts)} pts desde entrada</b>`) : "") : l.si === l.total && Number.isFinite(p) ? av(p, nv.sl, nv.tp, "") : "") +
       `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="dir" data-lista="${regEsc(n)}"><option value="1"${c.dir === 1 ? " selected" : ""}>arriba</option><option value="-1"${c.dir === -1 ? " selected" : ""}>abajo</option></select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
-      `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${r.op} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
+      `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${regOp(r.op)} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
 }
 function regFormHtml() {
   return `<form class="reg-form" data-reg-form><label>Lista<input name="lista" maxlength="30" placeholder="Mi lista"></label><label>Nombre (opcional)<input name="nombre" maxlength="60"></label>
    <label>Medida<select name="m">${Object.entries(REG_MED).map(([k, t]) => `<option value="${k}">${regEsc(t)}</option>`).join("")}</select></label>
-   <label>Comparación<select name="op"><option value=">">mayor que</option><option value="<">menor que</option></select></label><label>Valor<input name="v" inputmode="decimal" required></label>
+   <label>Comparación<select name="op">${Object.entries(REG_OPS).map(([k, t]) => `<option value="${regEsc(k)}">${t}</option>`).join("")}</select></label><label>Valor<input name="v" inputmode="decimal" required></label>
    <button type="submit" class="btn">Añadir regla</button> <button type="button" class="btn" data-reg-plantillas>Cargar 3 plantillas de ejemplo</button><p class="reg-estado" role="status"></p></form>`;
 }
 // Conecta el formulario y los botones de borrar. get/set leen y guardan la lista; pintar vuelve a dibujar.
+// Cada cambio en una lista (reglas, SL, TP u objetivo) le pone un sello de hora: con él se decide qué copia gana al sincronizar.
 function regWire(root, get, set, pintar, getCfg = () => ({}), setCfg = () => {}) {
-  root.addEventListener("change", e => { const i = e.target.closest("[data-reg-cfg]"); if (!i) return; const cfg = { ...getCfg() }, l = i.dataset.lista, c = regCfg(cfg, l); c[i.dataset.regCfg] = +String(i.value).replace(/,/g, ""); cfg[l] = regCfg({ x: c }, "x"); setCfg(cfg); i.blur(); pintar(); });
+  const sello = (...ls) => { const c = { ...getCfg() }; for (const l of ls) c[l] = { ...(c[l] || {}), ...regCfg(c, l), t: Date.now() }; setCfg(c); };
+  root.addEventListener("change", e => { const i = e.target.closest("[data-reg-cfg]"); if (!i) return; const cfg = { ...getCfg() }, l = i.dataset.lista, c = regCfg(cfg, l); c[i.dataset.regCfg] = +String(i.value).replace(/,/g, ""); cfg[l] = { ...regCfg({ x: c }, "x"), t: Date.now() }; setCfg(cfg); i.blur(); pintar(); });
   root.addEventListener("submit", e => { const f = e.target.closest("[data-reg-form]"); if (!f) return; e.preventDefault();
     const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lista: f.elements.lista.value, nombre: f.elements.nombre.value, m: f.elements.m.value, op: f.elements.op.value, v: String(f.elements.v.value).replace(/,/g, "") };
     const next = regNorm([...get(), r]), ok = next.some(x => x.id === r.id);
     f.querySelector(".reg-estado").textContent = ok ? "Regla guardada." : get().length >= 30 ? "Máximo 30 reglas." : "Escribe un valor numérico.";
-    if (ok) { set(next); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
-  root.addEventListener("click", e => { if (e.target.closest("[data-reg-plantillas]")) { set(regConPlantillas(get())); setCfg(regCfgPlantillas(getCfg())); return pintar(); }
-    const rs = e.target.closest("[data-reg-reset]"); if (rs) { const cfg = { ...getCfg() }, l = rs.dataset.regReset; cfg[l] = { sl: REG_PTS, tp: REG_PTS, dir: regCfg(cfg, l).dir }; setCfg(cfg); return pintar(); } const btn = e.target.closest("[data-reg-del]"); if (!btn) return; set(regNorm(get()).filter(r => r.id !== btn.dataset.regDel)); pintar(); });
+    if (ok) { set(next); sello(next.find(x => x.id === r.id).lista); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
+  root.addEventListener("click", e => { if (e.target.closest("[data-reg-plantillas]")) { const antes = new Set(regNorm(get()).map(r => r.lista)); set(regConPlantillas(get())); setCfg(regCfgPlantillas(getCfg())); sello(...Object.keys(REG_PLANTILLAS_CFG).filter(n => !antes.has(n))); return pintar(); }
+    const rs = e.target.closest("[data-reg-reset]"); if (rs) { const cfg = { ...getCfg() }, l = rs.dataset.regReset; cfg[l] = { sl: REG_PTS, tp: REG_PTS, dir: regCfg(cfg, l).dir, t: Date.now() }; setCfg(cfg); return pintar(); } const btn = e.target.closest("[data-reg-del]"); if (!btn) return; const todas = regNorm(get()), ida = todas.find(r => r.id === btn.dataset.regDel); set(todas.filter(r => r !== ida)); if (ida) sello(ida.lista); pintar(); });
 }
 
 /* ---- Profundidad (Level 2): retiradas de liquidez («liquidez falsa»), posibles icebergs y operaciones grandes,
@@ -3618,6 +3662,91 @@ function libBook(L, bids, asks, t) {
 function libMedidas(L, ahora) {
   const s = (lado) => L.ev.filter(e => e.k === "retirada" && e.lado === lado && ahora - e.t <= 60000).reduce((x, e) => x + e.sz, 0);
   return { retC: s("compra"), retV: s("venta"), ice: L.ev.filter(e => e.k === "iceberg" && ahora - e.t <= 300000).length };
+}
+
+/* ---- Modo «sin cobertura»: avisa cuando el precio se mueve fuerte y ninguna de tus listas se cumplió.
+   Solo describe: qué midió el escáner y qué condición de tus reglas faltó. No dice si conviene entrar o salir.
+   Usa las funciones de reglas.js. Lo cargan la página (#sim), la extensión y bridge/laboratorio.mjs. ---- */
+const COB_PTS = 30, COB_MS = 300000; // más de 30 puntos en 5 minutos
+// Puntos recorridos en los últimos 5 minutos (con signo). Las velas del puente traen su hora (ts); las de la práctica van una por minuto.
+function cobMov(bars) {
+  const n = Array.isArray(bars) ? bars.length : 0; if (!n) return NaN;
+  const u = bars[n - 1]; let i = n - 1; while (i > 0 && (u.ts ? u.ts - bars[i - 1].ts < COB_MS : n - i < 5)) i--;
+  return u[4] - bars[i][1];
+}
+const cobNuevo = () => ({ auto: false, ult: 0, movs: [], mov: null, sin: 0, prop: "", err: "", ver: false });
+const cobHora = t => new Intl.DateTimeFormat("es", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
+// Un paso por segundo. Cuenta un movimiento cuando pasa de 30 puntos y ninguna lista estuvo completa en esos 5 minutos;
+// el mismo tramo no se cuenta dos veces (uno nuevo como pronto 5 minutos después). Devuelve el movimiento si acaba de empezar.
+function cobPaso(C, res, bars, t) {
+  if (Object.values(res.listas).some(l => l.si === l.total)) C.ult = t;
+  const mov = cobMov(bars), sin = Math.abs(mov) > COB_PTS && t - C.ult > COB_MS; let nuevo = null;
+  if (sin && (!C.mov || t - C.mov.t >= COB_MS)) C.movs.push(nuevo = C.mov = { t, pts: mov, regla: "" });
+  if (sin && Math.abs(mov) >= Math.abs(C.mov.pts)) { C.mov.pts = mov; C.mov.med = { ...res.med }; C.mov.que = cobQue(mov, res.med); if (C.auto) C.mov.regla = cobPropuesta(mov, res.med); } // auto (laboratorio): la regla propuesta sale del mismo instante que la descripción // se queda con el punto más extremo del tramo
+  C.sin = sin ? mov : 0; return nuevo;
+}
+// Qué está pasando, solo con lo medido ahora.
+function cobQue(mov, med) {
+  const p = [`${mov < 0 ? "caída" : "subida"} de ${regNum(Math.abs(mov))} pts en 5 min`], d = (k, t, f) => { if (Number.isFinite(med[k])) p.push(t + " " + (f || regPts)(med[k])); }, n = x => regNum(x);
+  d("delta", "delta del minuto"); d("cvd", "CVD"); d("libro", "libro", x => regPts(Math.round(x)) + " %"); d("retC", "retiradas en compra", n); d("retV", "retiradas en venta", n); d("ice", "posibles icebergs", n); d("rvol", "volumen relativo", n);
+  return p.join(" · ");
+}
+// Por qué cada lista no se cumplió: condición por condición, con el valor actual y lo que pide tu regla.
+function cobDiag(res) {
+  return Object.keys(res.listas).map(n => ({ lista: n, texto: res.rows.filter(r => r.lista === n).map(r => `${REG_MED[r.m]}: ${regNum(r.x, r.m)}, tu regla pide ${regOp(r.op)} ${regNum(r.v, r.m)} ${r.ok === true ? "✓" : r.ok === false ? "✗" : "(sin dato)"}`).join("; ") }));
+}
+// Texto de una regla que describe lo medido en ese momento, con los nombres del escáner. Es un borrador para que lo ajustes y lo midas
+// en el laboratorio: describe lo que pasó, no dice que funcione.
+function cobPropuesta(mov, med) {
+  const c = [], f = (k, op, v) => c.push(`${REG_MED[k]} ${op} ${Math.round(v * 100) / 100}`), hay = k => Number.isFinite(med[k]);
+  if (hay("delta") && med.delta) f("delta", med.delta > 0 ? ">=" : "<=", med.delta);
+  if (hay("cvd") && med.cvd) f("cvd", med.cvd > 0 ? ">" : "<", 0);
+  if (hay("libro") && Math.abs(med.libro) >= 10) f("libro", med.libro > 0 ? ">=" : "<=", Math.round(med.libro));
+  if (hay("rvol") && med.rvol >= 1) f("rvol", ">=", med.rvol);
+  for (const k of ["retC", "retV", "ice"]) if (hay(k) && med[k] > 0) f(k, ">=", med[k]);
+  if (hay("vwap") && med.vwap) f("vwap", med.vwap > 0 ? ">" : "<", 0);
+  if (!c.length && hay("precio")) f("precio", mov > 0 ? ">" : "<", med.precio);
+  return c.join(" AND ");
+}
+// Lee ese mismo formato («Medida comparación valor AND …») y lo convierte en reglas de una lista. Si una parte no se entiende, devuelve null.
+function cobParse(texto, lista) {
+  const llave = s => String(s).toLowerCase().replace(/\s*\(.*\)\s*$/, "").replace(/\s+/g, " ").trim(), out = [];
+  for (const parte of String(texto || "").split(/\s+(?:AND|Y)\s+/i)) {
+    const m = /^(.+?)\s*(>=|<=|≥|≤|>|<)\s*(-?[\d.,]+)\s*%?\s*$/.exec(parte.trim()), k = m && Object.keys(REG_MED).find(x => llave(REG_MED[x]) === llave(m[1]) || x === m[1].trim());
+    if (!k) return null;
+    out.push({ id: "pr" + Date.now().toString(36) + out.length, lista, nombre: "", m: k, op: m[2].replace("≥", ">=").replace("≤", "<="), v: m[3].replace(/,/g, "") });
+  }
+  const ok = regNorm(out); return ok.length === out.length && ok.length ? ok : null;
+}
+// Resumen de la sesión: cuántas veces avisó cada lista y cómo acabó, y los movimientos sin cobertura con la regla propuesta para cada uno.
+function cobResumen(G, C) {
+  const hist = (G && G.hist) || [], movs = (C && C.movs) || [], L = ["Avisos por lista:"];
+  for (const n of [...new Set(hist.map(a => a.lista))]) { const a = hist.filter(x => x.lista === n), c = k => a.filter(x => x.fin === k).length; L.push(`- ${n}: ${a.length} ${a.length === 1 ? "vez" : "veces"} · TP ${c("TP")} · SL ${c("SL")} · en curso ${c("")}`); }
+  if (!hist.length) L.push("- ninguna lista se cumplió");
+  L.push(`Movimientos de más de ${COB_PTS} pts en 5 min sin cobertura: ${movs.length}`);
+  for (const m of movs) L.push(`- ${cobHora(m.t)} NY · ${m.que || ""} · regla propuesta: ${m.regla || "ninguna"}`);
+  return L.join("\n");
+}
+function cobHtml(C, res, G) {
+  const amb = "margin:6px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b;overflow-wrap:anywhere", bt = 'type="button" style="cursor:pointer;margin:4px 6px 0 0"', m = C.mov;
+  const aviso = C.sin ? `<div class="cob-aviso" role="alert" style="${amb}"><b>Sin cobertura</b> · ${regEsc(cobQue(C.sin, res.med))}<ul style="margin:4px 0 0;padding-left:16px">${cobDiag(res).map(d => `<li><b>${regEsc(d.lista)}</b>: ${regEsc(d.texto)}</li>`).join("") || "<li>No tienes listas activas.</li>"}</ul><button ${bt} data-cob-proponer>Proponer regla</button></div>`
+    : m ? `<p class="dim" style="margin:6px 0;overflow-wrap:anywhere">Último movimiento sin cobertura, ${cobHora(m.t)} NY: ${regEsc(m.que || "")} <button ${bt} data-cob-proponer>Proponer regla</button></p>` : "";
+  const prop = C.prop || C.err ? `<label style="display:flex;flex-direction:column;font-size:11px;margin:6px 0">Regla propuesta: revísala y ajusta los números. No se guarda sola.<textarea data-cob-texto rows="3" style="width:100%;background:#14130f;color:inherit;border:1px solid #2c2a22;font:inherit;padding:5px">${regEsc(C.prop)}</textarea></label><button ${bt} data-cob-guardar>Guardar como lista</button><button ${bt} data-cob-descartar>Descartar</button>${C.err ? `<p role="status" style="margin:4px 0;color:#ff4b45">${regEsc(C.err)}</p>` : ""}` : "";
+  return `${aviso}${prop}<div><button ${bt} data-cob-resumen>${C.ver ? "Ocultar resumen" : "Resumen de sesión"}</button></div>${C.ver ? `<pre style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px">${regEsc(cobResumen(G, C))}</pre>` : ""}`;
+}
+// Botones del aviso. est() devuelve { C, G, res } del momento; get/set y getCfg/setCfg son los mismos del escáner. Nada se guarda sin tu clic.
+function cobWire(root, est, get, set, getCfg, setCfg, pintar) {
+  root.addEventListener("input", e => { if (e.target.closest("[data-cob-texto]")) { const { C } = est(); C.prop = e.target.value; if (C.mov) C.mov.regla = C.prop; } });
+  root.addEventListener("click", e => { const { C, G, res } = est(), q = s => e.target.closest(s);
+    if (q("[data-cob-proponer]")) { C.prop = C.sin ? cobPropuesta(C.sin, res.med) : cobPropuesta(C.mov.pts, C.mov.med || res.med); C.err = C.prop ? "" : "Aún no hay datos para proponer una regla."; if (C.mov) C.mov.regla = C.prop; }
+    else if (q("[data-cob-descartar]")) { C.prop = C.err = ""; }
+    else if (q("[data-cob-resumen]")) { C.ver = !C.ver; if (C.ver && typeof console !== "undefined") console.log(cobResumen(G, C)); }
+    else if (q("[data-cob-guardar]")) { const lista = "Propuesta " + cobHora(Date.now()), nuevas = cobParse(C.prop, lista), todas = nuevas && regNorm([...get(), ...nuevas]);
+      if (!nuevas) C.err = "No entiendo alguna condición. Formato: «Delta del minuto >= 20 AND CVD > 0».";
+      else if (todas.length < regNorm(get()).length + nuevas.length) C.err = "Máximo 30 reglas: borra alguna antes de guardar.";
+      else { set(todas); setCfg({ ...getCfg(), [lista]: { ...regCfg(getCfg(), lista), t: Date.now() } }); C.prop = C.err = ""; } }
+    else return;
+    if (q("[data-cob-texto]")) return; e.target.blur && e.target.blur(); pintar(); });
 }
 
 let REPLAY = /*REPLAY*/{};
@@ -4074,7 +4203,11 @@ function simRisk() {
 function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
-function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; regPon(o, regResultHtml(regEval(store.get("nq2.reglas", []), regMedidas(simBars().slice(0, SIM.i + 1), SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {})))); }
+// Seguimiento de avisos y modo «sin cobertura»: se reinician al cambiar de práctica. En vivo el reloj es el real; en repetición, una vela = un minuto.
+let regG = null, regC = null, regDe = null, regRes = null;
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; if (regDe !== SIM) { regDe = SIM; regG = regSegNuevo(); regC = cobNuevo(); }
+  const bars = simBars().slice(0, SIM.i + 1), t = SIM.live ? Date.now() : bars.length * 60000; regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
+  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);
@@ -4124,12 +4257,13 @@ function sim() {
   ${vivoHtml()}
   <div id="sim-rep" class="box sim-rep" hidden></div>
   <div id="sim-flow" style="margin-bottom:14px"></div>
-  <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
+  <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div><div id="cob-out"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
   ${stratHtml()}
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
   regWire(el("sim-reglas"), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), regPintar, () => store.get("nq2.reglasCfg", {}), v => store.set("nq2.reglasCfg", v));
+  cobWire(el("sim-reglas"), () => ({ C: regC, G: regG, res: regRes }), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), () => store.get("nq2.reglasCfg", {}), v => store.set("nq2.reglasCfg", v), regPintar);
   const checks = el("sim-condition-checks"), editor = el("sim-condition-editor");
   checks.addEventListener("change", event => {
     const box = event.target.closest("[data-cond]");

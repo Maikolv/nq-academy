@@ -19,6 +19,8 @@ namespace NqAcademy
         readonly Func<List<string>> historial, libro;
         readonly Action<string> aviso;
         readonly Timer reloj;
+        readonly Semaphore turno; // un solo emisor por puerto y símbolo en todo el equipo: la estrategia y el indicador no envían a la vez
+        bool dueno;
         int ocupado, fallos;
         bool conectado, parado;
         DateTime esperar = DateTime.MinValue;
@@ -29,6 +31,7 @@ namespace NqAcademy
             url = "http://127.0.0.1:" + puerto.ToString(CultureInfo.InvariantCulture) + "/push";
             this.simbolo = simbolo; this.contrato = Contrato(contrato); this.historial = historial; this.libro = libro; this.aviso = aviso;
             http = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+            turno = new Semaphore(1, 1, "NqAcademyPuente-" + puerto.ToString(CultureInfo.InvariantCulture) + "-" + simbolo);
             reloj = new Timer(Pulso, null, cadaMs, cadaMs);
         }
 
@@ -69,6 +72,7 @@ namespace NqAcademy
             if (parado || DateTime.UtcNow < esperar || Interlocked.Exchange(ref ocupado, 1) == 1) return;
             try
             {
+                if (!dueno && !(dueno = turno.WaitOne(0))) return; // ya envía otro; si se detiene, este toma el relevo
                 if (!conectado)
                 {
                     // Al conectar o reconectar, el historial ya incluye lo ocurrido durante el corte: las operaciones en cola se descartan para no contarlas dos veces.
@@ -99,6 +103,6 @@ namespace NqAcademy
             using (var cuerpo = new StringContent(string.Join("\n", lineas), Encoding.UTF8, "text/plain"))
             using (HttpResponseMessage r = http.PostAsync(url, cuerpo).GetAwaiter().GetResult()) r.EnsureSuccessStatusCode();
         }
-        public void Dispose() { parado = true; reloj.Dispose(); http.Dispose(); }
+        public void Dispose() { parado = true; reloj.Dispose(); http.Dispose(); if (dueno) { dueno = false; try { turno.Release(); } catch (SemaphoreFullException) { } } turno.Dispose(); }
     }
 }

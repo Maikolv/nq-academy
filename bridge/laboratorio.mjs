@@ -12,13 +12,13 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const VENTANAS = [1, 5, 15]; // minutos
 const MAXV = 15 * 60000;
 // Las mismas funciones que usan la página y la extensión: una sola fuente para medidas, reglas y profundidad.
-export const cargaReglas = () => vm.runInNewContext(fs.readFileSync(path.join(REPO, 'src/reglas.js'), 'utf8') + '\n({ regEval, regMedidas, regNorm, regCfg, regNiveles, REG_PLANTILLAS, REG_PLANTILLAS_CFG, libNuevo, libTrade, libBook, libMedidas })');
+export const cargaReglas = () => vm.runInNewContext(fs.readFileSync(path.join(REPO, 'src/reglas.js'), 'utf8') + '\n' + fs.readFileSync(path.join(REPO, 'src/cobertura.js'), 'utf8') + '\n({ regEval, regMedidas, regNorm, regCfg, regNiveles, REG_PLANTILLAS, REG_PLANTILLAS_CFG, libNuevo, libTrade, libBook, libMedidas, cobNuevo, cobPaso, cobResumen })', { Intl });
 const fNY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const nyMin = ms => { const [h, m] = fNY.format(new Date(ms)).split(':'); return +h * 60 + +m; };
 const horaNY = ms => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(ms));
 
 export function labNuevo(R, reglas, cfg, sym = 'MNQ') {
-  return { R, reglas: R.regNorm(reglas), cfg: cfg || {}, sym, bars: [], flow: { cvd: 0, mDelta: 0, mTs: 0 }, book: null, lib: R.libNuevo(), seg: 0, llenas: {}, ult: {}, abiertas: [], filas: [] };
+  return { R, reglas: R.regNorm(reglas), cfg: cfg || {}, sym, bars: [], flow: { cvd: 0, mDelta: 0, mTs: 0 }, book: null, lib: R.libNuevo(), seg: 0, llenas: {}, ult: {}, abiertas: [], filas: [], cob: { ...R.cobNuevo(), auto: true } };
 }
 // Un evento de la grabación. Primero actualiza lo ya abierto con el precio nuevo; después evalúa las listas, una vez por segundo.
 export function labEvento(S, e) {
@@ -42,6 +42,7 @@ export function labEvento(S, e) {
   } else return;
   const seg = Math.floor(t / 1000); if (seg === S.seg || !S.bars.length) return; S.seg = seg;
   const med = S.R.regMedidas(S.bars, S.flow, S.book), res = S.R.regEval(S.reglas, med, S.cfg);
+  S.R.cobPaso(S.cob, res, S.bars, t); // movimiento de más de 30 puntos en 5 minutos sin ninguna lista cumplida
   for (const n of Object.keys(res.listas)) { const l = res.listas[n], llena = l.si === l.total;
     // Cuenta al pasar de «no se cumple» a «se cumple», y como mucho una vez por minuto por lista.
     if (llena && !S.llenas[n] && t - (S.ult[n] || 0) >= 60000) { const c = S.R.regCfg(S.cfg, n), nv = S.R.regNiveles(med.precio, c);
@@ -50,7 +51,8 @@ export function labEvento(S, e) {
     S.llenas[n] = llena; }
 }
 const n2 = x => (Math.round(x * 100) / 100).toLocaleString('en-US');
-export function labInforme(filas, archivos, sym) {
+export function labInforme(filas, archivos, sym, sin = []) {
+
   const listas = [...new Set(filas.map(f => f.lista))], media = (a, k, v) => a.length ? n2(a.reduce((x, f) => x + f[k][v], 0) / a.length) : '—';
   return `# Resultados de las plantillas del escáner · ${sym}
 
@@ -70,6 +72,18 @@ ${listas.map(l => { const a = filas.filter(f => f.lista === l), c = k => a.filte
 | Lista | Hora NY | Entrada | SL | TP | Favor 1 | Contra 1 | Favor 5 | Contra 5 | Favor 15 | Contra 15 | Primero |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 ${filas.map(f => `| ${f.lista} | ${horaNY(f.t)} | ${n2(f.entrada)} | ${n2(f.sl)} | ${n2(f.tp)} | ${VENTANAS.map(v => `${n2(f.fav[v])} | ${n2(f.con[v])}`).join(' | ')} | ${f.primero || '—'} |`).join('\n')}
+
+## Movimientos sin cobertura
+
+Movimientos de más de 30 puntos en 5 minutos en los que ninguna lista se cumplió. La «regla propuesta» describe lo que medía el escáner en ese momento; es un borrador para ajustar y volver a medir aquí, no una recomendación.
+
+| Día | Movimientos sin cobertura |
+|---|---|
+${archivos.map(a => `| ${path.basename(a)} | ${sin.filter(m => m.dia === path.basename(a)).length} |`).join('\n')}
+
+| Día | Hora NY | Puntos | Qué medía el escáner | Regla propuesta |
+|---|---|---|---|---|
+${sin.map(m => `| ${m.dia} | ${horaNY(m.t)} | ${n2(m.pts)} | ${m.que || ''} | ${m.regla || '—'} |`).join('\n')}
 `;
 }
 async function main() {
@@ -77,11 +91,12 @@ async function main() {
   if (!archivos.length) { console.error('Uso: node bridge/laboratorio.mjs <grabación.jsonl> [más.jsonl] [--simbolo MNQ] [--reglas reglas.json] [--salida archivo.md]'); process.exit(1); }
   const salida = path.resolve(opt('--salida') || 'C:\\datos-locales\\resultados-plantillas.md');
   if (!path.relative(REPO, salida).startsWith('..')) { console.error('El informe lleva datos de CME: no se guarda dentro del repositorio. Usa C:\\datos-locales.'); process.exit(1); }
-  const R = cargaReglas(), propio = opt('--reglas') ? JSON.parse(fs.readFileSync(opt('--reglas'), 'utf8')) : null, sym = opt('--simbolo') || 'MNQ', filas = [];
+  const R = cargaReglas(), propio = opt('--reglas') ? JSON.parse(fs.readFileSync(opt('--reglas'), 'utf8')) : null, sym = opt('--simbolo') || 'MNQ', filas = [], sin = [];
   for (const a of archivos) { const S = labNuevo(R, propio ? propio.reglas : R.REG_PLANTILLAS, propio ? propio.cfg : R.REG_PLANTILLAS_CFG, sym);
     for await (const l of readline.createInterface({ input: fs.createReadStream(a) })) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; } labEvento(S, e); }
-    filas.push(...S.filas); }
-  fs.writeFileSync(salida, labInforme(filas, archivos, sym));
+    filas.push(...S.filas); sin.push(...S.cob.movs.map(m => ({ ...m, dia: path.basename(a) }))); }
+  fs.writeFileSync(salida, labInforme(filas, archivos, sym, sin));
+  console.log(R.cobResumen({ hist: filas.map(f => ({ lista: f.lista, fin: f.primero })) }, { movs: sin }));
   console.log(`${filas.length} veces se cumplió alguna lista. Informe: ${salida}`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) main();

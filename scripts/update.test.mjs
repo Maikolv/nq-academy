@@ -1520,3 +1520,84 @@ test('Laboratorio: entrada, SL, TP y máximos a favor y en contra a 1, 5 y 15 mi
   labEvento(S2, { type: 'trade', symbol: 'NQ', price: 1, size: 1, side: 'S', time: B + 9500 }); assert.equal(S2.filas[0].fav[1], 21, 'otro contrato no cuenta');
   assert.ok(labInforme(S.filas, ['x.jsonl'], 'MNQ').includes('| L | 1 | 0 | 0 | 1 |'));
 });
+
+const escaner = () => vm.runInNewContext(['reglas', 'cobertura'].map(f => fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n') + '\n({ regNorm, regEval, regResultHtml, regConPlantillas, regMerge, regSync, regSegNuevo, regSeguir, cobMov, cobNuevo, cobPaso, cobQue, cobDiag, cobPropuesta, cobParse, cobResumen, cobHtml })', { Intl });
+test('Escáner: «mayor o igual» y «menor o igual» son comparaciones reales y la plantilla vieja «icebergs > 4» se migra sola a «≥ 5»', () => {
+  const R = escaner(), r = (op, v) => R.regEval([{ id: 'a', lista: 'L', m: 'ice', op, v }], { ice: 5 }).rows[0].ok;
+  assert.deepEqual([r('>=', 5), r('>', 5), r('<=', 5), r('<', 5), r('>=', 6), r('<=', 4)], [true, false, true, false, false, false]);
+  assert.equal(R.regNorm([{ id: 'a', lista: 'L', m: 'ice', op: '=>', v: 5 }]).length, 0, 'comparación desconocida no pasa');
+  const vieja = R.regNorm([{ id: 'pl0', lista: 'Reversión en mínimo', m: 'ice', op: '>', v: 4 }, { id: 'x', lista: 'Mía', m: 'ice', op: '>', v: 4 }]);
+  assert.deepEqual(vieja.map(x => x.op + x.v), ['>=5', '>4'], 'solo la plantilla, no tus reglas');
+  assert.equal(R.regConPlantillas([])[0].op, '>='); assert.ok(R.regResultHtml(R.regEval(vieja, { ice: 5 })).includes('Posibles icebergs en 5 minutos ≥ 5'));
+});
+test('Sincronización de reglas: por lista gana el cambio más reciente, el borrado viaja y no se sube si nada cambió', async () => {
+  const R = escaner(), J = x => JSON.parse(JSON.stringify(x)), r = (id, lista, v) => ({ id, lista, nombre: '', m: 'precio', op: '>', v });
+  const aqui = { reglas: [r('a1', 'A', 1), r('b1', 'B', 1), r('s1', 'Solo aquí', 1)], cfg: { A: { sl: 10, tp: 20, dir: 1, t: 200 }, B: { sl: 5, tp: 5, dir: 1, t: 100 }, 'Borrada aquí': { sl: 25, tp: 25, dir: 1, t: 300 } } };
+  const perfil = { reglas: [r('a0', 'A', 0), r('b2', 'B', 2), r('x1', 'Borrada aquí', 1), r('p1', 'Solo perfil', 1)], cfg: { A: { sl: 1, tp: 1, dir: 1, t: 150 }, B: { sl: 7, tp: 9, dir: -1, t: 400 }, 'Borrada aquí': { sl: 25, tp: 25, dir: 1, t: 250 } } };
+  const m = J(R.regMerge(aqui, perfil));
+  assert.deepEqual(m.reglas.map(x => x.id).sort(), ['a1', 'b2', 'p1', 's1'], 'A de aquí (más nueva), B del perfil, la borrada no vuelve, las que solo existen en un lado se conservan');
+  assert.deepEqual([m.cfg.A.sl, m.cfg.B.tp, m.cfg.B.dir, m.cfg['Borrada aquí'].t], [10, 9, -1, 300]);
+  assert.deepEqual(J(R.regMerge(perfil, aqui)).reglas.map(x => x.id).sort(), ['a1', 'b2', 'p1', 's1'], 'da igual quién combine');
+  const llamadas = [], nube = { data: { 'nq.done': { vp: true }, 'nq2.reglas': perfil.reglas, 'nq2.reglasCfg': perfil.cfg } };
+  const call = async (fn, b) => { llamadas.push(fn); if (fn === 'save_progress') nube.data = J(b.p_data); return fn === 'load_progress' ? J(nube) : 'T'; };
+  const uno = J(await R.regSync(call, 'ABCDEFGH23456789', aqui)); assert.deepEqual(llamadas, ['load_progress', 'save_progress']);
+  assert.deepEqual(nube.data['nq.done'], { vp: true }, 'el resto del perfil no se toca'); assert.equal(nube.data['nq2.reglas'].length, 4);
+  await R.regSync(call, 'ABCDEFGH23456789', uno); assert.equal(llamadas.length, 3, 'segundo equipo ya al día: solo lee');
+  await assert.rejects(R.regSync(async () => null, 'ABCDEFGH23456789', aqui), /perfil/, 'un código sin perfil no crea nada');
+});
+test('Aviso: la entrada queda fija y muestra el resultado en curso hasta tocar SL o TP', () => {
+  const R = escaner(), reglas = [{ id: 'a', lista: 'L', m: 'delta', op: '>', v: 0 }], cfg = { L: { sl: 5, tp: 10, dir: 1 } }, G = R.regSegNuevo();
+  const paso = (precio, delta, t) => { const res = R.regEval(reglas, { precio, delta }, cfg), nuevo = R.regSeguir(G, res, t); return [nuevo, R.regResultHtml(res, G)]; };
+  assert.equal(paso(100, -1, 0)[1].includes('role="alert"'), false);
+  let [nuevo, h] = paso(100, 5, 1000); assert.equal(nuevo, true); assert.ok(h.includes('entrada 100 · SL 95 · TP 110') && h.includes('En curso: 0 pts desde entrada'));
+  [nuevo, h] = paso(104.5, -3, 2000); assert.equal(nuevo, false); assert.ok(h.includes('entrada 100 ·') && h.includes('En curso: +4.5 pts desde entrada'), 'sigue aunque la lista deje de cumplirse');
+  assert.ok(paso(97, 5, 3000)[1].includes('En curso: −3 pts desde entrada')); assert.equal(G.hist.length, 1, 'no se abre otro encima');
+  assert.ok(paso(111, 5, 4000)[1].includes('Tocó TP: +11 pts')); assert.equal(paso(111, -1, 70000)[1].includes('role="alert"'), false, 'un minuto después se retira');
+  assert.equal(paso(120, 5, 80000)[0], true); assert.deepEqual([...G.hist.map(a => a.fin)], ['TP', '']);
+  const B = R.regSegNuevo(), abajo = p => { const res = R.regEval(reglas, { precio: p, delta: 1 }, { L: { sl: 5, tp: 10, dir: -1 } }); R.regSeguir(B, res, 0); }; abajo(100); abajo(106); assert.equal(B.hist[0].fin, 'SL', 'objetivo abajo: subir 6 toca el SL');
+});
+test('Sin cobertura: detecta el movimiento de más de 30 puntos en 5 minutos solo si ninguna lista se cumplió, y lo diagnostica condición por condición', () => {
+  const R = escaner(), T = 1797500000000, vela = (i, o, c) => { const b = [i, o, Math.max(o, c), Math.min(o, c), c, 10]; b.ts = T + i * 60000; return b; };
+  const quieto = [0, 1, 2, 3, 4, 5].map(i => vela(i, 100, 100)), caida = [...quieto, vela(6, 100, 90), vela(7, 90, 80), vela(8, 80, 69)];
+  assert.equal(R.cobMov(quieto), 0); assert.equal(R.cobMov(caida), -31); assert.ok(Number.isNaN(R.cobMov([]))); assert.equal(R.cobMov([vela(0, 100, 100), vela(30, 100, 140)]), 40, 'un hueco de media hora no cuenta como 5 minutos');
+  assert.equal(R.cobMov([[0, 100, 0, 0, 100, 1], [1, 100, 0, 0, 100, 1], [2, 100, 0, 0, 100, 1], [3, 100, 0, 0, 100, 1], [4, 100, 0, 0, 100, 1], [5, 100, 0, 0, 100, 1], [6, 100, 0, 0, 60, 1]]), -40, 'velas sin hora: las 5 últimas');
+  const reglas = [{ id: 'a', lista: 'Reversión', m: 'ice', op: '>=', v: 5 }, { id: 'b', lista: 'Reversión', m: 'delta', op: '>', v: 0 }, { id: 'c', lista: 'Reversión', m: 'dMin', op: '<', v: 10 }];
+  const med = { precio: 69, ice: 1, delta: 12, dMin: 27, cvd: -300, libro: -12.4, retC: 20, retV: 3, rvol: 1.83, vwap: -40 }, res = R.regEval(reglas, med), C = R.cobNuevo(), t = T + 9 * 60000;
+  assert.equal(R.cobPaso(C, res, quieto, t), null); assert.equal(C.sin, 0);
+  const mov = R.cobPaso(C, res, caida, t); assert.ok(mov); assert.equal(C.sin, -31); assert.equal(R.cobPaso(C, res, caida, t + 1000), null, 'el mismo tramo no se cuenta dos veces'); assert.equal(C.movs.length, 1);
+  R.cobPaso(C, res, caida, t + 301000); assert.equal(C.movs.length, 2, 'si sigue cinco minutos después, es otro');
+  assert.equal(mov.que, 'caída de 31 pts en 5 min · delta del minuto +12 · CVD −300 · libro −12 % · retiradas en compra 20 · retiradas en venta 3 · posibles icebergs 1 · volumen relativo 1.83');
+  assert.equal(R.cobDiag(res)[0].texto, 'Posibles icebergs en 5 minutos: 1, tu regla pide ≥ 5 ✗; Delta del minuto: 12, tu regla pide > 0 ✓; Precio − mínimo de la sesión (puntos): 27, tu regla pide < 10 ✗');
+  const D = R.cobNuevo(), llena = R.regEval([{ id: 'z', lista: 'Z', m: 'delta', op: '>', v: 0 }], med);
+  R.cobPaso(D, llena, caida, t); assert.equal(D.movs.length, 0, 'con una lista cumplida hay cobertura'); R.cobPaso(D, res, caida, t + 60000); assert.equal(D.movs.length, 0, 'y sigue habiéndola durante esos 5 minutos'); R.cobPaso(D, res, caida, t + 301000); assert.equal(D.movs.length, 1);
+  const h = R.cobHtml(C, res, R.regSegNuevo()); assert.ok(h.includes('<b>Sin cobertura</b>') && h.includes('data-cob-proponer') && h.includes('<b>Reversión</b>: Posibles icebergs'));
+  assert.doesNotMatch(h + mov.que, /compra ya|vende|deberías|entra |sal /i, 'solo describe');
+});
+test('Sin cobertura: la regla propuesta usa los nombres del escáner, se puede leer de vuelta y el resumen cuenta avisos y movimientos', () => {
+  const R = escaner(), J = x => JSON.parse(JSON.stringify(x)), med = { precio: 69, ice: 1, delta: -52, cvd: -300, libro: -12.4, retC: 15, retV: 0, rvol: 1.83, vwap: -40 };
+  const p = R.cobPropuesta(-31, med);
+  assert.equal(p, 'Delta del minuto <= -52 AND CVD desde que conectaste < 0 AND Desequilibrio del libro (%) <= -12 AND Volumen relativo (minuto ÷ media de 20) >= 1.83 AND Retiradas en compra, último minuto (contratos) >= 15 AND Posibles icebergs en 5 minutos >= 1 AND Precio − VWAP (puntos) < 0');
+  assert.deepEqual(J(R.cobParse(p, 'Propuesta')).map(r => [r.lista, r.m, r.op, r.v]), [['Propuesta', 'delta', '<=', -52], ['Propuesta', 'cvd', '<', 0], ['Propuesta', 'libro', '<=', -12], ['Propuesta', 'rvol', '>=', 1.83], ['Propuesta', 'retC', '>=', 15], ['Propuesta', 'ice', '>=', 1], ['Propuesta', 'vwap', '<', 0]]);
+  assert.deepEqual(J(R.cobParse('Posibles icebergs en 5 minutos > 4 and delta del minuto ≥ 0 Y Retiradas en compra, último minuto > 1,500', 'X')).map(r => r.m + r.op + r.v), ['ice>4', 'delta>=0', 'retC>1500'], 'acepta el nombre sin paréntesis, minúsculas y comas de millar');
+  assert.equal(R.cobParse('Algo raro > 3', 'X'), null); assert.equal(R.cobParse('Delta del minuto > mucho', 'X'), null); assert.equal(R.cobParse('', 'X'), null);
+  assert.equal(R.cobPropuesta(40, { precio: 100 }), 'Precio > 100', 'sin flujo ni libro solo queda el precio');
+  const G = { hist: [{ lista: 'A', fin: 'TP' }, { lista: 'A', fin: 'SL' }, { lista: 'A', fin: '' }, { lista: 'B', fin: '' }] }, C = { movs: [{ t: 1797500000000, que: 'caída de 31 pts en 5 min', regla: p }, { t: 1797500600000, que: 'subida de 40 pts en 5 min', regla: '' }] };
+  const s = R.cobResumen(G, C).split('\n');
+  assert.deepEqual(s.slice(0, 4), ['Avisos por lista:', '- A: 3 veces · TP 1 · SL 1 · en curso 1', '- B: 1 vez · TP 0 · SL 0 · en curso 1', 'Movimientos de más de 30 pts en 5 min sin cobertura: 2']);
+  assert.ok(s[4].endsWith('regla propuesta: ' + p) && s[5].endsWith('regla propuesta: ninguna')); assert.ok(R.cobResumen(R.regSegNuevo(), R.cobNuevo()).includes('ninguna lista se cumplió'));
+});
+test('Laboratorio: cuenta por día los movimientos sin cobertura y los lleva al informe con su regla propuesta', async () => {
+  const { cargaReglas, labNuevo, labEvento, labInforme } = await import('../bridge/laboratorio.mjs');
+  const R = cargaReglas(), B = 1797500000000, S = labNuevo(R, [{ id: 'a', lista: 'Nunca', m: 'precio', op: '<', v: 1 }], {});
+  for (let i = 0; i < 9; i++) for (const s of [0, 30]) labEvento(S, { type: 'trade', symbol: 'MNQ', price: i < 6 ? 100 : 100 - (i - 5) * 11, size: 1, side: 'A', time: B + i * 60000 + s * 1000 });
+  assert.equal(S.cob.movs.length, 1); assert.ok(S.cob.movs[0].pts < -30); assert.match(S.cob.movs[0].regla, /^Delta del minuto <= -\d+ AND CVD desde que conectaste < 0/);
+  const inf = labInforme([], ['eventos-2026-12-17.jsonl'], 'MNQ', S.cob.movs.map(m => ({ ...m, dia: 'eventos-2026-12-17.jsonl' })));
+  assert.ok(inf.includes('| eventos-2026-12-17.jsonl | 1 |') && inf.includes('caída de ') && inf.includes('Delta del minuto <= -'));
+});
+test('Indicador puente de Quantower: arranca con el gráfico, solo lee y comparte turno con la estrategia para no enviar doble', () => {
+  const rd = f => fs.readFileSync(new URL('../bridge/quantower/' + f, import.meta.url), 'utf8'), ind = rd('PuenteInd.cs'), env = rd('Envio.cs');
+  assert.match(ind, /class NqaPuente : Indicator/); assert.match(ind, /new Envio\(Puerto, simbolo, sym\.Name, Historial, LibroActual/);
+  assert.doesNotMatch(ind, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders|https?:/);
+  assert.match(env, /new Semaphore\(1, 1, "NqAcademyPuente-"/); assert.match(env, /if \(!dueno && !\(dueno = turno\.WaitOne\(0\)\)\) return;/); assert.match(env, /turno\.Release\(\)/);
+  assert.match(rd('instalar.ps1'), /Indicadores\.cs" "\$PSScriptRoot\\Envio\.cs" "\$PSScriptRoot\\PuenteInd\.cs"/);
+});

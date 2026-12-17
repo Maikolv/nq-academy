@@ -451,7 +451,11 @@ function simRisk() {
 function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
-function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; regPon(o, regResultHtml(regEval(store.get("nq2.reglas", []), regMedidas(simBars().slice(0, SIM.i + 1), SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {})))); }
+// Seguimiento de avisos y modo «sin cobertura»: se reinician al cambiar de práctica. En vivo el reloj es el real; en repetición, una vela = un minuto.
+let regG = null, regC = null, regDe = null, regRes = null;
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; if (regDe !== SIM) { regDe = SIM; regG = regSegNuevo(); regC = cobNuevo(); }
+  const bars = simBars().slice(0, SIM.i + 1), t = SIM.live ? Date.now() : bars.length * 60000; regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
+  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);
@@ -501,12 +505,13 @@ function sim() {
   ${vivoHtml()}
   <div id="sim-rep" class="box sim-rep" hidden></div>
   <div id="sim-flow" style="margin-bottom:14px"></div>
-  <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
+  <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div><div id="cob-out"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
   ${stratHtml()}
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
   regWire(el("sim-reglas"), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), regPintar, () => store.get("nq2.reglasCfg", {}), v => store.set("nq2.reglasCfg", v));
+  cobWire(el("sim-reglas"), () => ({ C: regC, G: regG, res: regRes }), () => store.get("nq2.reglas", []), v => store.set("nq2.reglas", v), () => store.get("nq2.reglasCfg", {}), v => store.set("nq2.reglasCfg", v), regPintar);
   const checks = el("sim-condition-checks"), editor = el("sim-condition-editor");
   checks.addEventListener("change", event => {
     const box = event.target.closest("[data-cond]");

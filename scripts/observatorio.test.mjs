@@ -169,4 +169,8 @@ test('Extensión de Chrome: usa el mismo escáner, solo lee el puente local y el
   const panel = rd('extension/panel.js') + rd('extension/background.js');
   assert.deepEqual([...panel.matchAll(/(?:wss?|https?):\/\/[^"\s`]*/g)].map(m => m[0]), ['ws://127.0.0.1:8765']);
   assert.doesNotMatch(panel, /fetch\(|XMLHttpRequest|order|account/i);
+  // Lo único que sale del equipo son tus reglas hacia tu perfil, con la misma dirección y clave publicable que usa la página.
+  assert.equal(rd('extension/cobertura.js'), rd('src/cobertura.js').replace(/\r\n/g, '\n')); const base = rd('extension/sync-base.js');
+  assert.ok(rd('src/sync.js').replace(/\r\n/g, '\n').includes(base.slice(base.indexOf('const SYNC_URL')))); assert.deepEqual([...base.matchAll(/(?:wss?|https?):\/\/[^"\s`]*/g)].map(m => new URL(m[0]).host), ['lndfsdcndjfyywchiztw.supabase.co']);
+  assert.doesNotMatch(base + rd('extension/cobertura.js'), /service_role|sb_secret_|XMLHttpRequest|PlaceOrder|account/i); assert.match(rd('extension/panel.html'), /id="perfil" type="password"/);
 });
