@@ -8,7 +8,7 @@ function pintar() {
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
   $("reg-out").innerHTML = regResultHtml(regEval(reglas, m));
   const viejo = Date.now() - vivoAt > 20000;
-  $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? "Puente abierto, sin operaciones recientes." : "En vivo · puente local";
+  $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "Puente abierto, esperando la primera operación.") : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";
 }
 function conectar() {
