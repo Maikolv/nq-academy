@@ -15,14 +15,18 @@ const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // dir
 function syncData() { return backupMake(localStorage, "").data; } // backupMake ya deja fuera el código
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
-  await syncReglas(s.code).catch(() => {}); // sin red aquí, falla también la subida de abajo y se reintenta
-  const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
+  // Una sola llamada: el servidor guarda solo si nadie más guardó desde s.at. Si otro equipo guardó, devuelve lo suyo sin escribir;
+  // aquí se combinan las reglas y los avisos y se reintenta una vez con su sello.
+  let r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: s.at || null });
+  if (r && r.conflicto) { syncReglas(r.data); r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: r.updated_at }); }
+  if (!r || r.conflicto) throw new Error("otro equipo está guardando");
+  syncSet({ code: s.code, at: r.updated_at, dirty: false }); return true;
 }
-// Las reglas del escáner se combinan lista por lista antes de subir: así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
-async function syncReglas(code) {
-  const r = await syncPull(code); if (!r) return;
-  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: r.data["nq2.reglas"], cfg: r.data["nq2.reglasCfg"] });
+// Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
+function syncReglas(d) {
+  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: d && d["nq2.reglas"], cfg: d && d["nq2.reglasCfg"] }), av = regAvisosUnir(store.get("nq2.avisos", []), d && d["nq2.avisos"]);
   if (m.reglas.length || Object.keys(m.cfg).length) { localStorage.setItem("nq2.reglas", JSON.stringify(m.reglas)); localStorage.setItem("nq2.reglasCfg", JSON.stringify(m.cfg)); }
+  if (av.length) localStorage.setItem("nq2.avisos", JSON.stringify(av));
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
 // Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,

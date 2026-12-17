@@ -1521,7 +1521,7 @@ test('Laboratorio: entrada, SL, TP y máximos a favor y en contra a 1, 5 y 15 mi
   assert.ok(labInforme(S.filas, ['x.jsonl'], 'MNQ').includes('| L | 1 | 0 | 0 | 1 |'));
 });
 
-const escaner = () => vm.runInNewContext(['reglas', 'cobertura'].map(f => fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n') + '\n({ regNorm, regEval, regResultHtml, regConPlantillas, regMerge, regSync, regSegNuevo, regSeguir, cobMov, cobNuevo, cobPaso, cobQue, cobDiag, cobPropuesta, cobParse, cobResumen, cobHtml })', { Intl });
+const escaner = () => vm.runInNewContext(['reglas', 'cobertura'].map(f => fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n') + '\n({ regNorm, regEval, regResultHtml, regConPlantillas, regMerge, regSync, regSegNuevo, regSeguir, regAvisosUnir, regSegSuma, regFirma, cobTiempo, cobAuto, cobHora, cobMov, cobNuevo, cobPaso, cobQue, cobDiag, cobPropuesta, cobParse, cobResumen, cobHtml })', { Intl });
 test('Escáner: «mayor o igual» y «menor o igual» son comparaciones reales y la plantilla vieja «icebergs > 4» se migra sola a «≥ 5»', () => {
   const R = escaner(), r = (op, v) => R.regEval([{ id: 'a', lista: 'L', m: 'ice', op, v }], { ice: 5 }).rows[0].ok;
   assert.deepEqual([r('>=', 5), r('>', 5), r('<=', 5), r('<', 5), r('>=', 6), r('<=', 4)], [true, false, true, false, false, false]);
@@ -1600,4 +1600,51 @@ test('Indicador puente de Quantower: arranca con el gráfico, solo lee y compart
   assert.doesNotMatch(ind, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders|https?:/);
   assert.match(env, /new Semaphore\(1, 1, "NqAcademyPuente-"/); assert.match(env, /if \(!dueno && !\(dueno = turno\.WaitOne\(0\)\)\) return;/); assert.match(env, /turno\.Release\(\)/);
   assert.match(rd('instalar.ps1'), /Indicadores\.cs" "\$PSScriptRoot\\Envio\.cs" "\$PSScriptRoot\\PuenteInd\.cs"/);
+});
+test('Historial de avisos: sobrevive al cierre, se une sin repetir entre equipos y al abrir vuelven solo los de hoy', async () => {
+  const R = escaner(), J = x => JSON.parse(JSON.stringify(x)), hoy = new Date(2026, 11, 17, 10, 0).getTime(), ayer = hoy - 86400000;
+  const a = (lista, t, fin, pts = 0) => ({ lista, t, entrada: 100, sl: 95, tp: 110, dir: 1, slPts: 5, tpPts: 10, pts, fin, tFin: fin ? t + 60000 : 0 });
+  const u = J(R.regAvisosUnir([a('A', hoy, ''), a('B', ayer, 'SL', -5), { lista: 'Rota', t: 'x' }, { lista: '<b>x</b>', t: hoy + 5, entrada: 1, fin: '<img>' }], [a('A', hoy, 'TP', 11), a('C', hoy + 1000, '')]));
+  assert.deepEqual(u.map(x => [x.lista, x.fin]), [['B', 'SL'], ['A', 'TP'], ['<b>x</b>', ''], ['C', '']], 'el mismo aviso una vez, con su resultado; lo roto fuera; un resultado raro se descarta');
+  assert.equal(R.regAvisosUnir(Array.from({ length: 260 }, (_, i) => a('L', hoy + i, '')), []).length, 200);
+  const G = R.regSegSuma(R.regSegNuevo(), [a('B', ayer, 'SL'), a('A', hoy - 3600000, ''), a('C', hoy - 60000, ''), a('D', hoy - 120000, 'TP', 10)], hoy);
+  assert.deepEqual([...G.hist.map(x => x.lista)], ['A', 'D', 'C'], 'solo los de hoy'); assert.deepEqual(Object.keys(G.ab), ['C'], 'el abierto hace un minuto se sigue midiendo; el de hace una hora no');
+  R.regSegSuma(G, [a('C', hoy - 60000, '')], hoy); assert.equal(G.hist.length, 3, 'no duplica');
+  const res = R.regEval([{ id: 'r', lista: 'C', m: 'delta', op: '>', v: 0 }], { precio: 111, delta: 1 }, {}); R.regSeguir(G, res, hoy); assert.equal(G.ab.C.fin, 'TP'); assert.notEqual(R.regFirma(G), '3|1');
+  const nube = { data: { 'nq2.avisos': [a('X', hoy - 5000, 'SL', -5)] } }, call = async (fn, b) => { if (fn === 'save_progress') nube.data = J(b.p_data); return fn === 'load_progress' ? J(nube) : 'T'; };
+  const m = J(await R.regSync(call, 'ABCDEFGH23456789', { reglas: [], cfg: {}, avisos: G.hist }));
+  assert.deepEqual(m.avisos.map(x => x.lista), ['A', 'D', 'C', 'X']); assert.equal(nube.data['nq2.avisos'].length, 4, 'el perfil guarda los de los dos equipos');
+  assert.ok(R.cobHtml(R.cobNuevo(), res, G).includes('Avisos de hoy (3)'));
+});
+test('Resumen automático a las 15:05 de este equipo, una vez al día y solo si hubo datos; en repetición la hora sale de la sesión grabada', () => {
+  const R = escaner(), C = R.cobNuevo(), h = (hh, mm, d = 17) => new Date(2026, 11, d, hh, mm).getTime();
+  assert.equal(R.cobAuto(C, h(15, 4), true), false); assert.equal(R.cobAuto(C, h(15, 5), false), false, 'sin datos no hay resumen'); assert.equal(C.ver, false);
+  assert.equal(R.cobAuto(C, h(15, 5), true), true); assert.equal(C.ver, true); assert.equal(R.cobAuto(C, h(16, 0), true), false, 'una vez al día'); assert.equal(R.cobAuto(C, h(15, 6, 18), true), true, 'al día siguiente, otra vez');
+  const velas = [570, 571, 572].map(m => [m, 100, 101, 99, 100, 10]);
+  assert.equal(R.cobHora(R.cobTiempo('2026-12-16', velas)), '09:32'); assert.equal(R.cobHora(R.cobTiempo('2026-07-01', velas)), '09:32', 'también en horario de verano');
+  assert.equal(R.cobHora(R.cobTiempo('2026-12-16', [[1080, 1, 1, 1, 1, 1], [1081, 1, 1, 1, 1, 1]])), '18:01'); assert.equal(R.cobTiempo('2026-12-16', velas) - R.cobTiempo('2026-12-16', velas.slice(0, 1)), 120000, 'un minuto por vela, siempre hacia delante');
+  const conHora = [...velas]; conHora[2] = Object.assign([...velas[2]], { ts: 1797500000000 }); assert.equal(R.cobTiempo('2026-12-16', conHora), 1797500000000, 'si la vela trae su hora, manda');
+  assert.equal(R.cobTiempo('', velas), 180000, 'sin fecha: reloj de la propia repetición');
+});
+test('Sincronización: la página guarda con una sola llamada y solo repite cuando otro equipo guardó antes', async () => {
+  const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8'), reglas = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
+  const mem = { 'nq2.sync': '{"code":"ABCDEFGH23456789","at":"T1","dirty":true}', 'nq2.reglas': '[{"id":"a","lista":"A","m":"precio","op":">","v":1}]', 'nq2.reglasCfg': '{"A":{"sl":9,"tp":9,"dir":1,"t":500}}' }, llamadas = [];
+  let otro = null;
+  const ctx = { localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } }, store: { get: (k, d) => (mem[k] ? JSON.parse(mem[k]) : d) }, backupMake: () => ({ data: Object.fromEntries(Object.entries(mem).filter(([k]) => k !== 'nq2.sync').map(([k, v]) => [k, JSON.parse(v)])) }),
+    syncParse: c => c, syncCall: async (fn, b) => { llamadas.push([fn, b.p_at, JSON.parse(JSON.stringify(b.p_data))]); if (otro) { const r = { conflicto: true, data: otro, updated_at: 'T9' }; otro = null; return r; } return { updated_at: 'T' + (llamadas.length + 1) }; } };
+  const { syncPush } = vm.runInNewContext(reglas + '\n' + src.slice(src.indexOf('const syncState'), src.indexOf('// Combina lo del servidor')) + ';({ syncPush })', ctx);
+  assert.equal(await syncPush(), true); assert.deepEqual(llamadas.map(l => [l[0], l[1]]), [['save_progress_si', 'T1']], 'una sola llamada, con el sello de la última vez');
+  assert.deepEqual(JSON.parse(mem['nq2.sync']), { code: 'ABCDEFGH23456789', at: 'T2', dirty: false });
+  otro = { 'nq2.reglas': [{ id: 'b', lista: 'B', m: 'cvd', op: '>=', v: 0 }, { id: 'a0', lista: 'A', m: 'precio', op: '>', v: 0 }], 'nq2.reglasCfg': { A: { sl: 1, tp: 1, dir: 1, t: 100 }, B: { sl: 7, tp: 7, dir: 1, t: 900 } }, 'nq2.avisos': [{ lista: 'B', t: 5, entrada: 1 }] };
+  assert.equal(await syncPush(), true); assert.equal(llamadas.length, 3, 'otro equipo guardó: se combina y se reintenta una vez'); assert.equal(llamadas[2][1], 'T9');
+  assert.deepEqual(llamadas[2][2]['nq2.reglas'].map(r => r.id).sort(), ['a', 'b'], 'sube mi lista A (más nueva) y la B del otro equipo'); assert.equal(llamadas[2][2]['nq2.avisos'].length, 1);
+  assert.doesNotMatch(src.slice(src.indexOf('async function syncPush'), src.indexOf('function syncReglas')), /syncPull|load_progress/);
+});
+test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apartados y tres preguntas, sin tocar las lecciones', async () => {
+  const { cargar, unidad, leccion } = await import('./notebooklm.mjs'), { LEVELS, FACTS } = cargar(), rd = f => fs.readFileSync(new URL('../docs/notebooklm/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const archivos = fs.readdirSync(new URL('../docs/notebooklm/', import.meta.url)).filter(f => /^unidad-/.test(f)).sort(); assert.equal(archivos.length, LEVELS.length);
+  LEVELS.forEach((lv, i) => { const md = unidad(lv, FACTS[lv.id]); assert.equal(rd(archivos[i]), md, archivos[i] + ' está al día (node scripts/notebooklm.mjs)');
+    for (const t of ['### Puntos clave', '### Reglas y patrones que enseña', '### Ejemplo con números', '### Autoevaluación']) assert.equal(md.split(t).length - 1, lv.lessons.length, t);
+    for (const L of lv.lessons) { const s = leccion(L, 1, lv.id), n = s.split('### Puntos clave')[1].split('###')[0].trim().split('\n').length; assert.ok(n >= 5 && n <= 8, L.id + ': ' + n + ' puntos'); assert.match(s, /\n1\. .*\n2\. .*\n3\. Ejercicio: /); assert.doesNotMatch(s, /<\/?[a-z]+>|&[a-z]+;/); assert.match(s.split('### Ejemplo con números')[1].split('###')[0], /\d/, L.id + ': ejemplo con cifras'); } });
+  assert.match(rd('README.md'), /5 unidades y 51 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });

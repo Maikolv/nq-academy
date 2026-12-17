@@ -3067,14 +3067,18 @@ const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // dir
 function syncData() { return backupMake(localStorage, "").data; } // backupMake ya deja fuera el código
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
-  await syncReglas(s.code).catch(() => {}); // sin red aquí, falla también la subida de abajo y se reintenta
-  const at = await syncCall("save_progress", { p_code: s.code, p_data: syncData() }); syncSet({ code: s.code, at, dirty: false }); return true;
+  // Una sola llamada: el servidor guarda solo si nadie más guardó desde s.at. Si otro equipo guardó, devuelve lo suyo sin escribir;
+  // aquí se combinan las reglas y los avisos y se reintenta una vez con su sello.
+  let r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: s.at || null });
+  if (r && r.conflicto) { syncReglas(r.data); r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: r.updated_at }); }
+  if (!r || r.conflicto) throw new Error("otro equipo está guardando");
+  syncSet({ code: s.code, at: r.updated_at, dirty: false }); return true;
 }
-// Las reglas del escáner se combinan lista por lista antes de subir: así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
-async function syncReglas(code) {
-  const r = await syncPull(code); if (!r) return;
-  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: r.data["nq2.reglas"], cfg: r.data["nq2.reglasCfg"] });
+// Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
+function syncReglas(d) {
+  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: d && d["nq2.reglas"], cfg: d && d["nq2.reglasCfg"] }), av = regAvisosUnir(store.get("nq2.avisos", []), d && d["nq2.avisos"]);
   if (m.reglas.length || Object.keys(m.cfg).length) { localStorage.setItem("nq2.reglas", JSON.stringify(m.reglas)); localStorage.setItem("nq2.reglasCfg", JSON.stringify(m.cfg)); }
+  if (av.length) localStorage.setItem("nq2.avisos", JSON.stringify(av));
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
 // Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,
@@ -3575,6 +3579,22 @@ function regSeguir(G, res, t) {
   return nuevo;
 }
 const regPts = x => (x > 0 ? "+" : x < 0 ? "−" : "") + regNum(Math.abs(x));
+// Historial de avisos (entrada, SL, TP y resultado): se guarda con tus reglas para que sobreviva a cerrar el panel.
+// Une dos historiales sin repetir (mismo aviso = misma lista y misma hora), se queda con el que ya tiene resultado y conserva los 200 últimos.
+function regAvisosUnir(a, b) {
+  const m = new Map(), n = x => (Number.isFinite(+x) ? +x : 0);
+  for (const x of [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]) { if (!x || !(+x.t > 0) || !Number.isFinite(+x.entrada)) continue;
+    const y = { lista: String(x.lista || "Mi lista").slice(0, 30), t: +x.t, entrada: +x.entrada, sl: n(x.sl), tp: n(x.tp), dir: +x.dir === -1 ? -1 : 1, slPts: n(x.slPts), tpPts: n(x.tpPts), pts: n(x.pts), fin: x.fin === "TP" || x.fin === "SL" ? x.fin : "", tFin: n(x.tFin) }, k = y.lista + "|" + y.t, z = m.get(k);
+    if (!z || (!z.fin && y.fin)) m.set(k, y); }
+  return [...m.values()].sort((p, q) => p.t - q.t).slice(-200);
+}
+const regDia = t => new Date(t).toLocaleDateString("en-CA"); // día de este equipo
+const regFirma = G => G.hist.length + "|" + G.hist.filter(a => a.fin).length;
+// Al abrir, o al llegar avisos de otro equipo: los de hoy entran al historial; los que seguían abiertos hace menos de 15 minutos se siguen midiendo.
+function regSegSuma(G, avisos, ahora) {
+  for (const a of regAvisosUnir(avisos, [])) if (regDia(a.t) === regDia(ahora) && !G.hist.some(h => h.lista === a.lista && h.t === a.t)) { G.hist.push(a); if (!a.fin && ahora - a.t < 900000 && !G.ab[a.lista]) { G.ab[a.lista] = a; G.antes[a.lista] = true; } }
+  G.hist.sort((p, q) => p.t - q.t); return G;
+}
 // Combina dos copias de las reglas (este equipo y el perfil) lista por lista: gana la que se cambió más tarde (cfg[lista].t).
 // Una lista borrada conserva su sello en cfg, así el borrado también viaja. En empate, o sin sello, manda b (el perfil).
 function regMerge(a, b) {
@@ -3585,11 +3605,11 @@ function regMerge(a, b) {
     out.reglas.push(...R.filter(r => r.lista === n)); if (c[n]) out.cfg[n] = c[n]; }
   out.reglas = regNorm(out.reglas); return out;
 }
-// Trae el perfil, combina las reglas y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
+// Trae el perfil, combina las reglas y el historial de avisos y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
 async function regSync(call, code, local) {
   const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
-  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {} }, m = regMerge(local, remoto);
-  if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([remoto.reglas, remoto.cfg])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg } });
+  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {}, avisos: regAvisosUnir(r.data["nq2.avisos"], []) }, m = { ...regMerge(local, remoto), avisos: regAvisosUnir(local.avisos, remoto.avisos) };
+  if (JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg, "nq2.avisos": m.avisos } });
   return m;
 }
 function regResultHtml(res, G) {
@@ -3674,7 +3694,22 @@ function cobMov(bars) {
   const u = bars[n - 1]; let i = n - 1; while (i > 0 && (u.ts ? u.ts - bars[i - 1].ts < COB_MS : n - i < 5)) i--;
   return u[4] - bars[i][1];
 }
-const cobNuevo = () => ({ auto: false, ult: 0, movs: [], mov: null, sin: 0, prop: "", err: "", ver: false });
+// Hora de un paso de la práctica: la de la última vela si la trae (puente en vivo); en repetición, la fecha de la sesión con el minuto
+// de Nueva York de su primera vela, y un minuto por vela. Así el resumen muestra la hora de los datos grabados y no la del reloj.
+function cobTiempo(fecha, bars) {
+  const n = Array.isArray(bars) ? bars.length : 0, u = n ? bars[n - 1] : null; if (u && u.ts) return u.ts;
+  const m = /(\d{4})-(\d\d)-(\d\d)/.exec(fecha || ""); if (!m || !n) return n * 60000;
+  let t = Date.UTC(+m[1], +m[2] - 1, +m[3], 0, bars[0][0]) + 5 * 3600000; // horario de invierno; el de verano se corrige con la hora real de Nueva York
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":");
+  t -= (((+p[0] * 60 + +p[1] - bars[0][0]) % 1440 + 2160) % 1440 - 720) * 60000;
+  return t + (n - 1) * 60000;
+}
+// Resumen automático: una vez al día, a partir de las 15:05 de este equipo, si hubo datos. Devuelve true cuando lo abre.
+function cobAuto(C, ahora, hubo) {
+  const d = new Date(ahora), hoy = regDia(ahora); if (!hubo || C.autoDia === hoy || d.getHours() * 60 + d.getMinutes() < 905) return false;
+  C.autoDia = hoy; C.ver = true; return true;
+}
+const cobNuevo = () => ({ auto: false, autoDia: "", ult: 0, movs: [], mov: null, sin: 0, prop: "", err: "", ver: false });
 const cobHora = t => new Intl.DateTimeFormat("es", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
 // Un paso por segundo. Cuenta un movimiento cuando pasa de 30 puntos y ninguna lista estuvo completa en esos 5 minutos;
 // el mismo tramo no se cuenta dos veces (uno nuevo como pronto 5 minutos después). Devuelve el movimiento si acaba de empezar.
@@ -3732,7 +3767,8 @@ function cobHtml(C, res, G) {
   const aviso = C.sin ? `<div class="cob-aviso" role="alert" style="${amb}"><b>Sin cobertura</b> · ${regEsc(cobQue(C.sin, res.med))}<ul style="margin:4px 0 0;padding-left:16px">${cobDiag(res).map(d => `<li><b>${regEsc(d.lista)}</b>: ${regEsc(d.texto)}</li>`).join("") || "<li>No tienes listas activas.</li>"}</ul><button ${bt} data-cob-proponer>Proponer regla</button></div>`
     : m ? `<p class="dim" style="margin:6px 0;overflow-wrap:anywhere">Último movimiento sin cobertura, ${cobHora(m.t)} NY: ${regEsc(m.que || "")} <button ${bt} data-cob-proponer>Proponer regla</button></p>` : "";
   const prop = C.prop || C.err ? `<label style="display:flex;flex-direction:column;font-size:11px;margin:6px 0">Regla propuesta: revísala y ajusta los números. No se guarda sola.<textarea data-cob-texto rows="3" style="width:100%;background:#14130f;color:inherit;border:1px solid #2c2a22;font:inherit;padding:5px">${regEsc(C.prop)}</textarea></label><button ${bt} data-cob-guardar>Guardar como lista</button><button ${bt} data-cob-descartar>Descartar</button>${C.err ? `<p role="status" style="margin:4px 0;color:#ff4b45">${regEsc(C.err)}</p>` : ""}` : "";
-  return `${aviso}${prop}<div><button ${bt} data-cob-resumen>${C.ver ? "Ocultar resumen" : "Resumen de sesión"}</button></div>${C.ver ? `<pre style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px">${regEsc(cobResumen(G, C))}</pre>` : ""}`;
+  const hoy = ((G && G.hist) || []).slice(-8), lista = hoy.length ? `<p class="dim" style="margin:6px 0 2px;font-size:12px">Avisos de hoy (${G.hist.length})</p><ul style="margin:0;padding-left:16px;font-size:12px;overflow-wrap:anywhere">${hoy.map(a => `<li>${cobHora(a.t)} NY · ${regEsc(a.lista)} · entrada ${regNum(a.entrada)} · SL ${regNum(a.sl)} · TP ${regNum(a.tp)} · ${a.fin ? "tocó " + a.fin : "en curso"} ${regPts(a.pts)} pts</li>`).join("")}</ul>` : "";
+  return `${aviso}${prop}${lista}<div><button ${bt} data-cob-resumen>${C.ver ? "Ocultar resumen" : "Resumen de sesión"}</button></div>${C.ver ? `<pre style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px">${regEsc(cobResumen(G, C))}</pre>` : ""}`;
 }
 // Botones del aviso. est() devuelve { C, G, res } del momento; get/set y getCfg/setCfg son los mismos del escáner. Nada se guarda sin tu clic.
 function cobWire(root, est, get, set, getCfg, setCfg, pintar) {
@@ -4204,10 +4240,12 @@ function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
 // Seguimiento de avisos y modo «sin cobertura»: se reinician al cambiar de práctica. En vivo el reloj es el real; en repetición, una vela = un minuto.
-let regG = null, regC = null, regDe = null, regRes = null;
-function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; if (regDe !== SIM) { regDe = SIM; regG = regSegNuevo(); regC = cobNuevo(); }
-  const bars = simBars().slice(0, SIM.i + 1), t = SIM.live ? Date.now() : bars.length * 60000; regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
-  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
+let regG = null, regC = null, regDe = null, regVivo = null, regRes = null, regF = "";
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; const vivo = !!SIM.live; if (regDe !== SIM || regVivo !== vivo) { regDe = SIM; regVivo = vivo; regG = vivo ? regSegSuma(regSegNuevo(), store.get("nq2.avisos", []), Date.now()) : regSegNuevo(); regC = cobNuevo(); regF = regFirma(regG); }
+  const bars = simBars().slice(0, SIM.i + 1), t = vivo ? Date.now() : cobTiempo(SIM.date, bars); regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
+  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); if (cobAuto(regC, Date.now(), vivo)) console.log(cobResumen(regG, regC));
+  // Solo en vivo se guardan: los avisos de una repetición no son historial.
+  if (vivo && regF !== regFirma(regG)) { regF = regFirma(regG); store.set("nq2.avisos", regAvisosUnir(regG.hist, store.get("nq2.avisos", []))); } regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);

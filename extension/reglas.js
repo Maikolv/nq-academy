@@ -58,6 +58,22 @@ function regSeguir(G, res, t) {
   return nuevo;
 }
 const regPts = x => (x > 0 ? "+" : x < 0 ? "−" : "") + regNum(Math.abs(x));
+// Historial de avisos (entrada, SL, TP y resultado): se guarda con tus reglas para que sobreviva a cerrar el panel.
+// Une dos historiales sin repetir (mismo aviso = misma lista y misma hora), se queda con el que ya tiene resultado y conserva los 200 últimos.
+function regAvisosUnir(a, b) {
+  const m = new Map(), n = x => (Number.isFinite(+x) ? +x : 0);
+  for (const x of [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]) { if (!x || !(+x.t > 0) || !Number.isFinite(+x.entrada)) continue;
+    const y = { lista: String(x.lista || "Mi lista").slice(0, 30), t: +x.t, entrada: +x.entrada, sl: n(x.sl), tp: n(x.tp), dir: +x.dir === -1 ? -1 : 1, slPts: n(x.slPts), tpPts: n(x.tpPts), pts: n(x.pts), fin: x.fin === "TP" || x.fin === "SL" ? x.fin : "", tFin: n(x.tFin) }, k = y.lista + "|" + y.t, z = m.get(k);
+    if (!z || (!z.fin && y.fin)) m.set(k, y); }
+  return [...m.values()].sort((p, q) => p.t - q.t).slice(-200);
+}
+const regDia = t => new Date(t).toLocaleDateString("en-CA"); // día de este equipo
+const regFirma = G => G.hist.length + "|" + G.hist.filter(a => a.fin).length;
+// Al abrir, o al llegar avisos de otro equipo: los de hoy entran al historial; los que seguían abiertos hace menos de 15 minutos se siguen midiendo.
+function regSegSuma(G, avisos, ahora) {
+  for (const a of regAvisosUnir(avisos, [])) if (regDia(a.t) === regDia(ahora) && !G.hist.some(h => h.lista === a.lista && h.t === a.t)) { G.hist.push(a); if (!a.fin && ahora - a.t < 900000 && !G.ab[a.lista]) { G.ab[a.lista] = a; G.antes[a.lista] = true; } }
+  G.hist.sort((p, q) => p.t - q.t); return G;
+}
 // Combina dos copias de las reglas (este equipo y el perfil) lista por lista: gana la que se cambió más tarde (cfg[lista].t).
 // Una lista borrada conserva su sello en cfg, así el borrado también viaja. En empate, o sin sello, manda b (el perfil).
 function regMerge(a, b) {
@@ -68,11 +84,11 @@ function regMerge(a, b) {
     out.reglas.push(...R.filter(r => r.lista === n)); if (c[n]) out.cfg[n] = c[n]; }
   out.reglas = regNorm(out.reglas); return out;
 }
-// Trae el perfil, combina las reglas y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
+// Trae el perfil, combina las reglas y el historial de avisos y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
 async function regSync(call, code, local) {
   const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
-  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {} }, m = regMerge(local, remoto);
-  if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([remoto.reglas, remoto.cfg])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg } });
+  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {}, avisos: regAvisosUnir(r.data["nq2.avisos"], []) }, m = { ...regMerge(local, remoto), avisos: regAvisosUnir(local.avisos, remoto.avisos) };
+  if (JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg, "nq2.avisos": m.avisos } });
   return m;
 }
 function regResultHtml(res, G) {

@@ -8,7 +8,22 @@ function cobMov(bars) {
   const u = bars[n - 1]; let i = n - 1; while (i > 0 && (u.ts ? u.ts - bars[i - 1].ts < COB_MS : n - i < 5)) i--;
   return u[4] - bars[i][1];
 }
-const cobNuevo = () => ({ auto: false, ult: 0, movs: [], mov: null, sin: 0, prop: "", err: "", ver: false });
+// Hora de un paso de la práctica: la de la última vela si la trae (puente en vivo); en repetición, la fecha de la sesión con el minuto
+// de Nueva York de su primera vela, y un minuto por vela. Así el resumen muestra la hora de los datos grabados y no la del reloj.
+function cobTiempo(fecha, bars) {
+  const n = Array.isArray(bars) ? bars.length : 0, u = n ? bars[n - 1] : null; if (u && u.ts) return u.ts;
+  const m = /(\d{4})-(\d\d)-(\d\d)/.exec(fecha || ""); if (!m || !n) return n * 60000;
+  let t = Date.UTC(+m[1], +m[2] - 1, +m[3], 0, bars[0][0]) + 5 * 3600000; // horario de invierno; el de verano se corrige con la hora real de Nueva York
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t)).split(":");
+  t -= (((+p[0] * 60 + +p[1] - bars[0][0]) % 1440 + 2160) % 1440 - 720) * 60000;
+  return t + (n - 1) * 60000;
+}
+// Resumen automático: una vez al día, a partir de las 15:05 de este equipo, si hubo datos. Devuelve true cuando lo abre.
+function cobAuto(C, ahora, hubo) {
+  const d = new Date(ahora), hoy = regDia(ahora); if (!hubo || C.autoDia === hoy || d.getHours() * 60 + d.getMinutes() < 905) return false;
+  C.autoDia = hoy; C.ver = true; return true;
+}
+const cobNuevo = () => ({ auto: false, autoDia: "", ult: 0, movs: [], mov: null, sin: 0, prop: "", err: "", ver: false });
 const cobHora = t => new Intl.DateTimeFormat("es", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
 // Un paso por segundo. Cuenta un movimiento cuando pasa de 30 puntos y ninguna lista estuvo completa en esos 5 minutos;
 // el mismo tramo no se cuenta dos veces (uno nuevo como pronto 5 minutos después). Devuelve el movimiento si acaba de empezar.
@@ -66,7 +81,8 @@ function cobHtml(C, res, G) {
   const aviso = C.sin ? `<div class="cob-aviso" role="alert" style="${amb}"><b>Sin cobertura</b> · ${regEsc(cobQue(C.sin, res.med))}<ul style="margin:4px 0 0;padding-left:16px">${cobDiag(res).map(d => `<li><b>${regEsc(d.lista)}</b>: ${regEsc(d.texto)}</li>`).join("") || "<li>No tienes listas activas.</li>"}</ul><button ${bt} data-cob-proponer>Proponer regla</button></div>`
     : m ? `<p class="dim" style="margin:6px 0;overflow-wrap:anywhere">Último movimiento sin cobertura, ${cobHora(m.t)} NY: ${regEsc(m.que || "")} <button ${bt} data-cob-proponer>Proponer regla</button></p>` : "";
   const prop = C.prop || C.err ? `<label style="display:flex;flex-direction:column;font-size:11px;margin:6px 0">Regla propuesta: revísala y ajusta los números. No se guarda sola.<textarea data-cob-texto rows="3" style="width:100%;background:#14130f;color:inherit;border:1px solid #2c2a22;font:inherit;padding:5px">${regEsc(C.prop)}</textarea></label><button ${bt} data-cob-guardar>Guardar como lista</button><button ${bt} data-cob-descartar>Descartar</button>${C.err ? `<p role="status" style="margin:4px 0;color:#ff4b45">${regEsc(C.err)}</p>` : ""}` : "";
-  return `${aviso}${prop}<div><button ${bt} data-cob-resumen>${C.ver ? "Ocultar resumen" : "Resumen de sesión"}</button></div>${C.ver ? `<pre style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px">${regEsc(cobResumen(G, C))}</pre>` : ""}`;
+  const hoy = ((G && G.hist) || []).slice(-8), lista = hoy.length ? `<p class="dim" style="margin:6px 0 2px;font-size:12px">Avisos de hoy (${G.hist.length})</p><ul style="margin:0;padding-left:16px;font-size:12px;overflow-wrap:anywhere">${hoy.map(a => `<li>${cobHora(a.t)} NY · ${regEsc(a.lista)} · entrada ${regNum(a.entrada)} · SL ${regNum(a.sl)} · TP ${regNum(a.tp)} · ${a.fin ? "tocó " + a.fin : "en curso"} ${regPts(a.pts)} pts</li>`).join("")}</ul>` : "";
+  return `${aviso}${prop}${lista}<div><button ${bt} data-cob-resumen>${C.ver ? "Ocultar resumen" : "Resumen de sesión"}</button></div>${C.ver ? `<pre style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px">${regEsc(cobResumen(G, C))}</pre>` : ""}`;
 }
 // Botones del aviso. est() devuelve { C, G, res } del momento; get/set y getCfg/setCfg son los mismos del escáner. Nada se guarda sin tu clic.
 function cobWire(root, est, get, set, getCfg, setCfg, pintar) {

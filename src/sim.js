@@ -452,10 +452,12 @@ function simPaint() { simDraw(); simInfo(); simStats(); }
 
 // Escáner de reglas (src/reglas.js) con lo que se ve en la práctica: velas hasta la actual y, en vivo, flujo y libro.
 // Seguimiento de avisos y modo «sin cobertura»: se reinician al cambiar de práctica. En vivo el reloj es el real; en repetición, una vela = un minuto.
-let regG = null, regC = null, regDe = null, regRes = null;
-function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; if (regDe !== SIM) { regDe = SIM; regG = regSegNuevo(); regC = cobNuevo(); }
-  const bars = simBars().slice(0, SIM.i + 1), t = SIM.live ? Date.now() : bars.length * 60000; regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
-  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
+let regG = null, regC = null, regDe = null, regVivo = null, regRes = null, regF = "";
+function regPintar() { const o = document.getElementById("reg-out"); if (!o || !SIM) return; const vivo = !!SIM.live; if (regDe !== SIM || regVivo !== vivo) { regDe = SIM; regVivo = vivo; regG = vivo ? regSegSuma(regSegNuevo(), store.get("nq2.avisos", []), Date.now()) : regSegNuevo(); regC = cobNuevo(); regF = regFirma(regG); }
+  const bars = simBars().slice(0, SIM.i + 1), t = vivo ? Date.now() : cobTiempo(SIM.date, bars); regRes = regEval(store.get("nq2.reglas", []), regMedidas(bars, SIM.live ? SIM.flow : null, SIM.live ? SIM.book : null), store.get("nq2.reglasCfg", {}));
+  regSeguir(regG, regRes, t); cobPaso(regC, regRes, bars, t); if (cobAuto(regC, Date.now(), vivo)) console.log(cobResumen(regG, regC));
+  // Solo en vivo se guardan: los avisos de una repetición no son historial.
+  if (vivo && regF !== regFirma(regG)) { regF = regFirma(regG); store.set("nq2.avisos", regAvisosUnir(regG.hist, store.get("nq2.avisos", []))); } regPon(o, regResultHtml(regRes, regG)); const c = document.getElementById("cob-out"); if (c) regPon(c, cobHtml(regC, regRes, regG)); }
 // ---------- Vista ----------
 function sim() {
   const fam = simFam(simCfg().c);

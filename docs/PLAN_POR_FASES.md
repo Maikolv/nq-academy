@@ -60,4 +60,11 @@ El puente solo acepta esta extensión (su clave fija el id); cualquier otra reci
 
 ## Datos sin pulsar Run (17-dic)
 
-El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/PuenteInd.cs`) envía lo mismo que la estrategia, pero un indicador guardado en el gráfico arranca solo al abrir Quantower. Pasos, una sola vez: reiniciar Quantower, añadir el indicador al gráfico de MNQ y guardar el espacio de trabajo. Si la estrategia también está en Run no se envía doble: comparten turno. `bridge/siempre.ps1` mantiene abierto el puente con grabación; para que arranque con Windows hay que crear tú la tarea programada «NQ Academy - Puente» al iniciar sesión.
+El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/PuenteInd.cs`) envía lo mismo que la estrategia, pero un indicador guardado en el gráfico arranca solo al abrir Quantower. Pasos, una sola vez: reiniciar Quantower, añadir el indicador al gráfico de MNQ y guardar el espacio de trabajo. Si la estrategia también está en Run no se envía doble: comparten turno. `bridge/siempre.ps1` mantiene abierto el puente con grabación; la tarea programada «NQ Academy - Puente» lo arranca al iniciar sesión en Windows (creada el 17-dic).
+
+## Añadidos del 17-dic
+
+- Historial de avisos (`nq2.avisos`): entrada, SL, TP y resultado se guardan con las reglas en el perfil; al abrir se muestran los de hoy.
+- Resumen de sesión automático a las 15:05 de este equipo si hubo datos; en la repetición la hora sale de la sesión grabada.
+- La página guarda el perfil con una sola llamada (`save_progress_si` en Supabase: escribe solo si nadie guardó antes; si no, devuelve lo que hay y la página combina y reintenta).
+- `docs/notebooklm/`: un resumen de estudio por unidad para NotebookLM. Se regenera con `node scripts/notebooklm.mjs`.
