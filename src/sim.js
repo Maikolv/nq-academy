@@ -121,10 +121,11 @@ function simFlowAdd(f, trades, coin) {
 function simWsOpen() {
   if (typeof WebSocket !== "function") return; const coin = simCoin(), ws = new WebSocket("wss://api.hyperliquid.xyz/ws"); SIM.ws = ws;
   if (!SIM.flow || SIM.flow.coin !== coin) SIM.flow = { coin, cvd: 0, mTs: 0, mDelta: 0, tape: [], hist: [], since: Date.now() };
+  SIM.lib = libNuevo(0); // tamaños fraccionarios: solo umbrales relativos
   ws.onopen = () => { for (const s of [{ type: "trades", coin }, { type: "l2Book", coin }, { type: "candle", coin, interval: "1m" }]) ws.send(JSON.stringify({ method: "subscribe", subscription: s })); };
   ws.onmessage = e => { if (!SIM || SIM.ws !== ws || !SIM.live) return; let m; try { m = JSON.parse(e.data); } catch (err) { return; } SIM.wsAt = Date.now();
-    if (m.channel === "trades" && Array.isArray(m.data)) { const r = simFlowAdd(SIM.flow, m.data, coin); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
-    else if (m.channel === "l2Book" && m.data && m.data.coin === coin && Array.isArray(m.data.levels)) { const [bids, asks] = m.data.levels; SIM.book = { ...simBookStats(bids || [], asks || []), bids: (bids || []).slice(0, 5), asks: (asks || []).slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } }
+    if (m.channel === "trades" && Array.isArray(m.data)) { for (const t of m.data) if (t.coin === coin) libTrade(SIM.lib, t.px, t.sz, t.side, +t.time); const r = simFlowAdd(SIM.flow, m.data, coin); if (r.last) simLivePrice(r.last, r.lastT, r.vol); }
+    else if (m.channel === "l2Book" && m.data && m.data.coin === coin && Array.isArray(m.data.levels)) { const [bids, asks] = m.data.levels, par = a => (a || []).slice(0, 10).map(l => [+l.px, +l.sz]), bt = +m.data.time || Date.now(); libBook(SIM.lib, par(bids), par(asks), bt); SIM.book = { ...simBookStats(bids || [], asks || []), ...libMedidas(SIM.lib, bt), bids: (bids || []).slice(0, 5), asks: (asks || []).slice(0, 5) }; if (Date.now() - (SIM.flowAt || 0) > 300) { SIM.flowAt = Date.now(); simFlow(); } }
     else if (m.channel === "candle" && m.data && m.data.s === coin) { const k = m.data, b = SIMLIVE.bars[SIMLIVE.bars.length - 1]; if (b && b.ts === k.t && +k.h >= +k.l) { b[1] = +k.o; b[2] = Math.max(b[2], +k.h); b[3] = Math.min(b[3], +k.l); b[5] = +k.v || b[5]; } } };
   ws.onclose = () => { if (SIM && SIM.ws === ws) { SIM.ws = null; if (SIM.live && document.getElementById("sim-cv")) setTimeout(() => { if (SIM && SIM.live && !SIM.ws && document.getElementById("sim-cv")) simWsOpen(); }, 3000); } };
   ws.onerror = () => {};

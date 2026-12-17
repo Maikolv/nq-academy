@@ -1477,3 +1477,14 @@ test('Sincronización: un perfil sustituye lo del navegador y solo se suma si t�
   syncApply('ABCDEFGH23456789', { data: { 'nq.done': { contrato: true } }, updated_at: 'T2' });
   assert.equal(mem['nq.done'], '{"contrato":true}', 'sin sumar, queda solo el perfil'); assert.equal(mem['nq2.journal'], undefined); assert.equal(mem['otra.cosa'], '"x"', 'lo que no es de la academia no se toca'); assert.equal(JSON.parse(mem['nq2.sync']).dirty, false);
 });
+
+test('Profundidad con tamaños fraccionarios (página pública) y distancia al extremo de la sesión', () => {
+  const src = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
+  const { libNuevo, libBook, regMedidas } = vm.runInNewContext(src + '\n({ libNuevo, libBook, regMedidas })');
+  const bids = n => [[100, 0.02], [99.75, 0.02], [99.5, n], [99.25, 0.02]], asks = [[100.25, 0.02], [100.5, 0.02], [100.75, 0.02], [101, 0.02]];
+  let L = libNuevo(0); libBook(L, bids(0.4), asks, 1000); const ev = libBook(L, bids(0.02), asks, 2000);
+  assert.equal(ev.length, 1); assert.equal(ev[0].k, 'retirada'); assert.equal(ev[0].lado, 'compra');
+  L = libNuevo(); libBook(L, bids(0.4), asks, 1000); assert.equal(libBook(L, bids(0.02), asks, 2000).length, 0, 'con contratos enteros el mínimo absoluto sigue en pie');
+  const m = regMedidas([[600, 10, 12, 9, 11, 5], [601, 11, 15, 10, 14, 5]], null, null);
+  assert.equal(m.dMin, 5); assert.equal(m.dMax, 1); assert.ok(Number.isNaN(regMedidas([], null, null).dMin));
+});

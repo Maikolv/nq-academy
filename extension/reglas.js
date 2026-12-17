@@ -1,7 +1,7 @@
 /* ---- Escáner de tus reglas: revisa las condiciones que tú escribes con los datos del puente local.
    Solo lee y cuenta. No decide entradas ni salidas y no contiene código de órdenes ni de cuenta.
    El mismo archivo lo usan la página (#sim) y la extensión de Chrome (extension/), que lo copia al compilar. ---- */
-const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)", retC: "Retiradas en compra, último minuto (contratos)", retV: "Retiradas en venta, último minuto (contratos)", ice: "Posibles icebergs en 5 minutos" };
+const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)", retC: "Retiradas en compra, último minuto (contratos)", retV: "Retiradas en venta, último minuto (contratos)", ice: "Posibles icebergs en 5 minutos", dMin: "Precio − mínimo de la sesión (puntos)", dMax: "Máximo de la sesión − precio (puntos)" };
 const regEsc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Solo pasan reglas completas: medida conocida, comparación > o <, valor numérico. Máximo 30.
 function regNorm(list) {
@@ -19,8 +19,8 @@ function regEval(list, med) {
 function regMedidas(bars, flow, book) {
   const b = Array.isArray(bars) && bars.length ? bars : null, px = b ? +b[b.length - 1][4] : NaN;
   let start = 0; if (b) for (let i = 1; i < b.length; i++) if (b[i][0] >= 1080 && b[i - 1][0] < 1080) start = i;
-  let pv = 0, v = 0; if (b) for (let i = start; i < b.length; i++) { const k = b[i], vol = +k[5] || 0; pv += (k[2] + k[3] + k[4]) / 3 * vol; v += vol; }
-  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN, rvol: regRvol(b), retC: book ? +book.retC : NaN, retV: book ? +book.retV : NaN, ice: book ? +book.ice : NaN };
+  let pv = 0, v = 0, lo = Infinity, hi = -Infinity; if (b) for (let i = start; i < b.length; i++) { const k = b[i], vol = +k[5] || 0; lo = Math.min(lo, +k[3]); hi = Math.max(hi, +k[2]); pv += (k[2] + k[3] + k[4]) / 3 * vol; v += vol; }
+  return { precio: px, vwap: v > 0 ? px - pv / v : NaN, cvd: flow ? +flow.cvd : NaN, delta: flow ? +flow.mDelta : NaN, libro: book && Number.isFinite(+book.imb) ? 100 * book.imb : NaN, rvol: regRvol(b), retC: book ? +book.retC : NaN, retV: book ? +book.retV : NaN, ice: book ? +book.ice : NaN, dMin: px - lo, dMax: hi - px }; // dMin y dMax: qué tan cerca está el precio del extremo; sirven para escribir la entrada y su invalidación
 }
 // Volumen relativo corto: volumen del último minuto entre la media de los 20 anteriores (lección «Volumen relativo»).
 function regRvol(b) { if (!b || b.length < 21) return NaN; const prev = b.slice(-21, -1), m = prev.reduce((a, k) => a + (+k[5] || 0), 0) / 20; return m > 0 ? (+b[b.length - 1][5] || 0) / m : NaN; }
@@ -51,13 +51,14 @@ function regWire(root, get, set, pintar) {
 
 /* ---- Profundidad (Level 2): retiradas de liquidez («liquidez falsa»), posibles icebergs y operaciones grandes,
    con el libro de 10 niveles y la cinta. Solo describe lo ocurrido; no decide nada. ---- */
-const libNuevo = () => ({ prev: null, um: 0, com: {}, ice: {}, ev: [], fotos: [], grandes: [], tn: 0, ts: 0 });
+// min = 1 para contratos enteros (futuros); 0 quita los mínimos absolutos cuando el tamaño es fraccionario.
+const libNuevo = (min = 1) => ({ min, prev: null, um: 0, com: {}, ice: {}, ev: [], fotos: [], grandes: [], tn: 0, ts: 0 });
 // Operación agresiva: "B" consume la venta en reposo (lado "a"); "S" consume la compra (lado "b").
 function libTrade(L, px, sz, side, t) {
   px = +px; sz = +sz; if (!(px > 0 && sz > 0)) return;
   const k = (side === "B" ? "a" : "b") + px, i = L.ice[k] = L.ice[k] || { n: 0, max: 0, visto: false }; i.n += sz;
   const media = L.tn ? L.ts / L.tn : 0; L.tn++; L.ts += sz;
-  if (L.tn > 20 && sz >= Math.max(10, 5 * media)) { L.grandes.push({ t: +t, px, sz, lado: side === "B" ? "compra" : "venta" }); if (L.grandes.length > 100) L.grandes.shift(); }
+  if (L.tn > 20 && sz >= Math.max(10 * L.min, 5 * media)) { L.grandes.push({ t: +t, px, sz, lado: side === "B" ? "compra" : "venta" }); if (L.grandes.length > 100) L.grandes.shift(); }
 }
 // Foto del libro: bids y asks como [[precio, tamaño], …], el mejor primero. Devuelve los eventos nuevos.
 function libBook(L, bids, asks, t) {
@@ -77,9 +78,9 @@ function libBook(L, bids, asks, t) {
     const lado = k[0], px = +k.slice(1), i = L.ice[k], ve = cur[lado].get(px);
     if (ve === undefined) { delete L.ice[k]; continue; }
     i.max = Math.max(i.max, ve);
-    if (!i.visto && ve > 0 && i.max > 0 && i.n >= Math.max(10, 2 * i.max)) { i.visto = true; nuevos.push({ k: "iceberg", lado: nombre[lado], px, sz: i.n, t }); }
+    if (!i.visto && ve > 0 && i.max > 0 && i.n >= Math.max(10 * L.min, 2 * i.max)) { i.visto = true; nuevos.push({ k: "iceberg", lado: nombre[lado], px, sz: i.n, t }); }
   }
-  const todos = [...bids, ...asks].map(l => l[1]).filter(x => x > 0); L.um = todos.length ? Math.max(5, 3 * todos.reduce((x, y) => x + y, 0) / todos.length) : Infinity; // «grande» = 3 veces el nivel medio, mínimo 5
+  const todos = [...bids, ...asks].map(l => l[1]).filter(x => x > 0); L.um = todos.length ? Math.max(5 * L.min, 3 * todos.reduce((x, y) => x + y, 0) / todos.length) : Infinity; // «grande» = 3 veces el nivel medio, mínimo 5
   L.prev = cur; L.ev.push(...nuevos); if (L.ev.length > 200) L.ev.splice(0, L.ev.length - 200);
   const u = L.fotos.at(-1); if (!u || t - u.t >= 1000) { L.fotos.push({ t, b: bids, a: asks }); if (L.fotos.length > 240) L.fotos.shift(); } // una foto por segundo, 4 minutos
   return nuevos;
