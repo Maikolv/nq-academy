@@ -6,7 +6,8 @@ const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-U
 function pintar() {
   const m = regMedidas(bars, flow, book), f = k => regNum(m[k], k);
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
-  $("reg-out").innerHTML = regResultHtml(regEval(reglas, m));
+  const res = regEval(reglas, m), llenas = Object.keys(res.listas).filter(n => res.listas[n].si === res.listas[n].total).join("|"); $("reg-out").innerHTML = regResultHtml(res);
+  if (llenas && llenas !== pintar.antes) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ } pintar.antes = llenas;
   const viejo = Date.now() - vivoAt > 20000;
   $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "Puente abierto, esperando la primera operación.") : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";

@@ -13,7 +13,7 @@ function regEval(list, med) {
   const rows = regNorm(list).map(r => { const x = med ? med[r.m] : NaN, ok = Number.isFinite(x) ? (r.op === ">" ? x > r.v : x < r.v) : null; return { ...r, x, ok }; });
   const listas = {};
   for (const r of rows) { const l = listas[r.lista] = listas[r.lista] || { si: 0, total: 0, sinDato: 0 }; l.total++; if (r.ok === true) l.si++; if (r.ok === null) l.sinDato++; }
-  return { rows, listas };
+  return { rows, listas, med };
 }
 // Medidas desde velas [minutoNY, o, h, l, c, v], flujo {cvd, mDelta} y libro {imb}. El VWAP arranca en la apertura de las 18:00 de Nueva York.
 function regMedidas(bars, flow, book) {
@@ -25,19 +25,28 @@ function regMedidas(bars, flow, book) {
 // Volumen relativo corto: volumen del último minuto entre la media de los 20 anteriores (lección «Volumen relativo»).
 function regRvol(b) { if (!b || b.length < 21) return NaN; const prev = b.slice(-21, -1), m = prev.reduce((a, k) => a + (+k[5] || 0), 0) / 20; return m > 0 ? (+b[b.length - 1][5] || 0) / m : NaN; }
 const regNum = (x, m) => !Number.isFinite(x) ? "sin dato" : m === "libro" ? Math.round(x) + " %" : (Math.round(x * 100) / 100).toLocaleString("en-US");
+// Plantillas de estudio: tres escenarios del curso como punto de partida. Los números son un ejemplo; cámbialos por los tuyos.
+const REG_INV = 25; // shortcut: invalidación fija a 25 puntos, hacerla ajustable por lista si la usas con otro riesgo
+const REG_PLANTILLAS = [
+  ["Barrida del mínimo y absorción", "Cerca del mínimo de la sesión", "dMin", "<", 5], ["Barrida del mínimo y absorción", "Entra compra agresiva", "delta", ">", 0], ["Barrida del mínimo y absorción", "Alguien repone (posible iceberg)", "ice", ">", 0],
+  ["Rechazo en el máximo de sesión", "Cerca del máximo de la sesión", "dMax", "<", 5], ["Rechazo en el máximo de sesión", "Entra venta agresiva", "delta", "<", 0], ["Rechazo en el máximo de sesión", "Retiran compra en reposo", "retC", ">", 0],
+  ["Continuación sobre VWAP", "Precio sobre el VWAP", "vwap", ">", 0], ["Continuación sobre VWAP", "CVD a favor", "cvd", ">", 0], ["Continuación sobre VWAP", "Volumen relativo alto", "rvol", ">", 1.5], ["Continuación sobre VWAP", "Libro cargado en compra", "libro", ">", 10],
+].map(([lista, nombre, m, op, v], i) => ({ id: "pl" + i, lista, nombre, m, op, v }));
+// Añade las plantillas cuyas listas aún no tienes.
+const regConPlantillas = list => { const cur = regNorm(list), hay = new Set(cur.map(r => r.lista)); return regNorm([...cur, ...REG_PLANTILLAS.filter(r => !hay.has(r.lista))]); };
 // Resultado: una caja por lista con el conteo y una fila por regla. Sin palabras de compra o venta: los nombres los pones tú.
 function regResultHtml(res) {
   const names = Object.keys(res.listas);
   if (!names.length) return '<p class="dim">Aún no tienes reglas. Escribe la primera abajo: por ejemplo «CVD &gt; 0» o «Precio &gt; 26,500».</p>';
   return names.map(n => { const l = res.listas[n];
-    return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3><ul>${res.rows.filter(r => r.lista === n).map(r =>
+    return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${l.si === l.total && res.med && Number.isFinite(res.med.precio) ? `<p class="reg-aviso" role="alert" style="margin:4px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b"><b>Se cumple completa en ${regNum(res.med.precio)}</b> · invalidación a ${REG_INV} puntos: ${regNum(res.med.precio - REG_INV)} por abajo, ${regNum(res.med.precio + REG_INV)} por arriba</p>` : ""}<ul>${res.rows.filter(r => r.lista === n).map(r =>
       `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${r.op} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
 }
 function regFormHtml() {
   return `<form class="reg-form" data-reg-form><label>Lista<input name="lista" maxlength="30" placeholder="Mi lista"></label><label>Nombre (opcional)<input name="nombre" maxlength="60"></label>
    <label>Medida<select name="m">${Object.entries(REG_MED).map(([k, t]) => `<option value="${k}">${regEsc(t)}</option>`).join("")}</select></label>
    <label>Comparación<select name="op"><option value=">">mayor que</option><option value="<">menor que</option></select></label><label>Valor<input name="v" inputmode="decimal" required></label>
-   <button type="submit" class="btn">Añadir regla</button><p class="reg-estado" role="status"></p></form>`;
+   <button type="submit" class="btn">Añadir regla</button> <button type="button" class="btn" data-reg-plantillas>Cargar 3 plantillas de estudio</button><p class="reg-estado" role="status"></p></form>`;
 }
 // Conecta el formulario y los botones de borrar. get/set leen y guardan la lista; pintar vuelve a dibujar.
 function regWire(root, get, set, pintar) {
@@ -46,7 +55,7 @@ function regWire(root, get, set, pintar) {
     const next = regNorm([...get(), r]), ok = next.some(x => x.id === r.id);
     f.querySelector(".reg-estado").textContent = ok ? "Regla guardada." : get().length >= 30 ? "Máximo 30 reglas." : "Escribe un valor numérico.";
     if (ok) { set(next); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
-  root.addEventListener("click", e => { const btn = e.target.closest("[data-reg-del]"); if (!btn) return; set(regNorm(get()).filter(r => r.id !== btn.dataset.regDel)); pintar(); });
+  root.addEventListener("click", e => { if (e.target.closest("[data-reg-plantillas]")) { set(regConPlantillas(get())); return pintar(); } const btn = e.target.closest("[data-reg-del]"); if (!btn) return; set(regNorm(get()).filter(r => r.id !== btn.dataset.regDel)); pintar(); });
 }
 
 /* ---- Profundidad (Level 2): retiradas de liquidez («liquidez falsa»), posibles icebergs y operaciones grandes,

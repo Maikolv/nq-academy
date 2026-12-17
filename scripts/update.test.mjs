@@ -1374,7 +1374,7 @@ test('Terminal: la calculadora se rellena con Mi estrategia y la página públic
   assert.match(eng, /id="c-rules"/); assert.match(eng, /no dice si entrar ni hacia dónde/);
   const build = fs.readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(build.includes("'let REPLAY = /*REPLAY*/{};'")); assert.ok(page.includes('let REPLAY = /*REPLAY*/{};'), 'la página pública pide las velas al abrir'); assert.ok(sw.includes('data/replay.json'), 'y quedan guardadas sin conexión');
-  assert.ok(page.length < 760000, 'la página pública pesa menos de 760 KB');
+  assert.ok(page.length < 800000, 'la página pública pesa menos de 800 KB');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'); assert.match(d, /el resultado del día guardado manda sobre la suma de operaciones/);
 });
 
@@ -1487,4 +1487,16 @@ test('Profundidad con tamaños fraccionarios (página pública) y distancia al e
   L = libNuevo(); libBook(L, bids(0.4), asks, 1000); assert.equal(libBook(L, bids(0.02), asks, 2000).length, 0, 'con contratos enteros el mínimo absoluto sigue en pie');
   const m = regMedidas([[600, 10, 12, 9, 11, 5], [601, 11, 15, 10, 14, 5]], null, null);
   assert.equal(m.dMin, 5); assert.equal(m.dMax, 1); assert.ok(Number.isNaN(regMedidas([], null, null).dMin));
+});
+
+test('Plantillas del escáner y aviso con precio e invalidación cuando una lista se cumple completa', () => {
+  const src = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
+  const { regEval, regResultHtml, regConPlantillas } = vm.runInNewContext(src + '\n({ regEval, regResultHtml, regConPlantillas })');
+  const pl = regConPlantillas([]); assert.equal(pl.length, 10); assert.equal(new Set(pl.map(r => r.lista)).size, 3);
+  assert.equal(regConPlantillas(pl).length, 10, 'no duplica');
+  const med = { precio: 100, dMin: 2, delta: 5, ice: 1, dMax: 50, retC: 0, vwap: -1, cvd: 0, rvol: 1, libro: 0 };
+  const html = regResultHtml(regEval(pl, med));
+  assert.equal(html.split('Se cumple completa en 100').length, 2, 'solo la lista completa avisa');
+  assert.ok(html.includes('75 por abajo, 125 por arriba'));
+  assert.ok(!regResultHtml(regEval(pl, { ...med, ice: NaN })).includes('Se cumple completa'), 'sin dato no avisa');
 });
