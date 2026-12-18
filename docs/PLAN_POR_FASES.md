@@ -68,3 +68,9 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 - Resumen de sesión automático a las 15:05 de este equipo si hubo datos; en la repetición la hora sale de la sesión grabada.
 - La página guarda el perfil con una sola llamada (`save_progress_si` en Supabase: escribe solo si nadie guardó antes; si no, devuelve lo que hay y la página combina y reintenta).
 - `docs/notebooklm/`: un resumen de estudio por unidad para NotebookLM. Se regenera con `node scripts/notebooklm.mjs`.
+
+## Puente estable y aviso de corte (18-dic)
+- **Causa de los cierres:** la tarea «NQ Academy - Puente» abría una ventana de Terminal vacía; al cerrarla, Windows cerraba el puente (resultado `0xC000013A`). Reproducido el 18-dic cerrando esa ventana. Ahora la tarea arranca con `conhost.exe --headless`, sin ventana.
+- **Registro:** `C:\datos-locales\puente-registro.log` anota cada arranque y cada cierre con su hora. Apagar o cerrar sesión en Windows sigue cerrando el puente: vuelve solo al iniciar sesión.
+- **Aviso de corte:** de lunes a viernes, de 8:25 a 15:00, si pasan 2 minutos sin datos sale una ventana de Windows con sonido. Una vez por corte.
+- **Fase 5:** `node bridge/revisar-dia.mjs C:\datos-locales\eventos\eventos-AAAA-MM-DD.jsonl [--simbolo MNQ]` dice si el día quedó completo y lista los cortes.

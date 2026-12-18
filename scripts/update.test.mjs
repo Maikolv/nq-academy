@@ -1664,3 +1664,25 @@ test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', (
   assert.match(fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'), /BK_KEY = \/\^nq2\?\\\./, 'nq2.nblm viaja con el perfil');
   assert.match(eng, /esc\(c\.tx\)/, 'el texto pegado se escapa');
 });
+
+test('Puente: avisa una vez si en horario de sesión pasan más de 2 minutos sin datos', async () => {
+  const { avisoCorte } = await import('../bridge/puente.mjs'), t = (d, h, m) => new Date(2026, 11, d, h, m).getTime(); // 21-dic-2026 es lunes
+  assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 57), false), true); assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 59), false), false, 'menos de 2 minutos');
+  assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 0), true), false, 'ya avisó'); assert.equal(avisoCorte(t(21, 8, 25), t(21, 6, 0), false), true, 'desde las 8:25');
+  assert.equal(avisoCorte(t(21, 8, 24), t(21, 6, 0), false), false); assert.equal(avisoCorte(t(21, 15, 0), t(21, 12, 0), false), false, 'a las 15:00 ya no');
+  assert.equal(avisoCorte(t(19, 10, 0), t(19, 8, 0), false), false, 'sábado'); assert.equal(avisoCorte(t(20, 10, 0), t(20, 8, 0), false), false, 'domingo');
+  assert.match(fs.readFileSync(new URL('../bridge/siempre.ps1', import.meta.url), 'utf8'), /puente-registro\.log/);
+});
+
+test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async () => {
+  const { revisarDia, ventana } = await import('../bridge/revisar-dia.mjs'), [ini, fin] = ventana('eventos-2026-12-21.jsonl');
+  assert.equal(new Date(ini).getHours() * 60 + new Date(ini).getMinutes(), 510); assert.equal(fin - ini, 6.5 * 3600000); assert.equal(ventana('otro.jsonl'), null);
+  const cada = (a, b, paso, type = 'trade', symbol = 'MNQ') => { const o = []; for (let x = a; x < b; x += paso) o.push({ type, recv: x, symbol }); return o; };
+  const lleno = revisarDia([...cada(ini - 600000, fin + 600000, 30000), { type: 'book', recv: ini + 5, symbol: 'MNQ' }, { type: 'inicio', recv: ini + 6 }].sort((x, y) => x.recv - y.recv), ini, fin); // el archivo viene en orden de llegada
+  assert.equal(lleno.completa, true); assert.equal(lleno.libros, 1); assert.equal(lleno.operaciones, 780); assert.equal(lleno.primero, ini);
+  const tarde = revisarDia(cada(ini + 90000, fin, 30000), ini, fin); assert.equal(tarde.completa, false); assert.equal(tarde.cortes[0].minutos, 1.5);
+  const pronto = revisarDia(cada(ini, fin - 120000, 30000), ini, fin); assert.equal(pronto.cortes.length, 1); assert.equal(pronto.cortes[0].hasta, fin);
+  const hueco = revisarDia([...cada(ini, ini + 3600000, 30000), ...cada(ini + 3600000 + 300000, fin, 30000)], ini, fin); assert.equal(hueco.cortes.length, 1); assert.equal(hueco.cortes[0].minutos, 5.5);
+  assert.equal(revisarDia(cada(ini, fin, 60000), ini, fin).completa, true, '60 s justos no es corte'); assert.equal(revisarDia([], ini, fin).cortes[0].minutos, 390);
+  assert.equal(revisarDia(cada(ini, fin, 30000, 'trade', 'ES'), ini, fin, 'MNQ').completa, false, 'otro símbolo no cuenta');
+});

@@ -17,6 +17,7 @@
 //   {"type":"book","symbol":"NQ","bids":[[27100,12],[27099.75,30]],"asks":[[27100.25,9]]}
 //   {"type":"bar","symbol":"NQ","t":1796000000000,"o":27090,"h":27105,"l":27088,"c":27100,"v":812}   vela de 1 minuto (para cargar historial)
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -125,6 +126,17 @@ export function addLater(own, pub) {
   const last = own.sessions.reduce((a, s) => (s.date > a ? s.date : a), ''), more = (pub.sessions || []).filter(s => s.date > last); own.sessions.push(...more);
   if (!own.sessionsES && pub.sessionsES) own.sessionsES = pub.sessionsES; return more.length;
 }
+// Aviso de corte: de lunes a viernes, de 8:25 a 15:00 hora local, más de 2 minutos sin operaciones ni libro. Una vez por corte.
+// shortcut: no conoce festivos ni cierres anticipados; ese día avisará sin motivo.
+export function avisoCorte(ahora, ultimo, avisado) {
+  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
+  return !avisado && d.getDay() >= 1 && d.getDay() <= 5 && m >= 505 && m < 900 && ahora - ultimo > 120000;
+}
+// Ventana de Windows que se queda en pantalla hasta que la cierras, con sonido. No sale del equipo.
+export function avisar(texto) {
+  if (process.platform !== 'win32') return;
+  spawn('powershell.exe', ['-NoProfile', '-Command', `[System.Media.SystemSounds]::Exclamation.Play(); (New-Object -ComObject WScript.Shell).Popup('${texto.replace(/'/g, "''")}', 0, 'NQ Academy - Puente', 48) | Out-Null`], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); // sin detached: así PowerShell no llega a mostrar la ventana
+}
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
   if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
@@ -140,9 +152,11 @@ function main() {
     if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(); let count = 0, rep = null;
+  let ultimo = Date.now(), avisado = false;
+  if (grabar && !repetir && !demo) setInterval(() => { if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar('El puente no recibe datos desde las ' + h + '. Revisa Quantower: fila NQ Academy - Puente en Working, o el indicador en el grafico de MNQ.'); }, 30000);
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
-    count++; rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+    count++; if (e.type !== 'bar') { ultimo = Date.now(); avisado = false; } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
