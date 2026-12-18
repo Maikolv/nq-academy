@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-18T20:05:06.263Z",
- "date": "2026-12-18 20:05 UTC",
+ "updatedAt": "2026-12-18T21:51:31.835Z",
+ "date": "2026-12-18 21:51 UTC",
  "videos": [
   {
    "id": "84zZdaU9_MA",
@@ -74,6 +74,16 @@
    "publishedAt": "2026-12-13T22:44:30Z"
   },
   {
+   "id": "W56S3Ry7Wd0",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-18T08:39:10Z",
+   "publishedAt": "2026-12-18T21:29:40Z"
+  },
+  {
    "id": "BwuebRLQX94",
    "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
    "live": false,
@@ -102,16 +112,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-18T09:10:11Z",
    "publishedAt": "2026-12-18T09:26:31Z"
-  },
-  {
-   "id": "W56S3Ry7Wd0",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-12-18T08:39:10Z",
-   "publishedAt": "2026-12-18T08:39:10Z"
   },
   {
    "id": "h0n27DN8MR4",
