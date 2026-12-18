@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-18T13:15:24.577Z",
- "date": "2026-12-18 13:15 UTC",
+ "updatedAt": "2026-12-18T13:29:32.733Z",
+ "date": "2026-12-18 13:29 UTC",
  "videos": [
   {
    "id": "84zZdaU9_MA",
@@ -242,66 +242,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-01T19:59:25Z",
    "publishedAt": "2026-12-01T19:59:22Z"
-  },
-  {
-   "id": "xi81pGhpOMc",
-   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-12-01T19:58:28Z",
-   "publishedAt": "2026-12-01T19:58:24Z"
-  },
-  {
-   "id": "WCnkXFp_F0c",
-   "t": "NQ/NDX Live Trading Feed | New York Session | Gamma (GEX) + Order Flow + Magic Zones",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-30T02:08:35Z",
-   "publishedAt": "2026-11-30T02:08:08Z"
-  },
-  {
-   "id": "SLa-gvJGTxg",
-   "t": "Real-Time Gamma Exposure Analysis — Trade ES/NQ/Gold All in One",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-29T22:59:57Z",
-   "publishedAt": "2026-11-29T22:59:57Z"
-  },
-  {
-   "id": "GoFqLRxRsLY",
-   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-29T22:52:03Z",
-   "publishedAt": "2026-11-29T22:52:11Z"
-  },
-  {
-   "id": "Q1FbOHlr5oI",
-   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-29T22:49:09Z",
-   "publishedAt": "2026-11-29T22:49:09Z"
-  },
-  {
-   "id": "qC8XybNb1Es",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-11-29T22:48:48Z",
-   "publishedAt": "2026-11-29T22:48:48Z"
   },
   {
    "id": "T8Vyd8YFDXY",
