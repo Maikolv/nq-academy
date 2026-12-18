@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-18T15:36:30.999Z",
+ "updatedAt": "2026-12-18T16:47:01.234Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Bowman, Opening Remarks",
+   "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261218a.htm",
+   "publishedAt": "2026-12-18T16:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Cross Currents in the U.S. Economy and Outlook for Monetary Policy",
    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261216a.htm",
@@ -115,12 +121,6 @@
    "title": "Federal Reserve announces revised tentative schedule of Federal Open Market Committee meetings in 2027",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
    "publishedAt": "2026-11-12T17:45:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Barr, American Inequality and the Future of AI",
-   "url": "https://www.federalreserve.gov/newsevents/speech/barr20261112a.htm",
-   "publishedAt": "2026-11-12T15:00:00.000Z",
    "source": "Federal Reserve Board"
   },
   {
