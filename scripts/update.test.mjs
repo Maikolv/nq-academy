@@ -1654,3 +1654,13 @@ test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apar
     for (const L of lv.lessons) { const s = leccion(L, 1, lv.id), n = s.split('### Puntos clave')[1].split('###')[0].trim().split('\n').length; assert.ok(n >= 5 && n <= 8, L.id + ': ' + n + ' puntos'); assert.match(s, /\n1\. .*\n2\. .*\n3\. Ejercicio: /); assert.doesNotMatch(s, /<\/?[a-z]+>|&[a-z]+;/); assert.match(s.split('### Ejemplo con números')[1].split('###')[0], /\d/, L.id + ': ejemplo con cifras'); } });
   assert.match(rd('README.md'), /5 unidades y 51 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });
+
+test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', () => {
+  const eng = fs.readFileSync(new URL('../src/engine.js', import.meta.url), 'utf8'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext(eng.slice(eng.indexOf('function nblmAdd'), eng.indexOf('const NBLM_SRC')) + '; this.nblmAdd = nblmAdd;', ctx);
+  const l = ctx.nblmAdd([], '', '  Hola\nmundo ', 5); assert.equal(l[0].ti, 'Hola'); assert.equal(l[0].tx, 'Hola\nmundo'); assert.equal(l[0].t, 5);
+  assert.equal(ctx.nblmAdd(l, 'x', '   ', 6), l, 'vacío no guarda'); assert.equal(ctx.nblmAdd(l, 'T', 'a'.repeat(30000), 7)[0].tx.length, 20000);
+  assert.equal(ctx.nblmAdd(Array.from({ length: 100 }, () => ({ t: 1, ti: 'a', tx: 'b' })), 'n', 'n', 8).length, 100);
+  assert.match(fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'), /BK_KEY = \/\^nq2\?\\\./, 'nq2.nblm viaja con el perfil');
+  assert.match(eng, /esc\(c\.tx\)/, 'el texto pegado se escapa');
+});

@@ -254,6 +254,20 @@ async function loadAcademyNotes(retry = false) {
   return true;
 }
 
+// Chats y notas de NotebookLM que pegas tú: se guardan con tu avance (nq2.nblm) y viajan con el código de perfil.
+function nblmAdd(list, titulo, texto, t) {
+  const tx = String(texto || "").trim().slice(0, 20000), ti = String(titulo || "").trim().slice(0, 120) || tx.split("\n")[0].slice(0, 60);
+  return tx ? [{ t, ti, tx }, ...(Array.isArray(list) ? list : [])].slice(0, 100) : list;
+}
+const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-subasta-y-valor", "Piso 1 · Subasta y valor"], ["unidad-2-order-flow", "Piso 2 · Order flow"], ["unidad-3-opciones-y-entorno-del-dia", "Piso 3 · Opciones y entorno del día"], ["unidad-4-estrategia-y-ejecucion", "Piso 4 · Estrategia y ejecución"]];
+function nblmHtml(list) {
+  return `<section class="box" id="nblm"><h2>NotebookLM · tus chats y notas</h2>
+  <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
+  <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
+  <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
+  <button class="btn" type="button" id="nblm-add">Guardar chat</button>
+  ${list.length ? list.map((c, i) => `<details class="box" style="margin-top:8px"><summary style="cursor:pointer"><b class="am">${esc(c.ti)}</b> <span class="dim">${esc(new Date(c.t).toLocaleDateString("es"))}</span></summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.tx)}</p><button class="btn ghost" type="button" data-nblm-del="${i}">Borrar</button></details>`).join("") : '<p class="dim">Todavía no has guardado ningún chat.</p>'}</section>`;
+}
 function biblioteca() {
   const filter = $("#nf")?.value || "";
   const update = retry => loadAcademyNotes(retry).then(changed => {
@@ -263,6 +277,7 @@ function biblioteca() {
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
   const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   $("#app").innerHTML = `<h1>Biblioteca</h1>
+  ${nblmHtml(store.get("nq2.nblm", []))}
   <section class="box"><h2>Fuentes de las lecciones nuevas</h2><ul>
   <li>VIX, VXN y plazos: <a href="https://cdn.cboe.com/resources/vix/VIX_Methodology.pdf" target="_blank" rel="noopener">metodología del VIX</a>, <a href="https://www.cboe.com/insights/posts/embracing-and-harnessing-volatility-feeling-confident-in-your-strategy" target="_blank" rel="noopener">media histórica publicada en 2022</a> y <a href="https://www.cboe.com/insights/posts/inside-volatility-trading-breaking-down-the-vix-index-and-its-correlation-to-the-s-p-500-index/" target="_blank" rel="noopener">correlación y escala diaria</a> (Cboe).</li>
   <li>IV y straddle: <a href="https://repub.eur.nl/pub/1472/ERS%202004%20054%20FA.pdf" target="_blank" rel="noopener">aproximación de Black–Scholes para el straddle ATM</a>, sección 3.</li>
@@ -286,6 +301,8 @@ function biblioteca() {
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
   $("#nf").value = filter;
   $("#nf").addEventListener("input", drawN); drawN();
+  $("#nblm-add").addEventListener("click", () => { const l = store.get("nq2.nblm", []), n = nblmAdd(l, $("#nblm-ti").value, $("#nblm-tx").value, Date.now()); if (n !== l) { store.set("nq2.nblm", n); biblioteca(); } });
+  document.querySelectorAll("[data-nblm-del]").forEach(b => b.addEventListener("click", () => { if (!confirm("¿Borrar este chat? No se puede deshacer.")) return; const l = store.get("nq2.nblm", []); l.splice(+b.dataset.nblmDel, 1); store.set("nq2.nblm", l); biblioteca(); }));
   $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
 
