@@ -24,9 +24,12 @@ async function syncPush() {
 }
 // Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
 function syncReglas(d) {
-  const m = regMerge({ reglas: store.get("nq2.reglas", []), cfg: store.get("nq2.reglasCfg", {}) }, { reglas: d && d["nq2.reglas"], cfg: d && d["nq2.reglasCfg"] }), av = regAvisosUnir(store.get("nq2.avisos", []), d && d["nq2.avisos"]);
-  if (m.reglas.length || Object.keys(m.cfg).length) { localStorage.setItem("nq2.reglas", JSON.stringify(m.reglas)); localStorage.setItem("nq2.reglasCfg", JSON.stringify(m.cfg)); }
-  if (av.length) localStorage.setItem("nq2.avisos", JSON.stringify(av));
+  for (const sufijo of ['', '.NQ', '.MNQ', '.ES', '.MES']) {
+    const rk = 'nq2.reglas' + sufijo, ck = 'nq2.reglasCfg' + sufijo, ak = 'nq2.avisos' + sufijo;
+    const m = regMerge({ reglas: store.get(rk, []), cfg: store.get(ck, {}) }, { reglas: d && d[rk], cfg: d && d[ck] }), av = regAvisosUnir(store.get(ak, []), d && d[ak]);
+    if (m.reglas.length || Object.keys(m.cfg).length) { localStorage.setItem(rk, JSON.stringify(m.reglas)); localStorage.setItem(ck, JSON.stringify(m.cfg)); }
+    if (av.length) localStorage.setItem(ak, JSON.stringify(av));
+  }
 }
 const syncPull = code => syncCall("load_progress", { p_code: code }).then(r => (r && r.data ? r : null));
 // Combina lo del servidor con lo de este navegador sin perder avance: lecciones leídas se suman, notas y rachas se quedan con la mejor,

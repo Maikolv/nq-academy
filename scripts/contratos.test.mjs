@@ -18,6 +18,14 @@ test('Perfil sintético: modificar ES preserva MNQ y no hereda reglas antiguas d
   const m=await r.regSync(call,'perfil-sintetico',local);assert.equal(m.reglas.length,1);assert.equal(data['nq2.reglas.ES'][0].id,'es');assert.equal(data['nq2.reglasCfg.MNQ'].A.sl,9);assert.equal(data['nq2.reglas'][0].id,'antigua');assert.deepEqual(calls,['load_progress','save_progress']);
   for(const s of ['NQ','MNQ','ES','MES'])assert.equal(r.regContratoClave('avisos',s),claveContrato('avisos',s));
 });
+test('Conflicto de perfil: combina por fecha de lista dentro de cada contrato', () => {
+  const reglas=fs.readFileSync(new URL('../src/reglas.js',import.meta.url),'utf8'), sync=fs.readFileSync(new URL('../src/sync.js',import.meta.url),'utf8');
+  const mem={'nq2.reglasCfg.ES':JSON.stringify({A:{sl:2,tp:4,t:9}}),'nq2.reglasCfg.MNQ':JSON.stringify({A:{sl:20,tp:40,t:3}})};
+  const store={get:(k,d)=>mem[k]?JSON.parse(mem[k]):d},localStorage={setItem:(k,v)=>{mem[k]=v;}};
+  const unir=vm.runInNewContext(reglas+'\n'+sync.slice(sync.indexOf('function syncReglas'),sync.indexOf('const syncPull'))+'\nsyncReglas',{store,localStorage});
+  unir({'nq2.reglasCfg.ES':{A:{sl:99,tp:99,t:1}},'nq2.reglasCfg.MNQ':{A:{sl:25,tp:50,t:7}}});
+  assert.equal(JSON.parse(mem['nq2.reglasCfg.ES']).A.sl,2);assert.equal(JSON.parse(mem['nq2.reglasCfg.MNQ']).A.sl,25);
+});
 test('Contratos: distancias no se heredan y un feed ausente no usa el precio de otro', () => {
   const ajustes={NQ:{naked_poc_max_pts:150},ES:{naked_poc_max_pts:12}};
   assert.equal(ajustesContrato('NQ',ajustes).naked_poc_max_pts,150); assert.equal(ajustesContrato('ES',ajustes).naked_poc_max_pts,12); assert.equal(ajustesContrato('MES',ajustes).naked_poc_max_pts,null);
