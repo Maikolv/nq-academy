@@ -1,5 +1,17 @@
 import {evaluarCLC,calcularRiesgo,crearDespachador,progresoDiario,INSTRUMENTOS,claveContrato} from './clc-motor.mjs';
 const numero=v=>String(v??'').trim()===''?NaN:Number(v),finito=Number.isFinite;
+export function diarioPanel(lista, ahora) {
+ if(!Array.isArray(lista))return {disponible:false,entradas_hoy:0,perdidas_hoy:0,pnl_diario:null,operaciones:[]};
+ const operaciones=[...new Map(lista.filter(o=>o&&o.id!=null).map(o=>{
+  const simbolo=o.simbolo||o.c,s=INSTRUMENTOS[simbolo],dir=o.dir==='short'||o.direccion==='corto'?-1:1;
+  const geometria=s&&[o.entry,o.stop,o.exit].every(v=>finito(v)&&v>0)&&Number.isInteger(o.qty)&&o.qty>0&&dir*(o.entry-o.stop)>0;
+  const cerrada=o.cerrada===true||Boolean(geometria),bruto=geometria?dir*(o.exit-o.entry)*o.qty*s.valor_punto:null;
+  const neto=finito(o.pnl_neto_usd)?o.pnl_neto_usd:finito(bruto)&&finito(o.costos_totales_usd)&&o.costos_totales_usd>=0?bruto-o.costos_totales_usd:null;
+  return [String(o.id),{id:o.id,day:o.day||o.dia,simbolo,setup:o.setup,cerrada,pnl_neto_usd:neto,en_plan:typeof o.en_plan==='boolean'?o.en_plan:typeof o.plan==='boolean'?o.plan:undefined}];
+ })).values()].filter(o=>o.cerrada);
+ const dia=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date(ahora)),hoy=operaciones.filter(o=>o.day===dia),disponible=hoy.every(o=>finito(o.pnl_neto_usd));
+ return {disponible,entradas_hoy:hoy.length,perdidas_hoy:hoy.filter(o=>finito(o.pnl_neto_usd)&&o.pnl_neto_usd<0).length,pnl_diario:disponible?hoy.reduce((s,o)=>s+o.pnl_neto_usd,0):null,operaciones};
+}
 export function montarPanelCLC(root, opciones={}) {
  const get=opciones.getStore||((k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}}),set=opciones.setStore||((k,v)=>localStorage.setItem(k,JSON.stringify(v))),ahora=opciones.ahora||Date.now;
  let simbolo=opciones.getSymbol?.()||'MNQ',observaciones=null,telemetria=null,activo=false,ultimo=null,desechado=false,resultadoAlerta='',ocupado=false;
@@ -17,7 +29,7 @@ export function montarPanelCLC(root, opciones={}) {
  function cargar(){const cfg=get(clave(),{});for(const i of inputs)i.value=cfg.parametros?.[i.dataset.p]??(i.tagName==='SELECT'?i.options[0].value:'');el('sonido').checked=cfg.sonido!==false;el('visual').checked=cfg.visual!==false;}
  function parametros(){return Object.fromEntries(inputs.map(i=>[i.dataset.p,i.tagName==='SELECT'?i.value:numero(i.value)]));}
  function guardar(){set(clave(),{parametros:parametros(),sonido:el('sonido').checked,visual:el('visual').checked,t:ahora()});}
- function diario(){const j=opciones.getDiario?.()??get('nq2.journal',null);if(!Array.isArray(j))return {disponible:false,entradas_hoy:0,perdidas_hoy:0,operaciones:[]};const dia=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date(ahora())),hoy=j.filter(o=>o.day===dia||o.dia===dia);return {disponible:true,entradas_hoy:hoy.length,perdidas_hoy:hoy.filter(o=>Number(o.pnl_neto_usd??o.pnl)<0).length,operaciones:j};}
+ function diario(){return diarioPanel(opciones.getDiario?.()??get('nq2.journal',null),ahora());}
  function escalera(r){const svg=el('escalera');svg.replaceChildren();if(!r||r.estado!=='ESCENARIO_CALCULADO')return;const niveles=[['SL base',r.sl_base],['SL efectivo',r.sl_efectivo],['Entrada condicional',r.entrada],['BE neto',r.be?.be_neto],['TP max diario',r.tp_max_diario],['TP1',r.tp1?.precio],['TP2',r.tp2?.precio]].filter(([,v])=>finito(v)).sort((a,b)=>b[1]-a[1]);svg.setAttribute('viewBox',`0 0 360 ${niveles.length*32+12}`);niveles.forEach(([n,v],i)=>{const y=25+i*32;for(const [x,t]of [[4,n],[210,v.toFixed(2)]]){const e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('fill','#ff9e1b');e.setAttribute('font-size','12');e.textContent=t;svg.append(e);}});}
  async function registrar(payload){if(payload.datos_sinteticos)return;const r=await fetch('http://127.0.0.1:8765/alertas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('El puente no confirmó el registro local');}
  function sonido(){if(!el('sonido').checked)return;const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return;const a=new C(),o=a.createOscillator(),g=a.createGain();g.gain.value=.05;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);o.onended=()=>a.close();}
@@ -26,7 +38,7 @@ export function montarPanelCLC(root, opciones={}) {
   const t=ahora(),telem=opciones.getTelemetria?.()||telemetria,f=telem?.feed?.[simbolo],datos=opciones.getObservaciones?.()||observaciones,d=diario(),p=parametros();
   const vigente=datos&&datos.simbolo===simbolo&&finito(datos.ahora_ms)&&datos.ahora_ms<=t&&t-datos.ahora_ms<=5000;
   const q=evaluarCLC({...((vigente&&datos)||{}),simbolo,ahora_ms:t,feed:{...f,disponible:Boolean(f&&finito(f.ultimo_tick_ms)),corte_activo:Boolean(telem?.corte_activo)},aprobaciones:{fase3:false,fase6:false,fase7:false},diario:d,secundarios:{habilitados:false}});
-  let r;try{r=calcularRiesgo({...p,simbolo,clc:q,telemetria:telem,ahora_ms:t,diario:d,pnl_diario:0,buffer_modo:'ticks'});}catch(error){r={estado:'ESPERAR',contratos:0,motivo:error.message};}
+  let r;try{r=calcularRiesgo({...p,simbolo,clc:q,telemetria:telem,ahora_ms:t,diario:d,pnl_diario:d.pnl_diario,buffer_modo:'ticks'});}catch(error){r={estado:'ESPERAR',contratos:0,motivo:error.message};}
   texto('estado',r.estado==='ESCENARIO_CALCULADO'?q.estado:q.estado==='SIN_DATOS_CONTRATO'?q.estado:r.estado);texto('motivo',q.estado==='SIN_DATOS_CONTRATO'?`sin datos de ${simbolo}`:(q.motivo||r.motivo||'CLC completo; hipótesis calculada, solo lectura.'));
   el('pasos').replaceChildren();for(const paso of q.pasos){const li=document.createElement('p');li.textContent=(paso.cumple?'✓ ':'✗ ')+paso.id;el('pasos').append(li);}
   el('playbooks').replaceChildren();for(const[id,pb]of Object.entries(q.playbooks)){const det=document.createElement('details'),s=document.createElement('summary');s.textContent=`${pb.completo?'✓':'✗'} ${id} · ${pb.cumplidas}/${pb.total}`;det.append(s);for(const c of pb.checklist){const v=document.createElement('div');v.textContent=(c.cumple?'✓ ':'✗ ')+c.id;det.append(v);}el('playbooks').append(det);}
