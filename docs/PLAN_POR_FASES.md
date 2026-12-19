@@ -74,3 +74,4 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 - **Registro:** `C:\datos-locales\puente-registro.log` anota cada arranque y cada cierre con su hora. Apagar o cerrar sesión en Windows sigue cerrando el puente: vuelve solo al iniciar sesión.
 - **Aviso de corte:** de lunes a viernes, de 8:25 a 15:00, si pasan 2 minutos sin datos sale una ventana de Windows con sonido. Una vez por corte.
 - **Fase 5:** `node bridge/revisar-dia.mjs C:\datos-locales\eventos\eventos-AAAA-MM-DD.jsonl [--simbolo MNQ]` dice si el día quedó completo y lista los cortes.
+- **Sin intervención:** a las 15:01 (lunes a viernes) el puente revisa solo el día y deja el resultado en `C:\datos-locales\fase5-AAAA-MM-DD.txt`.

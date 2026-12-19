@@ -17,7 +17,7 @@
 //   {"type":"book","symbol":"NQ","bids":[[27100,12],[27099.75,30]],"asks":[[27100.25,9]]}
 //   {"type":"bar","symbol":"NQ","t":1796000000000,"o":27090,"h":27105,"l":27088,"c":27100,"v":812}   vela de 1 minuto (para cargar historial)
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -132,6 +132,11 @@ export function avisoCorte(ahora, ultimo, avisado) {
   const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
   return !avisado && d.getDay() >= 1 && d.getDay() <= 5 && m >= 505 && m < 900 && ahora - ultimo > 120000;
 }
+// Revisión de la fase 5 sin que nadie la pida: de lunes a viernes, una vez pasado el cierre (15:01 a 15:59 hora local).
+export function tocaRevisar(ahora, hecho) {
+  const d = new Date(ahora), dia = d.toISOString().slice(0, 10);
+  return d.getDay() >= 1 && d.getDay() <= 5 && d.getHours() === 15 && d.getMinutes() >= 1 && hecho !== dia ? dia : '';
+}
 // Ventana de Windows que se queda en pantalla hasta que la cierras, con sonido. No sale del equipo.
 export function avisar(texto) {
   if (process.platform !== 'win32') return;
@@ -152,8 +157,9 @@ function main() {
     if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(); let count = 0, rep = null;
-  let ultimo = Date.now(), avisado = false;
-  if (grabar && !repetir && !demo) setInterval(() => { if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar('El puente no recibe datos desde las ' + h + '. Revisa Quantower: fila NQ Academy - Puente en Working, o el indicador en el grafico de MNQ.'); }, 30000);
+  let ultimo = Date.now(), avisado = false, revisado = '';
+  if (grabar && !repetir && !demo) setInterval(() => { const dia = tocaRevisar(Date.now(), revisado); if (dia) { revisado = dia; execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), path.join(grabar, 'eventos-' + dia + '.jsonl'), '--simbolo', 'MNQ'], (e, so, se) => fs.writeFile(path.join(path.dirname(grabar), 'fase5-' + dia + '.txt'), so || se || 'Sin resultado.', () => {})); }
+    if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar('El puente no recibe datos desde las ' + h + '. Revisa Quantower: fila NQ Academy - Puente en Working, o el indicador en el grafico de MNQ.'); }, 30000);
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
     count++; if (e.type !== 'bar') { ultimo = Date.now(); avisado = false; } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };

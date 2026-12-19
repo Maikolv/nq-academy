@@ -1686,3 +1686,9 @@ test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 
   assert.equal(revisarDia(cada(ini, fin, 60000), ini, fin).completa, true, '60 s justos no es corte'); assert.equal(revisarDia([], ini, fin).cortes[0].minutos, 390);
   assert.equal(revisarDia(cada(ini, fin, 30000, 'trade', 'ES'), ini, fin, 'MNQ').completa, false, 'otro símbolo no cuenta');
 });
+
+test('Fase 5: la revisión del día se lanza sola una vez tras el cierre', async () => {
+  const { tocaRevisar } = await import('../bridge/puente.mjs'), t = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
+  const dia = tocaRevisar(t(21, 15, 1), ''); assert.match(dia, /^2026-12-2[12]$/); assert.equal(tocaRevisar(t(21, 15, 30), dia), '', 'una vez por día');
+  assert.equal(tocaRevisar(t(21, 15, 0), ''), ''); assert.equal(tocaRevisar(t(21, 14, 59), ''), ''); assert.equal(tocaRevisar(t(21, 16, 0), ''), ''); assert.equal(tocaRevisar(t(19, 15, 5), ''), '', 'sábado');
+});
