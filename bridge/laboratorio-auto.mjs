@@ -22,7 +22,10 @@ export function planLaboratorio(grabar,ahora=Date.now(),simbolo='MNQ') {
  return {estado:'LISTO',motivo:'Tres días completos y diario suficiente',simbolo,raiz,dias,archivos,reglas,firma,marcador};
 }
 async function ejecutarLocal(plan,salida,reglas) {
- await new Promise((resolve,reject)=>execFile(process.execPath,[fileURLToPath(new URL('./laboratorio.mjs',import.meta.url)),...plan.archivos,'--simbolo',plan.simbolo,'--reglas',reglas,'--salida',salida],{windowsHide:true},(error)=>error?reject(error):resolve()));
+ await new Promise((resolve,reject)=>{
+  const hijo=execFile(process.execPath,[fileURLToPath(new URL('./laboratorio.mjs',import.meta.url)),...plan.archivos,'--simbolo',plan.simbolo,'--reglas',reglas,'--salida',salida],{windowsHide:true},(error)=>error?reject(error):resolve());
+  if(hijo.pid&&plan.candado)try{fs.writeFileSync(plan.candado,JSON.stringify({pid:hijo.pid,supervisor:process.pid,hora:Date.now()}));}catch(error){hijo.kill();reject(error);}
+ });
 }
 export async function ejecutarLaboratorioAutomatico({grabar,ahora=Date.now(),simbolo='MNQ',revisar=revisarArchivo,ejecutar=ejecutarLocal}) {
  const plan=planLaboratorio(grabar,ahora,simbolo);if(plan.estado!=='LISTO')return {estado:plan.estado,motivo:plan.motivo};
@@ -37,7 +40,7 @@ export async function ejecutarLaboratorioAutomatico({grabar,ahora=Date.now(),sim
  const temporal=path.join(plan.raiz,'resultados-plantillas.tmp.md'),reglas=path.join(plan.raiz,`laboratorio-reglas-${simbolo}.json`);
  try{
   for(const archivo of plan.archivos)if(!(await revisar(archivo,simbolo)).completa)return {estado:'EN_ESPERA',motivo:'Una grabación no supera la revisión actual; no se publica el laboratorio'};
-  fs.writeFileSync(reglas,JSON.stringify(plan.reglas));await ejecutar(plan,temporal,reglas);
+  fs.writeFileSync(reglas,JSON.stringify(plan.reglas));plan.candado=lock;await ejecutar(plan,temporal,reglas);
   if(!fs.existsSync(temporal)||fs.statSync(temporal).size===0)throw new Error('Laboratorio sin informe válido');
   await fs.promises.rename(temporal,path.join(plan.raiz,'resultados-plantillas.md'));
   fs.writeFileSync(plan.marcador,JSON.stringify({firma:plan.firma,hora_ms:ahora,dias:plan.dias,simbolo,requiere_si_para_cambios:true}));

@@ -53,7 +53,7 @@ export async function ejecutarRevision(grabar, dia) {
   const inicio = String(Math.floor(sesion.inicio_minutos / 60)).padStart(2, '0') + ':' + String(sesion.inicio_minutos % 60).padStart(2, '0');
   if (!fs.existsSync(archivo)) return { codigo: 2, texto: `INCOMPLETA: sesión de ${inicio} a ${cierre} America/Mexico_City · MNQ\nNo existe el archivo de grabación ${path.basename(archivo)}. No se pueden medir duración ni cortes.\n` };
   return new Promise((resolve, reject) => {
-    execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), archivo, '--simbolo', 'MNQ'], { encoding: 'utf8' }, (error, salida, errores) => {
+    execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), archivo, '--simbolo', 'MNQ'], { encoding: 'utf8', windowsHide: true }, (error, salida, errores) => {
       const codigo = error ? error.code : 0;
       if (codigo !== 0 && codigo !== 2) return reject(new Error(errores || error?.message || 'La revisión no terminó.'));
       resolve({ codigo, texto: salida });

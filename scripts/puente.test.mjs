@@ -60,7 +60,7 @@ test('A10: testigo usa NotifyIcon sin ventanas ni globos y el script es válido'
 });
 test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza origen extraño', async t => {
   const d = temporal(t), prog = path.join(d, 'programa'); fs.mkdirSync(path.join(prog, 'bridge'), { recursive: true });
-  for (const f of ['puente.mjs', 'supervision.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
+  for (const f of ['puente.mjs', 'supervision.mjs', 'laboratorio-auto.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
   let mensajes = '', puerto = 0;
   const hijo = spawn(process.execPath, [path.join(prog, 'bridge', 'puente.mjs'), '--port', '0'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   hijo.stderr.on('data', b => { mensajes += b; puerto = Number(/Abre la página en http:\/\/127\.0\.0\.1:(\d+)/.exec(mensajes)?.[1] || 0); });

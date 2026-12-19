@@ -1801,7 +1801,7 @@ async function comprobarEstadoHTTP(contexto) {
   // Copia aislada: CI no tiene data/replay.json (está ignorado). No leer datos privados
   // ni escribir en la copia de trabajo para preparar el modo demo de esta prueba.
   const programa = path.join(dir, 'programa'); fs.mkdirSync(path.join(programa, 'bridge'), { recursive: true }); fs.mkdirSync(path.join(programa, 'data'));
-  for (const f of ['puente.mjs', 'supervision.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(programa, 'bridge', f));
+  for (const f of ['puente.mjs', 'supervision.mjs', 'laboratorio-auto.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(programa, 'bridge', f));
   const barras = Array.from({ length: 60 }, (_, i) => `${i},100,101,99,100,1`);
   fs.writeFileSync(path.join(programa, 'data', 'replay.json'), JSON.stringify({ sessions: [{ bars: barras }], sessionsES: [{ bars: barras }] }));
   for (const modo of ['vivo', 'demo', 'repetir']) {
