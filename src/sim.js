@@ -508,11 +508,13 @@ function sim() {
   ${vivoHtml()}
   <div id="sim-rep" class="box sim-rep" hidden></div>
   <div id="sim-flow" style="margin-bottom:14px"></div>
+  <section id="sim-clc" aria-label="Escáner CLC de solo lectura"></section>
   <section class="box" id="sim-reglas" style="margin-bottom:14px"><h2 style="margin-top:0">Escáner de tus reglas</h2><div id="reg-out" aria-live="polite"></div><div id="cob-out"></div>${regFormHtml()}<p class="dim" style="font-size:12.5px">Revisa las reglas que tú escribes con los datos que ves aquí (en vivo, los del puente o la transmisión). Solo cuenta cuáles se cumplen: la decisión es tuya. El CVD, el delta y el libro existen solo en vivo. También está como panel lateral de Chrome (carpeta <code>extension/</code>).</p></section>
   ${stratHtml()}
   <section><h2>Tu práctica</h2><div id="sim-stats"></div>
    <div class="row"><button type="button" id="sim-csv" ${st}>Exportar a Excel (CSV)</button><button type="button" id="sim-wipe" ${st}>Borrar la práctica</button><button class="btn ghost" data-go="diario">Diario real (F9)</button></div></section>`;
   const el = id => document.getElementById(id), num = id => { const v = parseFloat(String(el("sim-" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; }, on = (id, f) => el(id).addEventListener("click", f);
+  { const raizCLC=el('sim-clc'); import('./scripts/panel-clc.mjs').then(({montarPanelCLC})=>{if(raizCLC?.isConnected)montarPanelCLC(raizCLC,{getSymbol:()=>simCfg().c,getStore:(k,d)=>store.get(k,d),setStore:(k,v)=>store.set(k,v)});}).catch(()=>{if(raizCLC?.isConnected)raizCLC.textContent='Panel CLC no disponible; vuelve a cargar la página.';}); }
   regWire(el("sim-reglas"), () => regLeerContrato('reglas', []), v => store.set(regContratoClave('reglas', simCfg().c), v), regPintar, () => regLeerContrato('reglasCfg', {}), v => store.set(regContratoClave('reglasCfg', simCfg().c), v));
   cobWire(el("sim-reglas"), () => ({ C: regC, G: regG, res: regRes }), () => regLeerContrato('reglas', []), v => store.set(regContratoClave('reglas', simCfg().c), v), () => regLeerContrato('reglasCfg', {}), v => store.set(regContratoClave('reglasCfg', simCfg().c), v), regPintar);
   const checks = el("sim-condition-checks"), editor = el("sim-condition-editor");

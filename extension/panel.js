@@ -3,19 +3,20 @@
 const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local : { get: (d, f) => f({ ...d, ...JSON.parse(localStorage.getItem("nqa-panel") || "{}") }), set: v => localStorage.setItem("nqa-panel", JSON.stringify({ ...JSON.parse(localStorage.getItem("nqa-panel") || "{}"), ...v })) };
 let avisos = [], firma = "", codigo = "", ver = 0, turno = 0, seg = regSegNuevo(), cob = cobNuevo(), res = null, cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
-let cuaderno = '', cuadernoEditado = false, contratos = {};
+let cuaderno = '', cuadernoEditado = false, contratos = {}, diarioPerfil = null, panelCLC = null;
 function guardarContrato(v = {}) { contratos[sym] = { reglas, cfg, avisos, ...v }; almacen.set({ contratos }); }
 function pintarCuaderno() { if (document.activeElement !== $('cuaderno-url')) $('cuaderno-url').value = cuaderno; $('cuaderno-estado').innerHTML = regCuadernoHtml(cuaderno); }
 $('cuaderno-guardar').addEventListener('click', () => { const valor = $('cuaderno-url').value.trim(), url = regCuadernoUrl(valor); if (valor && !url) { $('cuaderno-estado').textContent = 'Usa HTTPS y notebook.google.com o notebooklm.google.com.'; return; } cuaderno = url; cuadernoEditado = true; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno(); cambio(); });
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
 const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 function pintar() {
+  panelCLC?.pintar();
   const m = regMedidas(bars, flow, book), f = k => regNum(m[k], k);
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
   const viejo = Date.now() - vivoAt > 20000; res = regEval(reglas, m, cfg);
-  const suena = regSeguir(seg, res, Date.now()); cobPaso(cob, res, viejo ? [] : bars, Date.now()); if (cobAuto(cob, Date.now(), vivoAt > 0 || seg.hist.length > 0)) console.log(cobResumen(seg, cob));
+  regSeguir(seg, res, Date.now()); cobPaso(cob, res, viejo ? [] : bars, Date.now()); if (cobAuto(cob, Date.now(), vivoAt > 0 || seg.hist.length > 0)) console.log(cobResumen(seg, cob));
   if (firma !== regFirma(seg)) { firma = regFirma(seg); avisos = regAvisosUnir(seg.hist, avisos); guardarContrato({ avisos }); cambio(); } regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
-  if (suena) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ }
+  // El sonido de escenarios procede exclusivamente del despachador CLC.
   $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "sin datos de " + sym) : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";
 }
@@ -37,7 +38,8 @@ function conectar() {
 const dice = t => { $("perfil-estado").textContent = t; };
 function sincronizar() {
   if (!codigo) return dice("Sin perfil: las reglas se quedan solo en este navegador."); const v = ver;
-  regSync(syncCall, codigo, { simbolo: sym, reglas, cfg, avisos, cuaderno, cuadernoEditado }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+  regSync(syncCall, codigo, { simbolo: sym, reglas, cfg, avisos, cuaderno, cuadernoEditado, solicitarDiario: true }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+    diarioPerfil = m.journal;
     cuaderno = m.cuaderno; cuadernoEditado = false; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno();
     if (JSON.stringify(m.avisos) !== JSON.stringify(avisos)) { avisos = m.avisos; guardarContrato({ avisos }); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); pintar(); }
     if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; guardarContrato({ reglas, cfg }); pintar(); }
@@ -53,3 +55,4 @@ regWire($("reg-raiz"), () => reglas, v => { reglas = v; guardarContrato({ reglas
 cobWire($("reg-raiz"), () => ({ C: cob, G: seg, res }), () => reglas, v => { reglas = v; guardarContrato({ reglas: v }); cambio(); }, () => cfg, v => { cfg = v; guardarContrato({ cfg: v }); cambio(); }, pintar);
 $("sym").addEventListener("change", e => { guardarContrato(); ver++; sym = e.target.value; const datos = contratos[sym] || {}; reglas = regNorm(datos.reglas); cfg = datos.cfg || {}; avisos = regAvisosUnir(datos.avisos, []); seg = regSegSuma(regSegNuevo(), avisos, Date.now()); cob = cobNuevo(); firma = regFirma(seg); vivoAt = 0; bars = []; book = null; res = null; almacen.set({ sym }); pintar(); sincronizar(); if (ws) ws.close(); else conectar(); });
 setInterval(pintar, 1000);
+import('./panel-clc.mjs').then(({montarPanelCLC})=>{panelCLC=montarPanelCLC($('clc-principal'),{getSymbol:()=>sym,getDiario:()=>diarioPerfil,getStore:(k,d)=>k.startsWith('nq2.clc.')?cfg.__clc||d:d,setStore:(k,v)=>{if(k.startsWith('nq2.clc.')){cfg={...cfg,__clc:v};guardarContrato({cfg});cambio();}}});}).catch(()=>{$('clc-principal').textContent='Panel CLC no disponible; recarga la extensión.';});
