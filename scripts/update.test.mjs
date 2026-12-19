@@ -1672,6 +1672,7 @@ test('Puente: avisa una vez si en horario de sesión pasan más de 2 minutos sin
   assert.equal(avisoCorte(t(21, 8, 24), t(21, 6, 0), false), false); assert.equal(avisoCorte(t(21, 15, 0), t(21, 12, 0), false), false, 'a las 15:00 ya no');
   assert.equal(avisoCorte(t(19, 10, 0), t(19, 8, 0), false), false, 'sábado'); assert.equal(avisoCorte(t(20, 10, 0), t(20, 8, 0), false), false, 'domingo');
   assert.match(fs.readFileSync(new URL('../bridge/siempre.ps1', import.meta.url), 'utf8'), /puente-registro\.log/);
+  assert.doesNotMatch(fs.readFileSync(new URL('../bridge/puente.mjs', import.meta.url), 'utf8'), /Popup|MessageBox/, 'el aviso es solo sonido: nada de ventanas en horario de mercado');
 });
 
 test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async () => {

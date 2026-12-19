@@ -137,10 +137,10 @@ export function tocaRevisar(ahora, hecho) {
   const d = new Date(ahora), dia = d.toISOString().slice(0, 10);
   return d.getDay() >= 1 && d.getDay() <= 5 && d.getHours() === 15 && d.getMinutes() >= 1 && hecho !== dia ? dia : '';
 }
-// Ventana de Windows que se queda en pantalla hasta que la cierras, con sonido. No sale del equipo.
-export function avisar(texto) {
+// Solo sonido, sin ventana: el usuario opera en ese horario y nada debe taparle la pantalla. El detalle queda en puente.log.
+export function avisar() {
   if (process.platform !== 'win32') return;
-  spawn('powershell.exe', ['-NoProfile', '-Command', `[System.Media.SystemSounds]::Exclamation.Play(); (New-Object -ComObject WScript.Shell).Popup('${texto.replace(/'/g, "''")}', 0, 'NQ Academy - Puente', 48) | Out-Null`], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref(); // sin detached: así PowerShell no llega a mostrar la ventana
+  spawn('powershell.exe', ['-NoProfile', '-Command', '[System.Media.SystemSounds]::Exclamation.PlaySync()'], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
 }
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
@@ -159,7 +159,7 @@ function main() {
   const state = newState(), clients = new Set(); let count = 0, rep = null;
   let ultimo = Date.now(), avisado = false, revisado = '';
   if (grabar && !repetir && !demo) setInterval(() => { const dia = tocaRevisar(Date.now(), revisado); if (dia) { revisado = dia; execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), path.join(grabar, 'eventos-' + dia + '.jsonl'), '--simbolo', 'MNQ'], (e, so, se) => fs.writeFile(path.join(path.dirname(grabar), 'fase5-' + dia + '.txt'), so || se || 'Sin resultado.', () => {})); }
-    if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar('El puente no recibe datos desde las ' + h + '. Revisa Quantower: fila NQ Academy - Puente en Working, o el indicador en el grafico de MNQ.'); }, 30000);
+    if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar(); }, 30000);
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
     count++; if (e.type !== 'bar') { ultimo = Date.now(); avisado = false; } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
