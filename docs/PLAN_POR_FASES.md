@@ -39,7 +39,7 @@ Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera 
 | Velocidad de la cinta | Volume Analysis | Sí |
 | Stop Runs | Velas cerradas | Sí |
 
-Pruebas: batería ampliada (183 locales en esta revisión), con `node --test scripts/*.test.mjs`; ejecutar también `node scripts/build.mjs` antes de publicar.
+Pruebas: `node scripts/build.mjs` seguido de `node scripts/run-tests.mjs`. El runner descubre recursivamente `*.test.mjs` en `scripts/` y `bridge/`, exige al menos 183 casos y rechaza cualquier fallo o cancelación. Ambos workflows usan el mismo comando, sin expansión de comodines; Pruebas añade Windows y Linux con Node 24. Las omisiones se informan explícitamente; configurar CI no equivale a haberla ejecutado.
 
 ## Tradesea (gráfico MNQ 5m) — 16 de diciembre
 
@@ -87,3 +87,7 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 ## Analizador de escenarios y riesgo (19-dic)
 
 Vista independiente en `herramientas/riesgo.html` y especificación en `docs/MOTOR_CONFLUENCIA_Y_RIESGO.md`. Indicadores y módulos puros MTF/riesgo, con pesos hipotéticos y compuerta de feed. El modo `--comparar-ciclos` del laboratorio queda apagado por defecto, sin ejecución real hasta tres días completos y treinta operaciones. A1/A2 en vivo, icebergs y gamma siguen desactivados; ninguna publicación aplica umbrales ni concede autorizaciones de las fases.
+
+## Tandas locales (19-dic, sin publicar)
+
+T1a `f33e5bb`: runner multiplataforma, puerto 0 directo para pruebas HTTP y entorno de subprocesos independiente de `NODE_TEST_CONTEXT`. Build correcto; 185/185 casos sin omisiones. T1b añade pruebas de paridad de las copias generadas de reglas/cobertura y transporte del perfil. No se reinicia el puente real ni se toca `Envio.cs`. Cualquier push requiere autorización explícita tras presentar diff y resultados. El modelo secundario MTF existente todavía no sustituye el CLC solicitado.

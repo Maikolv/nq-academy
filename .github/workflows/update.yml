@@ -19,8 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: node --test scripts/update.test.mjs
+        with: { node-version: 24 }
+      - run: node scripts/run-tests.mjs
       # GitHub no garantiza los horarios: de 32 arranques programados por sesión hace 2 a 4. Por eso un solo arranque se queda
       # repitiendo cada 15 minutos mientras dure la sesión (13–20 UTC, lunes a viernes). Fuera de ella hace una pasada y termina.
       # Finnhub/Alpha Vantage no se usan: sus planes públicos no autorizan esta redistribución.
