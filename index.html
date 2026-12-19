@@ -5241,7 +5241,7 @@ function nblmAdd(list, titulo, texto, t) {
   const tx = String(texto || "").trim().slice(0, 20000), ti = String(titulo || "").trim().slice(0, 120) || tx.split("\n")[0].slice(0, 60);
   return tx ? [{ t, ti, tx }, ...(Array.isArray(list) ? list : [])].slice(0, 100) : list;
 }
-const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-subasta-y-valor", "Piso 1 · Subasta y valor"], ["unidad-2-order-flow", "Piso 2 · Order flow"], ["unidad-3-opciones-y-entorno-del-dia", "Piso 3 · Opciones y entorno del día"], ["unidad-4-estrategia-y-ejecucion", "Piso 4 · Estrategia y ejecución"]];
+const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-subasta-y-valor", "Piso 1 · Subasta y valor"], ["unidad-2-order-flow", "Piso 2 · Order flow"], ["unidad-3-opciones-y-entorno-del-dia", "Piso 3 · Opciones y entorno del día"], ["unidad-4-estrategia-y-ejecucion", "Piso 4 · Estrategia y ejecución"], ["unidad-5-recursos", "Recursos · Glosario, TP/SL, Biblioteca y simulador"]];
 function nblmHtml(list) {
   return `<section class="box" id="nblm"><h2>NotebookLM · tus chats y notas</h2>
   <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
