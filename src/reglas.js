@@ -96,7 +96,9 @@ function regMerge(a, b) {
 async function regSync(call, code, local) {
   const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
   const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {}, avisos: regAvisosUnir(r.data["nq2.avisos"], []) }, m = { ...regMerge(local, remoto), avisos: regAvisosUnir(local.avisos, remoto.avisos) };
-  if (JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg, "nq2.avisos": m.avisos } });
+  const extra = {}; if ('cuaderno' in local) m.cuaderno = regCuadernoUrl(local.cuadernoEditado ? local.cuaderno : r.data['nq2.cuaderno']);
+  if (local.cuadernoEditado && m.cuaderno !== (r.data['nq2.cuaderno'] || '')) extra['nq2.cuaderno'] = m.cuaderno;
+  if (Object.keys(extra).length || JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg, "nq2.avisos": m.avisos, ...extra } });
   return m;
 }
 function regResultHtml(res, G) {

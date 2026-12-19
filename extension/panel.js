@@ -3,6 +3,9 @@
 const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local : { get: (d, f) => f({ ...d, ...JSON.parse(localStorage.getItem("nqa-panel") || "{}") }), set: v => localStorage.setItem("nqa-panel", JSON.stringify({ ...JSON.parse(localStorage.getItem("nqa-panel") || "{}"), ...v })) };
 let avisos = [], firma = "", codigo = "", ver = 0, turno = 0, seg = regSegNuevo(), cob = cobNuevo(), res = null, cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
+let cuaderno = '', cuadernoEditado = false;
+function pintarCuaderno() { if (document.activeElement !== $('cuaderno-url')) $('cuaderno-url').value = cuaderno; $('cuaderno-estado').innerHTML = regCuadernoHtml(cuaderno); }
+$('cuaderno-guardar').addEventListener('click', () => { const valor = $('cuaderno-url').value.trim(), url = regCuadernoUrl(valor); if (valor && !url) { $('cuaderno-estado').textContent = 'Usa HTTPS y notebook.google.com o notebooklm.google.com.'; return; } cuaderno = url; cuadernoEditado = true; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno(); cambio(); });
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
 const nyMin = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return +p.hour * 60 + +p.minute; };
 function pintar() {
@@ -33,14 +36,15 @@ function conectar() {
 const dice = t => { $("perfil-estado").textContent = t; };
 function sincronizar() {
   if (!codigo) return dice("Sin perfil: las reglas se quedan solo en este navegador."); const v = ver;
-  regSync(syncCall, codigo, { reglas, cfg, avisos }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+  regSync(syncCall, codigo, { reglas, cfg, avisos, cuaderno, cuadernoEditado }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+    cuaderno = m.cuaderno; cuadernoEditado = false; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno();
     if (JSON.stringify(m.avisos) !== JSON.stringify(avisos)) { avisos = m.avisos; almacen.set({ avisos }); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); pintar(); }
     if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; almacen.set({ reglas, cfg }); pintar(); }
     dice("Perfil conectado · reglas al día " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); },
   e => dice(e.message === "perfil" ? "Ese código no tiene perfil. Créalo en la página (Mi perfil) y pégalo aquí." : "Sin conexión con el perfil: se reintenta con el próximo cambio."));
 }
 const cambio = () => { ver++; clearTimeout(turno); turno = setTimeout(sincronizar, 3000); };
-almacen.get({ reglas: [], sym: "MNQ", cfg: {}, code: "", avisos: [] }, v => { reglas = regNorm(v.reglas); cfg = v.cfg || {}; avisos = regAvisosUnir(v.avisos, []); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); codigo = syncParse(v.code); sym = v.sym; $("sym").value = sym; $("perfil").placeholder = codigo ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; pintar(); conectar(); sincronizar(); });
+almacen.get({ reglas: [], sym: "MNQ", cfg: {}, code: "", avisos: [], cuaderno: '', cuadernoEditado: false }, v => { cuaderno = regCuadernoUrl(v.cuaderno); cuadernoEditado = Boolean(v.cuadernoEditado); pintarCuaderno(); reglas = regNorm(v.reglas); cfg = v.cfg || {}; avisos = regAvisosUnir(v.avisos, []); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); codigo = syncParse(v.code); sym = v.sym; $("sym").value = sym; $("perfil").placeholder = codigo ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; pintar(); conectar(); sincronizar(); });
 $("perfil").addEventListener("change", e => { const c = syncParse(e.target.value); if (e.target.value && !c) return dice("El código tiene 16 letras y cifras."); codigo = c; almacen.set({ code: c }); e.target.value = ""; e.target.placeholder = c ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; sincronizar(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
 $("reg-raiz").insertAdjacentHTML("beforeend", regFormHtml());
