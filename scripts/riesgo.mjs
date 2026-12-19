@@ -1,8 +1,9 @@
 // Cálculo determinista de hipótesis del usuario. Nunca opera ni recomienda entradas.
-export const INSTRUMENTOS=Object.freeze({MNQ:{valor_punto:2,tick:.25,valor_tick:.5},NQ:{valor_punto:20,tick:.25,valor_tick:5}});
+import { INSTRUMENTOS } from './contratos.mjs';
+export { INSTRUMENTOS } from './contratos.mjs';
 export const PERFILES=Object.freeze({
-  Tradeify25k:{nombre:'Tradeify 25k · plantilla editable',objetivo:1500,consistencia:.4,dll_activo:false,dll_limite:600,eod_drawdown:1000,limites:{MNQ:10,NQ:1}},
-  LucidFlex25K:{nombre:'LucidFlex 25K · plantilla editable',objetivo:1500,consistencia:null,dll_activo:false,dll_limite:600,eod_drawdown:1000,limites:{MNQ:10,NQ:1}}
+  Tradeify25k:{nombre:'Tradeify 25k · plantilla editable',objetivo:1500,consistencia:.4,dll_activo:false,dll_limite:600,eod_drawdown:1000,limites:{MNQ:10,NQ:1,MES:10,ES:1}},
+  LucidFlex25K:{nombre:'LucidFlex 25K · plantilla editable',objetivo:1500,consistencia:null,dll_activo:false,dll_limite:600,eod_drawdown:1000,limites:{MNQ:10,NQ:1,MES:10,ES:1}}
 });
 for(const i of Object.values(INSTRUMENTOS))Object.freeze(i);
 for(const p of Object.values(PERFILES)){Object.freeze(p.limites);Object.freeze(p);}

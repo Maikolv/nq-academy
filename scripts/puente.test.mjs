@@ -73,6 +73,12 @@ test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza orige
     const time = Date.now(); const p = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time }) }); assert.equal((await p.json()).accepted, 1);
     const j = await (await fetch(base + '/estado', { headers: { Accept: 'application/json', Origin: 'https://maikolv.github.io' } })).json();
     assert.ok(j.feed.MNQ.ultimo_tick_ms >= time); assert.ok(j.feed.MNQ.latencia_ms >= 0); assert.equal(j.feed.NQ, undefined); assert.ok(j.inicio_local); assert.equal(JSON.stringify(j).includes('price'), false);
+    const mnq = j.feed.MNQ.ultimo_tick_ms;
+    for (const symbol of ['NQ', 'ES', 'MES']) {
+      const r = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol, price: 100 + symbol.length, size: 1, side: 'B', time: Date.now() }) }); assert.equal((await r.json()).accepted, 1);
+      const estado = await (await fetch(base + '/estado', { headers: { Accept: 'application/json' } })).json(); assert.ok(estado.feed[symbol].ultimo_tick_ms); assert.equal(estado.feed.MNQ.ultimo_tick_ms, mnq);
+    }
+    const cuatro = await (await fetch(base + '/estado', { headers: { Accept: 'application/json' } })).json(); assert.deepEqual(Object.keys(cuatro.feed).sort(), ['ES', 'MES', 'MNQ', 'NQ']);
     assert.equal((await fetch(base + '/estado', { headers: { Origin: 'https://desconocido.invalid' } })).status, 403);
   } finally { hijo.kill(); await salida; }
 });
