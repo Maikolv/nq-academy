@@ -17,6 +17,7 @@ export function planLaboratorio(grabar,ahora=Date.now(),simbolo='MNQ') {
  const operaciones=snapshot.operaciones||[],n=new Set(operaciones.filter(o=>o&&o.id!=null&&o.cerrada===true&&Number.isFinite(o.pnl_neto_usd)).map(o=>String(o.id))).size;
  if(n<30)return espera(`Faltan 30 operaciones cerradas únicas con neto conocido; disponibles ${n}`);
  const reglas=snapshot.por_contrato?.[simbolo];if(!Array.isArray(reglas?.reglas)||!reglas.reglas.length||!reglas.cfg)return espera(`Faltan reglas propias de ${simbolo}; no se usan plantillas de ejemplo`);
+ if(reglas.reglas.some(r=>{const c=reglas.cfg[r.lista];return !c||!Number.isFinite(c.sl)||c.sl<=0||!Number.isFinite(c.tp)||c.tp<=0||![1,-1].includes(c.dir);}))return espera(`Faltan TP/SL propios de ${simbolo}; no se usan valores implícitos`);
  const archivos=dias.map(d=>path.join(grabar,`eventos-${d}.jsonl`)),firma=JSON.stringify({simbolo,dias,archivos:archivos.map(f=>[fs.statSync(f).size,fs.statSync(f).mtimeMs]),diario:fs.statSync(archivoDiario).mtimeMs});
  const marcador=path.join(raiz,'laboratorio-ultima-ejecucion.json');try{if(JSON.parse(fs.readFileSync(marcador,'utf8')).firma===firma)return {estado:'AL_DIA',motivo:'Esta evidencia ya fue analizada',simbolo,raiz};}catch{}
  return {estado:'LISTO',motivo:'Tres días completos y diario suficiente',simbolo,raiz,dias,archivos,reglas,firma,marcador};

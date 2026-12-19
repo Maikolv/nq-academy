@@ -169,6 +169,20 @@ function main() {
     } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
+    if (req.url === '/diario-snapshot') {
+      const origen = req.headers.origin || '', permitido = ORIGINS.has(origen) || origen === `http://${HOST}:${port}`;
+      if (!supervision || !permitido) { res.writeHead(403); return res.end(); }
+      const cors = { 'access-control-allow-origin': origen, vary: 'Origin' };
+      if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type' }); return res.end(); }
+      if (req.method !== 'POST') { res.writeHead(405, cors); return res.end(); }
+      const partes = []; let bytes = 0, excedido = false;
+      req.on('data', b => { bytes += b.length; if (bytes > 1000000) { if (!excedido) { excedido = true; res.writeHead(413, cors); res.end(); } } else if (!excedido) partes.push(b); });
+      req.on('end', async () => { if (excedido) return; try {
+        const { guardarSnapshot } = await import('./diario-local.mjs');
+        const resultado = await guardarSnapshot(path.dirname(grabar), JSON.parse(Buffer.concat(partes).toString('utf8')));
+        res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(resultado));
+      } catch { res.writeHead(400, cors); res.end('Diario local no guardado'); } }); return;
+    }
     if (req.url === '/alertas' && req.method === 'POST') {
       const origen = req.headers.origin || '', permitido = ORIGINS.has(origen) || origen === `http://${HOST}:${port}`;
       if (!supervision || !permitido) { res.writeHead(403); return res.end(); }

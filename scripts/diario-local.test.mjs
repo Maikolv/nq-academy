@@ -1,0 +1,33 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';
+import {limpiarSnapshot,guardarSnapshot} from '../bridge/diario-local.mjs';
+import {fileURLToPath} from 'node:url';
+const fixture=()=>({version:1,operaciones:[{id:'fixture',day:'2026-12-21',simbolo:'MNQ',cerrada:true,pnl_neto_usd:null,nota:'campo sintético omitido'}],por_contrato:{MNQ:{reglas:[{id:'r',lista:'A',m:'precio',op:'>',v:1,nombre:'omitido'}],cfg:{A:{sl:10,tp:20,dir:1,be_modo:'SIN_BE',extra:'omitido'}}}},extra:'omitido'});
+test('Diario local: esquema cerrado, neto desconocido, duplicados y contratos separados',()=>{
+ const p=fixture();p.operaciones.push({...p.operaciones[0]});p.por_contrato.ES={reglas:[],cfg:{}};const limpio=limpiarSnapshot(p);
+ assert.equal(limpio.operaciones.length,1);assert.equal(limpio.operaciones[0].pnl_neto_usd,null);assert.deepEqual(limpio.por_contrato.ES,{reglas:[],cfg:{}});assert.doesNotMatch(JSON.stringify(limpio),/omitido|nota|nombre|extra/);
+ for(const cambiar of [p=>p.version=0,p=>p.operaciones[0].pnl_neto_usd='1',p=>p.operaciones[0].simbolo='OTRO',p=>p.por_contrato.MNQ.cfg.A.sl=0]){const p=fixture();cambiar(p);assert.throws(()=>limpiarSnapshot(p));}
+});
+test('Diario local: atómico, serializa escrituras, conserva anterior y no reescribe sin cambios',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-diario-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const p=fixture();await guardarSnapshot(dir,p);const f=path.join(dir,'diario-snapshot.json'),antes=fs.statSync(f).mtimeMs;
+ assert.equal((await guardarSnapshot(dir,p)).sin_cambios,true);assert.equal(fs.statSync(f).mtimeMs,antes);
+ const q=fixture();q.operaciones[0].pnl_neto_usd=7;await Promise.all([guardarSnapshot(dir,p),guardarSnapshot(dir,q)]);assert.equal(JSON.parse(fs.readFileSync(f,'utf8')).operaciones[0].pnl_neto_usd,7);
+ await assert.rejects(guardarSnapshot(dir,{version:0}));assert.equal(JSON.parse(fs.readFileSync(f,'utf8')).operaciones[0].pnl_neto_usd,7);assert.deepEqual(fs.readdirSync(dir),['diario-snapshot.json']);
+ await assert.rejects(guardarSnapshot(fileURLToPath(new URL('../',import.meta.url)),p),/fuera del repositorio/);
+});
+async function servidor(t,demo=false){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-diario-http-')),prog=path.join(dir,'programa','bridge'),grabar=path.join(dir,'eventos');fs.mkdirSync(prog,{recursive:true});fs.mkdirSync(grabar);
+ if(demo){const datos=path.join(dir,'programa','data');fs.mkdirSync(datos);fs.writeFileSync(path.join(datos,'replay.json'),JSON.stringify({sessions:[],sessionsES:[]}));}
+ for(const f of ['puente.mjs','supervision.mjs','laboratorio-auto.mjs','calendario.mjs','flujo.mjs','revisar-dia.mjs','diario-local.mjs'])fs.copyFileSync(new URL('../bridge/'+f,import.meta.url),path.join(prog,f));
+ let mensajes='',port=0;const child=spawn(process.execPath,[path.join(prog,'puente.mjs'),'--port','0',...(demo?['--demo']:[]),'--grabar',grabar],{stdio:['ignore','ignore','pipe'],windowsHide:true});child.stderr.on('data',b=>{mensajes+=b;port=Number(/Abre la página en http:\/\/127\.0\.0\.1:(\d+)/.exec(mensajes)?.[1]||0);});const salida=new Promise(r=>child.once('exit',r));t.after(async()=>{child.kill();await salida;fs.rmSync(dir,{recursive:true,force:true});});
+ for(let i=0;!port&&i<300;i++)await new Promise(r=>setTimeout(r,20));assert.ok(port,mensajes);return {url:`http://127.0.0.1:${port}/diario-snapshot`,dir};
+}
+test('Diario HTTP: puerto 0, CORS limitado, sin lectura de diario ni datos reales',async t=>{
+ const {url,dir}=await servidor(t),headers={Origin:'https://maikolv.github.io','Content-Type':'application/json'},p=fixture();
+ assert.equal((await fetch(url,{method:'OPTIONS',headers})).status,204);
+ for(const origin of ['', 'https://desconocido.invalid'])assert.equal((await fetch(url,{method:'POST',headers:{...headers,Origin:origin},body:JSON.stringify(p)})).status,403);
+ assert.equal((await fetch(url,{headers})).status,405);assert.equal((await fetch(url,{method:'POST',headers,body:'{}'})).status,400);
+ const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(p)});assert.equal(r.status,200);assert.deepEqual(await r.json(),{guardado:true,sin_cambios:false,operaciones:1,neto_conocido:0});
+ const f=path.join(dir,'diario-snapshot.json');assert.equal(JSON.parse(fs.readFileSync(f,'utf8')).operaciones.length,1);
+ assert.equal((await fetch(url,{method:'POST',headers,body:'x'.repeat(1000001)})).status,413);assert.equal(JSON.parse(fs.readFileSync(f,'utf8')).version,1);
+});
+test('Diario HTTP: demo no permite exportar ni crea snapshot',async t=>{const {url,dir}=await servidor(t,true);assert.equal((await fetch(url,{method:'POST',headers:{Origin:'https://maikolv.github.io'},body:JSON.stringify(fixture())})).status,403);assert.equal(fs.existsSync(path.join(dir,'diario-snapshot.json')),false);});
