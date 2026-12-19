@@ -87,7 +87,7 @@ ${sin.map(m => `| ${m.dia} | ${horaNY(m.t)} | ${n2(m.pts)} | ${m.que || ''} | ${
 `;
 }
 async function main() {
-  if (process.argv.includes('--comparar-ciclos')) { const { mainComparacion } = await import('./comparar-ciclos-cli.mjs'); await mainComparacion(process.argv.slice(2)); return; }
+  if (process.argv.includes('--comparar-ciclos') || process.argv.includes('--comparar-be')) { const { mainComparacion } = await import('./comparar-ciclos-cli.mjs'); await mainComparacion(process.argv.slice(2)); return; }
   const args = process.argv.slice(2), opt = n => args.includes(n) ? args[args.indexOf(n) + 1] : '', archivos = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--'));
   if (!archivos.length) { console.error('Uso: node bridge/laboratorio.mjs <grabación.jsonl> [más.jsonl] [--simbolo MNQ] [--reglas reglas.json] [--salida archivo.md]'); process.exit(1); }
   const salida = path.resolve(opt('--salida') || 'C:\\datos-locales\\resultados-plantillas.md');
