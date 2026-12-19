@@ -169,6 +169,21 @@ function main() {
     } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
+    if (req.url === '/alertas' && req.method === 'POST') {
+      const origen = req.headers.origin || '', permitido = ORIGINS.has(origen) || origen === `http://${HOST}:${port}`;
+      if (!supervision || !permitido) { res.writeHead(403); return res.end(); }
+      let cuerpo = ''; req.on('data', b => { cuerpo += b; if (cuerpo.length > 16384) req.destroy(); });
+      req.on('end', async () => { try {
+        const p = JSON.parse(cuerpo); if (p.datos_sinteticos !== false) throw new Error('Las alertas de prueba no se graban como mercado');
+        const { guardarAlerta } = await import('./alertas-locales.mjs'); await guardarAlerta(path.dirname(grabar), p);
+        res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': origen, vary: 'Origin' }); res.end('{"registrada":true}');
+      } catch { res.writeHead(400, { 'access-control-allow-origin': origen, vary: 'Origin' }); res.end('Alerta no registrada'); } }); return;
+    }
+    if (req.url === '/alertas' && req.method === 'OPTIONS') {
+      const origen = req.headers.origin || '';
+      if (!supervision || !(ORIGINS.has(origen) || origen === `http://${HOST}:${port}`)) { res.writeHead(403); return res.end(); }
+      res.writeHead(204, { 'access-control-allow-origin': origen, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', vary: 'Origin' }); return res.end();
+    }
     if (req.method === 'POST' && req.url === '/push') { let body = '';
       if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios
       req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
