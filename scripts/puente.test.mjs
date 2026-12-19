@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
+import { sesionDia } from '../bridge/calendario.mjs';
+import { avisoCorte, tocaRevisar, ultimoDiaCerrado, fechaLocal } from '../bridge/supervision.mjs';
+import { revisarArchivo, revisarDia, ventana, crearRevision } from '../bridge/revisar-dia.mjs';
+const temporal = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-sintetico-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
+test('Festivos: Navidad y Año Nuevo no producen aviso ni revisión de una sesión inexistente', () => {
+  for (const dia of ['2026-12-25', '2027-01-01']) {
+    const ahora = new Date(dia + 'T08:27:00').getTime();
+    assert.equal(sesionDia(dia).sin_sesion, true); assert.equal(avisoCorte(ahora, ahora - 600000, false), false);
+    assert.equal(tocaRevisar(new Date(dia + 'T15:01:00').getTime(), ''), ''); assert.equal(ventana('eventos-' + dia + '.jsonl'), null);
+  }
+  assert.equal(fechaLocal(ultimoDiaCerrado(new Date(2026, 11, 25, 16))), '2026-12-24');
+});
+test('24-dic: grabación hasta 12:15 y revisión desde 12:16, sin alarma tras el cierre', () => {
+  const t = (h, m) => new Date(2026, 11, 24, h, m).getTime(), v = ventana('eventos-2026-12-24.jsonl');
+  assert.equal((v[1] - v[0]) / 3600000, 3.75);
+  assert.equal(avisoCorte(t(12, 14), t(12, 0), false), true); assert.equal(avisoCorte(t(12, 15), t(12, 0), false), false);
+  assert.equal(tocaRevisar(t(12, 15), ''), ''); assert.equal(tocaRevisar(t(12, 16), ''), '2026-12-24');
+  assert.equal(sesionDia('2026-02-30'), null);
+});
+test('A9: lector por líneas coincide con el acumulador y comunica duraciones exactas', async t => {
+  const dir = temporal(t), f = path.join(dir, 'eventos-2026-12-21.jsonl'), [ini, fin] = ventana(f);
+  const ev = [{ type: 'trade', symbol: 'MNQ', recv: ini + 30000 }, { type: 'book', symbol: 'MNQ', recv: ini + 120001 }];
+  fs.writeFileSync(f, ev.map(e => JSON.stringify(e)).join('\n') + '\nlinea-invalida');
+  const r = await revisarArchivo(f, 'MNQ'); assert.deepEqual(r, revisarDia(ev, ini, fin, 'MNQ'));
+  assert.equal(r.cortes[0].duracion_ms, 90001); assert.equal(r.duracion_grabada_ms, 90001);
+  const a = crearRevision(ini, fin, 'MNQ'); for (const e of ev) a.evento(e); assert.deepEqual(a.resultado(), r);
+});
+test('A9: un millón de registros sintéticos se revisa con heap limitado a 32 MB', t => {
+  const d = temporal(t), f = path.join(d, 'eventos-2026-12-21.jsonl'), ini = ventana(f)[0], fd = fs.openSync(f, 'w');
+  const bloque = (JSON.stringify({ type: 'trade', symbol: 'MNQ', recv: ini }) + '\n').repeat(10000);
+  try { for (let i = 0; i < 100; i++) fs.writeSync(fd, bloque); } finally { fs.closeSync(fd); }
+  const r = spawnSync(process.execPath, ['--max-old-space-size=32', fileURLToPath(new URL('../bridge/revisar-dia.mjs', import.meta.url)), f, '--simbolo', 'MNQ'], { encoding: 'utf8', timeout: 30000 });
+  assert.equal(r.status, 2, r.stderr); assert.match(r.stdout, /Operaciones: 1000000/);
+});
+test('A6: arnés ejecutable del emisor original, sin Quantower ni red', { skip: process.platform !== 'win32' }, t => {
+  const d = temporal(t), exe = path.join(d, 'EnvioHarness.dll'), framework = path.join(process.env.WINDIR, 'Microsoft.NET', 'Framework64', 'v4.0.30319');
+  const source = fileURLToPath(new URL('../bridge/quantower/Envio.cs', import.meta.url)), antes = fs.readFileSync(source);
+  const c = spawnSync(path.join(framework, 'csc.exe'), ['/nologo', '/target:library', '/out:' + exe, '/r:' + path.join(framework, 'System.Net.Http.dll'), source, fileURLToPath(new URL('./fixtures/EnvioHarness.cs', import.meta.url))], { encoding: 'utf8', timeout: 15000 });
+  assert.equal(c.status, 0, c.stdout + c.stderr);
+  const driver = "$a=[Reflection.Assembly]::LoadFrom('" + exe.replace(/'/g, "''") + "');$m=$a.GetType('EnvioHarness').GetMethod('Main',[Reflection.BindingFlags]'Static,NonPublic');exit ([int]$m.Invoke($null,$null))";
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', driver], { encoding: 'utf8', timeout: 15000, windowsHide: true }); assert.equal(r.status, 0, String(r.error || '') + r.stderr); assert.match(r.stdout, /umbral original 60 s/); assert.deepEqual(fs.readFileSync(source), antes);
+});
+test('A8: redirección cmd UTF-8 conserva acentos nuevos, sin reescribir el registro histórico', { skip: process.platform !== 'win32' }, t => {
+  const d = temporal(t), script = path.join(d, 'acentos.js'), salida = path.join(d, 'salida.log'); fs.writeFileSync(script, "process.stderr.write('Revisión: grabación y último corte\\n')");
+  const lote = path.join(d, 'acentos.cmd'); fs.writeFileSync(lote, '@chcp 65001>nul\r\n@"' + process.execPath + '" "' + script + '" 2> "' + salida + '"\r\n');
+  const r = spawnSync('cmd.exe', ['/d', '/c', lote], { windowsHide: true, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr); assert.equal(fs.readFileSync(salida, 'utf8'), 'Revisión: grabación y último corte\n');
+});
+test('A10: testigo usa NotifyIcon sin ventanas ni globos y el script es válido', t => {
+  const f = fileURLToPath(new URL('../bridge/aviso-bandeja.ps1', import.meta.url)), s = fs.readFileSync(f, 'utf8');
+  assert.match(s, /NotifyIcon/); assert.doesNotMatch(s, /MessageBox|ShowBalloonTip|\.Show\(/); assert.match(s, /corte_activo/);
+  if (process.platform === 'win32') { const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', "$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseFile('" + f.replace(/'/g, "''") + "',[ref]$t,[ref]$e)|Out-Null;if($e.Count){$e|Out-String|Write-Output;exit 1}"], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr); }
+});
+test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza origen extraño', async t => {
+  const d = temporal(t), prog = path.join(d, 'programa'); fs.mkdirSync(path.join(prog, 'bridge'), { recursive: true });
+  for (const f of ['puente.mjs', 'supervision.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
+  const reserva = createServer(); await new Promise(r => reserva.listen(0, '127.0.0.1', r)); const puerto = reserva.address().port; await new Promise(r => reserva.close(r));
+  const hijo = spawn(process.execPath, [path.join(prog, 'bridge', 'puente.mjs'), '--port', String(puerto)], { stdio: 'ignore', windowsHide: true });
+  const salida = new Promise(r => hijo.once('exit', r)); const base = `http://127.0.0.1:${puerto}`;
+  try {
+    let r; for (let i = 0; i < 100; i++) { try { r = await fetch(base + '/estado'); break; } catch { await new Promise(r => setTimeout(r, 30)); } }
+    assert.match(await r.text(), /Inicio \(hora local\):/);
+    const time = Date.now(); const p = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time }) }); assert.equal((await p.json()).accepted, 1);
+    const j = await (await fetch(base + '/estado', { headers: { Accept: 'application/json', Origin: 'https://maikolv.github.io' } })).json();
+    assert.ok(j.feed.MNQ.ultimo_tick_ms >= time); assert.ok(j.feed.MNQ.latencia_ms >= 0); assert.equal(j.feed.NQ, undefined); assert.ok(j.inicio_local); assert.equal(JSON.stringify(j).includes('price'), false);
+    assert.equal((await fetch(base + '/estado', { headers: { Origin: 'https://desconocido.invalid' } })).status, 403);
+  } finally { hijo.kill(); await salida; }
+});

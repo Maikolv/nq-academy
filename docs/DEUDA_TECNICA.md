@@ -9,11 +9,9 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 
 | # | Fecha | Severidad | Dónde | Qué pasa | Qué haría falta |
 |---|---|---|---|---|---|
-| A6 | 2026-12-17 | media | `bridge/quantower/Envio.cs` | El vigilante de 60 s solo tiene pruebas de texto (regex) y un arnés manual que no quedó en el repo. | Dejar el arnés como prueba ejecutable. |
-| A7 | 2026-12-18 | baja | `bridge/puente.mjs` `/estado` | «Inicio» sigue en UTC, ahora etiquetado explícitamente; el resto habla de hora local. | Mostrar también la hora local. |
-| A8 | 2026-12-18 | baja | `C:\datos-locales\puente.log` | Los acentos salen rotos («pÃ¡gina») porque `cmd` escribe en otra codificación. | `chcp 65001` antes de lanzar node, o que el puente escriba su propio registro. |
-| A9 | 2026-12-18 | baja | `bridge/revisar-dia.mjs` | Guarda todos los eventos del día en memoria antes de medir. Aguanta un día normal; no está medido con un día de mucho libro. | Medir cortes mientras se lee, sin acumular. |
-| A10 | 2026-12-18 | decisión del usuario | `bridge/puente.mjs` `avisar` | El aviso es solo sonido: con el equipo en silencio o con auriculares desconectados el corte pasa inadvertido. Ahora se registra el resultado del comando, pero no se puede demostrar su audibilidad con esa prueba. | Consultar si acepta el riesgo o quiere otra señal que no tape la pantalla; nunca ventanas emergentes. |
+| — | — | — | — | Sin deuda A6–A10 de código pendiente en esta revisión. | Quedan las comprobaciones reales indicadas abajo. |
+
+19-dic: A6 tiene arnés ejecutable contra `Envio.cs` original, sin red ni Quantower (61 s simulados en el reloj de la instancia, constante real de 60 s intacta). A7 muestra hora local y UTC. A8 escribe nuevos mensajes UTF-8 sin alterar el registro histórico. A9 mide durante la lectura y pasa un millón de líneas con heap de 32 MB. A10: el usuario eligió añadir una señal visual discreta; se añade NotifyIcon sin ventanas ni globos. Pruebas nuevas separadas en `scripts/puente.test.mjs`; no se calibran ni ejecutan fases pendientes.
 
 ## Sin comprobar en real
 - La revisión de las 15:01 nunca se ha disparado en un cierre de mercado.

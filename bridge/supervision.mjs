@@ -3,19 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { sesionDia } from './calendario.mjs';
 
 export function fechaLocal(ahora) {
   const d = new Date(ahora), dos = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 }
-const habil = d => d.getDay() >= 1 && d.getDay() <= 5;
+const habil = d => !sesionDia(fechaLocal(d))?.sin_sesion;
 export function avisoCorte(ahora, ultimo, avisado) {
   const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
-  return !avisado && habil(d) && m >= 505 && m < 900 && ahora - ultimo > 120000;
+  return !avisado && habil(d) && m >= 505 && m < sesionDia(fechaLocal(d)).cierre_minutos && ahora - ultimo > 120000;
 }
 export function tocaRevisar(ahora, hecho) {
   const d = new Date(ahora), dia = fechaLocal(ahora);
-  return habil(d) && d.getHours() * 60 + d.getMinutes() >= 901 && hecho !== dia ? dia : '';
+  return habil(d) && d.getHours() * 60 + d.getMinutes() >= sesionDia(dia).cierre_minutos + 1 && hecho !== dia ? dia : '';
 }
 export function ultimoDiaCerrado(ahora) {
   const d = new Date(ahora);
@@ -47,8 +48,11 @@ export function revisionPendiente(ahora, grabar) {
 }
 
 export async function ejecutarRevision(grabar, dia) {
+  const sesion = sesionDia(dia);
+  if (!sesion || sesion.sin_sesion) return { codigo: 0, texto: 'SIN_SESION: ' + dia + '\n' };
   const archivo = path.join(grabar, `eventos-${dia}.jsonl`);
-  if (!fs.existsSync(archivo)) return { codigo: 2, texto: `INCOMPLETA: sesión de 8:30 a 15:00 · MNQ\nNo existe el archivo de grabación ${path.basename(archivo)}. No se pueden medir duración ni cortes.\n` };
+  const cierre = String(Math.floor(sesion.cierre_minutos / 60)).padStart(2, '0') + ':' + String(sesion.cierre_minutos % 60).padStart(2, '0');
+  if (!fs.existsSync(archivo)) return { codigo: 2, texto: `INCOMPLETA: sesión de 8:30 a ${cierre} · MNQ\nNo existe el archivo de grabación ${path.basename(archivo)}. No se pueden medir duración ni cortes.\n` };
   return new Promise((resolve, reject) => {
     execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), archivo, '--simbolo', 'MNQ'], { encoding: 'utf8' }, (error, salida, errores) => {
       const codigo = error ? error.code : 0;

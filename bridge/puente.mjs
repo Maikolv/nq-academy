@@ -151,13 +151,18 @@ function main() {
   let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || demo || e.type === 'bar') return; const day = fechaLocal(e.recv);
     if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
-  const state = newState(), clients = new Set(); let count = 0, rep = null;
+  const state = newState(), clients = new Set(), feed = {}; let count = 0, rep = null;
   const supervision = Boolean(grabar && !repetir && !demo), iniciado = new Date().toISOString();
   const supervisor = crearSupervision({ grabar, activo: supervision, sonido: avisar });
   if (supervision) { void supervisor.pulso(); setInterval(() => { void supervisor.pulso(); }, 30000); }
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
-    count++; if (e.type !== 'bar') supervisor.recibido(); rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+    count++; if (e.type !== 'bar') {
+      supervisor.recibido();
+      const f = feed[e.symbol] || (feed[e.symbol] = { ultimo_tick_ms: null, latencia_ms: null, ultimo_evento_ms: null });
+      f.ultimo_evento_ms = e.recv;
+      if (e.type === 'trade') { f.ultimo_tick_ms = e.recv; f.latencia_ms = e.sinHora ? null : Math.max(0, e.recv - e.time); }
+    } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
@@ -168,8 +173,15 @@ function main() {
     if (sf && !demo && FRESH.includes(path.relative(path.join(ROOT, 'data'), sf.file))) return pages(path.basename(sf.file)).then(b => { try { const d = b || fs.readFileSync(sf.file); res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(d); } catch { res.writeHead(404); res.end(); } });
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Academy\nInicio (UTC): ${iniciado}\n${supervisor.texto()}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
+    if (req.headers.origin && !ORIGINS.has(req.headers.origin) && req.headers.origin !== `http://${HOST}:${port}`) { res.writeHead(403); return res.end(); }
+    const cors = req.headers.origin ? { 'access-control-allow-origin': req.headers.origin, vary: 'Origin' } : {};
+    const inicioLocal = new Date(iniciado).toLocaleString('es-MX', { hour12: false });
+    if (String(req.headers.accept || '').includes('application/json')) {
+      res.writeHead(200, { ...cors, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ inicio_local: inicioLocal, inicio_utc: iniciado, ahora_ms: Date.now(), eventos_recibidos: count, feed, supervision: supervisor.estado, corte_activo: Boolean(supervisor.estado.ultimoCorte && !supervisor.estado.ultimoCorte.hasta) }));
+    }
+    res.writeHead(200, { ...cors, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(`Puente local de NQ Academy\nInicio (hora local): ${inicioLocal}\nInicio (UTC): ${iniciado}\n${supervisor.texto()}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';

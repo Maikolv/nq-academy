@@ -170,6 +170,16 @@ El navegador decide el permiso. Los menús y su disponibilidad dependen de la ve
 
 ## Límites
 
+### Grabación por fecha local y recuperación (19-dic-2026)
+
+Las nuevas grabaciones `eventos-AAAA-MM-DD.jsonl` usan el **día local del equipo de captura** (UTC−6). `recv` y `time` siguen siendo milisegundos UTC. Los archivos del **16 y 17-dic conservan el nombre UTC original**, sin moverlos ni renombrarlos. Para la sesión diurna 8:30–15:00 UTC−6, ambas fechas coinciden. `bridge/repetir.ps1 -Dia` selecciona el nombre literal; su opción `-Desde` sigue expresada en hora de Nueva York.
+
+Al iniciar, el puente recupera informes ausentes o inválidos de los últimos días cerrados hasta la primera grabación disponible. Los del 16, 17 y 18-dic se esperan INCOMPLETA por cortes anteriores: no confundirlos con un fallo actual. La revisión lee línea a línea y conserva solo conteos y huecos. Distingue duración entre primer/último evento de tiempo cubierto sin huecos >60 s.
+
+El 25-dic y el 1-ene no se esperan datos diurnos ni se generan informes de una sesión inexistente. El 24-dic la ventana termina a las 12:15 UTC−6 y la revisión comienza desde 12:16. Calendario acotado en `bridge/calendario.mjs`, según [CME](https://www.cmegroup.com/trading-hours); verificar/ampliar antes de fechas fuera de cobertura.
+
+`/estado` conserva texto legible y, con `Accept: application/json`, devuelve telemetría sin precios ni credenciales: inicio local/UTC, recepción y latencia por símbolo y último corte/revisión. La señal visual aprobada es un icono de bandeja, sin ventanas ni globos; el sonido no cambia el volumen del equipo. El registro nuevo usa UTF-8; se conservan sin reescribir los bytes históricos antiguos.
+
 - Los datos de CME tienen licencia: son para tu uso personal y no se pueden republicar. Por eso el puente no escribe nada en el repositorio ni en GitHub Pages.
 - Solo aceptan conexión la página servida por el puente, la publicada (`https://maikolv.github.io`) y la copia de desarrollo (`http://localhost:4173`).
 - Abre la página desde el puente (`http://127.0.0.1:8765/`). Desde la página publicada en `https`, el navegador puede pedir un permiso de «red local» o bloquear la conexión; en la prueba hecha desde GitHub Pages la conexión fue rechazada.
