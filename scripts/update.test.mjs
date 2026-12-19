@@ -1796,7 +1796,6 @@ async function comprobarSupervision(contexto) {
 }
 
 async function comprobarEstadoHTTP(contexto) {
-  const { createServer } = await import('node:net');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-estado-'));
   contexto.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   // Copia aislada: CI no tiene data/replay.json (está ignorado). No leer datos privados
@@ -1807,12 +1806,12 @@ async function comprobarEstadoHTTP(contexto) {
   fs.writeFileSync(path.join(programa, 'data', 'replay.json'), JSON.stringify({ sessions: [{ bars: barras }], sessionsES: [{ bars: barras }] }));
   for (const modo of ['vivo', 'demo', 'repetir']) {
     const carpeta = path.join(dir, modo), grabar = path.join(carpeta, 'eventos'); fs.mkdirSync(grabar, { recursive: true });
-    const reserva = createServer(); await new Promise(r => reserva.listen(0, '127.0.0.1', r)); const port = reserva.address().port; await new Promise(r => reserva.close(r));
-    const args = [path.join(programa, 'bridge', 'puente.mjs'), '--port', String(port), '--grabar', grabar];
+    let port = 0;
+    const args = [path.join(programa, 'bridge', 'puente.mjs'), '--port', '0', '--grabar', grabar];
     if (modo === 'demo') args.push('--demo');
     if (modo === 'repetir') { const f = path.join(carpeta, 'prueba.jsonl'); fs.writeFileSync(f, JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', recv: 1000000, time: 1000000 }) + '\n'); args.push('--repetir', f); }
     const child = spawn(process.execPath, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let error = '';
-    child.stderr.on('data', b => { error += b; });
+    child.stderr.on('data', b => { error += b; port = Number(/Abre la página en http:\/\/127\.0\.0\.1:(\d+)/.exec(error)?.[1] || 0); });
     const done = new Promise((resolve, reject) => { child.on('error', reject); child.on('exit', resolve); }); done.catch(() => {});
     let terminado = false; done.then(() => { terminado = true; }, () => { terminado = true; });
     const parar = async () => { if (!terminado) child.kill(); await done; };
@@ -1821,6 +1820,7 @@ async function comprobarEstadoHTTP(contexto) {
       let texto = '', intentos = 0;
       while (++intentos <= 100) {
         if (terminado) throw new Error('El puente de prueba terminó: ' + error);
+        if (!port) { await new Promise(r => setTimeout(r, 30)); continue; }
         try { const r = await fetch(`http://127.0.0.1:${port}/estado`, { signal: AbortSignal.timeout(500) }); assert.equal(r.status, 200); texto = await r.text(); if (modo !== 'vivo' || texto.includes('· INCOMPLETA ·')) break; } catch (e) { if (intentos === 100) throw e; }
         await new Promise(r => setTimeout(r, 30));
       }

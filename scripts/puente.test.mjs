@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createServer } from 'node:net';
 import { sesionDia } from '../bridge/calendario.mjs';
 import { avisoCorte, tocaRevisar, ultimoDiaCerrado, fechaLocal } from '../bridge/supervision.mjs';
 import { revisarArchivo, revisarDia, ventana, crearRevision } from '../bridge/revisar-dia.mjs';
@@ -62,11 +61,14 @@ test('A10: testigo usa NotifyIcon sin ventanas ni globos y el script es válido'
 test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza origen extraño', async t => {
   const d = temporal(t), prog = path.join(d, 'programa'); fs.mkdirSync(path.join(prog, 'bridge'), { recursive: true });
   for (const f of ['puente.mjs', 'supervision.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
-  const reserva = createServer(); await new Promise(r => reserva.listen(0, '127.0.0.1', r)); const puerto = reserva.address().port; await new Promise(r => reserva.close(r));
-  const hijo = spawn(process.execPath, [path.join(prog, 'bridge', 'puente.mjs'), '--port', String(puerto)], { stdio: 'ignore', windowsHide: true });
-  const salida = new Promise(r => hijo.once('exit', r)); const base = `http://127.0.0.1:${puerto}`;
+  let mensajes = '', puerto = 0;
+  const hijo = spawn(process.execPath, [path.join(prog, 'bridge', 'puente.mjs'), '--port', '0'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  hijo.stderr.on('data', b => { mensajes += b; puerto = Number(/Abre la página en http:\/\/127\.0\.0\.1:(\d+)/.exec(mensajes)?.[1] || 0); });
+  const salida = new Promise(r => hijo.once('exit', r));
   try {
-    let r; for (let i = 0; i < 100; i++) { try { r = await fetch(base + '/estado'); break; } catch { await new Promise(r => setTimeout(r, 30)); } }
+    for (let i = 0; !puerto && i < 100; i++) await new Promise(r => setTimeout(r, 30));
+    assert.ok(puerto > 0, mensajes); const base = `http://127.0.0.1:${puerto}`;
+    const r = await fetch(base + '/estado');
     assert.match(await r.text(), /Inicio \(hora local\):/);
     const time = Date.now(); const p = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time }) }); assert.equal((await p.json()).accepted, 1);
     const j = await (await fetch(base + '/estado', { headers: { Accept: 'application/json', Origin: 'https://maikolv.github.io' } })).json();

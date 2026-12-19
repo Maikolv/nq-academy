@@ -138,7 +138,9 @@ export function avisar() {
   });
 }
 function main() {
-  const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
+  const args = process.argv.slice(2), demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
+  let port = args.includes('--port') ? Number(arg('--port')) : 8765;
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Puerto inválido');
   if (own && !(fs.existsSync(own) && fs.statSync(own).isFile())) { console.error('No encuentro el archivo de --sesiones.'); process.exitCode = 1; return; }
   // Las sesiones propias se preparan una vez al arrancar: para ver datos nuevos se reinicia el puente.
   let mine = null; if (own) { try { const d = addFlow(JSON.parse(fs.readFileSync(own, 'utf8')), path.dirname(own), m => console.error(m)); mine = Buffer.from(JSON.stringify(d)); console.error(`${d.sessions.length} sesiones tuyas, ${d.sessions.filter(s => s.flow).length} con flujo real.`); } catch (e) { console.error('No pude leer el archivo de --sesiones: ' + e.message); process.exitCode = 1; return; } }
@@ -196,7 +198,7 @@ function main() {
     const bye = () => clients.delete(c); sock.on('close', bye); sock.on('error', bye);
   });
   server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `El puerto ${port} ya está en uso: seguramente el puente ya está abierto en otra pestaña. Ciérralo allí con Ctrl+C y vuelve a intentarlo.` : e.message); process.exit(1); });
-  server.listen(port, HOST, () => console.error(`Abre la página en http://${HOST}:${port}/#sim\nPuente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`));
+  server.listen(port, HOST, () => { port = server.address().port; console.error(`Abre la página en http://${HOST}:${port}/#sim\nPuente escuchando en ws://${HOST}:${port}${demo ? ' · MODO DEMO: datos de prueba, no son el mercado' : ' · esperando eventos por la entrada estándar o por POST /push'}`); });
 
   if (!process.stdin.isTTY) readline.createInterface({ input: process.stdin }).on('line', ingest);
   if (demo) startDemo(ingest);
