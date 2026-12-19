@@ -1,18 +1,44 @@
 # Mantiene abierto el puente local con grabación: si se cierra, lo vuelve a abrir a los 10 segundos.
 # Lo arranca la tarea programada «NQ Academy - Puente» al iniciar sesión en Windows (ver docs/PLAN_POR_FASES.md). Solo lectura.
 # La tarea lo lanza con «conhost.exe --headless»: sin eso Windows abría una ventana de Terminal vacía y, al cerrarla, se cerraba el puente (0xC000013A, 17 y 18-dic).
+# PARADA REAL (mantenimiento fuera de mercado; no se ejecuta desde este archivo):
+# 1. Deshabilitar temporalmente «NQ Academy - Puente» para evitar otro inicio de sesión.
+# 2. Identificar y guardar los PID del PowerShell que ejecuta ESTE siempre.ps1 y de sus hijos cmd/node.
+# 3. Detener primero ese PowerShell vigilante (Stop-Process -Id <PIDvigilante>).
+# 4. Detener después su cmd y su node del puente en 8765, usando los PID guardados; nunca todos los node.
+# 5. Parar la tarea para retirar el conhost residual. Rehabilitarla cuando corresponda.
+# Stop-ScheduledTask por sí solo puede matar conhost y dejar vivos PowerShell/node.
+# El mutex se libera al salir o al morir su dueño; el siguiente vigilante recupera un mutex abandonado.
 $ErrorActionPreference = 'Continue'
-Set-Location (Split-Path $PSScriptRoot -Parent)
-$registro = 'C:\datos-locales\puente-registro.log'
-function Anotar($t) { Add-Content -Path $registro -Encoding utf8 -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t) }
-Anotar 'vigilante arrancado'
-while ($true) {
-  $ocupado = [bool](Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue)
-  if (-not $ocupado) {
-    Anotar 'puente arrancado'
-    # cmd guarda los mensajes de node tal cual; PowerShell 5.1 los envolvía como errores ilegibles
-    cmd /c "node bridge\puente.mjs --grabar C:\datos-locales\eventos 2>> C:\datos-locales\puente.log"
-    Anotar "puente cerrado (codigo $LASTEXITCODE)"
+function Invoke-VigilanteUnico {
+  param([string]$Nombre, [scriptblock]$Accion)
+  $candado = [System.Threading.Mutex]::new($false, $Nombre)
+  $tomado = $false
+  try {
+    try { $tomado = $candado.WaitOne(0) }
+    catch [System.Threading.AbandonedMutexException] { $tomado = $true }
+    if (-not $tomado) { return } # otro vigilante sigue vivo, aunque Windows crea que la tarea está parada
+    & $Accion
   }
-  Start-Sleep -Seconds 10
+  finally {
+    if ($tomado) { $candado.ReleaseMutex() }
+    $candado.Dispose()
+  }
+}
+
+Invoke-VigilanteUnico -Nombre 'Global\NqAcademy-Puente-Vigilante' -Accion {
+  Set-Location (Split-Path $PSScriptRoot -Parent)
+  $registro = 'C:\datos-locales\puente-registro.log'
+  function Anotar($t) { Add-Content -Path $registro -Encoding utf8 -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t) }
+  Anotar "vigilante arrancado (PID $PID; mutex adquirido)"
+  while ($true) {
+    $ocupado = [bool](Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue)
+    if (-not $ocupado) {
+      Anotar 'puente arrancado'
+      # cmd guarda los mensajes de node tal cual; PowerShell 5.1 los envolvía como errores ilegibles
+      cmd /c "node bridge\puente.mjs --grabar C:\datos-locales\eventos 2>> C:\datos-locales\puente.log"
+      Anotar "puente cerrado (codigo $LASTEXITCODE)"
+    }
+    Start-Sleep -Seconds 10
+  }
 }

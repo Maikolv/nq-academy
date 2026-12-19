@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -1665,7 +1665,63 @@ test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', (
   assert.match(eng, /esc\(c\.tx\)/, 'el texto pegado se escapa');
 });
 
-test('Puente: avisa una vez si en horario de sesión pasan más de 2 minutos sin datos', async () => {
+async function comprobarVigilanteUnico(t) {
+  const script = fileURLToPath(new URL('../bridge/siempre.ps1', import.meta.url)), src = fs.readFileSync(script, 'utf8');
+  assert.match(src, /Invoke-VigilanteUnico -Nombre 'Global\\NqAcademy-Puente-Vigilante' -Accion/);
+  if (process.platform !== 'win32') return; // la prueba de procesos usa el PowerShell de Windows; no toca la tarea real
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-mutex-')), hijos = [], nombre = 'Global\\NqaPrueba-' + path.basename(dir);
+  const driver = path.join(dir, 'mutex.ps1'), salir = path.join(dir, 'salir');
+  fs.writeFileSync(driver, `param($Fuente, $Nombre, $Marca, $Salir, $Retener, $Permitir)
+$ErrorActionPreference = 'Stop'
+$tokens = $null; $errores = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($Fuente, [ref]$tokens, [ref]$errores)
+if ($errores.Count) { throw 'Script PowerShell invalido' }
+$funcion = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-VigilanteUnico' }, $true)
+Invoke-Expression $funcion.Extent.Text
+$observador = $null
+try {
+  if ($Retener) {
+    $observador = [System.Threading.Mutex]::OpenExisting($Nombre)
+    [System.IO.File]::WriteAllText($Retener, 'listo')
+    while (-not [System.IO.File]::Exists($Permitir)) { Start-Sleep -Milliseconds 30 }
+  }
+  Invoke-VigilanteUnico -Nombre $Nombre -Accion {
+    [System.IO.File]::WriteAllText($Marca, $PID.ToString())
+    while (-not [System.IO.File]::Exists($Salir)) { Start-Sleep -Milliseconds 30 }
+  }
+}
+finally { if ($observador) { $observador.Dispose() } }
+`);
+  const lanzar = (marca, fin = salir, retener = '', permitir = '') => {
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', driver, script, nombre, marca, fin, ...(retener ? [retener, permitir] : [])], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    let error = ''; child.stderr.on('data', b => { error += b; });
+    const done = new Promise((resolve, reject) => { child.on('error', reject); child.on('exit', (code, signal) => resolve({ code, signal, error })); });
+    done.catch(() => {}); const h = { child, done }; hijos.push(h); return h;
+  };
+  t.after(async () => { for (const h of hijos) if (h.child.exitCode == null && h.child.signalCode == null) h.child.kill(); await Promise.allSettled(hijos.map(h => h.done)); fs.rmSync(dir, { recursive: true, force: true }); });
+  const limite = async p => {
+    let timer;
+    try { return await Promise.race([p, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('El proceso de prueba no termino')), 15000); })]); }
+    finally { clearTimeout(timer); }
+  };
+  const esperarMarca = async marca => {
+    const fin = Date.now() + 15000;
+    while (!fs.existsSync(marca)) { if (Date.now() > fin) throw new Error('El mutex no admitio al vigilante de prueba'); await new Promise(r => setTimeout(r, 30)); }
+  };
+  const primera = path.join(dir, 'primera'), duplicada = path.join(dir, 'duplicada'), tercera = path.join(dir, 'tercera');
+  const uno = lanzar(primera); await esperarMarca(primera);
+  const dos = await limite(lanzar(duplicada).done); assert.equal(dos.code, 0, dos.error); assert.equal(fs.existsSync(duplicada), false, 'el duplicado no ejecuta ni el arranque del puente');
+  fs.writeFileSync(salir, ''); const salida = await limite(uno.done); assert.equal(salida.code, 0, salida.error);
+  const tres = await limite(lanzar(tercera).done); assert.equal(tres.code, 0, tres.error); assert.equal(fs.existsSync(tercera), true, 'el finally libera el mutex');
+  const abandonada = path.join(dir, 'abandonada'), recuperada = path.join(dir, 'recuperada');
+  const cuatro = lanzar(abandonada, path.join(dir, 'no-salir')); await esperarMarca(abandonada);
+  const esperando = path.join(dir, 'observador-listo'), permitir = path.join(dir, 'permitir');
+  const recuperacion = lanzar(recuperada, salir, esperando, permitir); await esperarMarca(esperando);
+  cuatro.child.kill(); await limite(cuatro.done); fs.writeFileSync(permitir, '');
+  const cinco = await limite(recuperacion.done); assert.equal(cinco.code, 0, cinco.error); assert.equal(fs.existsSync(recuperada), true, 'se recupera un mutex abandonado que otro proceso mantuvo abierto');
+}
+
+test('Puente: aviso solo sonoro y vigilante único con recuperación del mutex', async contexto => {
   const { avisoCorte } = await import('../bridge/puente.mjs'), t = (d, h, m) => new Date(2026, 11, d, h, m).getTime(); // 21-dic-2026 es lunes
   assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 57), false), true); assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 59), false), false, 'menos de 2 minutos');
   assert.equal(avisoCorte(t(21, 9, 0), t(21, 8, 0), true), false, 'ya avisó'); assert.equal(avisoCorte(t(21, 8, 25), t(21, 6, 0), false), true, 'desde las 8:25');
@@ -1673,9 +1729,10 @@ test('Puente: avisa una vez si en horario de sesión pasan más de 2 minutos sin
   assert.equal(avisoCorte(t(19, 10, 0), t(19, 8, 0), false), false, 'sábado'); assert.equal(avisoCorte(t(20, 10, 0), t(20, 8, 0), false), false, 'domingo');
   assert.match(fs.readFileSync(new URL('../bridge/siempre.ps1', import.meta.url), 'utf8'), /puente-registro\.log/);
   assert.doesNotMatch(fs.readFileSync(new URL('../bridge/puente.mjs', import.meta.url), 'utf8'), /Popup|MessageBox/, 'el aviso es solo sonido: nada de ventanas en horario de mercado');
+  await comprobarVigilanteUnico(contexto);
 });
 
-test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async () => {
+test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async contexto => {
   const { revisarDia, ventana } = await import('../bridge/revisar-dia.mjs'), [ini, fin] = ventana('eventos-2026-12-21.jsonl');
   assert.equal(new Date(ini).getHours() * 60 + new Date(ini).getMinutes(), 510); assert.equal(fin - ini, 6.5 * 3600000); assert.equal(ventana('otro.jsonl'), null);
   const cada = (a, b, paso, type = 'trade', symbol = 'MNQ') => { const o = []; for (let x = a; x < b; x += paso) o.push({ type, recv: x, symbol }); return o; };
@@ -1686,10 +1743,92 @@ test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 
   const hueco = revisarDia([...cada(ini, ini + 3600000, 30000), ...cada(ini + 3600000 + 300000, fin, 30000)], ini, fin); assert.equal(hueco.cortes.length, 1); assert.equal(hueco.cortes[0].minutos, 5.5);
   assert.equal(revisarDia(cada(ini, fin, 60000), ini, fin).completa, true, '60 s justos no es corte'); assert.equal(revisarDia([], ini, fin).cortes[0].minutos, 390);
   assert.equal(revisarDia(cada(ini, fin, 30000, 'trade', 'ES'), ini, fin, 'MNQ').completa, false, 'otro símbolo no cuenta');
+  const { ejecutarRevision } = await import('../bridge/supervision.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-revision-')), grabar = path.join(dir, 'eventos'); fs.mkdirSync(grabar);
+  contexto.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const archivo = path.join(grabar, 'eventos-2026-12-21.jsonl');
+  fs.writeFileSync(archivo, cada(ini, fin, 30000).map(e => JSON.stringify(e)).join('\n'));
+  const completa = await ejecutarRevision(grabar, '2026-12-21'); assert.equal(completa.codigo, 0); assert.match(completa.texto, /^COMPLETA:/);
+  fs.writeFileSync(archivo, JSON.stringify({ type: 'trade', symbol: 'MNQ', recv: ini + 90000 }) + '\n');
+  const incompleta = await ejecutarRevision(grabar, '2026-12-21'); assert.equal(incompleta.codigo, 2); assert.match(incompleta.texto, /^INCOMPLETA:/); assert.match(incompleta.texto, /Cortes de más de 60 s/);
+  const ausente = await ejecutarRevision(grabar, '2026-12-22'); assert.equal(ausente.codigo, 2); assert.match(ausente.texto, /No existe el archivo/);
 });
 
-test('Fase 5: la revisión del día se lanza sola una vez tras el cierre', async () => {
+async function comprobarSupervision(contexto) {
+  const { crearSupervision, revisionPendiente, fechaLocal } = await import('../bridge/supervision.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-supervision-')), grabar = path.join(dir, 'eventos'); fs.mkdirSync(grabar);
+  contexto.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const t = (d, h, m, s = 0) => new Date(2026, 11, d, h, m, s).getTime();
+  fs.writeFileSync(path.join(grabar, 'eventos-2026-12-18.jsonl'), '');
+  assert.equal(revisionPendiente(t(18, 16, 30), grabar), '2026-12-18', 'recupera el viernes después de las 15:59');
+  assert.equal(revisionPendiente(t(19, 10, 0), grabar), '2026-12-18', 'el sábado recupera el viernes');
+  assert.equal(revisionPendiente(t(21, 8, 15), grabar), '2026-12-18', 'antes del cierre no revisa el lunes');
+  fs.writeFileSync(path.join(dir, 'fase5-2026-12-18.txt'), 'INCOMPLETA: prueba\n');
+  assert.equal(revisionPendiente(t(21, 15, 0), grabar), '', 'la sesión en curso no se da por terminada');
+  fs.writeFileSync(path.join(grabar, 'eventos-2026-12-21.jsonl'), '');
+  assert.equal(revisionPendiente(t(21, 15, 1), grabar), '2026-12-21');
+  let ahora = t(21, 8, 26), llamadas = 0, sonidos = 0, terminar;
+  const s = crearSupervision({ grabar, activo: true, ahora: () => ahora, revisar: async () => { llamadas++; await new Promise(r => { terminar = r; }); return { codigo: 0, texto: 'COMPLETA: prueba sintética\n' }; }, sonido: async () => { sonidos++; return { ok: true, detalle: 'prueba, no se reproduce audio' }; }, registrar: () => {} });
+  assert.match(s.texto(), /Última revisión \(este arranque\): ninguna/);
+  ahora = t(21, 8, 29); await s.pulso(); await new Promise(r => setImmediate(r));
+  assert.equal(sonidos, 1); assert.equal(s.estado.ultimoCorte.desde, t(21, 8, 26)); assert.equal(s.estado.ultimoCorte.detectado, ahora);
+  assert.match(s.texto(), /comando completado: prueba/);
+  await s.pulso(); assert.equal(sonidos, 1, 'un sonido por corte');
+  s.recibido(); assert.equal(s.estado.ultimoCorte.hasta, ahora, 'se muestra cuándo volvió el dato');
+  ahora = t(21, 15, 1); const a = s.pulso(), b = s.pulso(); await new Promise(r => setImmediate(r));
+  assert.equal(llamadas, 1, 'dos pulsos no duplican la revisión'); assert.equal(s.estado.revisionEnCurso, '2026-12-21');
+  terminar(); await Promise.all([a, b]); assert.equal(s.estado.ultimaRevision.resultado, 'COMPLETA'); assert.equal(s.estado.ultimaRevision.hora, ahora);
+  assert.match(s.texto(), /día 2026-12-21 · COMPLETA/); assert.equal(s.estado.revisionEnCurso, '');
+  await s.pulso(); assert.equal(llamadas, 1, 'no vuelve a revisar un informe guardado');
+  let intentos = 0;
+  ahora = t(22, 16, 0);
+  const error = crearSupervision({ grabar, activo: true, ahora: () => ahora, revisar: async () => { intentos++; if (intentos === 1) throw new Error('fallo de prueba'); return { codigo: 2, texto: 'INCOMPLETA: prueba\n' }; }, registrar: () => {} });
+  await error.pulso(); assert.equal(error.estado.ultimaRevision.resultado, 'ERROR'); assert.match(error.texto(), /fallo de prueba/);
+  assert.equal(fs.existsSync(path.join(dir, 'fase5-2026-12-22.txt')), false, 'el error no se disfraza de informe terminado');
+  await error.pulso(); assert.equal(intentos, 1, 'espera antes de reintentar'); ahora += 60000; await error.pulso(); assert.equal(intentos, 2); assert.equal(error.estado.ultimaRevision.resultado, 'INCOMPLETA');
+  fs.writeFileSync(path.join(dir, 'fase5-2026-12-22.txt'), ''); assert.equal(revisionPendiente(ahora, grabar), '2026-12-22', 'recupera un informe vacío dejado por una caída');
+  fs.writeFileSync(path.join(dir, 'fase5-2026-12-22.txt'), 'Uso: revisar-dia.mjs'); assert.equal(revisionPendiente(ahora, grabar), '2026-12-22', 'un mensaje de error antiguo tampoco se da por informe válido');
+  const apagado = crearSupervision({ grabar, activo: false, ahora: () => ahora, revisar: () => { throw new Error('no debe revisar'); }, sonido: () => { throw new Error('no debe avisar'); } });
+  ahora += 180000; await apagado.pulso(); assert.match(apagado.texto(), /inactiva/); assert.equal(apagado.estado.ultimaRevision, null); assert.equal(apagado.estado.ultimoCorte, null);
+  const tz = spawnSync(process.execPath, ['--input-type=module', '-e', `import {fechaLocal,tocaRevisar} from ${JSON.stringify(new URL('../bridge/supervision.mjs', import.meta.url).href)};const t=new Date(2026,11,21,15,1);console.log(JSON.stringify([fechaLocal(t),tocaRevisar(t,''),t.toISOString().slice(0,10)]));`], { encoding: 'utf8', env: { ...process.env, TZ: 'America/Adak' } });
+  assert.equal(tz.status, 0, tz.stderr); assert.deepEqual(JSON.parse(tz.stdout), ['2026-12-21', '2026-12-21', '2026-12-22'], 'el nombre de la grabación y la revisión usan el día local, también al oeste de UTC');
+  assert.equal(fechaLocal(t(21, 15, 1)), '2026-12-21');
+}
+
+async function comprobarEstadoHTTP(contexto) {
+  const { createServer } = await import('node:net');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-estado-'));
+  contexto.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const modo of ['vivo', 'demo', 'repetir']) {
+    const carpeta = path.join(dir, modo), grabar = path.join(carpeta, 'eventos'); fs.mkdirSync(grabar, { recursive: true });
+    const reserva = createServer(); await new Promise(r => reserva.listen(0, '127.0.0.1', r)); const port = reserva.address().port; await new Promise(r => reserva.close(r));
+    const args = [fileURLToPath(new URL('../bridge/puente.mjs', import.meta.url)), '--port', String(port), '--grabar', grabar];
+    if (modo === 'demo') args.push('--demo');
+    if (modo === 'repetir') { const f = path.join(carpeta, 'prueba.jsonl'); fs.writeFileSync(f, JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', recv: 1000000, time: 1000000 }) + '\n'); args.push('--repetir', f); }
+    const child = spawn(process.execPath, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let error = '';
+    child.stderr.on('data', b => { error += b; });
+    const done = new Promise((resolve, reject) => { child.on('error', reject); child.on('exit', resolve); }); done.catch(() => {});
+    let terminado = false; done.then(() => { terminado = true; }, () => { terminado = true; });
+    const parar = async () => { if (!terminado) child.kill(); await done; };
+    contexto.after(parar);
+    try {
+      let texto = '', intentos = 0;
+      while (++intentos <= 100) {
+        if (terminado) throw new Error('El puente de prueba terminó: ' + error);
+        try { const r = await fetch(`http://127.0.0.1:${port}/estado`, { signal: AbortSignal.timeout(500) }); assert.equal(r.status, 200); texto = await r.text(); if (modo !== 'vivo' || texto.includes('· INCOMPLETA ·')) break; } catch (e) { if (intentos === 100) throw e; }
+        await new Promise(r => setTimeout(r, 30));
+      }
+      assert.ok(texto, error);
+      if (modo === 'vivo') { assert.match(texto, /Grabación local: activa/); assert.match(texto, /desde 15:01/); assert.match(texto, /solo sonido, sin ventana/); assert.match(texto, /Última revisión \(este arranque\): .*INCOMPLETA/); assert.equal(fs.readdirSync(carpeta).filter(f => /^fase5-.*\.txt$/.test(f)).length, 1, 'el arranque recupera el último día cerrado sin informe'); }
+      else { assert.match(texto, /Supervisión de grabación: inactiva/); assert.doesNotMatch(texto, /Revisión automática:|Aviso de corte:/); assert.equal(fs.readdirSync(carpeta).filter(f => /^fase5-/.test(f)).length, 0); assert.deepEqual(fs.readdirSync(grabar), [], 'demo y repetición no se mezclan con las grabaciones reales'); }
+    } finally { await parar(); }
+  }
+}
+
+test('Fase 5: revisión tras el cierre, recuperación al arrancar y estado real por HTTP', async contexto => {
   const { tocaRevisar } = await import('../bridge/puente.mjs'), t = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
   const dia = tocaRevisar(t(21, 15, 1), ''); assert.match(dia, /^2026-12-2[12]$/); assert.equal(tocaRevisar(t(21, 15, 30), dia), '', 'una vez por día');
-  assert.equal(tocaRevisar(t(21, 15, 0), ''), ''); assert.equal(tocaRevisar(t(21, 14, 59), ''), ''); assert.equal(tocaRevisar(t(21, 16, 0), ''), ''); assert.equal(tocaRevisar(t(19, 15, 5), ''), '', 'sábado');
+  assert.equal(tocaRevisar(t(21, 15, 0), ''), ''); assert.equal(tocaRevisar(t(21, 14, 59), ''), ''); assert.equal(tocaRevisar(t(21, 16, 0), ''), '2026-12-21'); assert.equal(tocaRevisar(t(19, 15, 5), ''), '', 'sábado');
+  await comprobarSupervision(contexto);
+  await comprobarEstadoHTTP(contexto);
 });

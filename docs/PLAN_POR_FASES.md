@@ -39,7 +39,7 @@ Solo lectura: no usan cuentas, posiciones ni órdenes, y no envían datos fuera 
 | Velocidad de la cinta | Volume Analysis | Sí |
 | Stop Runs | Velas cerradas | Sí |
 
-Pruebas: 119 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
+Pruebas: 144 pasan, 0 fallan (`node --test scripts/update.test.mjs scripts/observatorio.test.mjs`).
 
 ## Tradesea (gráfico MNQ 5m) — 16 de diciembre
 
@@ -74,5 +74,9 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 - **Registro:** `C:\datos-locales\puente-registro.log` anota cada arranque y cada cierre con su hora. Apagar o cerrar sesión en Windows sigue cerrando el puente: vuelve solo al iniciar sesión.
 - **Aviso de corte:** de lunes a viernes, de 8:25 a 15:00, si pasan 2 minutos sin datos suena un aviso, sin ventana emergente. Una vez por corte; detalle en `C:\datos-locales\puente.log`.
 - **Fase 5:** `node bridge/revisar-dia.mjs C:\datos-locales\eventos\eventos-AAAA-MM-DD.jsonl [--simbolo MNQ]` dice si el día quedó completo y lista los cortes.
-- **Sin intervención:** a las 15:01 (lunes a viernes) el puente revisa solo el día y deja el resultado en `C:\datos-locales\fase5-AAAA-MM-DD.txt`.
+- **Sin intervención:** desde las 15:01 (lunes a viernes) el puente revisa solo el día y deja el resultado en `C:\datos-locales\fase5-AAAA-MM-DD.txt`. Al arrancar también recupera el último día hábil cerrado sin informe válido; sigue con los anteriores hasta la primera grabación disponible. Si no hay grabación, el informe dice `INCOMPLETA` y que no se pueden medir duración ni cortes. Un error de ejecución o de escritura se muestra como `ERROR` y se reintenta después de un minuto.
 - **Confirmación tras iniciar sesión:** `http://127.0.0.1:8765/estado` muestra el inicio del proceso, la grabación activa, la revisión de las 15:01 y el aviso solo sonoro. Windows y el puente deben seguir encendidos hasta que se genere el informe.
+- **Resultados reales de supervisión:** `/estado` distingue la configuración de la última revisión terminada (hora, día y resultado), la revisión en curso y el último corte (detección, recuperación y resultado del comando de sonido), desde ese arranque. Que el comando termine correctamente no comprueba que se oyó. Demo y repetición no revisan, no avisan y no escriben en la carpeta de grabaciones.
+- **Un solo vigilante:** `bridge/siempre.ps1` mantiene un mutex con nombre `Global\NqAcademy-Puente-Vigilante` durante toda su vida. Si la tarea se para y deja un PowerShell huérfano, otro vigilante sale sin arrancar otro puente. La parada real y su orden están documentados al comienzo del script: identificar los PID, detener primero el PowerShell vigilante, después sus cmd/node y por último retirar el conhost residual, con la tarea temporalmente deshabilitada.
+- **Día de los archivos:** las nuevas grabaciones y sus informes usan la fecha local del equipo; las horas `recv`/`time` siguen en milisegundos UTC. Los archivos anteriores no se renombran. En UTC−6, los archivos antiguos de la sesión 8:30–15:00 ya usan el mismo día.
+- **Activación pendiente:** editar y publicar estos archivos no recarga los procesos que ya corren. Los cambios se cargarán al próximo inicio; no reiniciar el puente ni la tarea durante una grabación. En esta revisión se han probado copias y procesos aislados, sin detener la instancia real.

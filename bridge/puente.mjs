@@ -17,13 +17,15 @@
 //   {"type":"book","symbol":"NQ","bids":[[27100,12],[27099.75,30]],"asks":[[27100.25,9]]}
 //   {"type":"bar","symbol":"NQ","t":1796000000000,"o":27090,"h":27105,"l":27088,"c":27100,"v":812}   vela de 1 minuto (para cargar historial)
 import http from 'node:http';
-import { spawn, execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addFlow } from './flujo.mjs';
+import { crearSupervision, fechaLocal } from './supervision.mjs';
+export { avisoCorte, tocaRevisar } from './supervision.mjs';
 
 const HOST = '127.0.0.1', MAX_BARS = 720, SYMBOLS = ['NQ', 'MNQ', 'ES', 'MES'];
 const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173', 'chrome-extension://ekbooffidmfgjfkfigpajimbbckmkcff']); // la última es la extensión extension/ (su clave fija ese id)
@@ -126,21 +128,14 @@ export function addLater(own, pub) {
   const last = own.sessions.reduce((a, s) => (s.date > a ? s.date : a), ''), more = (pub.sessions || []).filter(s => s.date > last); own.sessions.push(...more);
   if (!own.sessionsES && pub.sessionsES) own.sessionsES = pub.sessionsES; return more.length;
 }
-// Aviso de corte: de lunes a viernes, de 8:25 a 15:00 hora local, más de 2 minutos sin operaciones ni libro. Una vez por corte.
-// shortcut: no conoce festivos ni cierres anticipados; ese día avisará sin motivo.
-export function avisoCorte(ahora, ultimo, avisado) {
-  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
-  return !avisado && d.getDay() >= 1 && d.getDay() <= 5 && m >= 505 && m < 900 && ahora - ultimo > 120000;
-}
-// Revisión de la fase 5 sin que nadie la pida: de lunes a viernes, una vez pasado el cierre (15:01 a 15:59 hora local).
-export function tocaRevisar(ahora, hecho) {
-  const d = new Date(ahora), dia = d.toISOString().slice(0, 10);
-  return d.getDay() >= 1 && d.getDay() <= 5 && d.getHours() === 15 && d.getMinutes() >= 1 && hecho !== dia ? dia : '';
-}
 // Solo sonido, sin ventana: el usuario opera en ese horario y nada debe taparle la pantalla. El detalle queda en puente.log.
 export function avisar() {
-  if (process.platform !== 'win32') return;
-  spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', '[System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 1000'], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
+  if (process.platform !== 'win32') return Promise.resolve({ ok: false, detalle: 'requiere Windows' });
+  return new Promise(resolve => {
+    const hijo = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', '$ErrorActionPreference = "Stop"; [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 1000'], { stdio: 'ignore', windowsHide: true });
+    hijo.once('error', e => resolve({ ok: false, detalle: e.message }));
+    hijo.once('exit', codigo => resolve({ ok: codigo === 0, detalle: codigo === 0 ? 'audibilidad no verificada' : 'salida ' + codigo }));
+  });
 }
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
@@ -153,18 +148,16 @@ function main() {
   if (repetir && !(fs.existsSync(repetir) && fs.statSync(repetir).isFile())) { console.error('No encuentro el archivo de --repetir.'); process.exitCode = 1; return; }
   if (grabar) fs.mkdirSync(grabar, { recursive: true });
   // shortcut: sin rotación ni límite de tamaño; un día de libro puede pesar cientos de MB, borra los archivos viejos a mano.
-  let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || e.type === 'bar') return; const day = new Date(e.recv).toISOString().slice(0, 10);
+  let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || demo || e.type === 'bar') return; const day = fechaLocal(e.recv);
     if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(); let count = 0, rep = null;
-  let ultimo = Date.now(), avisado = false, revisado = '';
   const supervision = Boolean(grabar && !repetir && !demo), iniciado = new Date().toISOString();
-  const configuracion = supervision ? 'Grabación local: activa\nRevisión automática: lun-vie 15:01 (hora local)\nAviso de corte: solo sonido, sin ventana, lun-vie 08:25-15:00 (hora local)\n' : 'Supervisión de grabación: inactiva\n';
-  if (supervision) setInterval(() => { const dia = tocaRevisar(Date.now(), revisado); if (dia) { revisado = dia; execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), path.join(grabar, 'eventos-' + dia + '.jsonl'), '--simbolo', 'MNQ'], (e, so, se) => fs.writeFile(path.join(path.dirname(grabar), 'fase5-' + dia + '.txt'), so || se || 'Sin resultado.', () => {})); }
-    if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar(); }, 30000);
+  const supervisor = crearSupervision({ grabar, activo: supervision, sonido: avisar });
+  if (supervision) { void supervisor.pulso(); setInterval(() => { void supervisor.pulso(); }, 30000); }
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
-    count++; if (e.type !== 'bar') { ultimo = Date.now(); avisado = false; } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
+    count++; if (e.type !== 'bar') supervisor.recibido(); rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
     if (req.method === 'POST' && req.url === '/push') { let body = '';
@@ -176,7 +169,7 @@ function main() {
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Academy\nInicio: ${iniciado}\n${configuracion}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
+    res.end(`Puente local de NQ Academy\nInicio (UTC): ${iniciado}\n${supervisor.texto()}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';
