@@ -6,6 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import readline from 'node:readline';
+// En Windows, relative devuelve una ruta absoluta si las unidades difieren.
+export function salidaExterna(salida, repo=REPO, rutas=path) {
+  const relativo=rutas.relative(repo,salida);
+  return relativo==='..'||relativo.startsWith('..'+rutas.sep)||rutas.isAbsolute(relativo);
+}
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -91,7 +96,7 @@ async function main() {
   const args = process.argv.slice(2), opt = n => args.includes(n) ? args[args.indexOf(n) + 1] : '', archivos = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--'));
   if (!archivos.length) { console.error('Uso: node bridge/laboratorio.mjs <grabación.jsonl> [más.jsonl] [--simbolo MNQ] [--reglas reglas.json] [--salida archivo.md]'); process.exit(1); }
   const salida = path.resolve(opt('--salida') || 'C:\\datos-locales\\resultados-plantillas.md');
-  if (!path.relative(REPO, salida).startsWith('..')) { console.error('El informe lleva datos de CME: no se guarda dentro del repositorio. Usa C:\\datos-locales.'); process.exit(1); }
+  if (!salidaExterna(salida)) { console.error('El informe lleva datos de CME: no se guarda dentro del repositorio. Usa C:\\datos-locales.'); process.exit(1); }
   const R = cargaReglas(), propio = opt('--reglas') ? JSON.parse(fs.readFileSync(opt('--reglas'), 'utf8')) : null, sym = opt('--simbolo') || 'MNQ', filas = [], sin = [];
   for (const a of archivos) { const S = labNuevo(R, propio ? propio.reglas : R.REG_PLANTILLAS, propio ? propio.cfg : R.REG_PLANTILLAS_CFG, sym);
     for await (const l of readline.createInterface({ input: fs.createReadStream(a) })) { if (!l) continue; let e; try { e = JSON.parse(l); } catch { continue; } labEvento(S, e); }

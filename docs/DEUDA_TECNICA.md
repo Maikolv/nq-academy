@@ -9,7 +9,7 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 
 | # | Fecha | Severidad | Dónde | Qué pasa | Qué haría falta |
 |---|---|---|---|---|---|
-| — | — | — | — | Sin deuda A6–A10 de código pendiente en esta revisión. | Quedan las comprobaciones reales indicadas abajo. |
+| — | — | — | — | Sin deuda CI-WIN de código pendiente. | Validación Windows/Linux remota registrada tras publicar. |
 
 19-dic: A6 tiene arnés ejecutable contra `Envio.cs` original, sin red ni Quantower (61 s simulados en el reloj de la instancia, constante real de 60 s intacta). A7 muestra hora local y UTC. A8 escribe nuevos mensajes UTF-8 sin alterar el registro histórico. A9 mide durante la lectura y pasa un millón de líneas con heap de 32 MB. A10: el usuario eligió añadir una señal visual discreta; se añade NotifyIcon sin ventanas ni globos. Pruebas nuevas separadas en `scripts/puente.test.mjs`; no se calibran ni ejecutan fases pendientes.
 
@@ -24,3 +24,9 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 - El PowerShell nuevo PID 26492 nació 16:48:56; eventos 40961/40962 sitúan su motor en 16:53:44–16:59:43 y el script 4104 en 16:59:44. El mutex ya estaba adquirido cuando registró 17:03:48; no era un candado retenido para siempre. Testigo registrado 17:08:08, Node 17:14:53, HTTP desde 17:15:14. RAM libre observada 505676 KB de 6174988 KB.
 - La tarea heredaba prioridad 7 (BelowNormal, E/S y memoria bajas), documentada por [Microsoft](https://learn.microsoft.com/es-es/windows/win32/taskschd/tasksettings-priority). Prioridad CPU normal en el vigilante vivo permitió avanzar, pero solo Settings.Priority=4 corrige también el arranque del motor y prioridades heredadas. Configuración persistida en 4; copia previa únicamente en datos-locales. No se cambiaron programas ajenos ni políticas de energía.
 - siempre.ps1 registra antes del mutex mediante .NET, diagnostica recuperación/duplicado y consulta escuchas TCP sin autoload CIM. Prueba Windows ejecuta el vigilante completo con mutex propio, carpetas temporales y servidor sintético en puerto 0; mata al dueño sin finally y verifica nuevo arranque, HTTP y exclusión de duplicados. No provoca suspensión real ni toca Quantower.
+
+## Publicación del 19-dic tarde y parada de la secuencia
+
+- a46eaca: recuperación cargada, tarea Priority=4, un vigilante/un Node/un testigo; HTTP inicio 17:20:08. Build y 246/246 locales, sin omisiones. No está comprobada la recuperación de una suspensión real posterior ni la causa de muerte del vigilante anterior.
+- origin/main cbd1360 integrado en fe25685 sin revertir sus seis fuentes; reconstrucción be63ef8 enviada a main. [Pages desplegado](https://github.com/Maikolv/nq-academy/actions/runs/50553230907); HTTP público 200 con enlace herramientas/riesgo.html y campo «Enlace a tu cuaderno».
+- [Pruebas 50553233682](https://github.com/Maikolv/nq-academy/actions/runs/50553233682): Linux correcto, Windows falló en «Auto laboratorio: revisión y proceso hijo reales sobre tres sesiones sintéticas en tmp». La protección confundía unidades distintas; no se escribieron datos CME en el repo. CI-WIN se corrige reconociendo rutas relativas a un padre y rutas absolutas entre unidades; pruebas portables C:↔D:, hijos, raíz y nombres que empiezan por dos puntos. Se conserva la prohibición de guardar dentro del repo. La continuación de podcasts/sexta fuente exige validar esta corrección primero.

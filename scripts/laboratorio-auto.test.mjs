@@ -1,6 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
 import {planLaboratorio,ejecutarLaboratorioAutomatico} from '../bridge/laboratorio-auto.mjs';
 import {sesionDia} from '../bridge/calendario.mjs';
+test('Salida privada: distintas unidades Windows son externas; raíz e hijos del repo se rechazan',async()=>{
+ const {salidaExterna}=await import('../bridge/laboratorio.mjs');
+ for(const [repo,salida,externa]of [['D:\\a\\repo','C:\\datos-locales\\informe.md',true],['C:\\repo','D:\\temporal\\informe.md',true],['D:\\a\\repo','D:\\a\\repo',false],['D:\\a\\repo','D:\\a\\repo\\docs\\informe.md',false],['D:\\a\\repo','d:\\A\\REPO\\..oculto\\informe.md',false],['D:\\a\\repo','D:\\a\\otro\\informe.md',true]])assert.equal(salidaExterna(salida,repo,path.win32),externa,salida);
+ assert.equal(salidaExterna('/repo/docs/informe.md','/repo',path.posix),false);assert.equal(salidaExterna('/datos/informe.md','/repo',path.posix),true);
+});
 function fixture(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-lab-auto-')),grabar=path.join(dir,'eventos');fs.mkdirSync(grabar);t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return {dir,grabar,ahora:Date.parse('2026-12-23T23:00Z')};}
 function preparar(x){for(const d of [21,22,23]){fs.writeFileSync(path.join(x.dir,`fase5-2026-12-${d}.txt`),'COMPLETA: fixture sintético');fs.writeFileSync(path.join(x.grabar,`eventos-2026-12-${d}.jsonl`),'');}fs.writeFileSync(path.join(x.dir,'diario-snapshot.json'),JSON.stringify({operaciones:Array.from({length:30},(_,id)=>({id,cerrada:true,pnl_neto_usd:1})),por_contrato:{MNQ:{reglas:[{id:'a',lista:'A',m:'precio',op:'>',v:1}],cfg:{A:{sl:10,tp:20,dir:1}}}}}));}
 test('Auto laboratorio: un cfg vacío no autoriza SL/TP implícitos de ejemplo',t=>{const x=fixture(t);preparar(x);const f=path.join(x.dir,'diario-snapshot.json'),p=JSON.parse(fs.readFileSync(f,'utf8'));p.por_contrato.MNQ.cfg={};fs.writeFileSync(f,JSON.stringify(p));assert.match(planLaboratorio(x.grabar,x.ahora).motivo,/Faltan TP\/SL propios/);});
