@@ -95,11 +95,13 @@ export function horaNY(hhmm, ref) {
   return guess + (guess - ny);
 }
 // Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 export function staticFile(url) {
   let p; try { p = decodeURIComponent(String(url).split('?')[0]); } catch { return null; }
   if (p === '/') p = '/index.html';
-  if (!/^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p) || p.includes('..') || !TYPES[path.extname(p)]) return null;
+  const publica = /^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p);
+  const herramienta = /^\/herramientas\/riesgo\.(html|css|js)$/.test(p) || /^\/scripts\/(confluencia|indicadores|riesgo|clc|alertas|contratos)\.mjs$/.test(p) || p === '/bridge/calendario.mjs' || p === '/assets/fonts/IBMPlexMono-Regular.woff2';
+  if ((!publica && !herramienta) || p.includes('..') || !TYPES[path.extname(p)]) return null;
   return { file: path.join(ROOT, p), type: TYPES[path.extname(p)] };
 }
 // Trama de texto de WebSocket (servidor a cliente, sin máscara).

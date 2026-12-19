@@ -16,6 +16,7 @@ test('Vista: sin desbordes a 360, 768, 1440 y 1920 px, fuente IBM local y SVG le
  await conNavegador(async({enviar,evaluar,pausa})=>{
   await evaluar("document.getElementById('tab-evaluador').click();document.getElementById('ejemplo').click();document.getElementById('tab-calculadora').click()");
   assert.equal(await evaluar("document.fonts.check('13px \"IBM Plex Mono\"')"),true);
+  assert.equal(await evaluar('getComputedStyle(document.body).backgroundColor'),'rgb(0, 0, 0)');
   for(const width of[360,768,1440,1920]){
    await enviar('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await pausa(60);
    const r=await evaluar('({scroll:document.documentElement.scrollWidth,ancho:innerWidth})');assert.ok(r.scroll<=r.ancho+1,JSON.stringify(r));
@@ -23,4 +24,10 @@ test('Vista: sin desbordes a 360, 768, 1440 y 1920 px, fuente IBM local y SVG le
    if(process.env.NQA_CAPTURAS&&[360,1440].includes(width)){const p=await enviar('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});fs.mkdirSync(process.env.NQA_CAPTURAS,{recursive:true});fs.writeFileSync(path.join(process.env.NQA_CAPTURAS,`riesgo-${width}.png`),Buffer.from(p.data,'base64'));}
   }
  });
+});
+test('Herramienta: enlace en Inicio y rutas locales explícitas, sin exponer scripts privados', async()=>{
+ const {staticFile}=await import('../bridge/puente.mjs');
+ for(const f of ['/herramientas/riesgo.html','/herramientas/riesgo.css','/herramientas/riesgo.js','/scripts/riesgo.mjs','/scripts/confluencia.mjs','/scripts/indicadores.mjs','/bridge/calendario.mjs','/assets/fonts/IBMPlexMono-Regular.woff2'])assert.ok(staticFile(f),f);
+ for(const f of ['/scripts/update.mjs','/src/sync.js','/bridge/puente.mjs','/herramientas/../puente.log','/assets/fonts/../../.git/config'])assert.equal(staticFile(f),null,f);
+ assert.match(fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),/href="herramientas\/riesgo.html"/);
 });
