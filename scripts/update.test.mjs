@@ -1667,7 +1667,8 @@ test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', (
 
 async function comprobarVigilanteUnico(t) {
   const script = fileURLToPath(new URL('../bridge/siempre.ps1', import.meta.url)), src = fs.readFileSync(script, 'utf8');
-  assert.match(src, /Invoke-VigilanteUnico -Nombre 'Global\\NqAcademy-Puente-Vigilante' -Accion/);
+  assert.match(src, /NombreMutex\s*=\s*'Global\\NqAcademy-Puente-Vigilante'/);
+  assert.match(src, /Invoke-VigilanteUnico -Nombre \$NombreMutex -Accion/);
   if (process.platform !== 'win32') return; // la prueba de procesos usa el PowerShell de Windows; no toca la tarea real
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-mutex-')), hijos = [], nombre = 'Global\\NqaPrueba-' + path.basename(dir);
   const driver = path.join(dir, 'mutex.ps1'), salir = path.join(dir, 'salir');
@@ -1730,6 +1731,28 @@ test('Puente: aviso solo sonoro y vigilante único con recuperación del mutex',
   assert.match(fs.readFileSync(new URL('../bridge/siempre.ps1', import.meta.url), 'utf8'), /puente-registro\.log/);
   assert.doesNotMatch(fs.readFileSync(new URL('../bridge/puente.mjs', import.meta.url), 'utf8'), /Popup|MessageBox/, 'el aviso es solo sonido: nada de ventanas en horario de mercado');
   await comprobarVigilanteUnico(contexto);
+});
+
+test('Vigilante completo Windows: muerte abrupta y arranque nuevo recuperan log y servidor aislado', {skip:process.platform!=='win32',timeout:60000}, async t=>{
+ const fuente=fileURLToPath(new URL('../bridge/siempre.ps1',import.meta.url)),src=fs.readFileSync(fuente,'utf8');
+ assert.match(src,/GetActiveTcpListeners/,'el arranque no depende de autoload CIM');assert.doesNotMatch(src,/Get-NetTCPConnection/);assert.match(src,/antes del mutex/);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-vigilante-real-')),nombre='Local\\NqaRecuperacion-'+path.basename(dir),hijos=[],nodos=[];
+ const fixture=path.join(dir,'servidor.mjs'),observador=path.join(dir,'observador.ps1'),listo=path.join(dir,'observador-listo'),fin=path.join(dir,'fin-observador');
+ fs.writeFileSync(fixture,`import http from 'node:http';import fs from 'node:fs';import path from 'node:path';const a=process.argv;const raiz=path.dirname(a[a.indexOf('--grabar')+1]);const s=http.createServer((q,r)=>r.end(JSON.stringify({fixture:true,pid:process.pid})));s.listen(0,'127.0.0.1',()=>fs.writeFileSync(path.join(raiz,'hijo-'+process.pid+'.json'),JSON.stringify({pid:process.pid,port:s.address().port})));`);
+ fs.writeFileSync(observador,`param($Nombre,$Listo,$Fin)\n$m=[Threading.Mutex]::OpenExisting($Nombre);try{[IO.File]::WriteAllText($Listo,'listo');while(-not [IO.File]::Exists($Fin)){Start-Sleep -Milliseconds 20}}finally{$m.Dispose()}`);
+ function lanzar(archivo,args){const h=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',archivo,...args],{windowsHide:true,stdio:['ignore','ignore','pipe']});let error='';h.stderr.on('data',b=>error+=b);const salida=new Promise((r,j)=>{h.once('error',j);h.once('exit',code=>r({code,error}));});salida.catch(()=>{});const p={h,salida};hijos.push(p);return p;}
+ const esperar=async f=>{const limite=Date.now()+15000;while(!f()){if(Date.now()>limite)throw Error('No arrancó el vigilante aislado: '+(fs.existsSync(path.join(dir,'puente-registro.log'))?fs.readFileSync(path.join(dir,'puente-registro.log'),'utf8'):''));await new Promise(r=>setTimeout(r,30));}};
+ const datos=()=>fs.readdirSync(dir).filter(f=>/^hijo-\d+\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')));
+ const iniciar=()=>lanzar(fuente,['-RaizDatos',dir,'-Puerto','0','-NombreMutex',nombre,'-SinTestigo','-ArchivoPuente',fixture]);
+ t.after(async()=>{for(const {h}of hijos)if(h.exitCode===null&&h.signalCode===null)h.kill();for(const p of [...nodos,...datos()])try{process.kill(p.pid);}catch{}await Promise.allSettled(hijos.map(p=>p.salida));fs.rmSync(dir,{recursive:true,force:true});});
+ const primero=iniciar();await esperar(()=>datos().length===1);const a=datos()[0];nodos.push(a);
+ lanzar(observador,[nombre,listo,fin]);await esperar(()=>fs.existsSync(listo));
+ primero.h.kill();await primero.salida;process.kill(a.pid);
+ const log=path.join(dir,'puente-registro.log');assert.doesNotMatch(fs.readFileSync(log,'utf8'),/puente cerrado/,'el dueño murió sin ejecutar finally ni registrar cierre');
+ const segundo=iniciar();await esperar(()=>datos().length===2);const b=datos().find(x=>x.pid!==a.pid);nodos.push(b);
+ assert.deepEqual(await(await fetch('http://127.0.0.1:'+b.port+'/estado')).json(),{fixture:true,pid:b.pid});assert.match(fs.readFileSync(log,'utf8'),/mutex abandonado recuperado/);
+ const repetido=iniciar();const r=await repetido.salida;assert.equal(r.code,0,r.error);assert.equal(datos().length,2,'no arranca un tercer servidor');assert.equal(segundo.h.exitCode,null);
+ fs.writeFileSync(fin,'');
 });
 
 test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async contexto => {

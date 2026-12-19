@@ -17,3 +17,10 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 - La revisión de las 15:01 nunca se ha disparado en un cierre de mercado.
 - El aviso de corte nunca ha sonado por un corte real.
 - El puente no ha grabado todavía una sesión entera con la tarea nueva (solo 2 horas sin mercado).
+
+## Incidente tras suspensión · 19-dic
+
+- Windows registra suspensión 11:08:15 y reanudación 16:48:47. No hay prueba de quién terminó el vigilante antiguo y sus hijos; no dejaron cierre. Un resultado de tarea 267009 significa que sigue ejecutándose, no que el puerto responda.
+- El PowerShell nuevo PID 26492 nació 16:48:56; eventos 40961/40962 sitúan su motor en 16:53:44–16:59:43 y el script 4104 en 16:59:44. El mutex ya estaba adquirido cuando registró 17:03:48; no era un candado retenido para siempre. Testigo registrado 17:08:08, Node 17:14:53, HTTP desde 17:15:14. RAM libre observada 505676 KB de 6174988 KB.
+- La tarea heredaba prioridad 7 (BelowNormal, E/S y memoria bajas), documentada por [Microsoft](https://learn.microsoft.com/es-es/windows/win32/taskschd/tasksettings-priority). Prioridad CPU normal en el vigilante vivo permitió avanzar, pero solo Settings.Priority=4 corrige también el arranque del motor y prioridades heredadas. Configuración persistida en 4; copia previa únicamente en datos-locales. No se cambiaron programas ajenos ni políticas de energía.
+- siempre.ps1 registra antes del mutex mediante .NET, diagnostica recuperación/duplicado y consulta escuchas TCP sin autoload CIM. Prueba Windows ejecuta el vigilante completo con mutex propio, carpetas temporales y servidor sintético en puerto 0; mata al dueño sin finally y verifica nuevo arranque, HTTP y exclusión de duplicados. No provoca suspensión real ni toca Quantower.
