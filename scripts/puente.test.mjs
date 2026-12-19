@@ -11,14 +11,14 @@ import { revisarArchivo, revisarDia, ventana, crearRevision } from '../bridge/re
 const temporal = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-sintetico-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
 test('Festivos: Navidad y Año Nuevo no producen aviso ni revisión de una sesión inexistente', () => {
   for (const dia of ['2026-12-25', '2027-01-01']) {
-    const ahora = new Date(dia + 'T08:27:00').getTime();
+    const ahora = new Date(dia + 'T08:27:00-06:00').getTime();
     assert.equal(sesionDia(dia).sin_sesion, true); assert.equal(avisoCorte(ahora, ahora - 600000, false), false);
-    assert.equal(tocaRevisar(new Date(dia + 'T15:01:00').getTime(), ''), ''); assert.equal(ventana('eventos-' + dia + '.jsonl'), null);
+    assert.equal(tocaRevisar(new Date(dia + 'T15:01:00-06:00').getTime(), ''), ''); assert.equal(ventana('eventos-' + dia + '.jsonl'), null);
   }
-  assert.equal(fechaLocal(ultimoDiaCerrado(new Date(2026, 11, 25, 16))), '2026-12-24');
+  assert.equal(fechaLocal(ultimoDiaCerrado(new Date('2026-12-25T16:00:00-06:00'))), '2026-12-24');
 });
 test('24-dic: grabación hasta 12:15 y revisión desde 12:16, sin alarma tras el cierre', () => {
-  const t = (h, m) => new Date(2026, 11, 24, h, m).getTime(), v = ventana('eventos-2026-12-24.jsonl');
+  const t = (h, m) => Date.UTC(2026, 11, 24, h + 6, m), v = ventana('eventos-2026-12-24.jsonl');
   assert.equal((v[1] - v[0]) / 3600000, 3.75);
   assert.equal(avisoCorte(t(12, 14), t(12, 0), false), true); assert.equal(avisoCorte(t(12, 15), t(12, 0), false), false);
   assert.equal(tocaRevisar(t(12, 15), ''), ''); assert.equal(tocaRevisar(t(12, 16), ''), '2026-12-24');

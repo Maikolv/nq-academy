@@ -3,27 +3,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { sesionDia } from './calendario.mjs';
+import { sesionDia, fechaMexico, diaAnterior } from './calendario.mjs';
 
 export function fechaLocal(ahora) {
-  const d = new Date(ahora), dos = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+  return fechaMexico(ahora);
 }
 const habil = d => !sesionDia(fechaLocal(d))?.sin_sesion;
 export function avisoCorte(ahora, ultimo, avisado) {
-  const d = new Date(ahora), m = d.getHours() * 60 + d.getMinutes();
-  return !avisado && habil(d) && m >= 505 && m < sesionDia(fechaLocal(d)).cierre_minutos && ahora - ultimo > 120000;
+  const s = sesionDia(fechaLocal(ahora));
+  return !avisado && !s.sin_sesion && ahora >= s.inicio_ms && ahora < s.cierre_ms && ahora - Math.max(ultimo, s.inicio_ms) > 120000;
 }
 export function tocaRevisar(ahora, hecho) {
-  const d = new Date(ahora), dia = fechaLocal(ahora);
-  return habil(d) && d.getHours() * 60 + d.getMinutes() >= sesionDia(dia).cierre_minutos + 1 && hecho !== dia ? dia : '';
+  const dia = fechaLocal(ahora), s = sesionDia(dia);
+  return !s.sin_sesion && +ahora >= s.revision_ms && hecho !== dia ? dia : '';
 }
 export function ultimoDiaCerrado(ahora) {
-  const d = new Date(ahora);
-  if (!tocaRevisar(ahora, '')) d.setDate(d.getDate() - 1);
-  while (!habil(d)) d.setDate(d.getDate() - 1);
-  d.setHours(12, 0, 0, 0);
-  return d;
+  let dia = fechaLocal(ahora);
+  if (!tocaRevisar(ahora, '')) dia = diaAnterior(dia);
+  while (sesionDia(dia).sin_sesion) dia = diaAnterior(dia);
+  return new Date(dia + 'T18:00:00Z');
 }
 const informe = (grabar, dia) => path.join(path.dirname(grabar), `fase5-${dia}.txt`);
 function informeValido(archivo) {
@@ -42,7 +40,7 @@ export function revisionPendiente(ahora, grabar) {
   while (fechaLocal(d) >= primero) {
     const dia = fechaLocal(d), f = informe(grabar, dia);
     if (habil(d) && !informeValido(f)) return dia;
-    d.setDate(d.getDate() - 1);
+    d.setUTCDate(d.getUTCDate() - 1);
   }
   return '';
 }
@@ -52,7 +50,8 @@ export async function ejecutarRevision(grabar, dia) {
   if (!sesion || sesion.sin_sesion) return { codigo: 0, texto: 'SIN_SESION: ' + dia + '\n' };
   const archivo = path.join(grabar, `eventos-${dia}.jsonl`);
   const cierre = String(Math.floor(sesion.cierre_minutos / 60)).padStart(2, '0') + ':' + String(sesion.cierre_minutos % 60).padStart(2, '0');
-  if (!fs.existsSync(archivo)) return { codigo: 2, texto: `INCOMPLETA: sesión de 8:30 a ${cierre} · MNQ\nNo existe el archivo de grabación ${path.basename(archivo)}. No se pueden medir duración ni cortes.\n` };
+  const inicio = String(Math.floor(sesion.inicio_minutos / 60)).padStart(2, '0') + ':' + String(sesion.inicio_minutos % 60).padStart(2, '0');
+  if (!fs.existsSync(archivo)) return { codigo: 2, texto: `INCOMPLETA: sesión de ${inicio} a ${cierre} America/Mexico_City · MNQ\nNo existe el archivo de grabación ${path.basename(archivo)}. No se pueden medir duración ni cortes.\n` };
   return new Promise((resolve, reject) => {
     execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), archivo, '--simbolo', 'MNQ'], { encoding: 'utf8' }, (error, salida, errores) => {
       const codigo = error ? error.code : 0;
@@ -75,7 +74,7 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
     const t = ahora();
     if (avisoCorte(t, estado.ultimoDato, avisado)) {
       avisado = true;
-      const corte = estado.ultimoCorte = { detectado: t, desde: estado.ultimoDato, hasta: null, sonido: 'pendiente' };
+      const corte = estado.ultimoCorte = { detectado: t, desde: Math.max(estado.ultimoDato, sesionDia(fechaLocal(t)).inicio_ms), hasta: null, sonido: 'pendiente' };
       registrar('Sin datos desde ' + new Date(corte.desde).toLocaleString('es', { hour12: false }) + '.');
       Promise.resolve().then(sonido).then(r => { corte.sonido = (r.ok ? 'comando completado' : 'ERROR') + ': ' + r.detalle; }, e => { corte.sonido = 'ERROR: ' + e.message; });
     }
@@ -104,11 +103,11 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
     });
     return trabajo;
   }
-  const hora = t => new Date(t).toLocaleString('es', { hour12: false });
+  const hora = t => new Date(t).toLocaleString('es', { hour12: false, timeZone: 'America/Mexico_City' });
   const texto = () => {
     if (!estado.activa) return 'Supervisión de grabación: inactiva\n';
     const r = estado.ultimaRevision, c = estado.ultimoCorte;
-    return 'Grabación local: activa\nRevisión automática: lun-vie desde 15:01 (hora local); recupera días pendientes\nAviso de corte: solo sonido, sin ventana, lun-vie 08:25-15:00 (hora local)\n' +
+    return 'Grabación local: activa · día America/Mexico_City\nRevisión automática: cierre RTH + 1 min America/New_York (15:01 México invierno; 14:01 verano); recupera días pendientes\nAviso de corte: solo sonido, sin ventana, sesión RTH 09:30-16:00 America/New_York; silencio >2 min dentro de sesión\n' +
       `Revisión en curso: ${estado.revisionEnCurso || 'ninguna'}\n` +
       'Última revisión (este arranque): ' + (r ? `${hora(r.hora)} · día ${r.dia || 'desconocido'} · ${r.resultado} · ${r.detalle}` : 'ninguna; no se ha ejecutado') + '\n' +
       'Último corte (este arranque): ' + (c ? `detectado ${hora(c.detectado)}; sin datos desde ${hora(c.desde)}; ${c.hasta ? 'recuperado ' + hora(c.hasta) : 'sin recuperar'}; sonido ${c.sonido}` : 'ninguno detectado') + '\n';
