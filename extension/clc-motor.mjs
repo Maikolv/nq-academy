@@ -188,7 +188,9 @@ function progresoDiario(operaciones=[],sesiones=[]) {
   const unicas=[...new Map(operaciones.filter(o=>o&&o.id!=null&&o.cerrada===true).map(o=>[String(o.id),o])).values()],por_setup={};
   for(const o of unicas)if(o.setup)por_setup[o.setup]=(por_setup[o.setup]||0)+1;
   const etiquetadas=unicas.filter(o=>typeof o.en_plan==='boolean'),n_plan=etiquetadas.filter(o=>o.en_plan).length;
-  return {operaciones:unicas.length,meta20:unicas.length>=20,meta30:unicas.length>=30,por_setup,setup20:Object.keys(por_setup).filter(k=>por_setup[k]>=20),sesiones_repeticion:new Set(sesiones.filter(s=>s.modo==='repeticion'&&s.completa===true).map(s=>s.id)).size,dentro_plan_pct:etiquetadas.length?100*n_plan/etiquetadas.length:null,meta_plan90:etiquetadas.length>0&&n_plan/etiquetadas.length>=.9};
+  const repMapa=new Map();for(const s of sesiones)if(s?.id!=null&&String(s.id).trim()&&s.modo==='repeticion'&&s.completa===true){const anterior=repMapa.get(String(s.id));if(!anterior||(s.t??0)>=(anterior.t??0))repMapa.set(String(s.id),s);}
+  const rep=[...repMapa.values()],repEtiquetadas=rep.filter(s=>typeof s.en_plan==='boolean'),repPlan=repEtiquetadas.filter(s=>s.en_plan).length;
+  return {operaciones:unicas.length,meta20:unicas.length>=20,meta30:unicas.length>=30,por_setup,setup20:Object.keys(por_setup).filter(k=>por_setup[k]>=20),sesiones_repeticion:rep.length,dentro_plan_pct:etiquetadas.length?100*n_plan/etiquetadas.length:null,meta_plan90:etiquetadas.length>0&&n_plan/etiquetadas.length>=.9,repeticiones_dentro_plan_pct:repEtiquetadas.length?100*repPlan/repEtiquetadas.length:null,meta_repeticion90:repEtiquetadas.length>0&&repPlan/repEtiquetadas.length>=.9};
 }
 function calcularRiesgo(e={}) {
   let c=e.confluencia;
