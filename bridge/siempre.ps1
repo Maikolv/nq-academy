@@ -1,4 +1,4 @@
-# Mantiene abierto el puente local con grabación: si se cierra, lo vuelve a abrir a los 10 segundos.
+# Mantiene el puente local: reintentos 10/20/40/80/160/300 s; tras 60 s estable vuelve a 10 s.
 # Lo arranca la tarea programada «NQ Academy - Puente» al iniciar sesión en Windows (ver docs/PLAN_POR_FASES.md). Solo lectura.
 # La tarea lo lanza con «conhost.exe --headless»: sin eso Windows abría una ventana de Terminal vacía y, al cerrarla, se cerraba el puente (0xC000013A, 17 y 18-dic).
 # PARADA REAL (mantenimiento fuera de mercado; no se ejecuta desde este archivo):
@@ -10,6 +10,10 @@
 # Stop-ScheduledTask por sí solo puede matar conhost y dejar vivos PowerShell/node.
 # El mutex se libera al salir o al morir su dueño; el siguiente vigilante recupera un mutex abandonado.
 $ErrorActionPreference = 'Continue'
+function Get-ReintentoPuente {
+  param([int]$Fallos)
+  return [int][Math]::Min(300, 10 * [Math]::Pow(2, [Math]::Min(5, [Math]::Max(0, $Fallos))))
+}
 function Invoke-VigilanteUnico {
   param([string]$Nombre, [scriptblock]$Accion)
   $candado = [System.Threading.Mutex]::new($false, $Nombre)
@@ -33,14 +37,22 @@ Invoke-VigilanteUnico -Nombre 'Global\NqAcademy-Puente-Vigilante' -Accion {
   Anotar "vigilante arrancado (PID $PID; mutex adquirido)"
   $testigo = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'aviso-bandeja.ps1')) -WindowStyle Hidden -PassThru
   Anotar "testigo visual arrancado (PID $($testigo.Id); sin ventanas)"
+  $fallosInicio = 0
   while ($true) {
+    $esperaReintento = 10
     $ocupado = [bool](Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue)
     if (-not $ocupado) {
       Anotar 'puente arrancado'
+      $duracionPuente = [System.Diagnostics.Stopwatch]::StartNew()
       # cmd guarda los mensajes de node tal cual; PowerShell 5.1 los envolvía como errores ilegibles
       cmd /d /c "chcp 65001>nul & node bridge\puente.mjs --grabar C:\datos-locales\eventos 2>> C:\datos-locales\puente.log"
       Anotar "puente cerrado (codigo $LASTEXITCODE)"
+      $duracionPuente.Stop()
+      if ($duracionPuente.Elapsed.TotalSeconds -ge 60) { $fallosInicio = 0 }
+      $esperaReintento = Get-ReintentoPuente $fallosInicio
+      if ($duracionPuente.Elapsed.TotalSeconds -lt 60) { $fallosInicio = [Math]::Min(5, $fallosInicio + 1) }
+      Anotar "reintento en $esperaReintento s"
     }
-    Start-Sleep -Seconds 10
+    Start-Sleep -Seconds $esperaReintento
   }
 }

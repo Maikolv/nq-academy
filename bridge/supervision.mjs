@@ -61,9 +61,15 @@ export async function ejecutarRevision(grabar, dia) {
   });
 }
 
-export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = ejecutarRevision, sonido = async () => ({ ok: false, detalle: 'sonido no disponible' }), registrar = console.error }) {
+export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = ejecutarRevision, sonido = async () => ({ ok: false, detalle: 'sonido no disponible' }), registrar = console.error, laboratorio = async opciones => (await import('./laboratorio-auto.mjs')).ejecutarLaboratorioAutomatico(opciones) }) {
   const estado = { activa: Boolean(activo), ultimoDato: ahora(), ultimaRevision: null, revisionEnCurso: '', ultimoCorte: null };
   let avisado = false, trabajo = null, reintentar = 0;
+  let siguienteLaboratorio = 0, ultimoMotivo = '';
+  async function comprobarLaboratorio(t) {
+    if(t<siguienteLaboratorio)return;siguienteLaboratorio=t+60000;
+    try { const r=await laboratorio({grabar,ahora:t});estado.laboratorio={hora:t,...r};const motivo=r.estado+': '+r.motivo;if(motivo!==ultimoMotivo){registrar('Laboratorio '+motivo);ultimoMotivo=motivo;} }
+    catch(error){estado.laboratorio={hora:t,estado:'ERROR',motivo:error.message};if(error.message!==ultimoMotivo){registrar('Laboratorio ERROR: '+error.message);ultimoMotivo=error.message;}}
+  }
   const recibido = () => {
     const t = ahora();
     if (avisado && estado.ultimoCorte) estado.ultimoCorte.hasta = t;
@@ -83,7 +89,7 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
     let dia;
     try { dia = revisionPendiente(t, grabar); }
     catch (e) { estado.ultimaRevision = { dia: '', hora: ahora(), resultado: 'ERROR', detalle: e.message }; reintentar = t + 60000; registrar('No pude buscar informes pendientes: ' + e.message); return; }
-    if (!dia) return;
+    if (!dia) { await comprobarLaboratorio(t); return; }
     estado.revisionEnCurso = dia;
     // Se reserva antes de llamar al trabajador: dos pulsos no pueden revisar el mismo archivo a la vez.
     trabajo = Promise.resolve().then(async () => {
@@ -95,6 +101,7 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
         await fs.promises.rename(temporal, destino);
         estado.ultimaRevision = { dia, hora: ahora(), resultado, detalle: r.texto.split(/\r?\n/)[0], archivo: destino };
         registrar(`Revisión ${dia}: ${resultado}; informe guardado.`);
+        await comprobarLaboratorio(ahora());
       } catch (e) {
         estado.ultimaRevision = { dia, hora: ahora(), resultado: 'ERROR', detalle: e.message };
         reintentar = ahora() + 60000;
@@ -109,6 +116,7 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
     const r = estado.ultimaRevision, c = estado.ultimoCorte;
     return 'Grabación local: activa · día America/Mexico_City\nRevisión automática: cierre RTH + 1 min America/New_York (15:01 México invierno; 14:01 verano); recupera días pendientes\nAviso de corte: solo sonido, sin ventana, sesión RTH 09:30-16:00 America/New_York; silencio >2 min dentro de sesión\n' +
       `Revisión en curso: ${estado.revisionEnCurso || 'ninguna'}\n` +
+      'Laboratorio (este arranque): ' + (estado.laboratorio ? `${hora(estado.laboratorio.hora)} · ${estado.laboratorio.estado} · ${estado.laboratorio.motivo}` : 'sin comprobar') + '\n' +
       'Última revisión (este arranque): ' + (r ? `${hora(r.hora)} · día ${r.dia || 'desconocido'} · ${r.resultado} · ${r.detalle}` : 'ninguna; no se ha ejecutado') + '\n' +
       'Último corte (este arranque): ' + (c ? `detectado ${hora(c.detectado)}; sin datos desde ${hora(c.desde)}; ${c.hasta ? 'recuperado ' + hora(c.hasta) : 'sin recuperar'}; sonido ${c.sonido}` : 'ninguno detectado') + '\n';
   };
