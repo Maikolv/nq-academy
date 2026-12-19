@@ -16,3 +16,20 @@ fs.writeFileSync('../index.html', page.replace('/*ACADEMY*/[]', () => JSON.strin
 fs.mkdirSync('extension', { recursive: true }); fs.writeFileSync('extension/reglas.js', r('src/reglas.js')); fs.writeFileSync('extension/cobertura.js', r('src/cobertura.js'));
 { const s = r('src/sync.js'); fs.writeFileSync('extension/sync-base.js', '// Generado por scripts/build.mjs desde src/sync.js: dirección del perfil, clave publicable y llamada. No editar aquí.\n' + s.slice(s.indexOf('const SYNC_URL'), s.indexOf('const syncState'))); } // la extensión de Chrome usa el mismo archivo
 console.log('ok', page.length, 'bytes');
+// Motor puro empaquetado para la raíz aislada de Chrome. Nunca incluye transporte de perfil ni datos.
+const modulosCLC = [
+  ['contratos', 'scripts/contratos.mjs', '', 'INSTRUMENTOS,claveContrato,ajustesContrato,estadoContrato'],
+  ['calendario', 'bridge/calendario.mjs', '', 'ZONA_NY,ZONA_ARCHIVOS,partesZona,fechaMexico,diaAnterior,instanteNY,EXCEPCIONES_SESION,sesionDia'],
+  ['clc', 'scripts/clc.mjs', 'const {INSTRUMENTOS,ajustesContrato}=contratos;const {sesionDia,fechaMexico,partesZona,ZONA_NY}=calendario;', 'PLAYBOOKS,rvolMismaFranja,aperturaRespectoValor,evaluarCLC'],
+  ['riesgo', 'scripts/riesgo.mjs', 'const {INSTRUMENTOS}=contratos;', 'PERFILES,MODOS_BE,AVISO_ANTI_LAG,calcularBE,progresoDiario,calcularRiesgo'],
+  ['alertas', 'scripts/alertas.mjs', 'const {INSTRUMENTOS}=contratos;const {partesZona,sesionDia,fechaMexico,ZONA_NY}=calendario;', 'dedupKey,evaluarAlerta,crearDespachador']
+];
+const motorCLC = '// Generado por scripts/build.mjs; editar solo módulos fuente.\n' + modulosCLC.map(([nombre, archivo, dependencias, nombres]) => {
+  const cuerpo = r(archivo).replace(/^import .*;\n/gm, '').replace(/^export \{.*\} from .*;\n/gm, '').replace(/\bexport (?=(?:const|function|async function)\b)/g, '');
+  return `const ${nombre}=(()=>{${dependencias}\n${cuerpo}\nreturn {${nombres}};})();\n`;
+}).join('\n') + modulosCLC.map(([nombre, , , nombres]) => `export const {${nombres}}=${nombre};`).join('\n') + '\n';
+fs.writeFileSync('extension/clc-motor.mjs', motorCLC);
+fs.mkdirSync('extension/fonts', { recursive: true });
+for (const f of ['IBMPlexMono-Regular.woff2', 'OFL.txt']) fs.copyFileSync('assets/fonts/' + f, 'extension/fonts/' + f);
+// El panel compartido se añade en su propia tanda. Chrome no puede importar fuera de extension/.
+if (fs.existsSync('scripts/panel-clc.mjs')) fs.writeFileSync('extension/panel-clc.mjs', r('scripts/panel-clc.mjs').replace(/^import .*;\n/gm, '') .replace(/^\/\/ DEPENDENCIAS_CLC$/m, "import {evaluarCLC,calcularRiesgo,crearDespachador,progresoDiario,INSTRUMENTOS,claveContrato} from './clc-motor.mjs';"));

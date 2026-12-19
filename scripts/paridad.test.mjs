@@ -10,3 +10,10 @@ test('Build: transporte del perfil de extensión se genera desde src', () => {
   assert.ok(esperado.length > 0);
   assert.ok(leer('extension/sync-base.js').split('\n').slice(1).join('\n') === esperado, 'Regenerar transporte del perfil con node scripts/build.mjs');
 });
+test('Build: motor puro de extensión conserva resultados y no importa fuera de su raíz', async () => {
+  const motor=await import('../extension/clc-motor.mjs'),clc=await import('./clc.mjs'),riesgo=await import('./riesgo.mjs');
+  assert.deepEqual(motor.evaluarCLC({simbolo:'ES'}),clc.evaluarCLC({simbolo:'ES'}));
+  const be={simbolo:'MNQ',direccion:'largo',entrada:100,comision_rt:1.1,slippage_usd:.6};assert.deepEqual(motor.calcularBE(be),riesgo.calcularBE(be));
+  assert.doesNotMatch(leer('extension/clc-motor.mjs'),/^import |\.\.\//m);
+  for(const f of ['IBMPlexMono-Regular.woff2','OFL.txt'])assert.ok(fs.readFileSync(new URL('../assets/fonts/'+f,import.meta.url)).equals(fs.readFileSync(new URL('../extension/fonts/'+f,import.meta.url))));
+});
