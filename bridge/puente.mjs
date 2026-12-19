@@ -140,7 +140,7 @@ export function tocaRevisar(ahora, hecho) {
 // Solo sonido, sin ventana: el usuario opera en ese horario y nada debe taparle la pantalla. El detalle queda en puente.log.
 export function avisar() {
   if (process.platform !== 'win32') return;
-  spawn('powershell.exe', ['-NoProfile', '-Command', '[System.Media.SystemSounds]::Exclamation.PlaySync()'], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
+  spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', '[System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 1000'], { stdio: 'ignore', windowsHide: true }).on('error', () => {}).unref();
 }
 function main() {
   const args = process.argv.slice(2), port = +(args[args.indexOf('--port') + 1] || 0) || 8765, demo = args.includes('--demo'), arg = n => args.includes(n) ? args[args.indexOf(n) + 1] || '' : '', grabar = arg('--grabar') && path.resolve(arg('--grabar')), repetir = arg('--repetir') && path.resolve(arg('--repetir')), own = args.includes('--sesiones') ? path.resolve(args[args.indexOf('--sesiones') + 1] || '') : '';
@@ -158,7 +158,9 @@ function main() {
     out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(); let count = 0, rep = null;
   let ultimo = Date.now(), avisado = false, revisado = '';
-  if (grabar && !repetir && !demo) setInterval(() => { const dia = tocaRevisar(Date.now(), revisado); if (dia) { revisado = dia; execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), path.join(grabar, 'eventos-' + dia + '.jsonl'), '--simbolo', 'MNQ'], (e, so, se) => fs.writeFile(path.join(path.dirname(grabar), 'fase5-' + dia + '.txt'), so || se || 'Sin resultado.', () => {})); }
+  const supervision = Boolean(grabar && !repetir && !demo), iniciado = new Date().toISOString();
+  const configuracion = supervision ? 'Grabación local: activa\nRevisión automática: lun-vie 15:01 (hora local)\nAviso de corte: solo sonido, sin ventana, lun-vie 08:25-15:00 (hora local)\n' : 'Supervisión de grabación: inactiva\n';
+  if (supervision) setInterval(() => { const dia = tocaRevisar(Date.now(), revisado); if (dia) { revisado = dia; execFile(process.execPath, [fileURLToPath(new URL('./revisar-dia.mjs', import.meta.url)), path.join(grabar, 'eventos-' + dia + '.jsonl'), '--simbolo', 'MNQ'], (e, so, se) => fs.writeFile(path.join(path.dirname(grabar), 'fase5-' + dia + '.txt'), so || se || 'Sin resultado.', () => {})); }
     if (!avisoCorte(Date.now(), ultimo, avisado)) return; avisado = true; const h = new Date(ultimo).toLocaleTimeString('es', { hour12: false }); console.error('Sin datos desde las ' + h + '.'); avisar(); }, 30000);
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
@@ -174,7 +176,7 @@ function main() {
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Puente local de NQ Academy\nEventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
+    res.end(`Puente local de NQ Academy\nInicio: ${iniciado}\n${configuracion}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
   });
   server.on('upgrade', (req, sock) => {
     const key = req.headers['sec-websocket-key'], origin = req.headers.origin || '';

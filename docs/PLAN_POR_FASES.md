@@ -72,6 +72,7 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 ## Puente estable y aviso de corte (18-dic)
 - **Causa de los cierres:** la tarea «NQ Academy - Puente» abría una ventana de Terminal vacía; al cerrarla, Windows cerraba el puente (resultado `0xC000013A`). Reproducido el 18-dic cerrando esa ventana. Ahora la tarea arranca con `conhost.exe --headless`, sin ventana.
 - **Registro:** `C:\datos-locales\puente-registro.log` anota cada arranque y cada cierre con su hora. Apagar o cerrar sesión en Windows sigue cerrando el puente: vuelve solo al iniciar sesión.
-- **Aviso de corte:** de lunes a viernes, de 8:25 a 15:00, si pasan 2 minutos sin datos sale una ventana de Windows con sonido. Una vez por corte.
+- **Aviso de corte:** de lunes a viernes, de 8:25 a 15:00, si pasan 2 minutos sin datos suena un aviso, sin ventana emergente. Una vez por corte; detalle en `C:\datos-locales\puente.log`.
 - **Fase 5:** `node bridge/revisar-dia.mjs C:\datos-locales\eventos\eventos-AAAA-MM-DD.jsonl [--simbolo MNQ]` dice si el día quedó completo y lista los cortes.
 - **Sin intervención:** a las 15:01 (lunes a viernes) el puente revisa solo el día y deja el resultado en `C:\datos-locales\fase5-AAAA-MM-DD.txt`.
+- **Confirmación tras iniciar sesión:** `http://127.0.0.1:8765/estado` muestra el inicio del proceso, la grabación activa, la revisión de las 15:01 y el aviso solo sonoro. Windows y el puente deben seguir encendidos hasta que se genere el informe.
