@@ -3072,7 +3072,11 @@ async function syncPush() {
   let r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: s.at || null });
   if (r && r.conflicto) { syncReglas(r.data); r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: r.updated_at }); }
   if (!r || r.conflicto) throw new Error("otro equipo está guardando");
-  syncSet({ code: s.code, at: r.updated_at, dirty: false }); return true;
+  syncSet({ code: s.code, at: r.updated_at, dirty: false });
+  // Solo una copia local ya confirmada por el usuario. No cambia ni retrasa el RPC del perfil.
+  const copiaLocal = typeof window !== 'undefined' && window.nqaGuardarDiarioLocal;
+  if (typeof copiaLocal === 'function') void Promise.resolve().then(() => copiaLocal()).catch(() => {});
+  return true;
 }
 // Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
 function syncReglas(d) {
