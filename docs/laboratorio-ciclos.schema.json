@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NQA · comparación offline de ciclos v1",
+  "type": "object",
+  "required": [
+    "meta",
+    "configuracion",
+    "estrategias",
+    "desglose_regimen",
+    "desglose_franja_ny",
+    "desglose_periodo",
+    "veredicto"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "simbolo",
+        "perfil",
+        "fecha_ejecucion",
+        "dias_completos",
+        "n_ops_diario",
+        "es_fuera_de_muestra",
+        "datos_sinteticos"
+      ],
+      "properties": {
+        "simbolo": {
+          "enum": [
+            "MNQ",
+            "NQ"
+          ]
+        },
+        "perfil": {
+          "enum": [
+            "Tradeify25k",
+            "LucidFlex25K"
+          ]
+        },
+        "fecha_ejecucion": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dias_completos": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_ops_diario": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "es_fuera_de_muestra": {
+          "type": "boolean"
+        },
+        "datos_sinteticos": {
+          "type": "boolean"
+        }
+      }
+    },
+    "configuracion": {
+      "type": "object",
+      "required": [
+        "comision_rt_usd",
+        "slippage_ticks",
+        "dll_usd",
+        "eod_drawdown_usd",
+        "tope_consistencia_usd",
+        "limite_contratos"
+      ],
+      "properties": {
+        "comision_rt_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slippage_ticks": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dll_usd": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "eod_drawdown_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tope_consistencia_usd": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "limite_contratos": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "estrategias": {
+      "type": "object",
+      "required": [
+        "entrada_unica",
+        "ciclo_a1_a2"
+      ],
+      "properties": {
+        "entrada_unica": {
+          "$ref": "#/$defs/metricas"
+        },
+        "ciclo_a1_a2": {
+          "$ref": "#/$defs/metricas"
+        }
+      }
+    },
+    "desglose_regimen": {
+      "type": "object"
+    },
+    "desglose_franja_ny": {
+      "type": "object"
+    },
+    "desglose_periodo": {
+      "type": "object"
+    },
+    "veredicto": {
+      "type": "object",
+      "required": [
+        "estado",
+        "compuertas_fallidas",
+        "ventajas_netas_fallidas",
+        "requiere_si_del_usuario"
+      ],
+      "properties": {
+        "estado": {
+          "enum": [
+            "DATOS_INSUFICIENTES",
+            "RECHAZADA_MANTENER_ENTRADA_UNICA",
+            "CANDIDATA_PARA_REVISION_OOS"
+          ]
+        },
+        "compuertas_fallidas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ventajas_netas_fallidas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiere_si_del_usuario": {
+          "const": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metricas": {
+      "type": "object",
+      "required": [
+        "ops_iniciales",
+        "ops_a1",
+        "ops_a2",
+        "tasa_activacion_a1",
+        "tasa_activacion_a2",
+        "tiempo_cierre_ciclo_min",
+        "distancia_adicionales_pts",
+        "mae_pts",
+        "mfe_pts",
+        "drawdown_max_intradia_usd",
+        "drawdown_max_eod_usd",
+        "exposicion_max_contratos",
+        "exposicion_acumulada_ct_min",
+        "violaciones_fondeo",
+        "win_rate",
+        "pnl_neto_usd",
+        "costos_totales_usd",
+        "expectancy_usd_neta",
+        "profit_factor_neto",
+        "sharpe_diario"
+      ],
+      "properties": {
+        "ops_iniciales": {
+          "type": "integer"
+        },
+        "ops_a1": {
+          "type": "integer"
+        },
+        "ops_a2": {
+          "type": "integer"
+        },
+        "tasa_activacion_a1": {
+          "type": "number"
+        },
+        "tasa_activacion_a2": {
+          "type": "number"
+        },
+        "tiempo_cierre_ciclo_min": {
+          "type": "object",
+          "required": [
+            "promedio",
+            "p95",
+            "maximo"
+          ],
+          "properties": {
+            "promedio": {
+              "type": "number"
+            },
+            "p95": {
+              "type": "number"
+            },
+            "maximo": {
+              "type": "number"
+            }
+          }
+        },
+        "distancia_adicionales_pts": {
+          "type": "object",
+          "required": [
+            "promedio_a1",
+            "promedio_a2"
+          ],
+          "properties": {
+            "promedio_a1": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "promedio_a2": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "mae_pts": {
+          "type": "object",
+          "required": [
+            "promedio",
+            "peor"
+          ],
+          "properties": {
+            "promedio": {
+              "type": "number"
+            },
+            "peor": {
+              "type": "number"
+            }
+          }
+        },
+        "mfe_pts": {
+          "type": "object",
+          "required": [
+            "promedio",
+            "maximo"
+          ],
+          "properties": {
+            "promedio": {
+              "type": "number"
+            },
+            "maximo": {
+              "type": "number"
+            }
+          }
+        },
+        "drawdown_max_intradia_usd": {
+          "type": "number"
+        },
+        "drawdown_max_eod_usd": {
+          "type": "number"
+        },
+        "exposicion_max_contratos": {
+          "type": "integer"
+        },
+        "exposicion_acumulada_ct_min": {
+          "type": "number"
+        },
+        "violaciones_fondeo": {
+          "type": "object",
+          "required": [
+            "dll",
+            "eod",
+            "consistencia",
+            "tasa_total"
+          ],
+          "properties": {
+            "dll": {
+              "type": "number"
+            },
+            "eod": {
+              "type": "number"
+            },
+            "consistencia": {
+              "type": "number"
+            },
+            "tasa_total": {
+              "type": "number"
+            }
+          }
+        },
+        "win_rate": {
+          "type": "number"
+        },
+        "pnl_neto_usd": {
+          "type": "number"
+        },
+        "costos_totales_usd": {
+          "type": "number"
+        },
+        "expectancy_usd_neta": {
+          "type": "number"
+        },
+        "profit_factor_neto": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sharpe_diario": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}
