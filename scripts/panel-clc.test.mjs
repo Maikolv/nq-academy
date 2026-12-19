@@ -1,5 +1,16 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-import {diarioPanel,registrarRevision} from './panel-clc.mjs';
+import {diarioPanel,registrarRevision,crearSnapshotDiario,crearExportadorDiario} from './panel-clc.mjs';
+import {limpiarSnapshot} from '../bridge/diario-local.mjs';
+test('Snapshot del panel: formato real del diario, sin notas ni perfil ni costos supuestos',()=>{
+ const lista=[{id:1,day:'2026-12-21',c:'MNQ',dir:'long',entry:100,stop:90,exit:110,qty:1,note:'omitir',plan:true},{id:2,day:'2026-12-21',c:'ES',dir:'short',entry:100,stop:110,exit:90,qty:1,costos_totales_usd:4}],reglas={MNQ:{reglas:[{id:'r',lista:'A',m:'precio',op:'>',v:1,nombre:'omitir'}],cfg:{A:{sl:8,tp:20,dir:1,be_modo:'SIN_BE',extra:'omitir'}}}};
+ const p=crearSnapshotDiario(lista,reglas);assert.equal(p.operaciones[0].pnl_neto_usd,null);assert.equal(p.operaciones[1].pnl_neto_usd,496);assert.deepEqual(p.por_contrato.NQ,{reglas:[],cfg:{}});assert.doesNotMatch(JSON.stringify(p),/omitir|note|extra|nombre/);assert.deepEqual(limpiarSnapshot(p),p);assert.throws(()=>crearSnapshotDiario(null,{}),/carga tu diario/);
+});
+test('Exportador del panel: conexión explícita, confirmación real, orden y pausa',async()=>{
+ let neto=1,llamadas=0;const vistos=[];const e=crearExportadorDiario({getDiario:()=>[{id:1,day:'2026-12-21',simbolo:'MES',cerrada:true,pnl_neto_usd:neto}],getReglasPorContrato:()=>({}),enviar:async(url,o)=>{llamadas++;const p=JSON.parse(o.body);vistos.push(p.operaciones[0].pnl_neto_usd);await new Promise(r=>setTimeout(r,5));return {ok:true,json:async()=>({guardado:true,operaciones:1,neto_conocido:1})};}});
+ assert.equal((await e.guardar()).guardado,false);assert.equal(llamadas,0);await e.guardar({manual:true});assert.equal(e.conectado(),true);
+ neto=2;const a=e.guardar();neto=3;const b=e.guardar();await Promise.all([a,b]);assert.deepEqual(vistos,[1,2,3]);e.desconectar();assert.equal((await e.guardar()).guardado,false);assert.equal(llamadas,3);
+ const roto=crearExportadorDiario({getDiario:()=>[],getReglasPorContrato:()=>({}),enviar:async()=>({ok:true,json:async()=>({})})});await assert.rejects(roto.guardar({manual:true}),/sin confirmación/);assert.equal(roto.conectado(),false);
+});
 test('Diario real: cuenta operaciones cerradas, conserva el plan y no inventa costos netos',()=>{
  const t=Date.parse('2026-12-21T15:00Z'),base={id:1,day:'2026-12-21',c:'MES',dir:'long',entry:100,stop:90,exit:110,qty:1,plan:true,setup:'LVN'};
  const incompleto=diarioPanel([base],t);assert.equal(incompleto.entradas_hoy,1);assert.equal(incompleto.disponible,false);assert.equal(incompleto.pnl_diario,null);assert.equal(incompleto.operaciones[0].en_plan,true);

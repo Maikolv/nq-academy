@@ -43,6 +43,7 @@ function sincronizar() {
     cuaderno = m.cuaderno; cuadernoEditado = false; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno();
     if (JSON.stringify(m.avisos) !== JSON.stringify(avisos)) { avisos = m.avisos; guardarContrato({ avisos }); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); pintar(); }
     if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; guardarContrato({ reglas, cfg }); pintar(); }
+    void panelCLC?.guardarSnapshotSiConectado();
     dice("Perfil conectado · reglas al día " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); },
   e => dice(e.message === "perfil" ? "Ese código no tiene perfil. Créalo en la página (Mi perfil) y pégalo aquí." : "Sin conexión con el perfil: se reintenta con el próximo cambio."));
 }
@@ -55,4 +56,4 @@ regWire($("reg-raiz"), () => reglas, v => { reglas = v; guardarContrato({ reglas
 cobWire($("reg-raiz"), () => ({ C: cob, G: seg, res }), () => reglas, v => { reglas = v; guardarContrato({ reglas: v }); cambio(); }, () => cfg, v => { cfg = v; guardarContrato({ cfg: v }); cambio(); }, pintar);
 $("sym").addEventListener("change", e => { guardarContrato(); ver++; sym = e.target.value; const datos = contratos[sym] || {}; reglas = regNorm(datos.reglas); cfg = datos.cfg || {}; avisos = regAvisosUnir(datos.avisos, []); seg = regSegSuma(regSegNuevo(), avisos, Date.now()); cob = cobNuevo(); firma = regFirma(seg); vivoAt = 0; bars = []; book = null; res = null; almacen.set({ sym }); pintar(); sincronizar(); if (ws) ws.close(); else conectar(); });
 setInterval(pintar, 1000);
-import('./panel-clc.mjs').then(({montarPanelCLC})=>{panelCLC=montarPanelCLC($('clc-principal'),{getSymbol:()=>sym,getDiario:()=>diarioPerfil,getStore:(k,d)=>k.startsWith('nq2.clc.')?cfg.__clc||d:d,setStore:(k,v)=>{if(k.startsWith('nq2.clc.')){cfg={...cfg,__clc:v};guardarContrato({cfg});cambio();}}});}).catch(()=>{$('clc-principal').textContent='Panel CLC no disponible; recarga la extensión.';});
+import('./panel-clc.mjs').then(({montarPanelCLC})=>{panelCLC=montarPanelCLC($('clc-principal'),{getSymbol:()=>sym,getDiario:()=>diarioPerfil,getReglasPorContrato:()=>Object.fromEntries(['MNQ','NQ','ES','MES'].map(s=>[s,s===sym?{reglas,cfg}:contratos[s]||{reglas:[],cfg:{}}])),getStore:(k,d)=>k.startsWith('nq2.clc.')?cfg.__clc||d:d,setStore:(k,v)=>{if(k.startsWith('nq2.clc.')){cfg={...cfg,__clc:v};guardarContrato({cfg});cambio();}}});}).catch(()=>{$('clc-principal').textContent='Panel CLC no disponible; recarga la extensión.';});
