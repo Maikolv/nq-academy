@@ -1799,10 +1799,16 @@ async function comprobarEstadoHTTP(contexto) {
   const { createServer } = await import('node:net');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-estado-'));
   contexto.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // Copia aislada: CI no tiene data/replay.json (está ignorado). No leer datos privados
+  // ni escribir en la copia de trabajo para preparar el modo demo de esta prueba.
+  const programa = path.join(dir, 'programa'); fs.mkdirSync(path.join(programa, 'bridge'), { recursive: true }); fs.mkdirSync(path.join(programa, 'data'));
+  for (const f of ['puente.mjs', 'supervision.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(programa, 'bridge', f));
+  const barras = Array.from({ length: 60 }, (_, i) => `${i},100,101,99,100,1`);
+  fs.writeFileSync(path.join(programa, 'data', 'replay.json'), JSON.stringify({ sessions: [{ bars: barras }], sessionsES: [{ bars: barras }] }));
   for (const modo of ['vivo', 'demo', 'repetir']) {
     const carpeta = path.join(dir, modo), grabar = path.join(carpeta, 'eventos'); fs.mkdirSync(grabar, { recursive: true });
     const reserva = createServer(); await new Promise(r => reserva.listen(0, '127.0.0.1', r)); const port = reserva.address().port; await new Promise(r => reserva.close(r));
-    const args = [fileURLToPath(new URL('../bridge/puente.mjs', import.meta.url)), '--port', String(port), '--grabar', grabar];
+    const args = [path.join(programa, 'bridge', 'puente.mjs'), '--port', String(port), '--grabar', grabar];
     if (modo === 'demo') args.push('--demo');
     if (modo === 'repetir') { const f = path.join(carpeta, 'prueba.jsonl'); fs.writeFileSync(f, JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', recv: 1000000, time: 1000000 }) + '\n'); args.push('--repetir', f); }
     const child = spawn(process.execPath, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let error = '';
@@ -1820,7 +1826,7 @@ async function comprobarEstadoHTTP(contexto) {
       }
       assert.ok(texto, error);
       if (modo === 'vivo') { assert.match(texto, /Grabación local: activa/); assert.match(texto, /desde 15:01/); assert.match(texto, /solo sonido, sin ventana/); assert.match(texto, /Última revisión \(este arranque\): .*INCOMPLETA/); assert.equal(fs.readdirSync(carpeta).filter(f => /^fase5-.*\.txt$/.test(f)).length, 1, 'el arranque recupera el último día cerrado sin informe'); }
-      else { assert.match(texto, /Supervisión de grabación: inactiva/); assert.doesNotMatch(texto, /Revisión automática:|Aviso de corte:/); assert.equal(fs.readdirSync(carpeta).filter(f => /^fase5-/.test(f)).length, 0); assert.deepEqual(fs.readdirSync(grabar), [], 'demo y repetición no se mezclan con las grabaciones reales'); }
+      else { assert.match(texto, /Supervisión de grabación: inactiva/); assert.doesNotMatch(texto, /Revisión automática:|Aviso de corte:/); await new Promise(r => setTimeout(r, modo === 'demo' ? 650 : 100)); assert.equal(fs.readdirSync(carpeta).filter(f => /^fase5-/.test(f)).length, 0); assert.deepEqual(fs.readdirSync(grabar), [], 'demo y repetición no se mezclan con las grabaciones reales'); }
     } finally { await parar(); }
   }
 }
