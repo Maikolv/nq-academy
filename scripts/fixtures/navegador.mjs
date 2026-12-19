@@ -1,7 +1,26 @@
 // CDP para probar NUESTRA página en un navegador headless y perfil temporal propio.
 // No usa perfiles del usuario ni automatiza Quantower/Tradesea. Cero librerías externas.
-import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import http from 'node:http';import {spawn,spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import http from 'node:http';import {spawn,execFile} from 'node:child_process';import {fileURLToPath} from 'node:url';
 export const navegador = [process.env.NQA_BROWSER,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/google-chrome','/usr/bin/chromium'].find(x=>x&&fs.existsSync(x));
+const pausaLimpieza=ms=>new Promise(r=>setTimeout(r,ms));
+function validarPerfilTemporal(dir) {
+ const destino=path.resolve(dir),temporal=path.resolve(os.tmpdir());
+ if(path.dirname(destino)!==temporal||!/^nqa-browser-[\w-]+$/.test(path.basename(destino)))throw Error('Ruta de limpieza fuera del perfil temporal propio');
+ if(fs.existsSync(destino)){const stat=fs.lstatSync(destino);if(!stat.isDirectory()||stat.isSymbolicLink()||path.dirname(fs.realpathSync(destino))!==fs.realpathSync(temporal))throw Error('Perfil temporal no es un directorio propio directo');}
+ return destino;
+}
+export async function borrarPerfilTemporal(dir,{plazo_ms=20000,alReintentar=async()=>{},borrar=f=>fs.promises.rm(f,{recursive:true,force:true,maxRetries:0})}={}) {
+ const destino=validarPerfilTemporal(dir),inicio=Date.now();let intento=0;
+ while(true){validarPerfilTemporal(destino);try{await borrar(destino);return;}catch(error){
+  if(!['EPERM','EACCES','EBUSY','ENOTEMPTY'].includes(error.code)||Date.now()-inicio>=plazo_ms)throw error;
+  await alReintentar(++intento);await pausaLimpieza(Math.min(1000,50*2**Math.min(intento,5)));
+ }}
+}
+async function cerrarProcesosPerfil(dir) {
+ validarPerfilTemporal(dir);if(process.platform!=='win32')return;
+ const script="$nqaPerfil='"+dir.replace(/'/g,"''")+"';$nqaPids=@(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='crashpad_handler.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nqaPerfil) } | Select-Object -ExpandProperty ProcessId);foreach($nqaPid in $nqaPids){Stop-Process -Id $nqaPid -Force -ErrorAction SilentlyContinue};if($nqaPids.Count){Wait-Process -Id $nqaPids -Timeout 5 -ErrorAction SilentlyContinue}";
+ await new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:8000},()=>resolve()));
+}
 export async function conNavegador(prueba, opciones={}) {
  const root=fileURLToPath(new URL('../../',import.meta.url)),dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-browser-'));
  const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
@@ -10,8 +29,8 @@ export async function conNavegador(prueba, opciones={}) {
   const permitido=['herramientas','scripts','bridge','assets',...(opciones.superficies?['extension','data']:[])].some(d=>f.startsWith(path.join(root,d)+path.sep))||(opciones.superficies&&['/index.html','/manifest.webmanifest','/sw.js'].includes(ruta));
   if(!f.startsWith(path.resolve(root)+path.sep)||!permitido){res.writeHead(403);return res.end();}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'content-type':tipos[path.extname(f)]||'text/plain'});res.end(e?'No existe':b);});});
  await new Promise(r=>servidor.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${servidor.address().port}`;
- const hijo=spawn(navegador,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore',windowsHide:true});
- let error;hijo.once('error',e=>{error=e;});const salida=new Promise(r=>hijo.once('exit',r));let ws,contador=0;const pendientes=new Map();
+ const hijo=spawn(navegador,['--headless=new','--disable-gpu','--disable-background-networking','--disable-component-update','--disable-sync','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore',windowsHide:true});
+ let error,falloOriginal;hijo.once('error',e=>{error=e;});const salida=new Promise(r=>hijo.once('close',r));let ws,contador=0;const pendientes=new Map();
  const pausa=ms=>new Promise(r=>setTimeout(r,ms));
  try {
   for(let i=0;!fs.existsSync(path.join(dir,'DevToolsActivePort'));i++){if(error)throw error;if(i>180)throw new Error('No se abrió CDP del navegador de prueba');await pausa(100);}
@@ -28,15 +47,12 @@ export async function conNavegador(prueba, opciones={}) {
   await evaluar('document.fonts.ready.then(()=>true)');
   await prueba({enviar,evaluar,pausa,base,errores});
   await enviar('Browser.close').catch(()=>{});
- } finally {
+ } catch(error){falloOriginal=error;throw error;} finally {
   for(const p of pendientes.values()){clearTimeout(p.timer);p.reject(new Error('Se cerró el navegador de prueba'));}pendientes.clear();ws?.close();
-  if(hijo.exitCode==null){if(process.platform==='win32')spawnSync('taskkill.exe',['/PID',String(hijo.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});else hijo.kill();}
+  await Promise.race([salida,pausa(1000)]);
+  if(hijo.exitCode==null&&hijo.pid){if(process.platform==='win32')await new Promise(r=>execFile('taskkill.exe',['/PID',String(hijo.pid),'/T','/F'],{windowsHide:true,timeout:5000},()=>r()));else hijo.kill();}
   await Promise.race([salida,pausa(3000)]);servidor.closeAllConnections();await new Promise(r=>servidor.close(r));
-  if(process.platform==='win32'){
-   const script="$nqaPerfil='"+dir.replace(/'/g,"''")+"';Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='crashpad_handler.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nqaPerfil) } | ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }";
-   spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,stdio:'ignore',timeout:8000});
-  }
-  if(path.dirname(path.resolve(dir))!==path.resolve(os.tmpdir())||!path.basename(dir).startsWith('nqa-browser-'))throw new Error('Ruta de limpieza fuera del perfil temporal propio');
-  fs.rmSync(dir,{recursive:true,force:true,maxRetries:30,retryDelay:200});
+  try{await cerrarProcesosPerfil(dir);await borrarPerfilTemporal(dir,{alReintentar:n=>n===1||n%5===0?cerrarProcesosPerfil(dir):Promise.resolve()});}
+  catch(error){if(falloOriginal)throw new AggregateError([falloOriginal,error],'Prueba y limpieza fallaron: '+falloOriginal.message+'; '+error.message);throw error;}
  }
 }
