@@ -76,6 +76,14 @@ function regSegSuma(G, avisos, ahora) {
 }
 // Combina dos copias de las reglas (este equipo y el perfil) lista por lista: gana la que se cambió más tarde (cfg[lista].t).
 // Una lista borrada conserva su sello en cfg, así el borrado también viaja. En empate, o sin sello, manda b (el perfil).
+// Enlace personal: nunca se incluye un cuaderno del usuario en el repositorio.
+function regCuadernoUrl(valor) {
+  try { const u = new URL(String(valor || '').trim()); return u.protocol === 'https:' && ['notebook.google.com', 'notebooklm.google.com'].includes(u.hostname) && !u.username && !u.password && !u.port ? u.href : ''; } catch { return ''; }
+}
+function regCuadernoHtml(valor) {
+  const url = regCuadernoUrl(valor);
+  return url ? `<a href="${regEsc(url)}" target="_blank" rel="noopener noreferrer">Abrir mi cuaderno</a>` : '<span>Sin enlace a tu cuaderno</span>';
+}
 function regMerge(a, b) {
   const A = regNorm(a && a.reglas), B = regNorm(b && b.reglas), ca = (a && a.cfg) || {}, cb = (b && b.cfg) || {}, out = { reglas: [], cfg: {} };
   for (const n of new Set([...B.map(r => r.lista), ...A.map(r => r.lista), ...Object.keys(cb), ...Object.keys(ca)])) {

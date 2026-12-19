@@ -263,6 +263,8 @@ function nblmAdd(list, titulo, texto, t) {
 const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-subasta-y-valor", "Piso 1 · Subasta y valor"], ["unidad-2-order-flow", "Piso 2 · Order flow"], ["unidad-3-opciones-y-entorno-del-dia", "Piso 3 · Opciones y entorno del día"], ["unidad-4-estrategia-y-ejecucion", "Piso 4 · Estrategia y ejecución"]];
 function nblmHtml(list) {
   return `<section class="box" id="nblm"><h2>NotebookLM · tus chats y notas</h2>
+  <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
+  <button class="btn ghost" type="button" id="nblm-url-guardar">Guardar enlace</button><span id="nblm-url-estado" role="status">${regCuadernoHtml(store.get('nq2.cuaderno', ''))}</span>
   <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
   <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
   <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
@@ -303,6 +305,7 @@ function biblioteca() {
   $("#nf").value = filter;
   $("#nf").addEventListener("input", drawN); drawN();
   $("#nblm-add").addEventListener("click", () => { const l = store.get("nq2.nblm", []), n = nblmAdd(l, $("#nblm-ti").value, $("#nblm-tx").value, Date.now()); if (n !== l) { store.set("nq2.nblm", n); biblioteca(); } });
+  $("#nblm-url-guardar").addEventListener("click", () => { const entrada = $("#nblm-url").value.trim(), url = regCuadernoUrl(entrada); if (entrada && !url) { $("#nblm-url-estado").textContent = "Usa HTTPS y el dominio exacto notebook.google.com o notebooklm.google.com."; return; } store.set("nq2.cuaderno", url); $("#nblm-url-estado").innerHTML = regCuadernoHtml(url); });
   document.querySelectorAll("[data-nblm-del]").forEach(b => b.addEventListener("click", () => { if (!confirm("¿Borrar este chat? No se puede deshacer.")) return; const l = store.get("nq2.nblm", []); l.splice(+b.dataset.nblmDel, 1); store.set("nq2.nblm", l); biblioteca(); }));
   $("#academy-retry")?.addEventListener("click", () => { update(true); biblioteca(); });
 }
