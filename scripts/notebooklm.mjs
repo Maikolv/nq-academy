@@ -3,9 +3,9 @@
 import vm from 'node:vm'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), r = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 export function cargar() {
-  const src = 'var lecciones=function(){},MARKET={},HOLIDAYS={},LIVE={},CAL={},ACADEMY_NOTES=[],UPDATED="";\n' + ['content1', 'content2', 'quiz', 'extras', 'content3', 'extras2', 'content4', 'volumen'].map(f => r(`src/${f}.js`)).join('\n');
+  const src = 'var lecciones=function(){},MARKET={},HOLIDAYS={},LIVE={},CAL={},ACADEMY_NOTES=[],UPDATED="";\n' + ['content1', 'content2', 'quiz', 'extras', 'content3', 'extras2', 'content4', 'volumen', 'glosario'].map(f => r(`src/${f}.js`)).join('\n');
   const ctx = { document: { addEventListener() {} }, localStorage: { getItem() { return null; } }, console, addEventListener() {}, Intl, Math, Date };
-  vm.runInNewContext(src + '\n;globalThis.__o={LEVELS,FACTS}', ctx); return ctx.__o;
+  vm.runInNewContext(src + '\n;globalThis.__o={LEVELS,FACTS,GLOSS}', ctx); return ctx.__o;
 }
 const ENT = { '&gt;': '>', '&lt;': '<', '&amp;': '&', '&nbsp;': ' ', '&times;': '×', '&quot;': '"', '&#39;': "'" };
 export const texto = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, e => ENT[e] || e).replace(/[ \t]+/g, ' ').trim();
@@ -66,18 +66,73 @@ ${lv.lessons.map((l, i) => leccion(l, i + 1, lv.id)).join('\n')}
 ${[...(f.V || []).slice(0, 4).map(v => `- ${texto(v)} — **Verdadero.**`), ...(f.F || []).slice(0, 4).map(x => `- ${texto(x[0])} — **Falso.** ${texto(x[1])}`)].join('\n')}
 `;
 }
+// Solo extrae copias de texto visibles: no evalúa la interfaz, el perfil ni datos del mercado.
+export function recursos() {
+  const {GLOSS}=cargar(),engine=r('src/engine.js'),sim=r('src/sim.js');
+  const extraer=(src,re)=>{const m=src.match(re);if(!m)throw Error('Cambió el texto público de un recurso: '+re);return texto(m[1]);};
+  const def=t=>{const v=GLOSS.find(g=>g[0]===t);if(!v)throw Error('Falta término público: '+t);return texto(v[1]);};
+  const tp=engine.slice(engine.indexOf('function tpsl()'),engine.indexOf('async function loadAcademyNotes'));
+  const introTp=extraer(tp,/<p class="dim">(Escribe los precios[\s\S]*?)<\/p>/);
+  const reglasTp=[...tp.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>texto(m[1]));
+  const etiquetasTp=[...tp.matchAll(/\$\{inp\("[^"]+", "([^"]+)"/g)].map(m=>m[1]);
+  const bib=engine.slice(engine.indexOf('function biblioteca()'),engine.indexOf('function glosario()'));
+  const introBib=extraer(bib,/<p class="dim">(Lo esencial de cada video[\s\S]*?)<\/p>/);
+  const temasBib=[...bib.matchAll(/<h2>([^<$]+)<\/h2>/g)].map(m=>texto(m[1])).slice(0,7);
+  const ejemploBib=extraer(bib,/<p class="dim">(Los 34 primeros[\s\S]*?)<\/p>/);
+  const usoCuaderno=extraer(engine,/(Copia aquí lo que te responda NotebookLM[\s\S]*?)<\/p>/);
+  const introSim=extraer(sim,/<p[^>]*>(<b>En vivo<\/b> el precio[\s\S]*?)<\/p>/);
+  const limitesSim=extraer(sim,/<p[^>]*>(Una orden límite se ejecuta[\s\S]*?)<\/p>/);
+  const etiquetasSim=[...new Set([...sim.matchAll(/\$\{inp\("[^"]+", "([^"]+)"/g)].map(m=>m[1]))].slice(0,6);
+  const valoresSim=[...sim.matchAll(/"((?:MNQ|NQ|MES|ES) · (?:micro|mini) [^"]+)"/g)].map(m=>m[1]);
+  const secciones=[
+    {titulo:'Glosario',resumen:extraer(engine,/id="cmd" placeholder="([^"]+)"/),puntos:GLOSS.slice(0,8).map(g=>texto(g[0])+': '+texto(g[1])),reglas:[def('Delta (order flow)'),def('Delta estimado'),def('CVD')],ejemplos:[def('MNQ / NQ'),def('Tick')]},
+    {titulo:'Dónde poner el TP y el SL',resumen:introTp,puntos:[introTp,...reglasTp,...etiquetasTp.slice(0,2)],reglas:reglasTp,ejemplos:reglasTp.filter(x=>/\d/.test(x))},
+    {titulo:'Biblioteca',resumen:introBib,puntos:temasBib,reglas:[usoCuaderno,introBib],ejemplos:[ejemploBib]},
+    {titulo:'Simulador',resumen:introSim,puntos:[...etiquetasSim,extraer(sim,/<summary[^>]*>(Realismo y límites)<\/summary>/)],reglas:[limitesSim,extraer(sim,/<p[^>]*>(Revisa las reglas que tú escribes[\s\S]*?)<\/p>/)],ejemplos:valoresSim}
+  ];
+  const lista=a=>a.map(x=>'- '+x).join('\n');
+  return `# Recursos · Glosario, TP/SL, Biblioteca y simulador
+
+> Resumen de estudio de NQ Academy para repasar en audio. Reproduce textos del glosario y de las herramientas públicas; no añade reglas ni datos de mercado.
+
+**Fuentes de la página:** Glosario (F7), TP/SL (F4), Biblioteca (F6) y Práctica (F10).
+
+${secciones.map((s,i)=>`## ${i+1}. ${s.titulo}
+
+**En simple:** ${s.resumen}
+
+### Puntos clave
+${lista(s.puntos)}
+
+### Reglas y patrones que enseña
+${lista(s.reglas)}
+
+### Ejemplo con números
+${lista(s.ejemplos)}
+
+### Autoevaluación
+1. ¿Qué muestra ${s.titulo}? — *Respuesta:* ${s.resumen}
+2. ¿Qué límite o distinción explica la página? — *Respuesta:* ${s.reglas[0]}
+3. ¿Qué cifras presenta este recurso? — *Respuesta:* ${s.ejemplos[0]}
+`).join('\n')}
+## Glosario completo
+${GLOSS.map(g=>`### ${texto(g[0])}\n${texto(g[1])}\n`).join('\n')}
+`;
+}
 export function generar() {
   const { LEVELS, FACTS } = cargar(), dir = path.join(REPO, 'docs/notebooklm'); fs.mkdirSync(dir, { recursive: true });
   for (const f of fs.readdirSync(dir)) if (/^unidad-.*\.md$/.test(f)) fs.unlinkSync(path.join(dir, f));
   const filas = LEVELS.map((lv, i) => { const nombre = `unidad-${i}-${slug(lv.name.replace(/^Piso \d+ · /, ''))}.md`; fs.writeFileSync(path.join(dir, nombre), unidad(lv, FACTS[lv.id])); return { nombre, lv }; });
+  const nombreRecursos='unidad-5-recursos.md';fs.writeFileSync(path.join(dir,nombreRecursos),recursos());
+  filas.push({nombre:nombreRecursos,lv:{name:'Recursos · Glosario, TP/SL, Biblioteca y simulador',goal:'Textos de las herramientas públicas.',lessons:[]}});
   fs.writeFileSync(path.join(dir, 'README.md'), `# Fuentes para NotebookLM · NQ Academy
 
-Resúmenes de estudio para generar un podcast de repaso. Hay ${filas.length} unidades y ${LEVELS.reduce((a, l) => a + l.lessons.length, 0)} lecciones. Cada lección trae: la idea en simple, puntos clave, reglas y patrones, un ejemplo con números y tres preguntas de autoevaluación.
+Resúmenes de estudio para generar un podcast de repaso. Hay ${filas.length} fuentes: ${LEVELS.length} unidades y ${LEVELS.reduce((a, l) => a + l.lessons.length, 0)} lecciones, más la guía de recursos (glosario, TP/SL, Biblioteca y simulador). Cada lección y recurso trae: la idea en simple, puntos clave, reglas y patrones, un ejemplo con números y tres preguntas de autoevaluación.
 
 No contienen datos de mercado en vivo ni grabaciones: solo lo que ya enseña la página. Se regeneran con \`node scripts/notebooklm.mjs\`.
 
 ## Orden de estudio
-${filas.map((x, i) => `${i + 1}. [${x.lv.name}](${x.nombre}) — ${x.lv.lessons.length} lecciones. ${texto(x.lv.goal)}`).join('\n')}
+${filas.map((x, i) => `${i + 1}. [${x.lv.name}](${x.nombre}) — ${x.lv.lessons.length?x.lv.lessons.length+' lecciones.':'4 recursos.'} ${texto(x.lv.goal)}`).join('\n')}
 
 ## Cómo subirlas
 1. Abre notebooklm.google.com con tu cuenta de Google y crea un cuaderno nuevo.
@@ -87,4 +142,4 @@ ${filas.map((x, i) => `${i + 1}. [${x.lv.name}](${x.nombre}) — ${x.lv.lessons.
 `);
   return filas;
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) { const f = generar(); console.log(f.length + ' unidades en docs/notebooklm: ' + f.map(x => x.nombre).join(', ')); }
+if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) { const f = generar(); console.log(f.length + ' fuentes en docs/notebooklm: ' + f.map(x => x.nombre).join(', ')); }

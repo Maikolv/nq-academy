@@ -1647,11 +1647,15 @@ test('Sincronización: la página guarda con una sola llamada y solo repite cuan
   assert.doesNotMatch(src.slice(src.indexOf('async function syncPush'), src.indexOf('function syncReglas')), /syncPull|load_progress/);
 });
 test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apartados y tres preguntas, sin tocar las lecciones', async () => {
-  const { cargar, unidad, leccion } = await import('./notebooklm.mjs'), { LEVELS, FACTS } = cargar(), rd = f => fs.readFileSync(new URL('../docs/notebooklm/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const archivos = fs.readdirSync(new URL('../docs/notebooklm/', import.meta.url)).filter(f => /^unidad-/.test(f)).sort(); assert.equal(archivos.length, LEVELS.length);
+  const { cargar, unidad, leccion, recursos } = await import('./notebooklm.mjs'), { LEVELS, FACTS, GLOSS } = cargar(), rd = f => fs.readFileSync(new URL('../docs/notebooklm/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const archivos = fs.readdirSync(new URL('../docs/notebooklm/', import.meta.url)).filter(f => /^unidad-/.test(f)).sort(); assert.equal(archivos.length, LEVELS.length+1);
   LEVELS.forEach((lv, i) => { const md = unidad(lv, FACTS[lv.id]); assert.equal(rd(archivos[i]), md, archivos[i] + ' está al día (node scripts/notebooklm.mjs)');
     for (const t of ['### Puntos clave', '### Reglas y patrones que enseña', '### Ejemplo con números', '### Autoevaluación']) assert.equal(md.split(t).length - 1, lv.lessons.length, t);
     for (const L of lv.lessons) { const s = leccion(L, 1, lv.id), n = s.split('### Puntos clave')[1].split('###')[0].trim().split('\n').length; assert.ok(n >= 5 && n <= 8, L.id + ': ' + n + ' puntos'); assert.match(s, /\n1\. .*\n2\. .*\n3\. Ejercicio: /); assert.doesNotMatch(s, /<\/?[a-z]+>|&[a-z]+;/); assert.match(s.split('### Ejemplo con números')[1].split('###')[0], /\d/, L.id + ': ejemplo con cifras'); } });
+  const extra=recursos();assert.equal(rd('unidad-5-recursos.md'),extra,'la sexta fuente se regenera sin cambios manuales');
+  for(const [termino,definicion]of GLOSS){assert.ok(extra.includes(termino),termino);assert.ok(extra.includes(definicion.replace(/<[^>]+>/g,'')),termino+' conserva la definición de la página');}
+  for(const t of ['### Puntos clave','### Reglas y patrones que enseña','### Ejemplo con números','### Autoevaluación'])assert.equal(extra.split(t).length-1,4,t+' en los cuatro recursos');
+  assert.match(extra,/Glosario completo/);assert.match(extra,/Dónde poner el TP y el SL/);assert.match(extra,/Biblioteca/);assert.match(extra,/Simulador/);assert.doesNotMatch(extra,/\$\{|<\/?[a-z]+>|cuaderno-[a-z0-9]/);
   assert.match(rd('README.md'), /5 unidades y 51 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });
 
