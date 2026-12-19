@@ -1,4 +1,6 @@
 import {estadoContrato,claveContrato} from '../scripts/contratos.mjs';
+import {montarPanelCLC} from '../scripts/panel-clc.mjs';
+montarPanelCLC(document.getElementById('clc-principal'));
 import {PESOS,evaluarConfluencia} from '../scripts/confluencia.mjs';
 import {calcularRiesgo,PERFILES} from '../scripts/riesgo.mjs';
 import {sesionDia} from '../bridge/calendario.mjs';

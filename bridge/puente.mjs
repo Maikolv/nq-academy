@@ -100,7 +100,7 @@ export function staticFile(url) {
   let p; try { p = decodeURIComponent(String(url).split('?')[0]); } catch { return null; }
   if (p === '/') p = '/index.html';
   const publica = /^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p);
-  const herramienta = /^\/herramientas\/riesgo\.(html|css|js)$/.test(p) || /^\/scripts\/(confluencia|indicadores|riesgo|clc|alertas|contratos)\.mjs$/.test(p) || p === '/bridge/calendario.mjs' || p === '/assets/fonts/IBMPlexMono-Regular.woff2';
+  const herramienta = /^\/herramientas\/riesgo\.(html|css|js)$/.test(p) || /^\/scripts\/(confluencia|indicadores|riesgo|clc|alertas|contratos|panel-clc)\.mjs$/.test(p) || p === '/bridge/calendario.mjs' || p === '/assets/fonts/IBMPlexMono-Regular.woff2';
   if ((!publica && !herramienta) || p.includes('..') || !TYPES[path.extname(p)]) return null;
   return { file: path.join(ROOT, p), type: TYPES[path.extname(p)] };
 }
