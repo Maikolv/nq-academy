@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {auditarAislado} from './verificar-superficies.mjs';import {navegador} from './fixtures/navegador.mjs';
+test('T4 aislado: once vistas y panel, 360/768/1920, sin desbordes ni errores JS', {skip:!navegador||typeof WebSocket==='undefined',timeout:90000},async()=>{const r=await auditarAislado();assert.deepEqual(r.errores_consola,[]);assert.equal(r.filas.length,36);assert.deepEqual(r.filas.filter(f=>f.estado!=='verificado'),[]);assert.equal(r.extension_instalada,'bloqueado por entorno');assert.equal(r.perfil_autenticado,'bloqueado por entorno');});
