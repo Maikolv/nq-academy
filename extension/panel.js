@@ -3,7 +3,8 @@
 const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local : { get: (d, f) => f({ ...d, ...JSON.parse(localStorage.getItem("nqa-panel") || "{}") }), set: v => localStorage.setItem("nqa-panel", JSON.stringify({ ...JSON.parse(localStorage.getItem("nqa-panel") || "{}"), ...v })) };
 let avisos = [], firma = "", codigo = "", ver = 0, turno = 0, seg = regSegNuevo(), cob = cobNuevo(), res = null, cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
-let cuaderno = '', cuadernoEditado = false;
+let cuaderno = '', cuadernoEditado = false, contratos = {};
+function guardarContrato(v = {}) { contratos[sym] = { reglas, cfg, avisos, ...v }; almacen.set({ contratos }); }
 function pintarCuaderno() { if (document.activeElement !== $('cuaderno-url')) $('cuaderno-url').value = cuaderno; $('cuaderno-estado').innerHTML = regCuadernoHtml(cuaderno); }
 $('cuaderno-guardar').addEventListener('click', () => { const valor = $('cuaderno-url').value.trim(), url = regCuadernoUrl(valor); if (valor && !url) { $('cuaderno-estado').textContent = 'Usa HTTPS y notebook.google.com o notebooklm.google.com.'; return; } cuaderno = url; cuadernoEditado = true; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno(); cambio(); });
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
@@ -13,9 +14,9 @@ function pintar() {
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
   const viejo = Date.now() - vivoAt > 20000; res = regEval(reglas, m, cfg);
   const suena = regSeguir(seg, res, Date.now()); cobPaso(cob, res, viejo ? [] : bars, Date.now()); if (cobAuto(cob, Date.now(), vivoAt > 0 || seg.hist.length > 0)) console.log(cobResumen(seg, cob));
-  if (firma !== regFirma(seg)) { firma = regFirma(seg); avisos = regAvisosUnir(seg.hist, avisos); almacen.set({ avisos }); cambio(); } regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
+  if (firma !== regFirma(seg)) { firma = regFirma(seg); avisos = regAvisosUnir(seg.hist, avisos); guardarContrato({ avisos }); cambio(); } regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
   if (suena) try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) { /* sin sonido: el aviso se ve igual */ }
-  $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "Puente abierto, esperando la primera operación.") : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
+  $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "sin datos de " + sym) : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";
 }
 function conectar() {
@@ -36,19 +37,19 @@ function conectar() {
 const dice = t => { $("perfil-estado").textContent = t; };
 function sincronizar() {
   if (!codigo) return dice("Sin perfil: las reglas se quedan solo en este navegador."); const v = ver;
-  regSync(syncCall, codigo, { reglas, cfg, avisos, cuaderno, cuadernoEditado }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
+  regSync(syncCall, codigo, { simbolo: sym, reglas, cfg, avisos, cuaderno, cuadernoEditado }).then(m => { if (v !== ver) return; // cambiaste algo mientras tanto: vale el intento siguiente
     cuaderno = m.cuaderno; cuadernoEditado = false; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno();
-    if (JSON.stringify(m.avisos) !== JSON.stringify(avisos)) { avisos = m.avisos; almacen.set({ avisos }); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); pintar(); }
-    if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; almacen.set({ reglas, cfg }); pintar(); }
+    if (JSON.stringify(m.avisos) !== JSON.stringify(avisos)) { avisos = m.avisos; guardarContrato({ avisos }); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); pintar(); }
+    if (JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([reglas, cfg])) { reglas = m.reglas; cfg = m.cfg; guardarContrato({ reglas, cfg }); pintar(); }
     dice("Perfil conectado · reglas al día " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })); },
   e => dice(e.message === "perfil" ? "Ese código no tiene perfil. Créalo en la página (Mi perfil) y pégalo aquí." : "Sin conexión con el perfil: se reintenta con el próximo cambio."));
 }
 const cambio = () => { ver++; clearTimeout(turno); turno = setTimeout(sincronizar, 3000); };
-almacen.get({ reglas: [], sym: "MNQ", cfg: {}, code: "", avisos: [], cuaderno: '', cuadernoEditado: false }, v => { cuaderno = regCuadernoUrl(v.cuaderno); cuadernoEditado = Boolean(v.cuadernoEditado); pintarCuaderno(); reglas = regNorm(v.reglas); cfg = v.cfg || {}; avisos = regAvisosUnir(v.avisos, []); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); codigo = syncParse(v.code); sym = v.sym; $("sym").value = sym; $("perfil").placeholder = codigo ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; pintar(); conectar(); sincronizar(); });
+almacen.get({ reglas: [], sym: "MNQ", cfg: {}, code: "", avisos: [], cuaderno: '', cuadernoEditado: false, contratos: {} }, v => { cuaderno = regCuadernoUrl(v.cuaderno); cuadernoEditado = Boolean(v.cuadernoEditado); pintarCuaderno(); contratos = v.contratos || {}; const elegido = ['NQ','MNQ','ES','MES'].includes(v.sym) ? v.sym : 'MNQ', datos = contratos[elegido] || (elegido === 'MNQ' ? v : {}); reglas = regNorm(datos.reglas); cfg = datos.cfg || {}; avisos = regAvisosUnir(datos.avisos, []); regSegSuma(seg, avisos, Date.now()); firma = regFirma(seg); codigo = syncParse(v.code); sym = elegido; $("sym").value = sym; $("perfil").placeholder = codigo ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; pintar(); conectar(); sincronizar(); });
 $("perfil").addEventListener("change", e => { const c = syncParse(e.target.value); if (e.target.value && !c) return dice("El código tiene 16 letras y cifras."); codigo = c; almacen.set({ code: c }); e.target.value = ""; e.target.placeholder = c ? "Perfil conectado (escribe otro para cambiarlo)" : "Código de tu perfil"; sincronizar(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
 $("reg-raiz").insertAdjacentHTML("beforeend", regFormHtml());
-regWire($("reg-raiz"), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); cambio(); }, pintar, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); cambio(); });
-cobWire($("reg-raiz"), () => ({ C: cob, G: seg, res }), () => reglas, v => { reglas = v; almacen.set({ reglas: v }); cambio(); }, () => cfg, v => { cfg = v; almacen.set({ cfg: v }); cambio(); }, pintar);
-$("sym").addEventListener("change", e => { sym = e.target.value; almacen.set({ sym }); if (ws) ws.close(); else conectar(); });
+regWire($("reg-raiz"), () => reglas, v => { reglas = v; guardarContrato({ reglas: v }); cambio(); }, pintar, () => cfg, v => { cfg = v; guardarContrato({ cfg: v }); cambio(); });
+cobWire($("reg-raiz"), () => ({ C: cob, G: seg, res }), () => reglas, v => { reglas = v; guardarContrato({ reglas: v }); cambio(); }, () => cfg, v => { cfg = v; guardarContrato({ cfg: v }); cambio(); }, pintar);
+$("sym").addEventListener("change", e => { guardarContrato(); ver++; sym = e.target.value; const datos = contratos[sym] || {}; reglas = regNorm(datos.reglas); cfg = datos.cfg || {}; avisos = regAvisosUnir(datos.avisos, []); seg = regSegSuma(regSegNuevo(), avisos, Date.now()); cob = cobNuevo(); firma = regFirma(seg); vivoAt = 0; bars = []; book = null; res = null; almacen.set({ sym }); pintar(); sincronizar(); if (ws) ws.close(); else conectar(); });
 setInterval(pintar, 1000);

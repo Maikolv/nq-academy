@@ -84,6 +84,10 @@ function regCuadernoHtml(valor) {
   const url = regCuadernoUrl(valor);
   return url ? `<a href="${regEsc(url)}" target="_blank" rel="noopener noreferrer">Abrir mi cuaderno</a>` : '<span>Sin enlace a tu cuaderno</span>';
 }
+function regContratoClave(tipo, simbolo) {
+  if (!['NQ', 'MNQ', 'ES', 'MES'].includes(simbolo) || !['reglas', 'reglasCfg', 'avisos'].includes(tipo)) throw new Error('Contrato o tipo inválido');
+  return 'nq2.' + tipo + '.' + simbolo;
+}
 function regMerge(a, b) {
   const A = regNorm(a && a.reglas), B = regNorm(b && b.reglas), ca = (a && a.cfg) || {}, cb = (b && b.cfg) || {}, out = { reglas: [], cfg: {} };
   for (const n of new Set([...B.map(r => r.lista), ...A.map(r => r.lista), ...Object.keys(cb), ...Object.keys(ca)])) {
@@ -95,10 +99,12 @@ function regMerge(a, b) {
 // Trae el perfil, combina las reglas y el historial de avisos y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
 async function regSync(call, code, local) {
   const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
-  const remoto = { reglas: regNorm(r.data["nq2.reglas"]), cfg: r.data["nq2.reglasCfg"] || {}, avisos: regAvisosUnir(r.data["nq2.avisos"], []) }, m = { ...regMerge(local, remoto), avisos: regAvisosUnir(local.avisos, remoto.avisos) };
+  const key = tipo => local.simbolo ? regContratoClave(tipo, local.simbolo) : 'nq2.' + tipo;
+  const valor = tipo => r.data[key(tipo)] ?? (local.simbolo === 'MNQ' ? r.data['nq2.' + tipo] : undefined);
+  const remoto = { reglas: regNorm(valor('reglas')), cfg: valor('reglasCfg') || {}, avisos: regAvisosUnir(valor('avisos'), []) }, m = { ...regMerge(local, remoto), avisos: regAvisosUnir(local.avisos, remoto.avisos) };
   const extra = {}; if ('cuaderno' in local) m.cuaderno = regCuadernoUrl(local.cuadernoEditado ? local.cuaderno : r.data['nq2.cuaderno']);
   if (local.cuadernoEditado && m.cuaderno !== (r.data['nq2.cuaderno'] || '')) extra['nq2.cuaderno'] = m.cuaderno;
-  if (Object.keys(extra).length || JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, "nq2.reglas": m.reglas, "nq2.reglasCfg": m.cfg, "nq2.avisos": m.avisos, ...extra } });
+  if (Object.keys(extra).length || JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, [key('reglas')]: m.reglas, [key('reglasCfg')]: m.cfg, [key('avisos')]: m.avisos, ...extra } });
   return m;
 }
 function regResultHtml(res, G) {
