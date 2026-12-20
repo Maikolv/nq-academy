@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-19T12:41:28.700Z",
- "date": "2026-12-19 12:41 UTC",
+ "updatedAt": "2026-12-20T05:33:27.799Z",
+ "date": "2026-12-20 05:33 UTC",
  "videos": [
   {
    "id": "84zZdaU9_MA",
@@ -22,16 +22,6 @@
    "status": "live",
    "scheduledStartTime": "2026-12-18T09:47:00Z",
    "publishedAt": "2026-12-18T09:47:02Z"
-  },
-  {
-   "id": "JiV998Gtr2c",
-   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-18T09:34:43Z",
-   "publishedAt": "2026-12-18T09:34:54Z"
   },
   {
    "id": "bLrsrnvgB6o",
@@ -82,6 +72,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-18T09:27:41Z",
    "publishedAt": "2026-12-18T09:37:19Z"
+  },
+  {
+   "id": "JiV998Gtr2c",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-18T09:34:43Z",
+   "publishedAt": "2026-12-18T09:34:54Z"
   },
   {
    "id": "9a1yCYTBjms",
