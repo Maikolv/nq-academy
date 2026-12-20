@@ -13,7 +13,7 @@ No decide qué comprar o vender, no ofrece señales por criterio propio y nunca 
 | Fase | Estado real | Fecha de evidencia |
 |---|---|---|
 | 0. Privacidad y práctica | Datos privados de mercado retirados de la página pública; práctica con datos simulados. | 16-dic, documentado |
-| 1. Conexión local | Recepción real de MNQ documentada; recepción simultánea de los cuatro aún pendiente. | 16-dic; límite confirmado 20-dic |
+| 1. Conexión local | Recepción real simultánea de los cuatro comprobada tras abrir mercado; falta un día completo. | 20-dic, verificado |
 | 2. Página y biblioteca | Publicadas; página comprobada en móvil, tableta y escritorio. | 20-dic, verificado |
 | 3. Datos adicionales | Pendiente. Solo cotización prevista; ninguna compra o descarga autorizada. | 20-dic, configuración revisada |
 | 4. Identificación de datos | Software preparado para distinguir contrato y hora; falta comprobar todos los vencimientos emitidos en vivo. | 16-dic documentado; 20-dic pruebas de software |
@@ -36,7 +36,7 @@ Indicador del gráfico → puente local → archivos privados del equipo → ext
 
 ## Qué falta comprobar
 
-- **21-dic:** recepción de los cuatro sin pulsar Run; grabación de 8:30 a 15:00 de México, por separado, sin huecos mayores de 60 segundos; generación del informe después del cierre. El aviso nuevo por contrato espera un arranque natural del puente y todavía no se ha comprobado su audibilidad real.
+- **21-dic:** repetir la recepción de los cuatro sin pulsar Run y grabar de 8:30 a 15:00 de México, por separado, sin huecos mayores de 60 segundos; generar el informe después del cierre. El aviso nuevo por contrato espera un arranque natural del puente y su audibilidad sigue sin comprobar. También falta corregir la hora adelantada del equipo y volver a observar el volumen relativo con suficientes velas.
 - **22-dic:** segundo día completo si el anterior fue válido. A las 15:10, cotizar datos adicionales y esperar autorización expresa del importe. Contrastar manualmente la propuesta de icebergs, si ya hay un día válido.
 - **23-dic:** tercer día completo, si los anteriores fueron válidos. Con tres días y 30 operaciones cerradas, revisar consistencia de las listas. Si falla un día, se desplaza el calendario.
 
