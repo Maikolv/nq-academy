@@ -23,3 +23,6 @@ test('BE por lista: cadena validada y cambiar SL no borra el modo guardado',()=>
  r.regWire(root,()=>[],()=>{},()=>{},()=>cfg,v=>{cfg=v;});const be={value:'TP1_TOCA',dataset:{lista:'A'},blur:()=>{}};handler({target:{closest:sel=>sel==='[data-reg-be]'?be:null}});assert.equal(r.regBeModo(cfg,'A'),'TP1_TOCA');
  const sl={value:'12',dataset:{lista:'A',regCfg:'sl'},blur:()=>{}};handler({target:{closest:sel=>sel==='[data-reg-cfg]'?sl:null}});assert.equal(cfg.A.sl,12);assert.equal(cfg.A.be_modo,'TP1_TOCA');assert.equal(r.regBeModo({},'A'),'SIN_BE');
 });
+test('Panel: adaptador de extensión mantiene paridad de fuente y no importa fuera de su raíz',()=>{
+ const leer=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/\r\n/g,'\n'),original=leer('scripts/fuente-datos.mjs').replace(/'\.\/(contratos|clc|riesgo)\.mjs'/g,"'./clc-motor.mjs'");assert.equal(leer('extension/fuente-datos.mjs'),'// Generado por scripts/build.mjs; editar solo scripts/fuente-datos.mjs.\n'+original);assert.doesNotMatch(leer('extension/fuente-datos.mjs'),/from ['"]\.\.\//);
+});
