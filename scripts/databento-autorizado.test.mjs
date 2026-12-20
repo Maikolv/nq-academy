@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 function fixture(t,costo='.01'){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-db-scope-')),ledger=path.join(dir,'gastos.json'),ahora=Date.parse('2026-12-22T21:10Z'),compras=[];t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
  const request=async(url,init)=>{const cot=String(url).includes('metadata.get_cost'),q=cot?new URL(url).searchParams:init.body;assert.equal(q.get('symbols'),'MNQ.c.0');assert.equal(q.get('dataset'),'GLBX.MDP3');assert.ok(['trades','mbp-10'].includes(q.get('schema')));assert.ok(q.get('start')>='2026-12-21T14:30:00');assert.ok(q.get('end')<='2026-12-21T21:00:00');if(!cot){compras.push(q.get('schema'));return new Response('ts_event,flags,price,size,side\n2026-12-21T14:30:01Z,128,100,1,B\n');}return new Response(costo);};
- return {dir,ledger,ahora,compras,request,env:{DATABENTO_API_KEY:'clave-sintetica'},log:()=>{},credito:{origen:'portal_databento',comprobado_ms:ahora,usd:10}};
+ return {dir,ledger,ahora,compras,request,env:{DATABENTO_API_KEY:'clave-sintetica'},log:()=>{},credito:{origen:'portal_databento',comprobado_ms:ahora,usd:10},autorizacion:{texto:'AUTORIZO 0.26',usd:.26,cotizacion_ms:ahora,aprobacion_ms:ahora}};
 }
 test('Databento limitado: fecha, saldo ausente/caduco e importe excesivo bloquean todo cobro',async t=>{
  const x=fixture(t);await assert.rejects(descargarAutorizado({...x,ahora:Date.parse('2026-12-19T22:00Z')}),/22-dic/);await assert.rejects(descargarAutorizado({...x,credito:null}),/No se confirmó crédito/);await assert.rejects(descargarAutorizado({...x,credito:{...x.credito,comprobado_ms:x.ahora-300001}}),/crédito/);await assert.rejects(descargarAutorizado({...x,credito:{...x.credito,usd:0}}),/crédito/);assert.equal(x.compras.length,0);assert.equal(fs.existsSync(x.ledger),false);
@@ -12,4 +12,7 @@ test('Databento limitado: descarga solo 26 piezas autorizadas, reserva ledger y 
 test('Databento limitado: recotización mayor y reservas previas no pueden exceder autorización',async t=>{
  const x=fixture(t);let n=0;const request=async(u,i)=>{if(String(u).includes('metadata.get_cost')&&++n>26)return new Response('1');return x.request(u,i);};await assert.rejects(descargarAutorizado({...x,request}),/Cambió la cotización/);assert.equal(x.compras.length,0);assert.equal(fs.existsSync(x.ledger),false);
  fs.writeFileSync(x.ledger,JSON.stringify([{etiqueta:'AUTORIZACION-MNQ-2026-12-21-10USD-CREDITO',usd:10}]));await assert.rejects(descargarAutorizado(x),/supera/);assert.equal(x.compras.length,0);
+});
+test('Databento: crédito existente no sustituye AUTORIZO nuevo vinculado al total cotizado',async t=>{
+ const x=fixture(t);for(const autorizacion of [null,{...x.autorizacion,texto:'AUTORIZO 10.00'},{...x.autorizacion,usd:10},{...x.autorizacion,cotizacion_ms:x.ahora-300001},{...x.autorizacion,aprobacion_ms:x.ahora+1},{...x.autorizacion,cotizacion_ms:x.ahora,aprobacion_ms:x.ahora-1}])await assert.rejects(descargarAutorizado({...x,autorizacion}),/Falta AUTORIZO 0.26/);assert.equal(x.compras.length,0);assert.equal(fs.existsSync(x.ledger),false);
 });
