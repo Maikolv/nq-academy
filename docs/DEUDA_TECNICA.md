@@ -50,3 +50,10 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 - Build +263/263 locales sin omisiones. No se reinició puente: inicio real19-dic17:20:08. Ruta audio nueva en disco pendiente de próximo arranque natural del puente; no afecta grabación actual.
 
 Permanecen sin comprobar en real: sesión completa de mercado, corte audible/visible, recuperación tras suspensión real, extensión instalada, sincronización SL real y saldo Databento del22. Ningún ensayo sintético los sustituye.
+
+## Corrección de podcasts y puntuación · 19-dic-2026
+
+- Corregidos los dos fallos de d956589: audio con `src` directo y `preload="none"`, sin `<source>` hijo; Biblioteca conserva conectados los nodos de `#nblm-podcasts` y sus contenedores durante sus redibujados. No se corta la reproducción por `render()`, carga de market/feed ni actualización de notas de Biblioteca.
+- Prueba de regresión en Chrome real, perfil temporal y service worker activo: carga nueva de Biblioteca con market/feed/academy retenidos, clic en Play nativo, avance de `currentTime` antes de liberar datos, identidad del audio y reproducción conservadas tras `render()` y `biblioteca()` forzados y tras liberar datos; cero eventos pause. Chrome de prueba silenciado, sin usar el perfil del usuario. Antes del arreglo la prueba reprodujo la falta de src y, después de corregir src, el reemplazo del audio al redibujar.
+- Verificador de superficies adaptado al src directo; inventario de siete archivos/reproductores conservado. En el párrafo de niveles únicamente se añade el punto después de «guardada».
+- Sin cambios en sw.js, puente, Quantower, Tradesea, órdenes, lecciones o umbrales. Comprobación MNQ programada aparte para el lunes21 a08:20 México, solo lectura y aviso de fallo antes08:30; requiere equipo/Codex disponibles.

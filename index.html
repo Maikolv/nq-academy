@@ -5127,7 +5127,7 @@ function levelsHtml(m, extra) {
   return `<h2>Niveles para la próxima sesión · datos del ${m.date}</h2>
   <div class="tw"><table><thead><tr><th>Nivel</th><th>Precio</th><th>Distancia al cierre</th><th>Con 1 MNQ</th>${atr ? "<th>Del rango medio</th>" : ""}</tr></thead><tbody>${L.map(l => `<tr${l.kind === "c" ? ' class="am" style="font-weight:700"' : far(l) ? ' data-far style="opacity:.5"' : ""}><td>${l.name}${tag[l.kind] ? ` <span class="tag">${tag[l.kind]}</span>` : ""}</td><td>${m2(l.price)}</td><td class="${l.dist > 0 ? "up" : l.dist < 0 ? "down" : ""}">${l.kind === "c" ? "—" : (l.dist > 0 ? "+" : "−") + m2(Math.abs(l.dist)) + " pts"}</td><td>${l.kind === "c" ? "—" : "$" + m2(Math.abs(l.dist) * 2)}</td>${atr ? `<td>${l.kind === "c" ? "—" : Math.round(Math.abs(l.dist) / atr * 100) + " %"}</td>` : ""}</tr>`).join("")}</tbody></table></div>
   <div class="out fill"><div><small>Rango del día</small><b>${m2(m.high - m.low)} pts</b></div><div><small>Rango diario medio (14 d)</small><b>${m.atr14} pts</b></div>${w.start ? `<div><small>Semana anterior</small><b style="font-size:14px">${w.start} a ${w.end}</b></div>` : ""}</div>
-  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada El entorno operativo se limita a COT y macro; gamma queda fuera. «Del rango medio» compara la distancia con el rango diario medio de 14 días: los niveles a más del 100 % salen atenuados porque quedan más lejos de lo que el precio suele recorrer en un día. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
+  <p class="dim">Son datos de cierre diario, no en vivo: sirven para marcar niveles antes de abrir. Los marcados «fórmula» son pivotes clásicos calculados con el máximo, el mínimo y el cierre; «perfil» sale del perfil de volumen de la última sesión guardada. El entorno operativo se limita a COT y macro; gamma queda fuera. «Del rango medio» compara la distancia con el rango diario medio de 14 días: los niveles a más del 100 % salen atenuados porque quedan más lejos de lo que el precio suele recorrer en un día. No son órdenes ni señales. La entrada, el stop y el objetivo los pones tú con el precio de tu plataforma.</p>`;
 }
 // Rellena la operación con las reglas de «Mi estrategia»: contrato, stop total en puntos, objetivo en R y riesgo en dólares.
 // La entrada y la dirección no se tocan. El stop total se reparte entre la invalidación y el colchón que ya había.
@@ -5245,11 +5245,28 @@ function nblmHtml(list) {
   <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
   <button class="btn ghost" type="button" id="nblm-url-guardar">Guardar enlace</button><span id="nblm-url-estado" role="status">${regCuadernoHtml(store.get('nq2.cuaderno', ''))}</span>
   <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
-  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}"><source src="audio/${esc(archivo)}" type="audio/mp4">Tu navegador no reproduce este audio.</audio></article>`).join('')}</div>
+  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" src="audio/${esc(archivo)}" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}">Tu navegador no reproduce este audio.</audio></article>`).join('')}</div>
   <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
   <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
   <button class="btn" type="button" id="nblm-add">Guardar chat</button>
   ${list.length ? list.map((c, i) => `<details class="box" style="margin-top:8px"><summary style="cursor:pointer"><b class="am">${esc(c.ti)}</b> <span class="dim">${esc(new Date(c.t).toLocaleDateString("es"))}</span></summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.tx)}</p><button class="btn ghost" type="button" data-nblm-del="${i}">Borrar</button></details>`).join("") : '<p class="dim">Todavía no has guardado ningún chat.</p>'}</section>`;
+}
+function bibliotecaPintar(html) {
+  const app = $("#app"), podcasts = $("#nblm-podcasts", app);
+  if (!podcasts) { app.innerHTML = html; return; }
+  const plantilla = document.createElement("template"); plantilla.innerHTML = html;
+  // Ni el audio ni sus contenedores se desconectan: moverlos también puede pausar Chrome.
+  const nblm = podcasts.parentNode, nuevo = plantilla.content.querySelector("#nblm");
+  const alrededor = (actual, nuevos, fijo, id) => {
+    for (const nodo of [...actual.childNodes]) if (nodo !== fijo) nodo.remove();
+    let antes = true;
+    for (const nodo of [...nuevos.childNodes]) {
+      if (nodo.id === id) antes = false;
+      else actual.insertBefore(nodo, antes ? fijo : null);
+    }
+  };
+  alrededor(nblm, nuevo, podcasts, "nblm-podcasts");
+  alrededor(app, plantilla.content, nblm, "nblm");
 }
 function biblioteca() {
   const filter = $("#nf")?.value || "";
@@ -5259,7 +5276,7 @@ function biblioteca() {
   if (!ACADEMY_NOTES.length && academyLoadState === "idle") update(false);
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
   const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
-  $("#app").innerHTML = `<h1>Biblioteca</h1>
+  bibliotecaPintar(`<h1>Biblioteca</h1>
   ${nblmHtml(store.get("nq2.nblm", []))}
   <section class="box"><h2>Fuentes de las lecciones nuevas</h2><ul>
   <li>VIX, VXN y plazos: <a href="https://cdn.cboe.com/resources/vix/VIX_Methodology.pdf" target="_blank" rel="noopener">metodología del VIX</a>, <a href="https://www.cboe.com/insights/posts/embracing-and-harnessing-volatility-feeling-confident-in-your-strategy" target="_blank" rel="noopener">media histórica publicada en 2022</a> y <a href="https://www.cboe.com/insights/posts/inside-volatility-trading-breaking-down-the-vix-index-and-its-correlation-to-the-s-p-500-index/" target="_blank" rel="noopener">correlación y escala diaria</a> (Cboe).</li>
@@ -5280,7 +5297,7 @@ function biblioteca() {
   <div class="tw"><table><tr><th>Piso</th><th>Clase</th><th>Instructor</th><th>Temas</th></tr>${ACADEMY_NOTES.map(c => `<tr><td>${lv(c.lv)}</td><td><a href="https://app.chartacademy.com/masterclasses/${c.id}" target="_blank" rel="noopener">${esc(c.t)}</a></td><td>${esc(c.who)}</td><td>${esc(c.linea) || (ACADEMY.find(a => a[0] === c.id) || [])[4] || ""}</td></tr>`).join("")}</table></div>
   <h2>Chart Academy · lo esencial de cada clase</h2><div aria-live="polite">${ACADEMY_NOTES.length ? "" : academyLoadState === "error" ? '<p class="dim">No se pudieron cargar los apuntes. Comprueba tu conexión.</p><button class="btn ghost" type="button" id="academy-retry">Reintentar</button>' : '<p class="dim">Cargando los apuntes…</p>'}</div><p class="dim">Resumen propio de las ${ACADEMY_NOTES.length || 30} clases con acceso, hecho a partir de la transcripción de cada lección. Abre cada una para ver el método y los puntos por lección. Dos clases de order flow siguen bloqueadas por la plataforma y no están aquí.</p>${academyHtml()}
   <h2>Tu Telegram</h2>
-  <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`;
+  <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`);
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
   $("#nf").value = filter;
   $("#nf").addEventListener("input", drawN); drawN();
