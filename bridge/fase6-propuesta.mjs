@@ -1,13 +1,13 @@
 // Evidencia local; nunca modifica el detector ni sus umbrales.
 import fs from 'node:fs';import path from 'node:path';import readline from 'node:readline';
-import {sesionDia} from './calendario.mjs';import {revisarArchivo} from './revisar-dia.mjs';import {cargaReglas,salidaExterna} from './laboratorio.mjs';
+import {sesionDia} from './calendario.mjs';import {revisarContratos,contratosRequeridos} from './revisar-dia.mjs';import {cargaReglas,salidaExterna} from './laboratorio.mjs';
 export async function proponerFase6({grabar,ahora=Date.now(),simbolo='MNQ'}){
  const raiz=path.dirname(path.resolve(grabar));if(!salidaExterna(raiz))throw Error('La evidencia debe quedar fuera del repositorio');
  const dias=fs.readdirSync(raiz).map(f=>/^fase5-(\d{4}-\d{2}-\d{2})\.txt$/.exec(f)?.[1]).filter(Boolean).sort();
  for(const dia of dias){
   const s=sesionDia(dia),archivo=path.join(grabar,`eventos-${dia}.jsonl`),salida=path.join(raiz,`fase6-propuesta-${dia}.md`);
   if(s.sin_sesion||s.anticipada||!s.calendario_validado||s.revision_ms>ahora||!fs.existsSync(archivo)||!/^\uFEFF?COMPLETA:/.test(fs.readFileSync(path.join(raiz,`fase5-${dia}.txt`),'utf8')))continue;
-  if(!(await revisarArchivo(archivo,simbolo)).completa)continue;
+  if(!(await revisarContratos(archivo,contratosRequeridos(archivo,[simbolo]))).completa)continue;
   if(fs.existsSync(salida))return {estado:'AL_DIA',dia,salida,aplicado:false};
   const R=cargaReglas();let L=R.libNuevo(),ultimo=null,precio=null,libros=0,profundos=0,n=0,muestra=0;
   const horas=new Map(),tam=[],dist=[],repeticiones=new Map(),muestraHasta=s.inicio_ms+1800000;
@@ -18,7 +18,7 @@ export async function proponerFase6({grabar,ahora=Date.now(),simbolo='MNQ'}){
    const t=+e.recv;if(e.symbol!==simbolo||t<s.inicio_ms||t>=s.cierre_ms||!Number.isFinite(t))continue;
    if(ultimo!==null&&t-ultimo>60000){L=R.libNuevo();repeticiones.clear();precio=null;}ultimo=t;
    if(e.type==='trade'){
-    if(!['B','S'].includes(e.side)||!(e.price>0&&e.size>0))continue;precio=+e.price;R.libTrade(L,e.price,e.size,e.side,t);const k=(e.side==='B'?'a':'b')+e.price;repeticiones.set(k,(repeticiones.get(k)||0)+1);
+    if(!['B','A','S'].includes(e.side)||!(e.price>0&&e.size>0))continue;precio=+e.price;R.libTrade(L,e.price,e.size,e.side,t);const k=(e.side==='B'?'a':'b')+e.price;repeticiones.set(k,(repeticiones.get(k)||0)+1);
    }else if(e.type==='book'){
     libros++;if(e.bids?.length>1&&e.asks?.length>1)profundos++;
     for(const q of R.libBook(L,e.bids,e.asks,t).filter(x=>x.k==='iceberg')){
