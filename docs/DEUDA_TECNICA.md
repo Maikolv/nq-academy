@@ -63,3 +63,10 @@ Permanecen sin comprobar en real: sesión completa de mercado, corte audible/vis
 - La prueba de Chrome confirmó que salir de Biblioteca a Inicio todavía cortaba el audio en 2f3e434. Corregido conservando el contenedor de Biblioteca conectado y oculto cuando se muestra otra vista; al volver se reutilizan los mismos reproductores y posición. El resto de las vistas mantiene su limpieza habitual y el contenedor visible conserva `id="app"` y sus estilos.
 - Regresión con service worker activo y clic en Play nativo: ida/vuelta desde Biblioteca a Inicio, Glosario y Diario, avance continuo de `currentTime`, identidad del audio, siete reproductores sin duplicados y cero eventos pause. La comprobación de primer Play y redibujados de Biblioteca se conserva. No se guarda/restaura la reproducción ni se vuelve a llamar a play para disimular un corte.
 - Sin cambios en puente, tarea de Windows, Quantower, Tradesea ni órdenes.
+
+## Puerta T1a · concurrencia y cierre de pruebas
+
+- El equipo tiene 8 CPU y 5,89 GiB RAM (0,59 GiB libres observados); el runner dejaba arrancar varios archivos con Chrome/csc/PowerShell a la vez. Se ejecuta un archivo cada vez en Windows y Linux con el mismo comando. No se omiten casos ni se amplían los límites de las aserciones nativas del emisor o mutex.
+- Runner con plazo total acotado: un handle que no termina da FALLIDA y se detienen únicamente su proceso hijo de pruebas y descendientes (árbol propio en Windows, grupo propio en Linux). Regresión ejecutable con un intervalo deliberadamente abierto, sin red ni datos reales.
+- Chrome de prueba tiene plazo/cancelación y limpieza en finally aunque su cuerpo no termine; recibe la señal de cancelación de node:test. Regresión cancela un cuerpo bloqueado y verifica borrado de su perfil propio.
+- La fixture del vigilante publica sus metadatos JSON mediante temporal + rename; la prueba retrasa intencionalmente la escritura parcial del temporal para comprobar que el lector nunca ve JSON incompleto. No se modifica Envio.cs ni el puente real.

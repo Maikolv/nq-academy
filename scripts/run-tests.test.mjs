@@ -24,3 +24,8 @@ test('Runner: cero archivos o un caso fallido nunca producen falso verde', async
   const r = await ejecutar({ root, minimo: 1, salida: () => {} });
   assert.equal(r.codigo, 1); assert.equal(r.fallidas, 1);
 });
+
+test('Runner: un handle abierto no bloquea indefinidamente la puerta ni produce verde', {timeout:15000},async t=>{
+ const root=fixture(t);fs.writeFileSync(path.join(root,'scripts','colgado.test.mjs'),"import test from 'node:test';test('handle sintético abierto',()=>{setInterval(()=>{},1000);});");
+ let texto='';const r=await ejecutar({root,minimo:1,plazo_ms:1500,salida:s=>texto+=s});assert.equal(r.codigo,1);assert.equal(r.agotado,true);assert.match(texto,/Tiempo máximo de batería agotado/);assert.match(texto,/Puerta de pruebas: FALLIDA/);
+});

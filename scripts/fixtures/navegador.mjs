@@ -32,13 +32,19 @@ export async function conNavegador(prueba, opciones={}) {
  await new Promise(r=>servidor.listen(0,'127.0.0.1',r));const base=`http://${opciones.serviceWorker?'localhost':'127.0.0.1'}:${servidor.address().port}`;
  const hijo=spawn(navegador,['--headless=new','--mute-audio','--disable-gpu','--disable-background-networking','--disable-component-update','--disable-sync','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore',windowsHide:true});
  let error,falloOriginal;hijo.once('error',e=>{error=e;});const salida=new Promise(r=>hijo.once('close',r));let ws,contador=0;const pendientes=new Map();
- const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+ const control=new AbortController();let cerrado=false;
+ const cancelar=()=>control.abort(opciones.signal?.reason||Error('Prueba de navegador cancelada'));
+ opciones.signal?.addEventListener('abort',cancelar,{once:true});if(opciones.signal?.aborted)cancelar();
+ const limite=setTimeout(()=>control.abort(Error('Plazo del navegador de prueba agotado')),opciones.plazo_ms??45000);
+ const abortada=new Promise((_,rechazar)=>{const f=()=>rechazar(control.signal.reason);if(control.signal.aborted)f();else control.signal.addEventListener('abort',f,{once:true});});
+ const pausa=async ms=>{if(control.signal.aborted)throw control.signal.reason;await new Promise(r=>setTimeout(r,ms));if(control.signal.aborted)throw control.signal.reason;};
  try {
+  const trabajar=async()=>{
   for(let i=0;!fs.existsSync(path.join(dir,'DevToolsActivePort'));i++){if(error)throw error;if(i>180)throw new Error('No se abrió CDP del navegador de prueba');await pausa(100);}
   const puerto=fs.readFileSync(path.join(dir,'DevToolsActivePort'),'utf8').split('\n')[0],tabs=await(await fetch(`http://127.0.0.1:${puerto}/json/list`)).json();
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});
   const errores=[];ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errores.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errores.push(m.params.args.map(a=>a.value||a.description||'').join(' '));if(pendientes.has(m.id)){const p=pendientes.get(m.id);pendientes.delete(m.id);clearTimeout(p.timer);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}});
-  const enviar=(method,params={})=>new Promise((resolve,reject)=>{const id=++contador,timer=setTimeout(()=>{pendientes.delete(id);reject(new Error('CDP agotó tiempo: '+method));},8000);pendientes.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});
+  const enviar=(method,params={})=>new Promise((resolve,reject)=>{if(cerrado||control.signal.aborted)return reject(control.signal.reason||Error('Navegador cerrado'));const id=++contador,timer=setTimeout(()=>{pendientes.delete(id);reject(new Error('CDP agotó tiempo: '+method));},8000);pendientes.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});
   const evaluar=async expression=>{const r=await enviar('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text+': '+JSON.stringify(r.exceptionDetails.exception));return r.result.value;};
   await enviar('Page.enable');await enviar('Runtime.enable');
   await enviar('Page.addScriptToEvaluateOnNewDocument',{source:`window.__requestsPuente=0;window.__copiado='';Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.__copiado=s;}}});const realFetch=window.fetch;window.fetch=(u,o)=>{if(String(u).startsWith('http://127.0.0.1:8765/')){window.__requestsPuente++;return Promise.resolve(new Response(JSON.stringify({ahora_ms:Date.now(),feed:{MNQ:{ultimo_tick_ms:Date.now(),latencia_ms:0}},corte_activo:true}),{headers:{'content-type':'application/json'}}));}return realFetch(u,o);};`});
@@ -46,13 +52,16 @@ export async function conNavegador(prueba, opciones={}) {
   await enviar('Page.navigate',{url:base+(opciones.ruta||'/herramientas/riesgo.html')});
   for(let i=0;i<150;i++){if(await evaluar(opciones.ruta?"document.readyState==='complete'&&document.body!==null":"document.getElementById('clc-principal')?.classList.contains('clc-panel')===true"))break;await pausa(50);}
   await evaluar('document.fonts.ready.then(()=>true)');
-  await prueba({enviar,evaluar,pausa,base,errores});
+  await prueba({enviar,evaluar,pausa,base,errores,perfilTemporal:dir});
   await enviar('Browser.close').catch(()=>{});
+  };
+  await Promise.race([trabajar(),abortada]);
  } catch(error){falloOriginal=error;throw error;} finally {
+  cerrado=true;clearTimeout(limite);opciones.signal?.removeEventListener('abort',cancelar);if(!control.signal.aborted)control.abort(Error('Navegador de prueba cerrado'));
   for(const p of pendientes.values()){clearTimeout(p.timer);p.reject(new Error('Se cerró el navegador de prueba'));}pendientes.clear();ws?.close();
-  await Promise.race([salida,pausa(1000)]);
+  await Promise.race([salida,pausaLimpieza(1000)]);
   if(hijo.exitCode==null&&hijo.pid){if(process.platform==='win32')await new Promise(r=>execFile('taskkill.exe',['/PID',String(hijo.pid),'/T','/F'],{windowsHide:true,timeout:5000},()=>r()));else hijo.kill();}
-  await Promise.race([salida,pausa(3000)]);servidor.closeAllConnections();await new Promise(r=>servidor.close(r));
+  await Promise.race([salida,pausaLimpieza(3000)]);servidor.closeAllConnections();await new Promise(r=>servidor.close(r));
   try{await cerrarProcesosPerfil(dir);await borrarPerfilTemporal(dir,{alReintentar:n=>n===1||n%5===0?cerrarProcesosPerfil(dir):Promise.resolve()});}
   catch(error){if(falloOriginal)throw new AggregateError([falloOriginal,error],'Prueba y limpieza fallaron: '+falloOriginal.message+'; '+error.message);throw error;}
  }
