@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {guardarAlerta,limpiarAlerta} from './alertas-locales.mjs';
+const alerta=()=>({timestamp_ms:Date.parse('2026-12-21T15:00Z'),simbolo:'MNQ',contrato_vencimiento:'MNQH7',lista:'A',objetivo:'arriba',lado:'LARGO',nivel:100,sl:90,tp1:120,tp2:130,be_neto:100.75,contratos:1,grado:'A',rr_neto_tp1:1.8,latencia_ms:0,estado:'ALERTA: LARGO',motivo:'Reglas confirmadas',datos_sinteticos:true,solo_lectura:true,expira_ms:Date.parse('2026-12-21T15:01Z'),dedup_key:'MNQH7|A|100.00|LARGO',id_alerta:'MNQH7|A|100.00|LARGO|1',fuente:'QUANTOWER_LOCAL',reglas_ok:['p'],reglas_faltantes:[],reglas_sin_dato:[]});
+test('Auditoría canónica: vencimiento, reglas y ciclo de vida append-only sin snapshots',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-canonica-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));const p=alerta();
+ await guardarAlerta(dir,{...p,perfil:'excluir',snapshot:{libro:'excluir'}});await guardarAlerta(dir,{...p,estado:'ESPERAR',salida_anticipada_flujo:true});await guardarAlerta(dir,{...p,estado:'ALERTA_INVALIDADA',timestamp_ms:p.expira_ms+1,invalidacion_motivo:'TTL'});
+ const s=fs.readFileSync(path.join(dir,'alertas-escaner.jsonl'),'utf8');assert.equal(s.trim().split('\n').length,3);assert.doesNotMatch(s,/excluir|snapshot|perfil/);
+ for(const edit of [{contrato_vencimiento:'MNQ'},{objetivo:'abajo'},{sl:110},{rr_neto_tp1:1},{fuente:'REPLAY_LOCAL'},{reglas_ok:['\n']},{estado:'ESPERAR'},{dedup_key:'MNQZ6|A|100.00|LARGO'}])assert.throws(()=>limpiarAlerta({...p,...edit}));
+});
