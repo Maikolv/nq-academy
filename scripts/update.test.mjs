@@ -1512,8 +1512,8 @@ test('Escáner: SL y TP por lista con niveles exactos, plantillas de ejemplo y r
   assert.deepEqual({ ...regCfg({}, 'Otra') }, { sl: 25, tp: 25, dir: 1 }); assert.deepEqual({ ...regCfg({ X: { sl: 'abc', tp: -3 } }, 'X') }, { sl: 25, tp: 25, dir: 1 }, 'valores inválidos vuelven a 25');
   assert.deepEqual({ ...regNiveles(100, { sl: 12, tp: 30, dir: -1 }) }, { sl: 112, tp: 70 });
   const med = { precio: 100, ice: 5, delta: 5, dMin: 2, vwap: -1, cvd: 0, rvol: 1, libro: 0 }, html = regResultHtml(regEval(pl, med, cfg));
-  assert.equal(html.split('role="alert"').length, 2, 'solo la lista completa avisa');
-  assert.ok(html.includes('<b>Reversión en mínimo</b> · entrada 100 · SL 85 · TP 140'));
+  assert.equal(html.includes('role="alert"'),false,'el checklist legado no evita las compuertas del motor canónico');
+  assert.ok(html.includes('Reversión en mínimo'));assert.doesNotMatch(html,/· entrada 100 · SL/);
   assert.ok(html.includes('data-reg-reset="Agotamiento"') && html.includes('data-reg-cfg="sl" data-lista="Agotamiento" inputmode="decimal" value="8"'));
   assert.ok(!regResultHtml(regEval(pl, { ...med, ice: NaN }, cfg)).includes('role="alert"'), 'sin dato no avisa');
 });
@@ -1558,17 +1558,14 @@ test('Sincronización de reglas: por lista gana el cambio más reciente, el borr
   await R.regSync(call, 'ABCDEFGH23456789', uno); assert.equal(llamadas.length, 3, 'segundo equipo ya al día: solo lee');
   await assert.rejects(R.regSync(async () => null, 'ABCDEFGH23456789', aqui), /perfil/, 'un código sin perfil no crea nada');
 });
-test('Aviso: la entrada queda fija y muestra el resultado en curso hasta tocar SL o TP', () => {
-  const R = escaner(), reglas = [{ id: 'a', lista: 'L', m: 'delta', op: '>', v: 0 }], cfg = { L: { sl: 5, tp: 10, dir: 1 } }, G = R.regSegNuevo();
-  const paso = (precio, delta, t) => { const res = R.regEval(reglas, { precio, delta }, cfg), nuevo = R.regSeguir(G, res, t); return [nuevo, R.regResultHtml(res, G)]; };
-  assert.equal(paso(100, -1, 0)[1].includes('role="alert"'), false);
-  let [nuevo, h] = paso(100, 5, 1000); assert.equal(nuevo, true); assert.ok(h.includes('entrada 100 · SL 95 · TP 110') && h.includes('En curso: 0 pts desde entrada'));
-  [nuevo, h] = paso(104.5, -3, 2000); assert.equal(nuevo, false); assert.ok(h.includes('entrada 100 ·') && h.includes('En curso: +4.5 pts desde entrada'), 'sigue aunque la lista deje de cumplirse');
-  assert.ok(paso(97, 5, 3000)[1].includes('En curso: −3 pts desde entrada')); assert.equal(G.hist.length, 1, 'no se abre otro encima');
-  assert.ok(paso(111, 5, 4000)[1].includes('Tocó TP: +11 pts')); assert.equal(paso(111, -1, 70000)[1].includes('role="alert"'), false, 'un minuto después se retira');
-  assert.equal(paso(120, 5, 80000)[0], true); assert.deepEqual([...G.hist.map(a => a.fin)], ['TP', '']);
-  const B = R.regSegNuevo(), abajo = p => { const res = R.regEval(reglas, { precio: p, delta: 1 }, { L: { sl: 5, tp: 10, dir: -1 } }); R.regSeguir(B, res, 0); }; abajo(100); abajo(106); assert.equal(B.hist[0].fin, 'SL', 'objetivo abajo: subir 6 toca el SL');
+test('Seguimiento legado: conserva cálculos históricos pero no emite tarjetas alternativas', () => {
+ const R=escaner(),reglas=[{id:'a',lista:'L',m:'delta',op:'>',v:0}],cfg={L:{sl:5,tp:10,dir:1}},G=R.regSegNuevo();
+ const paso=(precio,delta,t)=>{const res=R.regEval(reglas,{precio,delta},cfg),nuevo=R.regSeguir(G,res,t);assert.doesNotMatch(R.regResultHtml(res,G),/role="alert"/);return nuevo;};
+ assert.equal(paso(100,-1,0),false);assert.equal(paso(100,5,1000),true);assert.deepEqual([G.ab.L.entrada,G.ab.L.sl,G.ab.L.tp],[100,95,110]);
+ assert.equal(paso(104.5,-3,2000),false);assert.equal(G.ab.L.pts,4.5);paso(97,5,3000);assert.equal(G.ab.L.pts,-3);assert.equal(G.hist.length,1);paso(111,5,4000);assert.equal(G.hist[0].fin,'TP');assert.equal(G.hist[0].pts,11);paso(111,-1,70000);assert.equal(paso(120,5,80000),true);assert.deepEqual([...G.hist.map(a=>a.fin)],['TP','']);
+ const B=R.regSegNuevo(),abajo=p=>R.regSeguir(B,R.regEval(reglas,{precio:p,delta:1},{L:{sl:5,tp:10,dir:-1}}),0);abajo(100);abajo(106);assert.equal(B.hist[0].fin,'SL');
 });
+
 test('Sin cobertura: detecta el movimiento de más de 30 puntos en 5 minutos solo si ninguna lista se cumplió, y lo diagnostica condición por condición', () => {
   const R = escaner(), T = 1797500000000, vela = (i, o, c) => { const b = [i, o, Math.max(o, c), Math.min(o, c), c, 10]; b.ts = T + i * 60000; return b; };
   const quieto = [0, 1, 2, 3, 4, 5].map(i => vela(i, 100, 100)), caida = [...quieto, vela(6, 100, 90), vela(7, 90, 80), vela(8, 80, 69)];
@@ -1626,7 +1623,7 @@ test('Historial de avisos: sobrevive al cierre, se une sin repetir entre equipos
   const res = R.regEval([{ id: 'r', lista: 'C', m: 'delta', op: '>', v: 0 }], { precio: 111, delta: 1 }, {}); R.regSeguir(G, res, hoy); assert.equal(G.ab.C.fin, 'TP'); assert.notEqual(R.regFirma(G), '3|1');
   const nube = { data: { 'nq2.avisos': [a('X', hoy - 5000, 'SL', -5)] } }, call = async (fn, b) => { if (fn === 'save_progress') nube.data = J(b.p_data); return fn === 'load_progress' ? J(nube) : 'T'; };
   const m = J(await R.regSync(call, 'ABCDEFGH23456789', { reglas: [], cfg: {}, avisos: G.hist }));
-  assert.deepEqual(m.avisos.map(x => x.lista), ['A', 'D', 'C', 'X']); assert.equal(nube.data['nq2.avisos'].length, 4, 'el perfil guarda los de los dos equipos');
+  assert.deepEqual(m.avisos.map(x => x.lista), ['A', 'D', 'C', 'X']); assert.equal(nube.data['nq2.avisos'].length,1,'el historial no provoca escrituras de precios al perfil');
   assert.ok(R.cobHtml(R.cobNuevo(), res, G).includes('Avisos de hoy (3)'));
 });
 test('Resumen automático a las 15:05 de este equipo, una vez al día y solo si hubo datos; en repetición la hora sale de la sesión grabada', () => {
@@ -1650,7 +1647,7 @@ test('Sincronización: la página guarda con una sola llamada y solo repite cuan
   assert.deepEqual(JSON.parse(mem['nq2.sync']), { code: 'ABCDEFGH23456789', at: 'T2', dirty: false });
   otro = { 'nq2.reglas': [{ id: 'b', lista: 'B', m: 'cvd', op: '>=', v: 0 }, { id: 'a0', lista: 'A', m: 'precio', op: '>', v: 0 }], 'nq2.reglasCfg': { A: { sl: 1, tp: 1, dir: 1, t: 100 }, B: { sl: 7, tp: 7, dir: 1, t: 900 } }, 'nq2.avisos': [{ lista: 'B', t: 5, entrada: 1 }] };
   assert.equal(await syncPush(), true); assert.equal(llamadas.length, 3, 'otro equipo guardó: se combina y se reintenta una vez'); assert.equal(llamadas[2][1], 'T9');
-  assert.deepEqual(llamadas[2][2]['nq2.reglas'].map(r => r.id).sort(), ['a', 'b'], 'sube mi lista A (más nueva) y la B del otro equipo'); assert.equal(llamadas[2][2]['nq2.avisos'].length, 1);
+  assert.deepEqual(llamadas[2][2]['nq2.reglas'].map(r => r.id).sort(), ['a', 'b'], 'sube mi lista A (más nueva) y la B del otro equipo'); assert.equal(llamadas[2][2]['nq2.avisos'],undefined,'se excluyen los avisos con precios del RPC');
   assert.doesNotMatch(src.slice(src.indexOf('async function syncPush'), src.indexOf('function syncReglas')), /syncPull|load_progress/);
 });
 test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apartados y tres preguntas, sin tocar las lecciones', async () => {

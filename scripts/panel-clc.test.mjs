@@ -32,3 +32,9 @@ test('Listas: objetivo explícito sin migrar dir; guardar y editar SL conserva o
  const sl={value:'12',dataset:{lista:'A',regCfg:'sl'},blur(){}};handlers.change({target:{closest:k=>k==='[data-reg-cfg]'?sl:null}});assert.equal(cfg.A.objetivo,'arriba');assert.equal(cfg.A.sl,12);
  const estado={},f={elements:Object.fromEntries(Object.entries({lista:'B',nombre:'Mi regla',m:'precio',op:'>',v:'100',objetivo:''}).map(([k,value])=>[k,{value}])),querySelector:()=>estado};const enviar=()=>handlers.submit({target:{closest:()=>f},preventDefault(){}});enviar();assert.equal(reglas.length,0);assert.match(estado.textContent,/Elige objetivo/);f.elements.objetivo.value='abajo';f.elements.gatillo={checked:true};f.elements.opcional={checked:true};enviar();assert.equal(cfg.B.objetivo,'abajo');assert.equal(reglas[0].gatillo,true);assert.equal(reglas[0].obligatoria,false);
 });
+test('Perfil: reglas y objetivo sí; historial con precios y eventos nunca en el RPC',async()=>{
+ const r=vm.runInNewContext(fs.readFileSync(new URL('../src/reglas.js',import.meta.url),'utf8')+'\n({regSync,regPerfilSinFlujo})'),llamadas=[];
+ const remoto={'nq2.avisos.ES':[{entrada:123}], 'nq2.alertas':[{nivel:456}], 'nq2.eventos.MNQ':[{}], 'nq.done':{a:true}};
+ const call=async(fn,body)=>{llamadas.push({fn,body});return fn==='load_progress'?{data:remoto}:{guardado:true};};await r.regSync(call,'PERFIL_SINTETICO',{simbolo:'MNQ',reglas:[{id:'r',lista:'A',m:'precio',op:'>',v:100}],cfg:{A:{objetivo:'arriba',sl:10,tp:20,dir:1,t:1}},avisos:[{lista:'A',t:1,entrada:100}]});
+ assert.equal(llamadas.length,2);const p=llamadas[1].body.p_data;assert.equal(p['nq2.reglasCfg.MNQ'].A.objetivo,'arriba');assert.deepEqual(Object.keys(p).filter(k=>/^nq2\.(avisos|alertas|eventos)/.test(k)),[]);assert.equal(p['nq.done'].a,true);
+});

@@ -12,7 +12,7 @@ const syncCall = (fn, body) => fetch(SYNC_URL + fn, { method: "POST", headers: {
 // Hasta aquí lo comparte la extensión (scripts/build.mjs lo copia a extension/sync-base.js).
 const syncState = () => { const s = store.get("nq2.sync", {}); return syncParse(s.code) ? s : {}; };
 const syncSet = s => localStorage.setItem("nq2.sync", JSON.stringify(s)); // directo: guardar el propio estado de la copia no cuenta como cambio pendiente
-function syncData() { return backupMake(localStorage, "").data; } // backupMake ya deja fuera el código
+function syncData() { return regPerfilSinFlujo(backupMake(localStorage, "").data); } // backupMake ya deja fuera el código
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
   // Una sola llamada: el servidor guarda solo si nadie más guardó desde s.at. Si otro equipo guardó, devuelve lo suyo sin escribir;

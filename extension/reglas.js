@@ -99,7 +99,8 @@ function regMerge(a, b) {
     out.reglas.push(...R.filter(r => r.lista === n)); if (c[n]) out.cfg[n] = c[n]; }
   out.reglas = regNorm(out.reglas); return out;
 }
-// Trae el perfil, combina las reglas y el historial de avisos y sube solo si algo cambió, sin tocar el resto del perfil. call = (función, cuerpo) => Promise.
+// El perfil lleva configuración propia; los avisos con precios no se suben. call = (función, cuerpo) => Promise.
+function regPerfilSinFlujo(datos){return Object.fromEntries(Object.entries(datos||{}).filter(([k])=>!/^nq2\.(avisos|alertas|eventos)(?:\.|$)/.test(k)));}
 async function regSync(call, code, local) {
   const r = await call("load_progress", { p_code: code }); if (!r || !r.data) throw new Error("perfil");
   const key = tipo => local.simbolo ? regContratoClave(tipo, local.simbolo) : 'nq2.' + tipo;
@@ -108,7 +109,7 @@ async function regSync(call, code, local) {
   const extra = {}; if ('cuaderno' in local) m.cuaderno = regCuadernoUrl(local.cuadernoEditado ? local.cuaderno : r.data['nq2.cuaderno']);
   if (local.solicitarDiario) m.journal = Array.isArray(r.data['nq2.journal']) ? r.data['nq2.journal'] : null;
   if (local.cuadernoEditado && m.cuaderno !== (r.data['nq2.cuaderno'] || '')) extra['nq2.cuaderno'] = m.cuaderno;
-  if (Object.keys(extra).length || JSON.stringify([m.reglas, m.cfg, m.avisos]) !== JSON.stringify([remoto.reglas, remoto.cfg, remoto.avisos])) await call("save_progress", { p_code: code, p_data: { ...r.data, [key('reglas')]: m.reglas, [key('reglasCfg')]: m.cfg, [key('avisos')]: m.avisos, ...extra } });
+  if (Object.keys(extra).length || JSON.stringify([m.reglas, m.cfg]) !== JSON.stringify([remoto.reglas, remoto.cfg])) await call("save_progress", { p_code: code, p_data: regPerfilSinFlujo({ ...r.data, [key('reglas')]: m.reglas, [key('reglasCfg')]: m.cfg, ...extra }) });
   return m;
 }
 function regResultHtml(res, G) {
@@ -116,9 +117,7 @@ function regResultHtml(res, G) {
   if (!names.length) return '<p class="dim">Aún no tienes reglas. Escribe la primera abajo: por ejemplo «CVD &gt; 0» o «Precio &gt; 26,500».</p>';
   return names.map(n => { const l = res.listas[n];
     return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${(() => { const c = regCfg(res.cfg, n), p = res.med ? res.med.precio : NaN, nv = regNiveles(p, c), campo = "display:flex;flex-direction:column;font-size:11px;flex:1 1 70px;min-width:0";
-      const a = G && G.ab[n], av = (e, s, t, mas) => `<p class="reg-aviso" role="alert" style="margin:4px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b;overflow-wrap:anywhere"><b>${regEsc(n)}</b> · entrada ${regNum(e)} · SL ${regNum(s)} · TP ${regNum(t)}${mas}</p>`;
-      return (G ? (a && (!a.fin || G.t - a.tFin < 60000) ? av(a.entrada, a.sl, a.tp, a.fin ? ` · <b>Tocó ${a.fin}: ${regPts(a.pts)} pts</b>` : ` · <b>En curso: ${regPts(a.pts)} pts desde entrada</b>`) : "") : l.si === l.total && Number.isFinite(p) ? av(p, nv.sl, nv.tp, "") : "") +
-      `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="objetivo" data-lista="${regEsc(n)}"><option value=""${!regObjetivo(res.cfg,n)?" selected":""}>Elige objetivo</option><option value="arriba"${regObjetivo(res.cfg,n)==="arriba"?" selected":""}>arriba</option><option value="abajo"${regObjetivo(res.cfg,n)==="abajo"?" selected":""}>abajo</option></select></label><label style="${campo}">BE (hipótesis)<select style="width:100%;max-width:100%" data-reg-be data-lista="${regEsc(n)}">${REG_BE_MODOS.map(m=>`<option${regBeModo(res.cfg,n)===m?" selected":""}>${m}</option>`).join("")}</select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
+      return `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="objetivo" data-lista="${regEsc(n)}"><option value=""${!regObjetivo(res.cfg,n)?" selected":""}>Elige objetivo</option><option value="arriba"${regObjetivo(res.cfg,n)==="arriba"?" selected":""}>arriba</option><option value="abajo"${regObjetivo(res.cfg,n)==="abajo"?" selected":""}>abajo</option></select></label><label style="${campo}">BE (hipótesis)<select style="width:100%;max-width:100%" data-reg-be data-lista="${regEsc(n)}">${REG_BE_MODOS.map(m=>`<option${regBeModo(res.cfg,n)===m?" selected":""}>${m}</option>`).join("")}</select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
       `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${regOp(r.op)} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
 }
 function regFormHtml() {
