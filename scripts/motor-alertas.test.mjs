@@ -23,3 +23,9 @@ test('Motor: semáforo, feed ajeno, diario, protección, cero contratos y R:R bl
  assert.equal(evaluarEscaner({...e,riesgo:{...e.riesgo,riesgo_configurado:1}}).estado,'NO_OPERABLE_CON_ESTE_SL');assert.equal(evaluarEscaner({...e,riesgo:{...e.riesgo,tp1:110}}).estado,'NO_OPERABLE_RR_MENOR_1_5');
  assert.equal(evaluarEscaner({...e,datos:{...e.datos,precio:120}}).invalidada,true);
 });
+test('Motor: no confirma con cierre viejo, precio corrido o playbook ignorado',()=>{
+ const e=caso();assert.equal(evaluarEscaner({...e,config:{confirmacion_seg:3},vela_confirmada:true,vela_cierre_ms:e.ahora_ms-60000}).estado,'PREPARAR: LARGO');
+ assert.equal(evaluarEscaner({...e,datos:{...e.datos,precio:105}}).condicion_pendiente,'RETORNO_AL_NIVEL');
+ const q=evaluarEscaner({...e,lista:{...e.lista,playbook:'TITANIC'}});assert.equal(q.estado,'ESPERAR');assert.ok(q.reglas_sin_dato.includes('PLAYBOOK:TITANIC'));
+ assert.equal(evaluarEscaner({...e,lista:{...e.lista,playbook:'inventado'}}).estado,'ESPERAR');
+});

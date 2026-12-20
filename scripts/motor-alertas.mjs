@@ -1,5 +1,6 @@
 // Motor determinista de las listas. Sin red, almacenamiento, cuentas ni órdenes.
 import {INSTRUMENTOS} from './contratos.mjs';import {calcularRiesgo} from './riesgo.mjs';import {evaluarReglas} from './reglas-alertas.mjs';import {sesionDia,fechaMexico} from '../bridge/calendario.mjs';
+import {evaluarCLC,PLAYBOOKS} from './clc.mjs';
 const finito=x=>typeof x==='number'&&Number.isFinite(x),positivo=x=>finito(x)&&x>0;
 export const AVISO_ALERTAS='Alerta algorítmica de tus reglas · solo lectura · no ejecuta órdenes · sin garantía de acierto';
 export const ESTADOS_ALERTAS=Object.freeze(['ALERTA: LARGO','ALERTA: CORTO','PREPARAR: LARGO','PREPARAR: CORTO','ESPERAR','NO_OPERABLE_RR_MENOR_1_5','NO_OPERABLE_CON_ESTE_SL','BLOQUEADO_POR_FEED','BLOQUEADO_POR_REGLA_DIARIA','BLOQUEADO_POR_PROTECCION','SIN_DATOS_CONTRATO','ALERTA_INVALIDADA']);
@@ -36,6 +37,14 @@ export function evaluarEscaner(e={}){
  Object.assign(base,evaluarReglas(lista.reglas,datos,e.aprobaciones,t),{lado,nivel:positivo(nivel)?nivel:null});
  const obligatorias=base.detalle.filter(x=>x.obligatoria),sinDato=obligatorias.filter(x=>x.estado==='SIN_DATO'),faltantes=obligatorias.filter(x=>x.estado==='NO_CUMPLE');
  if(sinDato.length)return salir('ESPERAR','Faltan datos requeridos: '+sinDato.map(x=>x.id).join(', '));
+ if(lista.playbook){
+  if(!Object.hasOwn(PLAYBOOKS,lista.playbook))return salir('ESPERAR','Playbook no reconocido');
+  const q=evaluarCLC({...e.observaciones_clc,simbolo:e.simbolo,ahora_ms:t,precio:datos.precio,feed:{...f,disponible:true,corte_activo:e.telemetria.corte_activo},diario:d,aprobaciones:e.aprobaciones,config:cfg});
+  const p=q.playbooks?.[lista.playbook];
+  if(!p?.disponible){base.reglas_sin_dato.push('PLAYBOOK:'+lista.playbook);return salir('ESPERAR','Falta evidencia real/autorización del playbook');}
+  if(!p.completo||q.direccion_escenario!==dir){base.reglas_faltantes.push(...p.checklist.filter(x=>!x.cumple).map(x=>'PLAYBOOK:'+x.id));return salir('ESPERAR','Playbook incompleto o reacción contraria al objetivo de la lista');}
+  base.playbook=lista.playbook;
+ }
  if(!positivo(datos.precio)||!positivo(nivel)||Math.abs(nivel/spec.tick-Math.round(nivel/spec.tick))>1e-7)return salir('ESPERAR','Falta precio real o nivel exacto de la lista');
  if(faltantes.length&&(faltantes.length!==1||!faltantes[0].gatillo))return salir('ESPERAR','Condiciones pendientes: '+faltantes.map(x=>x.id).join(', '));
  if(!['sl_base','tp1','tp2'].every(k=>positivo(r[k]))||!['comision_rt','riesgo_configurado','eod_buffer_usd'].every(k=>finito(r[k])&&r[k]>=0)||!Number.isInteger(r.limite_contratos)||r.limite_contratos<0||!finito(r.slippage_usd)&&!finito(r.slippage_ticks))return salir('ESPERAR','Completa SL, TP1/TP2, costos, presupuesto y límite propios');
@@ -49,7 +58,11 @@ export function evaluarEscaner(e={}){
  const ttl=cfg.ttl_seg??60,confirmacion=cfg.confirmacion_seg??3;
  if(!positivo(ttl)||!finito(confirmacion)||confirmacion<0)return salir('ESPERAR','TTL o confirmación no válidos');
  base.expira_ms=t+ttl*1000;
- const confirmada=confirmacion===0||finito(e.confirmacion_desde_ms)&&e.confirmacion_desde_ms<=t&&t-e.confirmacion_desde_ms>=confirmacion*1000||e.vela_confirmada===true&&finito(e.vela_cierre_ms)&&e.vela_cierre_ms<=t;
+ const distancia=cfg.distancia_alerta_ticks??8;
+ if(!finito(distancia)||distancia<0)return salir('ESPERAR','Distancia al nivel no válida');
+ if(Math.abs(datos.precio-nivel)>distancia*spec.tick)return salir('PREPARAR: '+lado,'Falta volver a la tolerancia del nivel',{condicion_pendiente:'RETORNO_AL_NIVEL'});
+ const cierreValido=e.vela_confirmada===true&&finito(e.vela_cierre_ms)&&e.vela_cierre_ms<=t&&t-e.vela_cierre_ms<=(cfg.edad_max_cierre_ms??5000)&&e.vela_cierre_ms>=(e.confirmacion_desde_ms??t-5000);
+ const confirmada=confirmacion===0||finito(e.confirmacion_desde_ms)&&e.confirmacion_desde_ms<=t&&t-e.confirmacion_desde_ms>=confirmacion*1000||cierreValido;
  if(faltantes.length||!confirmada)return salir('PREPARAR: '+lado,faltantes.length?'Falta el gatillo '+faltantes[0].id:'Falta confirmación temporal o cierre de vela',{condicion_pendiente:faltantes[0]?.id||'CONFIRMACION_TEMPORAL'});
  const opcionales=base.detalle.filter(x=>!x.obligatoria);base.grado=opcionales.length&&opcionales.every(x=>x.estado==='CUMPLE')?'A+':opcionales.some(x=>x.estado==='SIN_DATO')?'B':'A';
  return salir('ALERTA: '+lado,'Las condiciones de la lista están confirmadas');

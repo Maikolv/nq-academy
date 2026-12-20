@@ -1,6 +1,7 @@
 import {velasCerradas,tendencia,rsi,rsiSerie,bollinger,adxDmi,stochRsi,divergencia,signo} from './indicadores.mjs';
 // Entrada pública del contrato de listas. El evaluador ponderado inferior queda para compatibilidad del laboratorio.
 export {evaluarEscaner,resolverLado,semaforoLatencia,AVISO_ALERTAS,ESTADOS_ALERTAS} from './motor-alertas.mjs';
+export {crearMotorAlertas,claveAlerta} from './despacho-alertas.mjs';
 export const PESOS=Object.freeze([
   {id:'alineacion_mtf',familia:'sesgo_estructura',peso:15},{id:'ubicacion_niveles',familia:'sesgo_estructura',peso:10},
   {id:'adx_dmi',familia:'tendencia_volatilidad',peso:12},{id:'bollinger',familia:'tendencia_volatilidad',peso:8},
