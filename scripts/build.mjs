@@ -29,6 +29,11 @@ const motorCLC = '// Generado por scripts/build.mjs; editar solo módulos fuente
   return `const ${nombre}=(()=>{${dependencias}\n${cuerpo}\nreturn {${nombres}};})();\n`;
 }).join('\n') + modulosCLC.map(([nombre, , , nombres]) => `export const {${nombres}}=${nombre};`).join('\n') + '\n';
 fs.writeFileSync('extension/clc-motor.mjs', motorCLC);
+// Mismos módulos canónicos, con imports dentro de la raíz aislada de la extensión.
+for(const nombre of ['reglas-alertas','motor-alertas','despacho-alertas','registro-alertas']){
+ const cuerpo=r('scripts/'+nombre+'.mjs').replace(/'\.\/(contratos|clc|riesgo)\.mjs'/g,"'./clc-motor.mjs'").replace(/'\.\.\/bridge\/calendario\.mjs'/g,"'./clc-motor.mjs'");
+ fs.writeFileSync('extension/'+nombre+'.mjs','// Generado por scripts/build.mjs; editar solo scripts/'+nombre+'.mjs.\n'+cuerpo);
+}
 fs.mkdirSync('extension/fonts', { recursive: true });
 for (const f of ['IBMPlexMono-Regular.woff2', 'OFL.txt']) fs.copyFileSync('assets/fonts/' + f, 'extension/fonts/' + f);
 // El panel compartido se añade en su propia tanda. Chrome no puede importar fuera de extension/.

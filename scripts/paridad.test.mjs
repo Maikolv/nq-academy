@@ -17,3 +17,10 @@ test('Build: motor puro de extensión conserva resultados y no importa fuera de 
   assert.doesNotMatch(leer('extension/clc-motor.mjs'),/^import |\.\.\//m);
   for(const f of ['IBMPlexMono-Regular.woff2','OFL.txt'])assert.ok(fs.readFileSync(new URL('../assets/fonts/'+f,import.meta.url)).equals(fs.readFileSync(new URL('../extension/fonts/'+f,import.meta.url))));
 });
+test('Build: reglas, motor, despacho y auditoría canónicos mantienen paridad en extensión',async()=>{
+ for(const n of ['reglas-alertas','motor-alertas','despacho-alertas','registro-alertas']){
+  const fuente=leer('scripts/'+n+'.mjs').replace(/'\.\/(contratos|clc|riesgo)\.mjs'/g,"'./clc-motor.mjs'").replace(/'\.\.\/bridge\/calendario\.mjs'/g,"'./clc-motor.mjs'");
+  assert.equal(leer('extension/'+n+'.mjs'),'// Generado por scripts/build.mjs; editar solo scripts/'+n+'.mjs.\n'+fuente);assert.doesNotMatch(leer('extension/'+n+'.mjs'),/from ['"]\.\.\//);
+ }
+ const web=await import('./motor-alertas.mjs'),ext=await import('../extension/motor-alertas.mjs');assert.deepEqual(ext.evaluarEscaner({}),web.evaluarEscaner({}));assert.equal(typeof(await import('../extension/despacho-alertas.mjs')).crearMotorAlertas,'function');
+});
