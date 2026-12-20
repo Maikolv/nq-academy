@@ -43,7 +43,7 @@ export async function conNavegador(prueba, opciones={}) {
   await enviar('Page.addScriptToEvaluateOnNewDocument',{source:`window.__requestsPuente=0;window.__copiado='';Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.__copiado=s;}}});const realFetch=window.fetch;window.fetch=(u,o)=>{if(String(u).startsWith('http://127.0.0.1:8765/')){window.__requestsPuente++;return Promise.resolve(new Response(JSON.stringify({ahora_ms:Date.now(),feed:{MNQ:{ultimo_tick_ms:Date.now(),latencia_ms:0}},corte_activo:true}),{headers:{'content-type':'application/json'}}));}return realFetch(u,o);};`});
   if(opciones.superficies)await enviar('Page.addScriptToEvaluateOnNewDocument',{source:`window.WebSocket=class{static OPEN=1;static CLOSED=3;constructor(){this.readyState=3;}send(){}close(){this.readyState=3;}};`});
   await enviar('Page.navigate',{url:base+(opciones.ruta||'/herramientas/riesgo.html')});
-  for(let i=0;i<150;i++){if(await evaluar(opciones.ruta?"document.readyState==='complete'&&document.body!==null":"document.getElementById('disp-rsi')!==null && document.getElementById('hora').value!==''"))break;await pausa(50);}
+  for(let i=0;i<150;i++){if(await evaluar(opciones.ruta?"document.readyState==='complete'&&document.body!==null":"document.getElementById('clc-principal')?.classList.contains('clc-panel')===true"))break;await pausa(50);}
   await evaluar('document.fonts.ready.then(()=>true)');
   await prueba({enviar,evaluar,pausa,base,errores});
   await enviar('Browser.close').catch(()=>{});
