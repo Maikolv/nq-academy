@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {postcierre} from '../bridge/postcierre.mjs';
+test('Postcierre: recuperación real sin grabación explica lo que falta; espera datos para 6/8',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-post-')),grabar=path.join(dir,'eventos');fs.mkdirSync(grabar);t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ assert.equal((await postcierre({grabar,ahora:Date.parse('2026-12-21T15:00Z')})).estado,'DIFERIDO');assert.equal(fs.readdirSync(dir).length,1);
+ const r=await postcierre({grabar,ahora:Date.parse('2026-12-21T22:00Z')});assert.deepEqual(r.revisiones,[{dia:'2026-12-21',resultado:'INCOMPLETA'}]);assert.equal(r.fase6.estado,'EN_ESPERA');assert.equal(r.fase8.estado,'EN_ESPERA');assert.match(fs.readFileSync(path.join(dir,'fase5-2026-12-21.txt'),'utf8'),/No existe el archivo.*No se pueden medir duración ni cortes/s);
+});
+test('Postcierre: tarea oculta independiente, prioridad normal y sin arranque del puente',()=>{const s=fs.readFileSync(new URL('../bridge/instalar-postcierre.ps1',import.meta.url),'utf8');assert.match(s,/--headless/);assert.match(s,/Priority=4/);assert.match(s,/-At '15:05'/);assert.match(s,/-AtLogOn/);assert.doesNotMatch(s,/Start-ScheduledTask|Stop-ScheduledTask|Restart|ShowBalloonTip|MessageBox/);});
