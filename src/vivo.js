@@ -1,5 +1,5 @@
 /* ============ PANEL EN VIVO (F10): dónde está el precio, qué contexto hay y qué flujo se ve en el nivel ============
-   Solo describe y hace cuentas con los números del usuario. No avisa de entradas ni elige dirección, stop u objetivo. */
+   Describe el flujo; el panel compartido emite alertas deterministas de las listas del usuario, solo lectura y sin ejecutar órdenes. */
 
 // Velas de la sesión regular en curso; antes de las 9:30 (o con menos de cinco velas) usa las horas que haya.
 function vivoBars(bars) {

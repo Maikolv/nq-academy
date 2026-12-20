@@ -3516,7 +3516,7 @@ function autoInject() {
 }
 
 /* ---- Escáner de tus reglas: revisa las condiciones que tú escribes con los datos del puente local.
-   Solo lee y cuenta. No decide entradas ni salidas y no contiene código de órdenes ni de cuenta.
+   Contrato vigente: alertas algorítmicas de las listas del usuario; solo lectura, sin ejecutar órdenes.
    El mismo archivo lo usan la página (#sim) y la extensión de Chrome (extension/), que lo copia al compilar. ---- */
 const REG_MED = { precio: "Precio", vwap: "Precio − VWAP (puntos)", cvd: "CVD desde que conectaste", delta: "Delta del minuto", libro: "Desequilibrio del libro (%)", rvol: "Volumen relativo (minuto ÷ media de 20)", retC: "Retiradas en compra, último minuto (contratos)", retV: "Retiradas en venta, último minuto (contratos)", ice: "Posibles icebergs en 5 minutos", dMin: "Precio − mínimo de la sesión (puntos)", dMax: "Máximo de la sesión − precio (puntos)" };
 const regEsc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -3527,7 +3527,7 @@ const regCmp = (op, x, v) => op === ">" ? x > v : op === ">=" ? x >= v : op === 
 // La plantilla vieja «icebergs > 4» se convierte sola en «icebergs ≥ 5», que es lo que quería decir.
 function regNorm(list) {
   return (Array.isArray(list) ? list : []).filter(r => r && REG_MED[r.m] && typeof REG_OPS[r.op] === "string" && r.v !== "" && r.v != null && Number.isFinite(+r.v)).slice(0, 30)
-    .map(r => ({ id: String(r.id || ""), lista: String(r.lista || "Mi lista").trim().slice(0, 30) || "Mi lista", nombre: String(r.nombre || "").trim().slice(0, 60), m: r.m, ...(r.id === "pl0" && r.op === ">" && +r.v === 4 ? { op: ">=", v: 5 } : { op: r.op, v: +r.v }) }));
+    .map(r => ({ id: String(r.id || ""), lista: String(r.lista || "Mi lista").trim().slice(0, 30) || "Mi lista", nombre: String(r.nombre || "").trim().slice(0, 60), m: r.m, ...(r.gatillo===true?{gatillo:true}:{}), ...(r.obligatoria===false?{obligatoria:false}:{}), ...(r.id === "pl0" && r.op === ">" && +r.v === 4 ? { op: ">=", v: 5 } : { op: r.op, v: +r.v }) }));
 }
 // Cada regla: cumple (true), no cumple (false) o sin dato (null). Cada lista: cuántas se cumplen de cuántas.
 function regEval(list, med, cfg) {
@@ -3558,6 +3558,7 @@ const REG_PLANTILLAS_CFG = { "Reversión en mínimo": { sl: 15, tp: 40, dir: 1 }
 const regConPlantillas = list => { const cur = regNorm(list), hay = new Set(cur.map(r => r.lista)); return regNorm([...cur, ...REG_PLANTILLAS.filter(r => !hay.has(r.lista))]); };
 const regCfgPlantillas = cfg => ({ ...REG_PLANTILLAS_CFG, ...(cfg || {}) });
 // SL y TP de una lista, en puntos, y hacia dónde está el objetivo (1 arriba, −1 abajo). Lo que falte o no sea un número positivo vale 25.
+const regObjetivo = (cfg,lista) => ['arriba','abajo'].includes(cfg?.[lista]?.objetivo)?cfg[lista].objetivo:null;
 const regCfg = (cfg, lista) => { const c = (cfg && cfg[lista]) || {}, n = x => (Number.isFinite(+x) && +x > 0 ? +x : REG_PTS); return { sl: n(c.sl), tp: n(c.tp), dir: +c.dir === -1 ? -1 : 1 }; };
 const REG_BE_MODOS = ['SIN_BE','1R_NETO','TP1_TOCA','QUIEBRE_ESTRUCTURAL_VELA_CERRADA'];
 const regBeModo = (cfg, lista) => REG_BE_MODOS.includes(cfg?.[lista]?.be_modo) ? cfg[lista].be_modo : 'SIN_BE';
@@ -3634,11 +3635,11 @@ function regResultHtml(res, G) {
     return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${(() => { const c = regCfg(res.cfg, n), p = res.med ? res.med.precio : NaN, nv = regNiveles(p, c), campo = "display:flex;flex-direction:column;font-size:11px;flex:1 1 70px;min-width:0";
       const a = G && G.ab[n], av = (e, s, t, mas) => `<p class="reg-aviso" role="alert" style="margin:4px 0;padding:6px 8px;border:1px solid #ff9e1b;color:#ff9e1b;overflow-wrap:anywhere"><b>${regEsc(n)}</b> · entrada ${regNum(e)} · SL ${regNum(s)} · TP ${regNum(t)}${mas}</p>`;
       return (G ? (a && (!a.fin || G.t - a.tFin < 60000) ? av(a.entrada, a.sl, a.tp, a.fin ? ` · <b>Tocó ${a.fin}: ${regPts(a.pts)} pts</b>` : ` · <b>En curso: ${regPts(a.pts)} pts desde entrada</b>`) : "") : l.si === l.total && Number.isFinite(p) ? av(p, nv.sl, nv.tp, "") : "") +
-      `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="dir" data-lista="${regEsc(n)}"><option value="1"${c.dir === 1 ? " selected" : ""}>arriba</option><option value="-1"${c.dir === -1 ? " selected" : ""}>abajo</option></select></label><label style="${campo}">BE (hipótesis)<select style="width:100%;max-width:100%" data-reg-be data-lista="${regEsc(n)}">${REG_BE_MODOS.map(m=>`<option${regBeModo(res.cfg,n)===m?" selected":""}>${m}</option>`).join("")}</select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
+      `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="objetivo" data-lista="${regEsc(n)}"><option value=""${!regObjetivo(res.cfg,n)?" selected":""}>Elige objetivo</option><option value="arriba"${regObjetivo(res.cfg,n)==="arriba"?" selected":""}>arriba</option><option value="abajo"${regObjetivo(res.cfg,n)==="abajo"?" selected":""}>abajo</option></select></label><label style="${campo}">BE (hipótesis)<select style="width:100%;max-width:100%" data-reg-be data-lista="${regEsc(n)}">${REG_BE_MODOS.map(m=>`<option${regBeModo(res.cfg,n)===m?" selected":""}>${m}</option>`).join("")}</select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
       `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${regOp(r.op)} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
 }
 function regFormHtml() {
-  return `<form class="reg-form" data-reg-form><label>Lista<input name="lista" maxlength="30" placeholder="Mi lista"></label><label>Nombre (opcional)<input name="nombre" maxlength="60"></label>
+  return `<form class="reg-form" data-reg-form><label>Lista<input name="lista" maxlength="30" placeholder="Mi lista"></label><label>Nombre (opcional)<input name="nombre" maxlength="60"></label><label>Objetivo de la lista<select name="objetivo" required><option value="">Elige arriba/abajo</option><option value="arriba">arriba</option><option value="abajo">abajo</option></select></label><label>Es el gatillo<input name="gatillo" type="checkbox"></label><label>Condición opcional<input name="opcional" type="checkbox"></label>
    <label>Medida<select name="m">${Object.entries(REG_MED).map(([k, t]) => `<option value="${k}">${regEsc(t)}</option>`).join("")}</select></label>
    <label>Comparación<select name="op">${Object.entries(REG_OPS).map(([k, t]) => `<option value="${regEsc(k)}">${t}</option>`).join("")}</select></label><label>Valor<input name="v" inputmode="decimal" required></label>
    <button type="submit" class="btn">Añadir regla</button> <button type="button" class="btn" data-reg-plantillas>Cargar 3 plantillas de ejemplo</button><p class="reg-estado" role="status"></p></form>`;
@@ -3647,14 +3648,15 @@ function regFormHtml() {
 // Cada cambio en una lista (reglas, SL, TP u objetivo) le pone un sello de hora: con él se decide qué copia gana al sincronizar.
 function regWire(root, get, set, pintar, getCfg = () => ({}), setCfg = () => {}) {
   const sello = (...ls) => { const c = { ...getCfg() }; for (const l of ls) c[l] = { ...(c[l] || {}), ...regCfg(c, l), t: Date.now() }; setCfg(c); };
-  root.addEventListener("change", e => { const b = e.target.closest('[data-reg-be]'); if(b){if(!REG_BE_MODOS.includes(b.value))return;const cfg={...getCfg()},l=b.dataset.lista;cfg[l]={...cfg[l],...regCfg(cfg,l),be_modo:b.value,t:Date.now()};setCfg(cfg);b.blur();pintar();return;} const i = e.target.closest("[data-reg-cfg]"); if (!i) return; const cfg = { ...getCfg() }, l = i.dataset.lista, c = regCfg(cfg, l); c[i.dataset.regCfg] = +String(i.value).replace(/,/g, ""); cfg[l] = { ...cfg[l], ...regCfg({ x: c }, "x"), t: Date.now() }; setCfg(cfg); i.blur(); pintar(); });
+  root.addEventListener("change", e => { const b = e.target.closest('[data-reg-be]'); if(b){if(!REG_BE_MODOS.includes(b.value))return;const cfg={...getCfg()},l=b.dataset.lista;cfg[l]={...cfg[l],...regCfg(cfg,l),be_modo:b.value,t:Date.now()};setCfg(cfg);b.blur();pintar();return;} const i = e.target.closest("[data-reg-cfg]"); if (!i) return; const cfg = { ...getCfg() }, l = i.dataset.lista, c = regCfg(cfg, l); if(i.dataset.regCfg==="objetivo"){if(!["arriba","abajo"].includes(i.value))return;cfg[l]={...cfg[l],...c,objetivo:i.value,dir:i.value==="arriba"?1:-1,t:Date.now()};}else{c[i.dataset.regCfg]=+String(i.value).replace(/,/g,"");cfg[l]={...cfg[l],...regCfg({x:c},"x"),t:Date.now()};} setCfg(cfg); i.blur(); pintar(); });
   root.addEventListener("submit", e => { const f = e.target.closest("[data-reg-form]"); if (!f) return; e.preventDefault();
-    const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lista: f.elements.lista.value, nombre: f.elements.nombre.value, m: f.elements.m.value, op: f.elements.op.value, v: String(f.elements.v.value).replace(/,/g, "") };
+    const r = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), lista: f.elements.lista.value, nombre: f.elements.nombre.value, m: f.elements.m.value, op: f.elements.op.value, v: String(f.elements.v.value).replace(/,/g, ""),...(f.elements.gatillo?.checked?{gatillo:true}:{}),...(f.elements.opcional?.checked?{obligatoria:false}:{}) };
+    const lista=String(r.lista||"Mi lista").trim().slice(0,30)||"Mi lista",objetivo=f.elements.objetivo?.value||regObjetivo(getCfg(),lista);if(!["arriba","abajo"].includes(objetivo)){f.querySelector(".reg-estado").textContent="Elige objetivo arriba/abajo antes de guardar la lista.";return;}
     const next = regNorm([...get(), r]), ok = next.some(x => x.id === r.id);
     f.querySelector(".reg-estado").textContent = ok ? "Regla guardada." : get().length >= 30 ? "Máximo 30 reglas." : "Escribe un valor numérico.";
-    if (ok) { set(next); sello(next.find(x => x.id === r.id).lista); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
+    if (ok) { const c={...getCfg()};c[lista]={...c[lista],objetivo,dir:objetivo==="arriba"?1:-1,t:Date.now()};setCfg(c);set(next); sello(next.find(x => x.id === r.id).lista); f.elements.v.value = ""; f.elements.nombre.value = ""; pintar(); } });
   root.addEventListener("click", e => { if (e.target.closest("[data-reg-plantillas]")) { const antes = new Set(regNorm(get()).map(r => r.lista)); set(regConPlantillas(get())); setCfg(regCfgPlantillas(getCfg())); sello(...Object.keys(REG_PLANTILLAS_CFG).filter(n => !antes.has(n))); return pintar(); }
-    const rs = e.target.closest("[data-reg-reset]"); if (rs) { const cfg = { ...getCfg() }, l = rs.dataset.regReset; cfg[l] = { sl: REG_PTS, tp: REG_PTS, dir: regCfg(cfg, l).dir, t: Date.now() }; setCfg(cfg); return pintar(); } const btn = e.target.closest("[data-reg-del]"); if (!btn) return; const todas = regNorm(get()), ida = todas.find(r => r.id === btn.dataset.regDel); set(todas.filter(r => r !== ida)); if (ida) sello(ida.lista); pintar(); });
+    const rs = e.target.closest("[data-reg-reset]"); if (rs) { const cfg = { ...getCfg() }, l = rs.dataset.regReset; cfg[l] = { ...cfg[l],sl: REG_PTS, tp: REG_PTS, dir: regCfg(cfg, l).dir, t: Date.now() }; setCfg(cfg); return pintar(); } const btn = e.target.closest("[data-reg-del]"); if (!btn) return; const todas = regNorm(get()), ida = todas.find(r => r.id === btn.dataset.regDel); set(todas.filter(r => r !== ida)); if (ida) sello(ida.lista); pintar(); });
 }
 
 /* ---- Profundidad (Level 2): retiradas de liquidez («liquidez falsa»), posibles icebergs y operaciones grandes,
@@ -4598,7 +4600,7 @@ function monitorInject() {
 new MutationObserver(monitorInject).observe(document.getElementById("app"), { childList: true });
 
 /* ============ PANEL EN VIVO (F10): dónde está el precio, qué contexto hay y qué flujo se ve en el nivel ============
-   Solo describe y hace cuentas con los números del usuario. No avisa de entradas ni elige dirección, stop u objetivo. */
+   Describe el flujo; el panel compartido emite alertas deterministas de las listas del usuario, solo lectura y sin ejecutar órdenes. */
 
 // Velas de la sesión regular en curso; antes de las 9:30 (o con menos de cinco velas) usa las horas que haya.
 function vivoBars(bars) {
