@@ -61,14 +61,14 @@ export function flowPieces(start, end, hours = '09:30-16:00') {
     return out; });
 }
 // Une los trozos descargados de un día en flujo-AAAA-MM-DD.json. Si hay varios tipos, manda el más completo: mbo, luego mbp-10, luego trades.
-export async function buildFlow(dir, day) {
+export async function buildFlow(dir, day, simbolo = 'NQ.v.0') {
   const m = {}, open = Date.parse(sessionsBetween(day, day)[0].start + 'Z');
   for (const type of FLOW_TYPES) {
     const files = fs.readdirSync(dir).map(f => ({ f, x: new RegExp(`^${day}_(\\d{4})-(\\d{4})\\.${type}\\.csv\\.zst$`).exec(f) })).filter(q => q.x).sort((p, q) => (p.f < q.f ? -1 : 1)); if (!files.length) continue;
     const r = flowReader(type); let last = ''; for (const { f, x } of files) { r.start(open, last === x[1]); last = x[2]; await readRaw(path.join(dir, f), r); }
     Object.assign(m, r.end());
   }
-  fs.writeFileSync(path.join(dir, `flujo-${day}.json`), JSON.stringify({ source: 'Databento · GLBX.MDP3 · NQ.v.0 · uso personal', date: day, m })); return Object.keys(m).length;
+  fs.writeFileSync(path.join(dir, `flujo-${day}.json`), JSON.stringify({ source: `Databento · GLBX.MDP3 · ${simbolo} · uso personal`, date: day, m })); return Object.keys(m).length;
 }
 
 // Pide la clave sin mostrarla en pantalla: así no queda en capturas ni en el historial de la terminal.
@@ -84,9 +84,10 @@ async function askKeyboard(text) {
   try { return await rl.question(text); } finally { rl.close(); }
 }
 
-export async function run(argv, { request = fetch, ask = askKeyboard, key: getKey = askKey, env = process.env, now = Date.now(), log = console.log, ledger = LEDGER, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+export async function run(argv, { cotizacion = () => {}, etiqueta = null, request = fetch, ask = askKeyboard, key: getKey = askKey, env = process.env, now = Date.now(), log = console.log, ledger = LEDGER, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   const args = [...argv], flag = n => { const i = args.indexOf(n); return i < 0 ? '' : args.splice(i, 2)[1] || '?'; };
-  const type = flag('--tipo'), hours = flag('--horas'), [start, end, out] = args;
+  const type = flag('--tipo'), hours = flag('--horas'), simbolo = flag('--simbolo') || 'NQ.v.0', [start, end, out] = args;
+  if (!['NQ.v.0','MNQ.c.0'].includes(simbolo) || (simbolo !== 'NQ.v.0' && !type)) throw Error('Símbolo no admitido para este esquema.');
   if ((type && !FLOW_TYPES.includes(type)) || (hours && !type)) throw new Error('Uso: --tipo trades, mbp-10 o mbo, con --horas 09:30-10:30 si quieres solo una franja.');
   if (args.length < 2 || args.length > 3 || !isDay(start) || !isDay(end) || start > end) throw new Error('Uso: node bridge/databento.mjs AAAA-MM-DD AAAA-MM-DD [archivo.json]');
   if (end >= ny(now).day) throw new Error('La última fecha debe ser anterior a hoy: el día en curso necesita un plan con datos en vivo.');
@@ -100,7 +101,7 @@ export async function run(argv, { request = fetch, ask = askKeyboard, key: getKe
     fs.accessSync(type ? file : path.dirname(file), fs.constants.W_OK);
   }
   // NQ.v.0: el contrato con más volumen de cada día, con sus precios originales (sin ajustar el cambio de contrato).
-  const query = { dataset: 'GLBX.MDP3', symbols: 'NQ.v.0', stype_in: 'continuous', schema: type || 'ohlcv-1m' };
+  const query = { dataset: 'GLBX.MDP3', symbols: simbolo, stype_in: 'continuous', schema: type || 'ohlcv-1m' };
   const bought = fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')) : [], spent = bought.reduce((a, b) => a + b.usd, 0);
   if (!Number.isFinite(spent)) throw new Error(`No puedo leer lo ya gastado en ${ledger}. No se compró nada.`);
   const key = env.DATABENTO_API_KEY || await getKey(); if (!key) throw new Error('Falta la clave de Databento. Mira docs/PUENTE_LOCAL.md.');
@@ -116,11 +117,12 @@ export async function run(argv, { request = fetch, ask = askKeyboard, key: getKe
     if (c > 0) { cost += c; days.push(day); }
   }
   const price = (Math.ceil(cost * 100) / 100).toFixed(2);
-  const what = type ? `NQ, ${type}, de ${hours || '09:30-16:00'}, del ${start} al ${end} (${days.length} trozos de media hora por pagar)` : `NQ, velas de 1 minuto, de 9:30 a 16:00, del ${start} al ${end} (${days.length} días)`;
+  const what = type ? `${simbolo}, ${type}, de ${hours || '09:30-16:00'}, del ${start} al ${end} (${days.length} trozos de media hora por pagar)` : `NQ, velas de 1 minuto, de 9:30 a 16:00, del ${start} al ${end} (${days.length} días)`;
+  cotizacion({usd:+price,esquema:type||'ohlcv-1m',simbolo});
   log(`${what}: ${price} USD, costo estimado por Databento. Sale de tu crédito o de tu tarjeta.\nComprado antes con este programa: ${spent.toFixed(2)} de ${TOPE} USD.`);
   if (!file) { log('Solo era una consulta: no se compró nada.'); return 'consulta'; }
 
-  const build = async () => { for (const day of new Set(pieces.filter(p => fs.existsSync(rawOf(p))).map(p => p.day))) log(`${day}: ${await buildFlow(file, day)} minutos con flujo real en flujo-${day}.json`); };
+  const build = async () => { for (const day of new Set(pieces.filter(p => fs.existsSync(rawOf(p))).map(p => p.day))) log(`${day}: ${await buildFlow(file, day, simbolo)} minutos con flujo real en flujo-${day}.json`); };
   if (type && !days.length && pieces.some(p => fs.existsSync(rawOf(p)))) { await build(); log('Ya tenías todo descargado: no se compró nada.'); return 'reutilizado'; }
   if (!days.length) throw new Error('No hay datos en esas fechas. No se compró nada.');
   if (spent + +price > TOPE) throw new Error(`Pasaría el tope de ${TOPE} USD. No se compró nada.`);
@@ -128,7 +130,7 @@ export async function run(argv, { request = fetch, ask = askKeyboard, key: getKe
   if (typed === null) throw new Error('La autorización solo se acepta escrita en un teclado. No se compró nada.');
   if (typed.trim() !== `AUTORIZO ${price}`) { log('Sin autorización: no se compró nada.'); return 'rechazado'; }
 
-  fs.writeFileSync(ledger, JSON.stringify([...bought, { date: new Date(now).toISOString(), from: start, to: end, usd: +price }], null, 1)); // se anota antes de pedir: si algo falla, cuenta de más y no de menos
+  fs.writeFileSync(ledger, JSON.stringify([...bought, { date: new Date(now).toISOString(), from: start, to: end, usd: +price, simbolo, esquema:type||'ohlcv-1m', ...(etiqueta?{etiqueta}:{}) }], null, 1)); // se anota antes de pedir: si algo falla, cuenta de más y no de menos
   if (type) {
     for (const p of days) {
       const to = rawOf(p), part = to + '.parte';
