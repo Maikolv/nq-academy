@@ -95,11 +95,11 @@ export function horaNY(hhmm, ref) {
   return guess + (guess - ny);
 }
 // Archivo de la página que corresponde a una ruta pedida, o null si la ruta intenta salir de la carpeta o no es de la página.
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.m4a': 'audio/mp4' };
 export function staticFile(url) {
   let p; try { p = decodeURIComponent(String(url).split('?')[0]); } catch { return null; }
   if (p === '/') p = '/index.html';
-  const publica = /^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p);
+  const publica = /^\/(index\.html|manifest\.webmanifest|(data|assets)\/[\w.-]+)$/.test(p) || /^\/audio\/[a-z0-9-]+\.m4a$/.test(p);
   const herramienta = /^\/herramientas\/riesgo\.(html|css|js)$/.test(p) || /^\/scripts\/(confluencia|indicadores|riesgo|clc|alertas|contratos|panel-clc)\.mjs$/.test(p) || p === '/bridge/calendario.mjs' || p === '/assets/fonts/IBMPlexMono-Regular.woff2';
   if ((!publica && !herramienta) || p.includes('..') || !TYPES[path.extname(p)]) return null;
   return { file: path.join(ROOT, p), type: TYPES[path.extname(p)] };
@@ -203,6 +203,10 @@ function main() {
       req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
       req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
     const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (mine && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) { res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); return res.end(mine); }
+    if(sf?.type==='audio/mp4')return fs.stat(sf.file,(err,stat)=>{if(err||!stat.isFile()){res.writeHead(404);return res.end();}const rango=req.headers.range,m=rango&&/^bytes=(\d*)-(\d*)$/.exec(rango);let desde=0,hasta=stat.size-1;
+      if(rango){if(!m||!m[1]&&!m[2]){res.writeHead(416,{'content-range':`bytes */${stat.size}`});return res.end();}desde=m[1]?+m[1]:Math.max(0,stat.size- +m[2]);hasta=m[1]&&m[2]?Math.min(+m[2],hasta):hasta;if(desde>hasta||desde>=stat.size){res.writeHead(416,{'content-range':`bytes */${stat.size}`});return res.end();}}
+      res.writeHead(rango?206:200,{'content-type':sf.type,'accept-ranges':'bytes','content-length':hasta-desde+1,...(rango?{'content-range':`bytes ${desde}-${hasta}/${stat.size}`}:{})});const flujo=fs.createReadStream(sf.file,{start:desde,end:hasta});flujo.on('error',()=>res.destroy());res.on('close',()=>flujo.destroy());flujo.pipe(res);
+    });
     if (sf && !demo && FRESH.includes(path.relative(path.join(ROOT, 'data'), sf.file))) return pages(path.basename(sf.file)).then(b => { try { const d = b || fs.readFileSync(sf.file); res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(d); } catch { res.writeHead(404); res.end(); } });
     if (sf) return fs.readFile(sf.file, (err, data) => { if (err) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); res.end(data); });
     if (req.url !== '/estado') { res.writeHead(404); return res.end(); }

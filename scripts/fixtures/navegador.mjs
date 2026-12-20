@@ -23,10 +23,10 @@ async function cerrarProcesosPerfil(dir) {
 }
 export async function conNavegador(prueba, opciones={}) {
  const root=fileURLToPath(new URL('../../',import.meta.url)),dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-browser-'));
- const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
+ const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon','.m4a':'audio/mp4'};
  const servidor=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),ruta=u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname),f=path.resolve(root,'.'+ruta);
   if(opciones.superficies&&ruta==='/data/replay.json'){res.writeHead(200,{'content-type':'application/json'});return res.end('{"sessions":[],"sessionsES":[]}');} // nunca usa replay local ignorado ni CME
-  const permitido=['herramientas','scripts','bridge','assets',...(opciones.superficies?['extension','data']:[])].some(d=>f.startsWith(path.join(root,d)+path.sep))||(opciones.superficies&&['/index.html','/manifest.webmanifest','/sw.js'].includes(ruta));
+  const permitido=['herramientas','scripts','bridge','assets',...(opciones.superficies?['extension','data','audio']:[])].some(d=>f.startsWith(path.join(root,d)+path.sep))||(opciones.superficies&&['/index.html','/manifest.webmanifest','/sw.js'].includes(ruta));
   if(!f.startsWith(path.resolve(root)+path.sep)||!permitido){res.writeHead(403);return res.end();}fs.readFile(f,(e,b)=>{res.writeHead(e?404:200,{'content-type':tipos[path.extname(f)]||'text/plain'});res.end(e?'No existe':b);});});
  await new Promise(r=>servidor.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${servidor.address().port}`;
  const hijo=spawn(navegador,['--headless=new','--disable-gpu','--disable-background-networking','--disable-component-update','--disable-sync','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore',windowsHide:true});

@@ -1,4 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import {fileURLToPath} from 'node:url';
+import {staticFile} from '../bridge/puente.mjs';
+test('Podcasts locales: MIME de audio permitido y rutas ajenas rechazadas',()=>{assert.equal(staticFile('/audio/piso-0.m4a').type,'audio/mp4');for(const p of ['/audio/../datos-locales/claves.m4a','/audio/clave.key','/audio/sub/archivo.m4a','/audio/%2e%2e/archivo.m4a'])assert.equal(staticFile(p),null,p);});
 test('Podcasts: inventario de audio y siete reproductores coinciden en ambos sentidos',()=>{
  const raiz=fileURLToPath(new URL('../',import.meta.url)),src=fs.readFileSync(path.join(raiz,'src/engine.js'),'utf8');
  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>''};
