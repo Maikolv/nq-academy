@@ -31,9 +31,22 @@ Revisión integrada el 18-dic: los cambios pendientes de `/estado` y sonido ya s
 - origin/main cbd1360 integrado en fe25685 sin revertir sus seis fuentes; reconstrucción be63ef8 enviada a main. [Pages desplegado](https://github.com/Maikolv/nq-academy/actions/runs/50553230907); HTTP público 200 con enlace herramientas/riesgo.html y campo «Enlace a tu cuaderno».
 - [Pruebas 50553233682](https://github.com/Maikolv/nq-academy/actions/runs/50553233682): Linux correcto, Windows falló en «Auto laboratorio: revisión y proceso hijo reales sobre tres sesiones sintéticas en tmp». La protección confundía unidades distintas; no se escribieron datos CME en el repo. CI-WIN se corrige reconociendo rutas relativas a un padre y rutas absolutas entre unidades; pruebas portables C:↔D:, hijos, raíz y nombres que empiezan por dos puntos. Se conserva la prohibición de guardar dentro del repo. La continuación de podcasts/sexta fuente exige validar esta corrección primero.
 
-## Continuación tras corregir CI-WIN
+## Histórico: continuación tras corregir CI-WIN (superado por cierre actual)
 
 - c753a76: build + 247/247 locales; Pruebas Windows/Linux 50553742781 y Pages 50553741619 correctos. Se continuó después de ese resultado.
 - No existe audio/ ni hay archivos de podcast para publicar: Biblioteca muestra «Podcasts aún no cargados». No se generó audio ni se descargaron archivos; reproducción real y duración del podcast de NotebookLM siguen sin comprobar. No hubo archivos mayores de 25 MB que subir.
 - Generador ampliado a seis fuentes: unidad-5-recursos.md reproduce el glosario completo y texto público de TP/SL, Biblioteca y simulador, con puntos clave, reglas, cifras y autoevaluación. Las cinco unidades y 51 lecciones previas no cambian. La nueva fuente se enlaza en Biblioteca; no se accedió al cuaderno privado ni se copió su URL. Su carga en NotebookLM sigue pendiente del usuario.
 - Puente sin reinicios durante esta continuación; no se operó Quantower ni Tradesea. Las comprobaciones reales de sesión/corte/suspensión indicadas arriba siguen pendientes.
+
+## Cierre actual · 19-dic-2026
+
+- Siete podcasts reales publicados desde audio/ (8f724bd/52b694e), 95.509.676 bytes en total, ninguno >25MB, originales conservados. Correspondencia disco/lista y metadatos probados; no se escuchó su contenido. Seis fuentes NotebookLM;21 recursos en el cuaderno según el usuario, cuenta no verificada.
+- 7d812c7: 52 mediciones de superficies/anchuras, cuatro contratos separados y siete audios sin errores/desbordes; aislamiento no certifica extensión instalada/perfil real. Negro/ámbar/IBM locales conservados.
+- 2472b42: guía local y verificar-sl.mjs, un load_progress, código oculto no persistido, solo lectura. SL real y número de escrituras de su UI pendientes del aviso del usuario.
+- b1ce446: listo.mjs y E2E sintético completo puerto0/temporales; LISTO en equipo real. 2dd1548: calendario oficial2027, 261 laborables cubiertos y nueve fechas resueltas. Archivo de respuesta CME solo en datos-locales.
+- dae60f6/12429eb: diagnóstico neutral en panel compartido y herramienta, sin puntuación/alertas direccionales; experimentos MTF solo laboratorio. 0ab4df8: fase7 COT+macro, controles/niveles gamma operativos retirados, lecciones intactas.
+- c4f94be: propuesta fase6 automática, conteos por hora y muestra30min; recuento manual queda PENDIENTE, nunca se fabrica. Sin L2 suficiente no se declara calibración. Tarea Postcierre independiente15:05/logon, oculta, prioridad4, resultado0; espera datos, no reinicia puente. Fase8 conserva guardas3días+30operaciones+TP/SL propios. Snapshot real aún debe confirmarlo el usuario en Guardar diario local.
+- 85daef9: Databento limitado al22-dic15:10, MNQ.c.0 sesión21-dic14:30–21UTC trades+mbp10, <=10USD TOTAL de crédito real confirmado. Automatización activa, id24e5dd38-c25f-40cb-8646-77f8d93f8d43. Si el portal/clave/saldo no están disponibles se detiene sin compra. MBO no autorizado ni validado; esa parte de fase3 no se puede dar por concluida con MBP10. Sin compra/cotización real hoy.
+- Build +263/263 locales sin omisiones. No se reinició puente: inicio real19-dic17:20:08. Ruta audio nueva en disco pendiente de próximo arranque natural del puente; no afecta grabación actual.
+
+Permanecen sin comprobar en real: sesión completa de mercado, corte audible/visible, recuperación tras suspensión real, extensión instalada, sincronización SL real y saldo Databento del22. Ningún ensayo sintético los sustituye.

@@ -1,3 +1,5 @@
+> Estado vigente · 19-dic-2026: página, herramienta y extensión presentan solo diagnóstico neutral de las reglas del usuario, sin puntuación ni alertas direccionales. El evaluador MTF ponderado descrito abajo queda como experimento del laboratorio local; no se expone en la herramienta pública. Gamma operativo fuera; fase7 cerrada con COT+macro. Fase6 sin aplicar hasta SÍ.
+
 # Motor de confluencia MTF, riesgo MNQ/NQ y laboratorio offline
 
 Versión 1 · 19-dic-2026 · **analizador de escenarios y riesgo, solo lectura**.
