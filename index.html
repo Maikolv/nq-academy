@@ -4995,7 +4995,19 @@ function nav() {
 }
 const view = () => (VIEWS.find(v => "#" + v[0] === location.hash) || VIEWS[0])[0];
 const go = id => { if (location.hash === "#" + id) render(); else location.hash = id; };
-function render() { $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca"].includes(view())); nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario, sim })[view()](); window.scrollTo(0, 0); }
+function prepararContenedorVista() {
+  const actual = $("#app"), biblioteca = view() === "biblioteca";
+  if ((actual.dataset.biblioteca === "1") === biblioteca) return;
+  let siguiente = $(biblioteca ? "#biblioteca-conservada" : "#otras-vistas");
+  if (!siguiente) { siguiente = document.createElement("main"); siguiente.className = "wrap"; actual.after(siguiente); }
+  // Biblioteca permanece conectada; las demás vistas se limpian como antes.
+  if (actual.dataset.biblioteca !== "1") actual.replaceChildren();
+  actual.id = actual.dataset.biblioteca === "1" ? "biblioteca-conservada" : "otras-vistas";
+  actual.hidden = true;
+  siguiente.id = "app"; siguiente.hidden = false;
+  siguiente.dataset.biblioteca = biblioteca ? "1" : "0";
+}
+function render() { prepararContenedorVista(); $("#app").classList.toggle("cols", !cur.quiz && ["inicio", "tpsl", "directo", "diario", "biblioteca"].includes(view())); nav(); ({ hoy, inicio, lecciones, examen, tpsl, directo, biblioteca, glosario, panel, diario, sim })[view()](); window.scrollTo(0, 0); }
 
 function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);

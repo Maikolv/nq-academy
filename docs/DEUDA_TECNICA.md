@@ -57,3 +57,9 @@ Permanecen sin comprobar en real: sesión completa de mercado, corte audible/vis
 - Prueba de regresión en Chrome real, perfil temporal y service worker activo: carga nueva de Biblioteca con market/feed/academy retenidos, clic en Play nativo, avance de `currentTime` antes de liberar datos, identidad del audio y reproducción conservadas tras `render()` y `biblioteca()` forzados y tras liberar datos; cero eventos pause. Chrome de prueba silenciado, sin usar el perfil del usuario. Antes del arreglo la prueba reprodujo la falta de src y, después de corregir src, el reemplazo del audio al redibujar.
 - Verificador de superficies adaptado al src directo; inventario de siete archivos/reproductores conservado. En el párrafo de niveles únicamente se añade el punto después de «guardada».
 - Sin cambios en sw.js, puente, Quantower, Tradesea, órdenes, lecciones o umbrales. Comprobación MNQ programada aparte para el lunes21 a08:20 México, solo lectura y aviso de fallo antes08:30; requiere equipo/Codex disponibles.
+
+## Continuidad del podcast entre vistas · 19-dic-2026
+
+- La prueba de Chrome confirmó que salir de Biblioteca a Inicio todavía cortaba el audio en 2f3e434. Corregido conservando el contenedor de Biblioteca conectado y oculto cuando se muestra otra vista; al volver se reutilizan los mismos reproductores y posición. El resto de las vistas mantiene su limpieza habitual y el contenedor visible conserva `id="app"` y sus estilos.
+- Regresión con service worker activo y clic en Play nativo: ida/vuelta desde Biblioteca a Inicio, Glosario y Diario, avance continuo de `currentTime`, identidad del audio, siete reproductores sin duplicados y cero eventos pause. La comprobación de primer Play y redibujados de Biblioteca se conserva. No se guarda/restaura la reproducción ni se vuelve a llamar a play para disimular un corte.
+- Sin cambios en puente, tarea de Windows, Quantower, Tradesea ni órdenes.

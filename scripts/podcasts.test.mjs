@@ -12,7 +12,7 @@ test('Podcasts: inventario de audio y siete reproductores coinciden en ambos sen
  const html=nblmHtml([]);assert.equal((html.match(/<audio controls preload="none"/g)||[]).length,7);assert.equal((html.match(/<audio\b[^>]*\bsrc="audio\//g)||[]).length,7);assert.doesNotMatch(html,/<source\b|Podcasts aún no cargados/);
  for(const p of PODCASTS){assert.match(p[0],/^[a-z0-9-]+\.m4a$/);assert.ok(html.includes('src="audio/'+p[0]+'"'));assert.ok(html.includes(esc(p[1])));const stat=fs.statSync(path.join(raiz,'audio',p[0]));assert.ok(stat.size>0);assert.ok(stat.size<=25*1000000,'avisar antes de publicar archivos mayores de 25 MB');}
 });
-test('Podcasts Chrome: primer Play con SW activo antes de datos y audio intacto tras render', {skip:!navegador||typeof WebSocket==='undefined',timeout:60000},async()=>{
+test('Podcasts Chrome: primer Play con SW activo, render y salir/volver sin cortar audio', {skip:!navegador||typeof WebSocket==='undefined',timeout:60000},async()=>{
  let retener=false;const pendientes=[];
  const interceptar=(req,res)=>{
   const m=/\/data\/(market|feed|academy)\.json$/.exec(new URL(req.url,'http://localhost').pathname);if(!m)return false;
@@ -36,6 +36,16 @@ test('Podcasts Chrome: primer Play con SW activo antes de datos y audio intacto 
   const antes=await evaluar('window.__podcastInicial.currentTime');await evaluar('render();biblioteca();');await pausa(300);
   assert.equal(await evaluar("document.querySelector('#nblm-podcasts audio')===window.__podcastInicial&&window.__podcastInicial.isConnected&&!window.__podcastInicial.paused"),true,'redibujar no desconecta ni reemplaza audio');
   retener=false;for(const liberar of pendientes.splice(0))liberar();await pausa(500);
-  assert.equal(await evaluar("document.querySelector('#nblm-podcasts audio')===window.__podcastInicial&&!window.__podcastInicial.paused&&window.__podcastInicial.currentTime>"+antes),true,'redibujado por market/feed conserva reproducción');assert.equal(await evaluar('window.__pausasPodcast'),0);assert.deepEqual(errores,[]);await evaluar('window.__podcastInicial.pause()');
+  assert.equal(await evaluar("document.querySelector('#nblm-podcasts audio')===window.__podcastInicial&&!window.__podcastInicial.paused&&window.__podcastInicial.currentTime>"+antes),true,'redibujado por market/feed conserva reproducción');
+  for(const vista of ['inicio','glosario','diario']){
+   const t=await evaluar('window.__podcastInicial.currentTime');
+   await evaluar(`document.querySelector('#nav [data-go="${vista}"]').click()`);await pausa(300);
+   assert.equal(await evaluar(`location.hash==='#${vista}'&&window.__podcastInicial.isConnected&&!window.__podcastInicial.paused&&window.__podcastInicial.currentTime>${t}`),true,`audio sigue al salir a ${vista}`);
+   assert.equal(await evaluar("document.getElementById('app').contains(window.__podcastInicial)"),false,'audio no invade la vista elegida');
+   await evaluar("document.querySelector('#nav [data-go=biblioteca]').click()");await pausa(300);
+   assert.equal(await evaluar("location.hash==='#biblioteca'&&document.querySelector('#nblm-podcasts audio')===window.__podcastInicial&&document.getElementById('app').contains(window.__podcastInicial)&&!window.__podcastInicial.paused"),true,'volver conserva el mismo reproductor y su reproducción');
+   assert.equal(await evaluar("document.querySelectorAll('#nblm-podcasts audio').length"),7,'sin reproductores duplicados');
+  }
+  assert.equal(await evaluar('window.__pausasPodcast'),0);assert.deepEqual(errores,[]);await evaluar('window.__podcastInicial.pause()');
  },{superficies:true,serviceWorker:true,interceptar,ruta:'/index.html#hoy'});
 });
