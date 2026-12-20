@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {leerSL,codigoOculto} from './verificar-sl.mjs';
+test('Verificador SL: una sola lectura, listas separadas y sin inventar SL ni fecha',async()=>{
+ const llamadas=[],t=Date.parse('2026-12-19T20:00Z'),r=await leerSL('fixture-no-real',async(fn,p)=>{llamadas.push(fn);assert.deepEqual(p,{p_code:'fixture-no-real'});return {data:{'nq2.reglas':[{lista:'Legacy'}],'nq2.reglasCfg':{Legacy:{sl:8,t}},'nq2.reglas.NQ':[{lista:'Propia'}],'nq2.reglasCfg.NQ':{Propia:{sl:20}},'nq2.reglas.ES':[{lista:'Sin SL'}]}};});
+ assert.deepEqual(llamadas,['load_progress']);assert.deepEqual(r.map(x=>[x.contrato,x.lista,x.sl_puntos,x.ultimo_cambio_ms]),[['MNQ','Legacy',8,t],['NQ','Propia',20,null],['ES','Sin SL',null,null]]);assert.equal(r[0].ultimo_cambio,'2026-12-19T20:00:00.000Z');assert.doesNotMatch(JSON.stringify(r),/fixture-no-real/);
+});
+test('Verificador SL: rechaza entrada no interactiva y perfiles ausentes sin escribir',async()=>{await assert.rejects(codigoOculto({isTTY:false}),/terminal interactiva/);let n=0;await assert.rejects(leerSL('fixture',async f=>{assert.equal(f,'load_progress');n++;return null;}),/Perfil no disponible/);assert.equal(n,1);});
