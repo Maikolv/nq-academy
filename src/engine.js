@@ -261,12 +261,21 @@ function nblmAdd(list, titulo, texto, t) {
   return tx ? [{ t, ti, tx }, ...(Array.isArray(list) ? list : [])].slice(0, 100) : list;
 }
 const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-subasta-y-valor", "Piso 1 · Subasta y valor"], ["unidad-2-order-flow", "Piso 2 · Order flow"], ["unidad-3-opciones-y-entorno-del-dia", "Piso 3 · Opciones y entorno del día"], ["unidad-4-estrategia-y-ejecucion", "Piso 4 · Estrategia y ejecución"], ["unidad-5-recursos", "Recursos · Glosario, TP/SL, Biblioteca y simulador"]];
+const PODCASTS = [
+  ['piso-0.m4a','Mecánica y liquidez en futuros NQ','Piso 0 · Fundamentos'],
+  ['piso-1.m4a','Cómo leer el mercado como una subasta','Piso 1 · Subasta y valor'],
+  ['piso-2.m4a','Order Flow y trampas en Nasdaq','Piso 2 · Order flow'],
+  ['piso-3.m4a','Impacto del flujo de opciones en NQ','Piso 3 · Opciones y entorno'],
+  ['piso-4.m4a','Estrategia y ejecución en Micro Nasdaq','Piso 4 · Estrategia y ejecución'],
+  ['recursos.m4a','Los cuatro pilares de NQ Academy','Recursos · glosario, TP/SL y simulador'],
+  ['general.m4a','Mecánica de subasta del futuro MNQ','General · las 5 unidades']
+];
 function nblmHtml(list) {
   return `<section class="box" id="nblm"><h2>NotebookLM · tus chats y notas</h2>
   <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
   <button class="btn ghost" type="button" id="nblm-url-guardar">Guardar enlace</button><span id="nblm-url-estado" role="status">${regCuadernoHtml(store.get('nq2.cuaderno', ''))}</span>
   <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
-  <div id="nblm-podcasts"><h3>Podcasts</h3><p class="dim">Podcasts aún no cargados</p></div>
+  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}"><source src="audio/${esc(archivo)}" type="audio/mp4">Tu navegador no reproduce este audio.</audio></article>`).join('')}</div>
   <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
   <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
   <button class="btn" type="button" id="nblm-add">Guardar chat</button>
