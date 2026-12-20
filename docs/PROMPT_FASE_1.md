@@ -37,7 +37,7 @@ INFORME FINAL (corto)
 - Si la página mostró «puente local activo» y si el precio coincidió.
 - Cualquier error textual.
 - Confirma explícitamente: «No se envió, modificó ni canceló ninguna orden».
-No des señales de compra o venta ni opines sobre entradas o salidas.
+El escáner puede indicar alertas deterministas de las listas según MOTOR_CONFLUENCIA_Y_RIESGO.md; el agente no inventa entradas/salidas ni ejecuta órdenes.
 ```
 
 ## Qué hace el prompt para evitar órdenes (una instrucción reduce el riesgo, no lo elimina: revisa lo que haga el agente)

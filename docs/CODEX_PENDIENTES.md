@@ -13,7 +13,7 @@ Tradeify respondió que no permite una aplicación propia sobre Rithmic R | Prot
 ## Reglas que no se rompen
 
 1. **Sin secretos en el repositorio.** Usuarios, contraseñas, claves y tokens van en variables de entorno del equipo del usuario o en secretos de GitHub Actions. Nunca en código, pruebas, registros ni mensajes de commit.
-2. **Sin señales de compra o venta** y sin recomendaciones de inversión. La página enseña, mide y calcula con los números del usuario; no promete resultados.
+2. **Alertas algorítmicas de las listas del usuario**, con dirección objetivo arriba/abajo, datos reales y contrato de MOTOR_CONFLUENCIA_Y_RIESGO.md. No ejecuta órdenes ni promete acierto; el programador no añade recomendaciones discrecionales.
 3. **Solo fuentes gratuitas** o que el usuario ya tenga contratadas y autorizadas. Los datos de CME no se publican: ni en `data/`, ni en Pages, ni en capturas.
 4. **No cambies el texto de las lecciones existentes** salvo para corregir un dato, con su fuente.
 5. **Diseño:** sin espacios en blanco en ningún formato (teléfono, tableta y PC); los flujos por pasos van como diapositivas, una por pantalla; sin desbordes horizontales de 360 a 1920 px.

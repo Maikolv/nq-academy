@@ -1,6 +1,6 @@
 # Plan por fases del observatorio NQ Academy
 
-Actualizado: 2026-12-19. Prevalece el cierre del 19-dic al final del documento. Databento tiene autorización limitada a 10 USD de crédito existente para el 22-dic; fase 6 solo propuesta, sin aplicar hasta «SÍ». No se envían órdenes.
+Actualizado: 2026-12-19. Prevalece el cierre del 19-dic al final del documento. Databento22-dic vuelve a ser solo cotización y espera AUTORIZO importe; fase 6 solo propuesta, sin aplicar hasta «SÍ». No se envían órdenes.
 
 Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo «NQ Academy» en el escritorio.
 
@@ -86,7 +86,7 @@ El indicador `NQA · Puente a la terminal (solo lectura)` (`bridge/quantower/Pue
 
 ## Analizador de escenarios y riesgo (19-dic)
 
-Vista independiente en `herramientas/riesgo.html` y especificación en `docs/MOTOR_CONFLUENCIA_Y_RIESGO.md`. Página y extensión muestran solo diagnóstico neutral de las reglas propias, sin puntuación direccional ni alertas automáticas de confluencia. Los comparadores MTF quedan en laboratorio. El modo `--comparar-ciclos` del laboratorio queda apagado por defecto, sin ejecución real hasta tres días completos y treinta operaciones. A1/A2 en vivo, icebergs y gamma siguen desactivados; ninguna publicación aplica umbrales ni concede autorizaciones de las fases.
+Vista independiente en `herramientas/riesgo.html` y especificación en `docs/MOTOR_CONFLUENCIA_Y_RIESGO.md`. La política vigente permite alertas algorítmicas deterministas de las listas del usuario; ver MOTOR_CONFLUENCIA_Y_RIESGO.md. La UI neutral anterior queda pendiente de sustituir en T4. Los comparadores MTF quedan en laboratorio. El modo `--comparar-ciclos` del laboratorio queda apagado por defecto, sin ejecución real hasta tres días completos y treinta operaciones. A1/A2 en vivo, icebergs y gamma siguen desactivados; ninguna publicación aplica umbrales ni concede autorizaciones de las fases.
 
 ## Tandas locales (19-dic, sin publicar)
 
@@ -117,6 +117,25 @@ Continuación: CI-WIN corregido en c753a76 y validado por CI Windows/Linux, con 
 - Fase5: informes listan primer/último evento, duración entre ellos, tiempo cubierto y cada hueco >60 s incluyendo extremos. Archivo ausente dice qué falta; no atribuye sin evidencia suspensión, caída o cierre de Quantower. Archivos nuevos por America/Mexico_City; originales16/17 sin renombrar.
 - Calendario oficial NQ/MNQ confirmado para todo2027: prueba de los261 laborables y nueve fechas antes pendientes; 23-dic tiene RTH normal, no cierre anticipado. Fuentes en CALENDARIO_CME_2027.md; CME puede cambiar horarios.
 - Fase3: automatización local Codex 24e5dd38-c25f-40cb-8646-77f8d93f8d43, ejecución única22-dic15:10 México; requiere equipo/Codex disponibles y acceso al portal para confirmar saldo. descargarAutorizado de bridge/databento-autorizado.mjs usa bridge/databento.mjs, cotiza ambos esquemas antes de gastar, recotiza antes de cada compra, limita total10USD incluidas reservas, registra ledger en ~/nq-databento-gastos.json. Crédito solo se acredita con lectura reciente del portal: ledger no demuestra saldo. Sin confirmación se detiene y avisa fuera de mercado. Hoy no se cotizó ni descargó nada real. MBO queda explícitamente fuera de la autorización; MBP-10 no lo sustituye.
-- Confluencia: opción(b), diagnóstico neutral REGLAS_CUMPLIDAS/REGLAS_INCOMPLETAS/REVISAR_LIMITES_CONFIGURADOS; sin long/short ni puntuación direccional o alertas automáticas. Fase7 opción(a), COT+macro sin gamma operativo; lecciones conservadas.
+- Histórico superado de confluencia: la UI neutral anterior se sustituye por el contrato canónico aprobado de alertas algorítmicas de las listas. Fase7 opción(a), COT+macro sin gamma operativo; lecciones conservadas.
 - Guía exacta local C:\datos-locales\guia-indicador-y-sl.md. node scripts/verificar-sl.mjs solicita código oculto, hace una lectura load_progress y muestra SL/fecha declarada por lista/contrato; no demuestra por sí solo el número de escrituras previas de la UI. Perfil real espera el cambio del usuario y su aviso.
 - Lunes21: Windows iniciado sin suspensión, Quantower MNQ con indicador guardado y Lucid Connected desde08:15 hasta15:10 México o hasta finalizar postcierre si tarda más. Chrome/Codex no son necesarios para grabar ni para postcierre Windows. No tocar la plataforma durante sesión. El22, Codex debe estar disponible para su encargo Databento.
+
+## Contrato vigente del escáner · 19-dic-2026
+
+El usuario sustituye la prohibición anterior de señales por un motor determinista que indica entradas exclusivamente a partir de SUS listas y datos reales. No es asesoramiento discrecional ni tiene API de órdenes. Texto visible obligatorio: «Alerta algorítmica de tus reglas · solo lectura · no ejecuta órdenes · sin garantía de acierto».
+
+1. Salida canónica: ALERTA: LARGO/CORTO, PREPARAR: LARGO/CORTO, ESPERAR, NO_OPERABLE_RR_MENOR_1_5, NO_OPERABLE_CON_ESTE_SL, BLOQUEADO_POR_FEED, BLOQUEADO_POR_REGLA_DIARIA, BLOQUEADO_POR_PROTECCION, SIN_DATOS_CONTRATO. ALERTA_INVALIDADA es evento de ciclo de vida. Incluir entrada exacta, SL, TP1/TP2, BE neto, contratos, grado A+/A/B, lista, motivo, reglas_ok/faltantes/sin_dato.
+2. Dirección de la lista: objetivo=arriba/abajo (confirmado). Precedencia objetivo de lista > sesgo MTF > playbook; nunca dirección sin lista. Si falta objetivo, solicitarlo al guardar. No convertir automáticamente una dirección antigua en autorización nueva.
+3. Cada regla: CUMPLE/NO_CUMPLE/SIN_DATO. Cinta/libro/gamma/RVOL no disponibles son SIN_DATO, no incumplimiento ni permiso para emitir. ESTIMADO_OHLC nunca produce ALERTA.
+4. Confirmación por cierre de vela o permanencia configurable; dedup contrato|lista|nivel redondeado|lado, cooldown180s por defecto, TTL e invalidación por SL efectivo/TP1 antes de reacción.
+5. Semáforo ligado a /estado: VERDE normal, AMARILLO PRECAUCION_LATENCIA, ROJO BLOQUEADO_POR_FEED. Aviso salida_anticipada_flujo si desaparece el sostén confirmado de la lista; no modifica órdenes.
+6. Vencimiento concreto obligatorio; no mezclar MNQZ6/MNQH7 ni PDH/PDL/POC/naked POC. Aviso de ventana de rollover no afirma migración de volumen sin observarla.
+7. Exposición agregada NQ+ES con riesgo_max_simultaneo_indices_usd y aviso de alertas del mismo lado; parámetros separados para NQ/MNQ/ES/MES.
+8. Contratos=min(limite_perfil,floor(riesgo_max/riesgo_por_contrato)); cero=>NO_OPERABLE_CON_ESTE_SL. BE neto: ceil(((comision_rt+slippage_usd)/valor_punto)/0.25-1e-9)*0.25. NQ20/MNQ2/ES50/MES5 USD/pt; tick0.25.
+9. Log solo local C:\datos-locales\alertas-escaner.jsonl: id_alerta, contrato_vencimiento, lista, objetivo, nivel, SL/TP1/TP2, BE neto, latencia y reglas; Fase8 audita con el diario. Nunca CME/logs en repo o Supabase.
+10. FuenteDatos: QUANTOWER_LOCAL/RITHMIC_TEST/REPLAY_LOCAL/HYPERLIQUID_PUBLICO. Slots gamma/GEX disponible=false hasta fases3/7 autorizadas y con datos reales; no comprar/inventar.
+
+Decisiones confirmadas: Fase5 valida NQ/MNQ/ES/MES por separado. A10 solo sonido sin ventanas (sustituye icono discreto anterior). El cuaderno hoy público lo pasa a privado el usuario. Clave objetivo arriba/abajo confirmada. Fases6/8 esperan días reales; fase6 no aplica hasta SÍ. Databento22-dic solo cotización y espera AUTORIZO importe, sin descarga automática.
+
+Puerta por tanda<=6archivos: node scripts/build.mjs + node scripts/run-tests.mjs + git diff --stat; commit separado. Si falla, detener y reportar sin avanzar. No push hasta OK explícito del usuario después de presentar evidencia. No tocar Envio.cs, lecciones, Quantower/Tradesea ni órdenes. No reiniciar puente/tarea ni pedir atención08:15–15:01lun-vie. No se autoriza reinicio real en estas tandas.

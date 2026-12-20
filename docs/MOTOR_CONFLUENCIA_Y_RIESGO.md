@@ -1,4 +1,25 @@
-> Estado vigente · 19-dic-2026: página, herramienta y extensión presentan solo diagnóstico neutral de las reglas del usuario, sin puntuación ni alertas direccionales. El evaluador MTF ponderado descrito abajo queda como experimento del laboratorio local; no se expone en la herramienta pública. Gamma operativo fuera; fase7 cerrada con COT+macro. Fase6 sin aplicar hasta SÍ.
+## Contrato vigente del escáner · 19-dic-2026
+
+El usuario sustituye la prohibición anterior de señales por un motor determinista que indica entradas exclusivamente a partir de SUS listas y datos reales. No es asesoramiento discrecional ni tiene API de órdenes. Texto visible obligatorio: «Alerta algorítmica de tus reglas · solo lectura · no ejecuta órdenes · sin garantía de acierto».
+
+1. Salida canónica: ALERTA: LARGO/CORTO, PREPARAR: LARGO/CORTO, ESPERAR, NO_OPERABLE_RR_MENOR_1_5, NO_OPERABLE_CON_ESTE_SL, BLOQUEADO_POR_FEED, BLOQUEADO_POR_REGLA_DIARIA, BLOQUEADO_POR_PROTECCION, SIN_DATOS_CONTRATO. ALERTA_INVALIDADA es evento de ciclo de vida. Incluir entrada exacta, SL, TP1/TP2, BE neto, contratos, grado A+/A/B, lista, motivo, reglas_ok/faltantes/sin_dato.
+2. Dirección de la lista: objetivo=arriba/abajo (confirmado). Precedencia objetivo de lista > sesgo MTF > playbook; nunca dirección sin lista. Si falta objetivo, solicitarlo al guardar. No convertir automáticamente una dirección antigua en autorización nueva.
+3. Cada regla: CUMPLE/NO_CUMPLE/SIN_DATO. Cinta/libro/gamma/RVOL no disponibles son SIN_DATO, no incumplimiento ni permiso para emitir. ESTIMADO_OHLC nunca produce ALERTA.
+4. Confirmación por cierre de vela o permanencia configurable; dedup contrato|lista|nivel redondeado|lado, cooldown180s por defecto, TTL e invalidación por SL efectivo/TP1 antes de reacción.
+5. Semáforo ligado a /estado: VERDE normal, AMARILLO PRECAUCION_LATENCIA, ROJO BLOQUEADO_POR_FEED. Aviso salida_anticipada_flujo si desaparece el sostén confirmado de la lista; no modifica órdenes.
+6. Vencimiento concreto obligatorio; no mezclar MNQZ6/MNQH7 ni PDH/PDL/POC/naked POC. Aviso de ventana de rollover no afirma migración de volumen sin observarla.
+7. Exposición agregada NQ+ES con riesgo_max_simultaneo_indices_usd y aviso de alertas del mismo lado; parámetros separados para NQ/MNQ/ES/MES.
+8. Contratos=min(limite_perfil,floor(riesgo_max/riesgo_por_contrato)); cero=>NO_OPERABLE_CON_ESTE_SL. BE neto: ceil(((comision_rt+slippage_usd)/valor_punto)/0.25-1e-9)*0.25. NQ20/MNQ2/ES50/MES5 USD/pt; tick0.25.
+9. Log solo local C:\datos-locales\alertas-escaner.jsonl: id_alerta, contrato_vencimiento, lista, objetivo, nivel, SL/TP1/TP2, BE neto, latencia y reglas; Fase8 audita con el diario. Nunca CME/logs en repo o Supabase.
+10. FuenteDatos: QUANTOWER_LOCAL/RITHMIC_TEST/REPLAY_LOCAL/HYPERLIQUID_PUBLICO. Slots gamma/GEX disponible=false hasta fases3/7 autorizadas y con datos reales; no comprar/inventar.
+
+Decisiones confirmadas: Fase5 valida NQ/MNQ/ES/MES por separado. A10 solo sonido sin ventanas (sustituye icono discreto anterior). El cuaderno hoy público lo pasa a privado el usuario. Clave objetivo arriba/abajo confirmada. Fases6/8 esperan días reales; fase6 no aplica hasta SÍ. Databento22-dic solo cotización y espera AUTORIZO importe, sin descarga automática.
+
+Puerta por tanda<=6archivos: node scripts/build.mjs + node scripts/run-tests.mjs + git diff --stat; commit separado. Si falla, detener y reportar sin avanzar. No push hasta OK explícito del usuario después de presentar evidencia. No tocar Envio.cs, lecciones, Quantower/Tradesea ni órdenes. No reiniciar puente/tarea ni pedir atención08:15–15:01lun-vie. No se autoriza reinicio real en estas tandas.
+
+---
+
+## Histórico técnico del evaluador MTF (no sustituye el contrato vigente)
 
 # Motor de confluencia MTF, riesgo MNQ/NQ y laboratorio offline
 

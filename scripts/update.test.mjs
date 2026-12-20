@@ -7,6 +7,13 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 
+async function borrarTemporalVigilante(dir) {
+ const destino=path.resolve(dir),temporal=fs.realpathSync(os.tmpdir());
+ if(path.dirname(destino)!==path.resolve(os.tmpdir())||!/^nqa-vigilante-real-[\w-]+$/.test(path.basename(destino)))throw Error('Limpieza fuera del temporal propio del vigilante');
+ if(fs.existsSync(destino)){const stat=fs.lstatSync(destino);if(stat.isSymbolicLink()||!stat.isDirectory()||path.dirname(fs.realpathSync(destino))!==temporal)throw Error('Temporal del vigilante redirigido');}
+ await fs.promises.rm(destino,{recursive:true,force:true,maxRetries:30,retryDelay:50});
+}
+
 test('Rithmic: sin configuración falla sin emitir eventos ni intentar conectar', () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL('../bridge/rithmic.mjs', import.meta.url))], {
     encoding: 'utf8', env: { ...process.env, RITHMIC_USER: '', RITHMIC_PASSWORD: '', RITHMIC_SYSTEM: '', RITHMIC_GATEWAY: '' },
@@ -1740,23 +1747,40 @@ test('Puente: aviso solo sonoro y vigilante único con recuperación del mutex',
 test('Vigilante completo Windows: muerte abrupta y arranque nuevo recuperan log y servidor aislado', {skip:process.platform!=='win32',timeout:60000}, async t=>{
  const fuente=fileURLToPath(new URL('../bridge/siempre.ps1',import.meta.url)),src=fs.readFileSync(fuente,'utf8');
  assert.match(src,/GetActiveTcpListeners/,'el arranque no depende de autoload CIM');assert.doesNotMatch(src,/Get-NetTCPConnection/);assert.match(src,/antes del mutex/);
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-vigilante-real-')),nombre='Local\\NqaRecuperacion-'+path.basename(dir),hijos=[],nodos=[];
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-vigilante-real-')),nombre='Local\\NqaRecuperacion-'+path.basename(dir),hijos=[],nodos=[],detenidos=new Set();
  const fixture=path.join(dir,'servidor.mjs'),observador=path.join(dir,'observador.ps1'),listo=path.join(dir,'observador-listo'),fin=path.join(dir,'fin-observador');
  fs.writeFileSync(fixture,`import http from 'node:http';import fs from 'node:fs';import path from 'node:path';const a=process.argv;const raiz=path.dirname(a[a.indexOf('--grabar')+1]);const s=http.createServer((q,r)=>r.end(JSON.stringify({fixture:true,pid:process.pid})));s.listen(0,'127.0.0.1',()=>{const f=path.join(raiz,'hijo-'+process.pid+'.json'),texto=JSON.stringify({pid:process.pid,port:s.address().port});fs.writeFileSync(f+'.tmp',texto.slice(0,4));setTimeout(()=>{fs.writeFileSync(f+'.tmp',texto);fs.renameSync(f+'.tmp',f);},40);});`);
  fs.writeFileSync(observador,`param($Nombre,$Listo,$Fin)\n$m=[Threading.Mutex]::OpenExisting($Nombre);try{[IO.File]::WriteAllText($Listo,'listo');while(-not [IO.File]::Exists($Fin)){Start-Sleep -Milliseconds 20}}finally{$m.Dispose()}`);
- function lanzar(archivo,args){const h=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',archivo,...args],{windowsHide:true,stdio:['ignore','ignore','pipe']});let error='';h.stderr.on('data',b=>error+=b);const salida=new Promise((r,j)=>{h.once('error',j);h.once('exit',code=>r({code,error}));});salida.catch(()=>{});const p={h,salida};hijos.push(p);return p;}
+ function lanzar(archivo,args){const h=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',archivo,...args],{windowsHide:true,stdio:['ignore','ignore','pipe']});let error='';h.stderr.on('data',b=>error+=b);const cierre=new Promise(r=>h.once('close',r));const salida=new Promise((r,j)=>{h.once('error',j);h.once('exit',code=>r({code,error}));});salida.catch(()=>{});const p={h,salida,cierre};hijos.push(p);return p;}
  const esperar=async f=>{const limite=Date.now()+15000;while(!f()){if(Date.now()>limite)throw Error('No arrancó el vigilante aislado: '+(fs.existsSync(path.join(dir,'puente-registro.log'))?fs.readFileSync(path.join(dir,'puente-registro.log'),'utf8'):''));await new Promise(r=>setTimeout(r,30));}};
  const datos=()=>fs.readdirSync(dir).filter(f=>/^hijo-\d+\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')));
  const iniciar=()=>lanzar(fuente,['-RaizDatos',dir,'-Puerto','0','-NombreMutex',nombre,'-SinTestigo','-ArchivoPuente',fixture]);
- t.after(async()=>{for(const {h}of hijos)if(h.exitCode===null&&h.signalCode===null)h.kill();for(const p of [...nodos,...datos()])try{process.kill(p.pid);}catch{}await Promise.allSettled(hijos.map(p=>p.salida));fs.rmSync(dir,{recursive:true,force:true});});
+ t.after(async()=>{
+  for(const {h}of hijos)if(h.exitCode===null&&h.signalCode===null)h.kill();
+  for(const p of new Map([...nodos,...datos()].map(p=>[p.pid,p])).values())if(!detenidos.has(p.pid)){try{process.kill(p.pid);}catch{}detenidos.add(p.pid);}
+  let reloj;try{await Promise.race([Promise.allSettled(hijos.map(p=>p.cierre)),new Promise(r=>{reloj=setTimeout(r,5000);})]);}finally{clearTimeout(reloj);}
+  await borrarTemporalVigilante(dir);
+ });
  const primero=iniciar();await esperar(()=>datos().length===1);const a=datos()[0];nodos.push(a);
  lanzar(observador,[nombre,listo,fin]);await esperar(()=>fs.existsSync(listo));
- primero.h.kill();await primero.salida;process.kill(a.pid);
+ primero.h.kill();await primero.salida;process.kill(a.pid);detenidos.add(a.pid);
  const log=path.join(dir,'puente-registro.log');assert.doesNotMatch(fs.readFileSync(log,'utf8'),/puente cerrado/,'el dueño murió sin ejecutar finally ni registrar cierre');
  const segundo=iniciar();await esperar(()=>datos().length===2);const b=datos().find(x=>x.pid!==a.pid);nodos.push(b);
  assert.deepEqual(await(await fetch('http://127.0.0.1:'+b.port+'/estado')).json(),{fixture:true,pid:b.pid});assert.match(fs.readFileSync(log,'utf8'),/mutex abandonado recuperado/);
  const repetido=iniciar();const r=await repetido.salida;assert.equal(r.code,0,r.error);assert.equal(datos().length,2,'no arranca un tercer servidor');assert.equal(segundo.h.exitCode,null);
  fs.writeFileSync(fin,'');
+});
+
+test('Temporal del vigilante Windows: reintenta EPERM real sin bloquear el event loop', {skip:process.platform!=='win32',timeout:45000},async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-vigilante-real-')),archivo=path.join(dir,'abierto.txt'),liberar=dir+'-liberar';fs.writeFileSync(archivo,'fixture');
+ const q=s=>"'"+s.replace(/'/g,"''")+"'",script=`$ErrorActionPreference='Stop';$h=[IO.File]::Open(${q(archivo)},[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);try{[Console]::WriteLine('NQA_BLOQUEADO');while(-not [IO.File]::Exists(${q(liberar)})){Start-Sleep -Milliseconds 20}}finally{$h.Dispose()}`;
+ const h=spawn('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,stdio:['ignore','pipe','pipe']}),cerrado=new Promise(r=>h.once('close',r));let stdout='',stderr='',reloj;
+ h.stderr.on('data',b=>stderr+=b);
+ const listo=new Promise((r,j)=>{reloj=setTimeout(()=>j(Error('No se confirmó el bloqueo: '+stderr)),15000);h.stdout.on('data',b=>{stdout+=b;if(stdout.includes('NQA_BLOQUEADO')){clearTimeout(reloj);r();}});h.once('error',j);h.once('close',()=>j(Error('Auxiliar terminó antes del bloqueo')));});
+ t.after(async()=>{clearTimeout(reloj);if(h.exitCode===null&&h.signalCode===null)h.kill();await cerrado;if(fs.existsSync(liberar))fs.unlinkSync(liberar);await borrarTemporalVigilante(dir);});
+ await listo;assert.throws(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:0}),e=>['EPERM','EBUSY','EACCES'].includes(e.code));
+ const soltar=setTimeout(()=>fs.writeFileSync(liberar,'fin'),250);try{await borrarTemporalVigilante(dir);}finally{clearTimeout(soltar);}
+ assert.equal(fs.existsSync(dir),false);assert.equal(await cerrado,0);
 });
 
 test('Fase 5: el día solo es completo de 8:30 a 15:00 sin cortes de más de 60 s', async contexto => {
