@@ -1,0 +1,21 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {crearFuenteDatos,TIPOS_FUENTE} from './fuente-datos.mjs';
+const t=Date.parse('2026-12-21T15:00Z'),s={simbolo:'MNQ',contrato_vencimiento:'MNQH7'},trade=(c='MNQH7',side='B',size=3)=>({type:'trade',symbol:'MNQ',contract:c,price:100,size,side,recv:t,time:t});
+test('Fuente Quantower: conexión explícita, alias rechazado, cinta real y vencimientos aislados',async()=>{
+ let conexiones=0;const socket={send:()=>{},close:()=>{}},f=crearFuenteDatos({ahora:()=>t,crearSocket:()=>{conexiones++;return socket;},obtenerEstado:async()=>({feed:{MNQ:{ultimo_tick_ms:t,latencia_ms:1}}})});assert.equal(conexiones,0);await f.conectar(s);assert.equal(conexiones,1);assert.equal(f.recibir(trade('MNQ')),false);assert.equal(f.leer().estado,'SIN_DATOS_CONTRATO');
+ assert.equal(f.recibir(trade()),true);f.recibir(trade('MNQH7','A',1));f.recibir(trade('MNQZ6','B',50));const q=f.leer();assert.equal(q.datos.metricas.cvd.valor,2);assert.equal(q.datos.metricas.gamma.disponible,false);assert.equal(q.datos.disponibilidad.rvol,false);assert.equal(f.leer('MNQ','MNQZ6').datos.metricas.cvd.valor,50);assert.equal(f.leer('NQ','NQH7').estado,'SIN_DATOS_CONTRATO');
+ f.desconectar();assert.equal(f.leer().estado,'SIN_DATOS_CONTRATO');assert.throws(()=>crearFuenteDatos({url:'ws://ejemplo.invalid'}),/loopback/);
+});
+test('Fuente: libro ausente/caduco y evento futuro nunca fabrican evidencia',async()=>{
+ let reloj=t;const f=crearFuenteDatos({ahora:()=>reloj,crearSocket:()=>({close(){}}),obtenerEstado:async()=>({feed:{MNQ:{ultimo_tick_ms:reloj,latencia_ms:0}}})});await f.conectar(s);assert.equal(f.recibir({...trade(),recv:t+1}),false);f.recibir(trade());f.recibir({type:'book',symbol:'MNQ',contract:'MNQH7',recv:t,bids:[[99.75,3]],asks:[[100.25,1]]});assert.equal(f.leer().datos.metricas.libro.valor,50);reloj+=5001;assert.equal(f.leer().datos.disponibilidad.libro,false);assert.equal(f.leer().datos.metricas.cvd.disponible,false);f.desconectar();
+});
+test('Fuente replay: reloj virtual, sin futuro ni transporte y procedencia separada',async()=>{
+ const f=crearFuenteDatos({tipo:'REPLAY_LOCAL',eventos:[trade(),{...trade(),recv:t+1000,time:t+1000}],crearSocket:()=>{throw Error('No debe conectar');}});await f.conectar(s);assert.equal(f.avanzar(t-1).estado,'SIN_DATOS_CONTRATO');assert.equal(f.avanzar(t).datos.metricas.cvd.valor,3);assert.equal(f.avanzar(t+1000).datos.metricas.cvd.valor,6);assert.equal(f.leer().fuente.tipo,'REPLAY_LOCAL');assert.equal(f.leer().datos_sinteticos,true);assert.throws(()=>f.avanzar(t),/replay/);f.desconectar();
+});
+test('Fuentes Rithmic y Hyperliquid: transporte de lectura inyectado y perpetuo nunca como CME',async()=>{
+ assert.equal(TIPOS_FUENTE.length,4);assert.equal((await crearFuenteDatos({tipo:'RITHMIC_TEST'}).conectar(s)).estado,'bloqueado por entorno');let recibir;
+ const r=crearFuenteDatos({tipo:'RITHMIC_TEST',ahora:()=>t,transporte:{suscribir:(sel,callback)=>{recibir=callback;return()=>{};}},obtenerEstado:async()=>({feed:{MNQ:{ultimo_tick_ms:t,latencia_ms:1}}})});await r.conectar(s);recibir(trade());assert.equal(r.leer().fuente.tipo,'RITHMIC_TEST');r.desconectar();
+ const mensajes=[],socket={send:x=>mensajes.push(JSON.parse(x)),close(){}},h=crearFuenteDatos({tipo:'HYPERLIQUID_PUBLICO',ahora:()=>t,crearSocket:()=>socket});await h.conectar(s);socket.onopen();assert.equal(mensajes.length,2);socket.onmessage({data:JSON.stringify({channel:'trades',data:[{coin:'xyz:XYZ100',px:'100',sz:'1',side:'B',time:t}]})});assert.equal(h.leer().fuente.mercado,'PERPETUO_NO_CME');assert.match(h.leer().contrato_vencimiento,/^HYPERLIQUID:/);assert.equal(h.leer('MNQ','MNQH7').estado,'SIN_DATOS_CONTRATO');h.desconectar();
+});
+test('Fuente: cierre y mensajes tardíos de conexión anterior no alteran la nueva',async()=>{
+ const sockets=[],f=crearFuenteDatos({ahora:()=>t,crearSocket:()=>{const s={close(){},send(){}};sockets.push(s);return s;},obtenerEstado:async()=>({feed:{MNQ:{ultimo_tick_ms:t,latencia_ms:0}}})});await f.conectar(s);const anterior=sockets[0];await f.conectar(s);f.recibir(trade());anterior.onclose();anterior.onmessage({data:JSON.stringify(trade('MNQH7','B',100))});assert.equal(f.leer().estado,'DATOS_RECIBIDOS');assert.equal(f.leer().datos.metricas.cvd.valor,3);f.desconectar();
+});
