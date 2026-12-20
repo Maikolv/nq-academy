@@ -4,7 +4,7 @@ const almacen = typeof chrome !== "undefined" && chrome.storage ? chrome.storage
 let avisos = [], firma = "", codigo = "", ver = 0, turno = 0, seg = regSegNuevo(), cob = cobNuevo(), res = null, cfg = {}, reglas = [], ws = null, bars = [], flow = null, book = null, lib = libNuevo(), vivoAt = 0, sym = "MNQ";
 const $ = id => document.getElementById(id);
 let cuaderno = '', cuadernoEditado = false, contratos = {}, diarioPerfil = null, panelCLC = null;
-function guardarContrato(v = {}) { contratos[sym] = { reglas, cfg, avisos, ...v }; almacen.set({ contratos }); }
+function guardarContrato(v = {}) { const {avisos:historialFueraDelPerfil,...propios}=v;contratos[sym]={reglas,cfg,...propios};const persistentes=Object.fromEntries(Object.entries(contratos).map(([s,d])=>[s,{reglas:d.reglas||[],cfg:d.cfg||{}}]));almacen.set({contratos:persistentes}); }
 function pintarCuaderno() { if (document.activeElement !== $('cuaderno-url')) $('cuaderno-url').value = cuaderno; $('cuaderno-estado').innerHTML = regCuadernoHtml(cuaderno); }
 $('cuaderno-guardar').addEventListener('click', () => { const valor = $('cuaderno-url').value.trim(), url = regCuadernoUrl(valor); if (valor && !url) { $('cuaderno-estado').textContent = 'Usa HTTPS y notebook.google.com o notebooklm.google.com.'; return; } cuaderno = url; cuadernoEditado = true; almacen.set({ cuaderno, cuadernoEditado }); pintarCuaderno(); cambio(); });
 // Minuto del día en Nueva York: el VWAP se reinicia a las 18:00 (src/reglas.js).
@@ -15,7 +15,7 @@ function pintar() {
   $("medidas").innerHTML = Object.keys(REG_MED).map(k => `<span>${regEsc(REG_MED[k])}</span><b>${f(k)}</b>`).join("");
   const viejo = Date.now() - vivoAt > 20000; res = regEval(reglas, m, cfg);
   regSeguir(seg, res, Date.now()); cobPaso(cob, res, viejo ? [] : bars, Date.now()); if (cobAuto(cob, Date.now(), vivoAt > 0 || seg.hist.length > 0)) console.log(cobResumen(seg, cob));
-  if (firma !== regFirma(seg)) { firma = regFirma(seg); avisos = regAvisosUnir(seg.hist, avisos); guardarContrato({ avisos }); cambio(); } regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
+  if (firma !== regFirma(seg)) { firma = regFirma(seg); avisos = regAvisosUnir(seg.hist, avisos); } regPon($("reg-out"), regResultHtml(res, seg)); regPon($("cob-out"), cobHtml(cob, res, seg));
   // El sonido de escenarios procede exclusivamente del despachador CLC.
   $("estado").textContent = !ws || ws.readyState !== 1 ? "Sin puente: abre «NQ Academy» y arranca el complemento en Quantower." : viejo ? (vivoAt ? "Puente abierto: sin operaciones desde hace " + Math.round((Date.now() - vivoAt) / 1000) + " s. Los números pueden estar viejos." : "sin datos de " + sym) : "En vivo · último dato hace " + Math.round((Date.now() - vivoAt) / 1000) + " s";
   $("estado").className = !ws || ws.readyState !== 1 ? "mal" : viejo ? "" : "ok";

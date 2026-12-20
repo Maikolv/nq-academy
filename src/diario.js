@@ -22,7 +22,7 @@ const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America
 const BK_APP = "nq-academy", BK_OLD = "nq-" + "flow-academy", bkIs = a => a === BK_APP || a === BK_OLD, BK_KEY = /^nq2?\.[\w.-]{1,40}$/;
 function backupMake(ls, at) {
   const data = {};
-  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k) && k !== "nq2.sync") { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
+  for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (BK_KEY.test(k) && k !== "nq2.sync" && !/^nq2\.(avisos|alertas|eventos)(?:\.|$)/.test(k)) { try { data[k] = JSON.parse(ls.getItem(k)); } catch (e) { /* valor ilegible: no se copia */ } } }
   return { app: BK_APP, v: 1, at, data };
 }
 // Devuelve solo las claves propias de la página; cualquier otra cosa que traiga el archivo se ignora.
