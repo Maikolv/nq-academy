@@ -1,5 +1,7 @@
 # Plan por fases del observatorio NQ Academy
 
+Actualización 20-dic · aviso de cortes: supervisión independiente de NQ, MNQ, ES y MES, solo sonido y sin ventanas. Cada operación/libro recupera únicamente su contrato; una vela histórica no cuenta como recepción. Más de 120 s de silencio en RTH activa un único sonido por corte y contrato (incluidos contratos ausentes); nuevos cortes tras recuperación y sesiones posteriores vuelven a avisar. `/estado` informa relojes, cortes y resultado del sonido por contrato; la degradación del feed es individual y la bandera global queda reservada para caída de los cuatro. Pruebas con reloj y sonido simulados, copias temporales y puerto efímero. Sin push, reinicio del puente/tarea ni interacción con Quantower: la instancia en ejecución mantiene el aviso anterior hasta su próximo arranque natural. Audibilidad real y grabación completa de los cuatro siguen sin certificar.
+
 Actualizado: 2026-12-19. Prevalece el cierre del 19-dic al final del documento. Databento22-dic vuelve a ser solo cotización y espera AUTORIZO importe; fase 6 solo propuesta, sin aplicar hasta «SÍ». No se envían órdenes.
 
 Copia de trabajo duradera en este equipo (rama `observatorio`). Acceso directo «NQ Academy» en el escritorio.

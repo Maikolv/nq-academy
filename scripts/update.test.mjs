@@ -1818,11 +1818,13 @@ async function comprobarSupervision(contexto) {
   let ahora = t(21, 8, 33), llamadas = 0, sonidos = 0, terminar;
   const s = crearSupervision({ grabar, activo: true, ahora: () => ahora, revisar: async () => { llamadas++; await new Promise(r => { terminar = r; }); return { codigo: 0, texto: 'COMPLETA: prueba sintética\n' }; }, sonido: async () => { sonidos++; return { ok: true, detalle: 'prueba, no se reproduce audio' }; }, registrar: () => {} });
   assert.match(s.texto(), /Última revisión \(este arranque\): ninguna/);
-  ahora = t(21, 8, 36); await s.pulso(); await new Promise(r => setImmediate(r));
+  ahora = t(21, 8, 36);
+  for (const symbol of ['NQ', 'ES', 'MES']) s.recibido({ symbol, type: 'trade' });
+  await s.pulso(); await new Promise(r => setImmediate(r));
   assert.equal(sonidos, 1); assert.equal(s.estado.ultimoCorte.desde, t(21, 8, 33)); assert.equal(s.estado.ultimoCorte.detectado, ahora);
   assert.match(s.texto(), /comando completado: prueba/);
   await s.pulso(); assert.equal(sonidos, 1, 'un sonido por corte');
-  s.recibido(); assert.equal(s.estado.ultimoCorte.hasta, ahora, 'se muestra cuándo volvió el dato');
+  s.recibido({ symbol: 'MNQ', type: 'trade' }); assert.equal(s.estado.ultimoCorte.hasta, ahora, 'se muestra cuándo volvió el dato del contrato');
   ahora = t(21, 15, 1); const a = s.pulso(), b = s.pulso(); await new Promise(r => setImmediate(r));
   assert.equal(llamadas, 1, 'dos pulsos no duplican la revisión'); assert.equal(s.estado.revisionEnCurso, '2026-12-21');
   terminar(); await Promise.all([a, b]); assert.equal(s.estado.ultimaRevision.resultado, 'COMPLETA'); assert.equal(s.estado.ultimaRevision.hora, ahora);

@@ -62,27 +62,43 @@ export async function ejecutarRevision(grabar, dia) {
 }
 
 export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = ejecutarRevision, sonido = async () => ({ ok: false, detalle: 'sonido no disponible' }), registrar = console.error, laboratorio = async opciones => (await import('./laboratorio-auto.mjs')).ejecutarLaboratorioAutomatico(opciones) }) {
-  const estado = { activa: Boolean(activo), ultimoDato: ahora(), ultimaRevision: null, revisionEnCurso: '', ultimoCorte: null };
-  let avisado = false, trabajo = null, reintentar = 0;
+  const inicio = ahora(), contratos = ['NQ', 'MNQ', 'ES', 'MES'];
+  const por_contrato = Object.fromEntries(contratos.map(s => [s, { ultimoDato: null, ultimoCorte: null, corte_activo: false }]));
+  const estado = { activa: Boolean(activo), ultimoDato: inicio, ultimaRevision: null, revisionEnCurso: '', ultimoCorte: null, por_contrato,
+    get cortes_activos() { return contratos.filter(s => por_contrato[s].corte_activo); },
+    // Compatibilidad con consumidores antiguos: la bandera global indica caída de TODO el flujo.
+    // Un corte aislado degrada solo feed[contrato], no los otros tres.
+    get corte_activo() { return this.cortes_activos.length === contratos.length; } };
+  const avisadoDia = {};
+  let trabajo = null, reintentar = 0, sonidos = Promise.resolve();
   let siguienteLaboratorio = 0, ultimoMotivo = '';
   async function comprobarLaboratorio(t) {
     if(t<siguienteLaboratorio)return;siguienteLaboratorio=t+60000;
     try { const r=await laboratorio({grabar,ahora:t});estado.laboratorio={hora:t,...r};const motivo=r.estado+': '+r.motivo;if(motivo!==ultimoMotivo){registrar('Laboratorio '+motivo);ultimoMotivo=motivo;} }
     catch(error){estado.laboratorio={hora:t,estado:'ERROR',motivo:error.message};if(error.message!==ultimoMotivo){registrar('Laboratorio ERROR: '+error.message);ultimoMotivo=error.message;}}
   }
-  const recibido = () => {
+  const recibido = evento => {
+    if (!estado.activa || !evento || !contratos.includes(evento.symbol) || !['trade', 'book'].includes(evento.type)) return false;
+    const p = por_contrato[evento.symbol];
     const t = ahora();
-    if (avisado && estado.ultimoCorte) estado.ultimoCorte.hasta = t;
-    estado.ultimoDato = t; avisado = false;
+    if (p.corte_activo) p.ultimoCorte.hasta = t;
+    p.ultimoDato = t; p.corte_activo = false; delete avisadoDia[evento.symbol];
+    estado.ultimoDato = t;
+    return true;
   };
   async function pulso() {
     if (!estado.activa) return;
     const t = ahora();
-    if (avisoCorte(t, estado.ultimoDato, avisado)) {
-      avisado = true;
-      const corte = estado.ultimoCorte = { detectado: t, desde: Math.max(estado.ultimoDato, sesionDia(fechaLocal(t)).inicio_ms), hasta: null, sonido: 'pendiente' };
-      registrar('Sin datos desde ' + new Date(corte.desde).toLocaleString('es', { hour12: false }) + '.');
-      Promise.resolve().then(sonido).then(r => { corte.sonido = (r.ok ? 'comando completado' : 'ERROR') + ': ' + r.detalle; }, e => { corte.sonido = 'ERROR: ' + e.message; });
+    const diaActual = fechaLocal(t);
+    for (const symbol of contratos) {
+      const p = por_contrato[symbol], ultimo = p.ultimoDato ?? inicio;
+      if (!avisoCorte(t, ultimo, avisadoDia[symbol] === diaActual)) continue;
+      avisadoDia[symbol] = diaActual; p.corte_activo = true;
+      const corte = p.ultimoCorte = estado.ultimoCorte = { symbol, detectado: t, desde: Math.max(ultimo, sesionDia(diaActual).inicio_ms), hasta: null, sonido: 'pendiente' };
+      registrar(symbol + ': sin datos desde ' + new Date(corte.desde).toLocaleString('es', { hour12: false, timeZone: 'America/Mexico_City' }) + '.');
+      // Serializados para que varios contratos caídos no superpongan sus sonidos.
+      // Cada resultado pertenece al corte que lo pidió, aunque llegue tras una recuperación.
+      sonidos = sonidos.then(() => sonido(corte)).then(r => { corte.sonido = (r.ok ? 'comando completado' : 'ERROR') + ': ' + r.detalle; }).catch(e => { corte.sonido = 'ERROR: ' + e.message; });
     }
     if (trabajo) return trabajo;
     if (t < reintentar) return;
@@ -114,11 +130,12 @@ export function crearSupervision({ grabar, activo, ahora = Date.now, revisar = e
   const texto = () => {
     if (!estado.activa) return 'Supervisión de grabación: inactiva\n';
     const r = estado.ultimaRevision, c = estado.ultimoCorte;
-    return 'Grabación local: activa · día America/Mexico_City\nRevisión automática: cierre RTH + 1 min America/New_York (15:01 México invierno; 14:01 verano); recupera días pendientes\nAviso de corte: solo sonido, sin ventana, sesión RTH 09:30-16:00 America/New_York; silencio >2 min dentro de sesión\n' +
+    return 'Grabación local: activa · día America/Mexico_City\nRevisión automática: cierre RTH + 1 min America/New_York (15:01 México invierno; 14:01 verano); recupera días pendientes\nAviso de corte: solo sonido, sin ventana, sesión RTH 09:30-16:00 America/New_York; silencio >2 min dentro de sesión; independiente para NQ, MNQ, ES y MES\n' +
       `Revisión en curso: ${estado.revisionEnCurso || 'ninguna'}\n` +
       'Laboratorio (este arranque): ' + (estado.laboratorio ? `${hora(estado.laboratorio.hora)} · ${estado.laboratorio.estado} · ${estado.laboratorio.motivo}` : 'sin comprobar') + '\n' +
       'Última revisión (este arranque): ' + (r ? `${hora(r.hora)} · día ${r.dia || 'desconocido'} · ${r.resultado} · ${r.detalle}` : 'ninguna; no se ha ejecutado') + '\n' +
-      'Último corte (este arranque): ' + (c ? `detectado ${hora(c.detectado)}; sin datos desde ${hora(c.desde)}; ${c.hasta ? 'recuperado ' + hora(c.hasta) : 'sin recuperar'}; sonido ${c.sonido}` : 'ninguno detectado') + '\n';
+      'Último corte (este arranque): ' + (c ? `${c.symbol}; detectado ${hora(c.detectado)}; sin datos desde ${hora(c.desde)}; ${c.hasta ? 'recuperado ' + hora(c.hasta) : 'sin recuperar'}; sonido ${c.sonido}` : 'ninguno detectado') + '\n' +
+      contratos.map(s => { const p = por_contrato[s], corte = p.ultimoCorte; return `${s}: último dato ${p.ultimoDato === null ? 'no recibido' : hora(p.ultimoDato)}; último corte ${corte ? `${hora(corte.detectado)}; ${p.corte_activo ? 'sin recuperar' : 'recuperado ' + hora(corte.hasta)}; sonido ${corte.sonido}` : 'ninguno detectado'}`; }).join('\n') + '\n';
   };
   return { estado, recibido, pulso, texto };
 }

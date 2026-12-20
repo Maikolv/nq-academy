@@ -162,7 +162,7 @@ function main() {
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
   const ingest = raw => { let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return false; } const e = track(state, m); if (!e) return false;
     count++; if (e.type !== 'bar') {
-      supervisor.recibido();
+      supervisor.recibido(e);
       const f = feed[e.symbol] || (feed[e.symbol] = { ultimo_tick_ms: null, latencia_ms: null, ultimo_evento_ms: null });
       f.ultimo_evento_ms = e.recv;
       if (e.type === 'trade') { f.ultimo_tick_ms = e.recv; f.latencia_ms = e.sinHora ? null : Math.max(0, e.recv - e.time); }
@@ -215,7 +215,8 @@ function main() {
     const inicioLocal = new Date(iniciado).toLocaleString('es-MX', { hour12: false });
     if (String(req.headers.accept || '').includes('application/json')) {
       res.writeHead(200, { ...cors, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ inicio_local: inicioLocal, inicio_utc: iniciado, ahora_ms: Date.now(), eventos_recibidos: count, feed, supervision: supervisor.estado, corte_activo: Boolean(supervisor.estado.ultimoCorte && !supervisor.estado.ultimoCorte.hasta) }));
+      const feedEstado = Object.fromEntries(Object.entries(feed).map(([symbol, f]) => { const corte = supervisor.estado.por_contrato[symbol].corte_activo; return [symbol, { ...f, corte_activo: corte, degradado: corte }]; }));
+      return res.end(JSON.stringify({ inicio_local: inicioLocal, inicio_utc: iniciado, ahora_ms: Date.now(), eventos_recibidos: count, feed: feedEstado, supervision: supervisor.estado, corte_activo: supervisor.estado.corte_activo }));
     }
     res.writeHead(200, { ...cors, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`Puente local de NQ Academy\nInicio (hora local): ${inicioLocal}\nInicio (UTC): ${iniciado}\n${supervisor.texto()}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);

@@ -1,5 +1,13 @@
 # Deuda técnica y pruebas faltantes
 
+## Aviso de corte por contrato · 20-dic-2026
+
+- Corregido el reloj único que permitía que la actividad de NQ ocultara un corte de MNQ, ES o MES. Cada contrato mantiene su último dato, corte, recuperación y resultado del sonido en `supervision.por_contrato`; también se muestran por separado en `/estado` textual.
+- Solo sonido, sin ventanas ni testigo visual. Tras más de 120 s sin operaciones/libro de ese contrato dentro de RTH, un aviso por corte; también detecta contratos nunca recibidos. Las velas históricas y los datos de otro contrato no recuperan ni rearman el aviso. Un arranque durante sesión concede dos minutos; al día hábil siguiente se rearma aunque el corte anterior no se recuperase. Se respetan festivos y cierres reducidos. Los sonidos simultáneos se serializan y sus errores quedan asociados al contrato.
+- `/estado` JSON: `feed[contrato].degradado` y `corte_activo` reflejan su propio corte; `supervision.cortes_activos` incluye también contratos ausentes sin fabricar ticks. La bandera global `corte_activo` indica únicamente caída de los cuatro, para no bloquear contratos sanos en consumidores antiguos.
+- Regresiones sintéticas de los cuatro contratos y HTTP con puerto efímero, reloj controlado, grabación temporal y sonido simulado. Corregidas las pruebas del cierre reducido (12:15 México) y de `--import` mediante URL `file:` en Windows. Verificación: build correcto y batería completa 312/312, cero fallos, cancelaciones u omisiones.
+- Despliegue pendiente: NO se reinició el puente ni la tarea. Node conserva el módulo anterior en memoria; este cambio se cargará en el próximo arranque natural. El sonido real/audibilidad y una sesión completa siguen pendientes de comprobar; no se toca Quantower.
+
 Lista viva del revisor. Codex la vacía poco a poco; al cerrar un punto, bórralo y deja el commit que lo resolvió en el mensaje.
 Severidad: **alta** = puede perder una grabación o engañar al usuario · **media** = falla en un caso real poco frecuente · **baja** = limpieza.
 
