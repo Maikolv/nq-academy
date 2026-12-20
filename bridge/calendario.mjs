@@ -1,6 +1,9 @@
 // NY define RTH/IB; México define el día del archivo. Nunca el huso del equipo.
 // Fuente: https://www.cmegroup.com/trading-hours (consulta 19-dic-2026).
-// CME confirma horarios cerca de cada festivo: los provisionales NO certifican COMPLETA.
+// Confirmado NQ (146) y MNQ (8668), 19-dic-2026, servicio público de la tabla CME:
+// https://www.cmegroup.com/services/trading-hours-by-product?id=146,8668&pageNumber=1&pageSize=2&fromEventDate=2027-01-01&toEventDate=2027-12-31
+// Tiempos del servicio: Chicago. Aquí se expresan en NY y se limita la sesión regular.
+// CME puede actualizar el calendario: véase docs/CALENDARIO_CME_2027.md.
 export const ZONA_NY = 'America/New_York', ZONA_ARCHIVOS = 'America/Mexico_City';
 const formatos = new Map();
 export function partesZona(t, zona = ZONA_ARCHIVOS) {
@@ -15,21 +18,21 @@ export function instanteNY(dia, minutos) {
   for (let i = 0; i < 3; i++) { const p = partesZona(t, ZONA_NY); t += base - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute); }
   return t;
 }
-const pendiente = (motivo, cierre_ny_minutos = 780) => Object.freeze({ motivo, cierre_ny_minutos, pendiente_validacion: true });
+const anticipado = (motivo, cierre_ny_minutos = 780) => Object.freeze({ motivo, cierre_ny_minutos });
 export const EXCEPCIONES_SESION = Object.freeze({
   '2026-12-24': Object.freeze({ cierre_ny_minutos: 795, motivo: 'Cierre anticipado de Navidad' }),
   '2026-12-25': Object.freeze({ sin_sesion: true, motivo: 'Navidad' }),
   '2027-01-01': Object.freeze({ sin_sesion: true, motivo: 'Año Nuevo' }),
-  '2027-01-18': pendiente('Martin Luther King Jr.'),
-  '2027-02-15': pendiente('Presidents Day'),
+  '2027-01-18': anticipado('Martin Luther King Jr.'),
+  '2027-02-15': anticipado('Presidents Day'),
   '2027-03-26': Object.freeze({ sin_sesion: true, motivo: 'Viernes Santo' }),
-  '2027-05-31': pendiente('Memorial Day'),
-  '2027-06-18': pendiente('Juneteenth observado'),
-  '2027-07-05': pendiente('Independencia observada'),
-  '2027-09-06': pendiente('Labor Day'),
-  '2027-11-25': pendiente('Thanksgiving'),
-  '2027-11-26': pendiente('Día posterior a Thanksgiving', 795),
-  '2027-12-23': pendiente('Víspera de Navidad observada', 795),
+  '2027-05-31': anticipado('Memorial Day'),
+  '2027-06-18': anticipado('Juneteenth observado'),
+  '2027-07-05': anticipado('Independencia observada'),
+  '2027-09-06': anticipado('Labor Day'),
+  '2027-11-25': anticipado('Thanksgiving'),
+  '2027-11-26': anticipado('Día posterior a Thanksgiving', 795),
+  '2027-12-23': Object.freeze({ motivo:'Víspera de Navidad observada: sesión regular confirmada' }),
   '2027-12-24': Object.freeze({ sin_sesion: true, motivo: 'Navidad observada' })
 });
 export function sesionDia(dia) {

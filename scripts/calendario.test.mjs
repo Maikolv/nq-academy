@@ -20,13 +20,15 @@ test('Corte: no cuenta el silencio previo a RTH; límite estricto >2 min y fin d
   assert.equal(avisoCorte(s.cierre_ms, ultimo, false), false);
   assert.equal(avisoCorte(s.inicio_ms + 120001, ultimo, true), false);
 });
-test('Calendario 2027: cierres verificados y horarios provisionales nunca certifican COMPLETA', () => {
+test('Calendario 2027: nueve fechas verificadas CME y fuera de cobertura nunca certifica COMPLETA', () => {
   for (const dia of ['2027-01-01', '2027-03-26', '2027-12-24']) assert.equal(sesionDia(dia).sin_sesion, true);
-  for (const dia of ['2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-11-26', '2027-12-23']) {
-    const s = sesionDia(dia); assert.equal(s.anticipada, true); assert.equal(s.calendario_validado, false); assert.match(s.advertencia, /pendiente de validar/);
+  for (const dia of ['2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-11-26']) {
+    const s = sesionDia(dia); assert.equal(s.anticipada, true); assert.equal(s.calendario_validado, true); assert.equal(s.advertencia,'');assert.equal(+partesZona(s.cierre_ms,'America/New_York').hour,13);assert.equal(+partesZona(s.cierre_ms,'America/New_York').minute,dia==='2027-11-26'?15:0);
   }
+  assert.equal(sesionDia('2027-12-23').anticipada,false);assert.equal(+partesZona(sesionDia('2027-12-23').cierre_ms,'America/New_York').hour,16);
   assert.equal(sesionDia('2028-01-04').calendario_validado, false); assert.equal(sesionDia('2027-02-30'), null);
 });
+test('Todos los laborables de 2027 tienen cobertura validada, cierre y revisión posteriores a apertura',()=>{let n=0;for(let t=Date.parse('2027-01-01T12:00Z');t<Date.parse('2028-01-01T12:00Z');t+=86400000){const d=new Date(t);if([0,6].includes(d.getUTCDay()))continue;const s=sesionDia(d.toISOString().slice(0,10));assert.ok(s.cobertura_calendario&&s.calendario_validado,s.dia);assert.ok(s.cierre_ms>s.inicio_ms);assert.equal(s.revision_ms,s.cierre_ms+60000);n++;}assert.equal(n,261);});
 test('Archivo México y revisión son idénticos bajo TZ UTC, Adak y Tokyo', () => {
   assert.equal(fechaMexico(Date.parse('2026-12-22T03:00:00Z')), '2026-12-21');
   const url = new URL('../bridge/supervision.mjs', import.meta.url).href, resultados = [];
