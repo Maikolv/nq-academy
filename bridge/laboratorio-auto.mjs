@@ -1,6 +1,6 @@
 // Trabajador local con guardas. No descarga, no aplica umbrales, no toca cuentas.
 import fs from 'node:fs';import path from 'node:path';import {execFile} from 'node:child_process';import {fileURLToPath} from 'node:url';
-import {sesionDia,fechaMexico,partesZona} from './calendario.mjs';import {revisarArchivo} from './revisar-dia.mjs';
+import {sesionDia,fechaMexico,partesZona} from './calendario.mjs';import {revisarContratos,contratosRequeridos} from './revisar-dia.mjs';
 const repo=fileURLToPath(new URL('../',import.meta.url));
 export function planLaboratorio(grabar,ahora=Date.now(),simbolo='MNQ') {
  const raiz=path.dirname(path.resolve(grabar)),espera=motivo=>({estado:'EN_ESPERA',motivo,simbolo,raiz});
@@ -28,7 +28,7 @@ async function ejecutarLocal(plan,salida,reglas) {
   if(hijo.pid&&plan.candado)try{fs.writeFileSync(plan.candado,JSON.stringify({pid:hijo.pid,supervisor:process.pid,hora:Date.now()}));}catch(error){hijo.kill();reject(error);}
  });
 }
-export async function ejecutarLaboratorioAutomatico({grabar,ahora=Date.now(),simbolo='MNQ',revisar=revisarArchivo,ejecutar=ejecutarLocal}) {
+export async function ejecutarLaboratorioAutomatico({grabar,ahora=Date.now(),simbolo='MNQ',revisar=(archivo,s)=>revisarContratos(archivo,contratosRequeridos(archivo,[s])),ejecutar=ejecutarLocal}) {
  const plan=planLaboratorio(grabar,ahora,simbolo);if(plan.estado!=='LISTO')return {estado:plan.estado,motivo:plan.motivo};
  const lock=path.join(plan.raiz,'laboratorio.lock');
  const tomar=()=>fs.writeFileSync(lock,JSON.stringify({pid:process.pid,hora:ahora}),{flag:'wx'});
