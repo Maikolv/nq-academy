@@ -71,22 +71,19 @@ function gammaLevels(g, ratio) {
 function flowExtraLevels() {
   const out = [], ss = typeof simSessions === "function" ? simSessions(REPLAY, "NQ") : [], s = ss[ss.length - 1];
   if (s) { const p = volProfile(s.bars, flowNiceStep(Math.max(...s.bars.map(b => b[2])) - Math.min(...s.bars.map(b => b[3])))); if (p) out.push({ name: "POC · perfil del " + s.date, price: p.poc, kind: "v" }, { name: "Área de valor alta (VAH)", price: p.vah, kind: "v" }, { name: "Área de valor baja (VAL)", price: p.val, kind: "v" }); }
-  return out.concat(gammaLevels(store.get("nq2.gamma", {}), MARKET.ratio));
+  return out; // Fase 7: COT + macro; gamma fuera del panel operativo.
 }
 
 const flowClock = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const flowK = v => (Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + "k" : String(Math.round(v)));
 
 function flowHtml() {
-  const g = store.get("nq2.gamma", {}), inp = (id, l, v) => `<label>${l}<input id="g-${id}" inputmode="decimal" value="${esc(v == null ? "" : v)}" style="min-width:0"></label>`;
   return `<section id="flow"><h2>Sesión por dentro · perfil, subasta, delta y footprint</h2>
   <p class="dim">Calculado con las velas de 1 minuto de las sesiones regulares guardadas (9:30 a 16:00 de Nueva York). Sin cinta ni libro: el perfil reparte el volumen dentro de cada vela, y las compras y ventas son una <b>estimación</b> por dónde cierra cada vela. Sirve para estudiar la sesión y marcar niveles, no para leer el flujo en vivo.</p>
   <form class="calc" id="fl-form" onsubmit="return false"><label>Contrato<select id="fl-fam"><option value="NQ">NQ</option><option value="ES">ES</option></select></label><label>Sesión<select id="fl-date"></select></label><label>Tramo del footprint<select id="fl-block"></select></label></form>
   <div id="fl-out" aria-live="polite"></div>
-  <h3>Tus niveles de gamma (option flow)</h3>
-  <p class="dim">No hay fuente gratuita que permita publicar la cadena de opciones, así que aquí los copias tú de tu directo o de tu panel. Se guardan solo en este navegador, se convierten a NQ y entran en la tabla de niveles de arriba.</p>
-  <form class="calc" id="g-form" onsubmit="return false"><label>Están en<select id="g-unit"><option value="NQ" ${g.unit !== "QQQ" ? "selected" : ""}>NQ (puntos)</option><option value="QQQ" ${g.unit === "QQQ" ? "selected" : ""}>QQQ (dólares)</option></select></label>${inp("zero", "Zero gamma", g.zero)}${inp("call", "Call wall", g.call)}${inp("put", "Put wall", g.put)}</form>
-  <div id="g-out" aria-live="polite"></div></section>`;
+  <h3>Entorno: COT y macro</h3>
+  <p class="dim">Fase 7 cerrada con COT de la CFTC y calendario macro en Directo (F5). Gamma queda fuera del panel operativo; no se contratan proveedores.</p></section>`;
 }
 
 function flowRender() {
@@ -114,17 +111,9 @@ function flowRender() {
   <p class="dim" style="font-size:12.5px">Cada celda es <b>ventas × compras</b> ${fp.real ? "agresivas" : "estimadas"} en ese escalón.${fp.mixed ? " Tramo mixto: las columnas con ● son reales (operaciones descargadas) y las que llevan ≈ son estimadas a partir de velas; no se comparan celda a celda." : ""} En verde o rojo y en negrita, donde un lado triplica al otro (imbalance).${fp.real ? " Construido con cada operación de CME que descargaste; las que no traen lado conocido no se cuentan." : " Un footprint real se construye con cada operación de la cinta; este reparte el volumen del minuto, así que enseña la forma, no el dato exacto."}</p>` : ""}`;
   store.set("nq2.flow", { fam, date: s.date });
 }
-function gammaRender() {
-  const o = $("#g-out"); if (!o) return;
-  const num = id => { const v = parseFloat(String($("#g-" + id).value).replace(/,/g, "")); return isFinite(v) && v > 0 ? v : null; };
-  const g = { unit: $("#g-unit").value, zero: num("zero"), call: num("call"), put: num("put") }, was = store.get("nq2.gamma", {}); g.day = ["unit", "zero", "call", "put"].some(k => (was[k] || null) !== (g[k] || null)) ? new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : was.day; store.set("nq2.gamma", g);
-  const L = gammaLevels(g, MARKET.ratio), last = +MARKET.last || 0;
-  o.innerHTML = L.length ? `<div class="out fill">${L.map(l => `<div><small>${l.name} en NQ</small><b>${m2(l.price)}</b><small class="${l.price > last ? "up" : "down"}">${last ? (l.price > last ? "+" : "−") + m2(Math.abs(l.price - last)) + " pts del cierre" : ""}</small></div>`).join("")}${g.zero && last ? `<div><small>Cierre frente a zero gamma</small><b style="font-size:15px">${last >= L[0].price ? "Por encima · gamma positiva" : "Por debajo · gamma negativa"}</b></div>` : ""}</div>${g.unit === "QQQ" ? `<p class="dim" style="font-size:12.5px">Convertido con la razón NQ/QQQ del último cierre (${MARKET.ratio}). La razón se mueve durante el día: cuenta con unos 30 puntos de margen.</p>` : ""}` : '<p class="dim">Escribe al menos un nivel para verlo convertido.</p>';
-  const lv = $("#lv-box"); if (lv && typeof levelsHtml === "function") lv.innerHTML = levelsHtml(MARKET, flowExtraLevels());
-}
 function flowWire() {
   if (!$("#fl-form")) return;
   const st = store.get("nq2.flow", {}); if (st.fam === "ES") $("#fl-fam").value = "ES";
   flowRender(); if (st.date && [...$("#fl-date").options].some(o => o.value === st.date)) { $("#fl-date").value = st.date; flowRender(); }
-  $("#fl-form").addEventListener("change", flowRender); $("#g-form").addEventListener("input", gammaRender); gammaRender();
+  $("#fl-form").addEventListener("change", flowRender);
 }
