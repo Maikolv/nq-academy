@@ -1,11 +1,11 @@
 // Ciclo de vida serializado. Solo canales inyectados, nunca APIs de órdenes.
-import {evaluarEscaner} from './motor-alertas.mjs';import {INSTRUMENTOS} from './contratos.mjs';
+import {evaluarEscaner} from './motor-alertas.mjs';import {INSTRUMENTOS,exposicionIndices} from './contratos.mjs';
 const finito=x=>typeof x==='number'&&Number.isFinite(x);
 export function claveAlerta(contrato,lista,nivel,lado,simbolo){
  const s=INSTRUMENTOS[simbolo];if(!s||!finito(nivel)||!['LARGO','CORTO'].includes(lado)||!contrato||!lista)throw Error('Identidad de alerta inválida');
  return `${contrato}|${encodeURIComponent(String(lista))}|${(Math.round(nivel/s.tick)*s.tick).toFixed(2)}|${lado}`;
 }
-export function crearMotorAlertas({ahora=Date.now,registrar,sonido=()=>{},config={},comprobarExposicion=()=>({permitido:true})}={}){
+export function crearMotorAlertas({ahora=Date.now,registrar,sonido=()=>{},config={},comprobarExposicion=exposicionIndices}={}){
  if(typeof registrar!=='function')throw Error('Falta registro de auditoría');
  const candidatos=new Map(),activos=new Map(),ultimos=new Map();let cola=Promise.resolve();
  async function procesar(e){
@@ -22,7 +22,7 @@ export function crearMotorAlertas({ahora=Date.now,registrar,sonido=()=>{},config
   try{
    for(const [key,p]of [...candidatos,...activos]){
     const a=p.payload,mismo=a.contrato_vencimiento===e.contrato_vencimiento,dir=a.lado==='LARGO'?1:-1,px=e.datos?.precio;
-    const motivo=t>=a.expira_ms?'TTL':sano&&mismo&&finito(px)&&dir*(px-a.sl)<=0?'SL':sano&&mismo&&finito(px)&&dir*(px-a.tp1)>=0?'TP1':null;
+    const motivo=t>=a.expira_ms?'TTL':sano&&mismo&&finito(px)&&dir*(px-a.sl)<=0?'SL':sano&&mismo&&finito(px)&&dir*(px-a.tp1)>=0?'TP1':mismo&&a.lista===e.lista?.id&&p.firma!==JSON.stringify([e.lista,e.riesgo])?'REGLAS_EDITADAS':null;
     if(motivo){const v={...a,estado:'ALERTA_INVALIDADA',timestamp_ms:t,motivo:'Alerta invalidada: '+motivo,invalidacion_motivo:motivo};await publicar(v,true);candidatos.delete(key);activos.delete(key);ultimos.set(key,t);}
     else if(sano&&mismo&&p.sosten_id&&e.datos?.sosten?.disponible===true&&e.datos.sosten.id===p.sosten_id&&e.datos.sosten.presente===false&&!p.sosten_avisado){
      await publicar({...a,estado:'ESPERAR',timestamp_ms:t,salida_anticipada_flujo:true,motivo:'Desapareció el sostén observado de la lista'},true);p.sosten_avisado=true;
@@ -49,7 +49,7 @@ export function crearMotorAlertas({ahora=Date.now,registrar,sonido=()=>{},config
     if(!p.publicado){p.payload=registro(q,key,p.payload.id_alerta);await publicar(p.payload);p.publicado=true;}
     return responder(q,{id_alerta:p.payload.id_alerta});
    }
-   const exposicion=await comprobarExposicion([...activos.values()].map(p=>p.payload),q,e);
+   const exposicion=await comprobarExposicion([...activos.values()].map(p=>p.payload),q,{...e,config:cfg});
    if(exposicion?.permitido!==true)return responder({...q,estado:'BLOQUEADO_POR_REGLA_DIARIA',contratos:0,motivo:exposicion?.motivo||'Exposición agregada no disponible',correlacion:exposicion});
    const payload={...registro(q,key,p.payload.id_alerta),correlacion:exposicion};
    await publicar(payload,true);activos.set(key,{...p,payload});candidatos.delete(key);ultimos.set(key,t);

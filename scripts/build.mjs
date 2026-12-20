@@ -18,7 +18,7 @@ fs.mkdirSync('extension', { recursive: true }); fs.writeFileSync('extension/regl
 console.log('ok', page.length, 'bytes');
 // Motor puro empaquetado para la raíz aislada de Chrome. Nunca incluye transporte de perfil ni datos.
 const modulosCLC = [
-  ['contratos', 'scripts/contratos.mjs', '', 'INSTRUMENTOS,claveContrato,ajustesContrato,estadoContrato'],
+  ['contratos', 'scripts/contratos.mjs', '', 'INSTRUMENTOS,claveContrato,ajustesContrato,estadoContrato,identidadContrato,crearArchivoContratos,avisoRollover,exposicionIndices'],
   ['calendario', 'bridge/calendario.mjs', '', 'ZONA_NY,ZONA_ARCHIVOS,partesZona,fechaMexico,diaAnterior,instanteNY,EXCEPCIONES_SESION,sesionDia'],
   ['clc', 'scripts/clc.mjs', 'const {INSTRUMENTOS,ajustesContrato}=contratos;const {sesionDia,fechaMexico,partesZona,ZONA_NY}=calendario;', 'PLAYBOOKS,rvolMismaFranja,aperturaRespectoValor,evaluarCLC'],
   ['riesgo', 'scripts/riesgo.mjs', 'const {INSTRUMENTOS}=contratos;', 'PERFILES,MODOS_BE,AVISO_ANTI_LAG,calcularBE,progresoDiario,calcularRiesgo'],
