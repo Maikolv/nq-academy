@@ -2650,9 +2650,14 @@ function backupRead(o) {
   return out;
 }
 
+// Convierte exclusivamente la hora NY que el usuario escribió, sin inferir una ejecución.
+function journalInstant(dia,hora){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dia)||!/^\d{2}:\d{2}$/.test(hora))return null;const t=Date.parse(dia+'T'+hora+':00Z');if(!Number.isFinite(t))return null;
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).map(x=>[x.type,x.value]));return t+(t-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute));
+}
 // Resultado de una operación: puntos, dólares y múltiplo de R (riesgo inicial = distancia entrada-stop).
 function tradeCalc(t) {
-  const dir = t.dir === "short" ? -1 : 1, val = t.c === "NQ" ? 20 : 2, risk = (t.entry - t.stop) * dir;
+  const dir = t.dir === "short" ? -1 : 1, val = ({NQ:20,MNQ:2,ES:50,MES:5})[t.c] ?? 2, risk = (t.entry - t.stop) * dir;
   if (![t.entry, t.stop, t.exit].every(x => x > 0 && isFinite(x))) return { err: "Entrada, stop y salida deben ser precios mayores que cero." };
   if (!(Number.isInteger(t.qty) && t.qty >= 1 && t.qty <= 1000)) return { err: "Los contratos deben ser un número entero entre 1 y 1000." };
   if (!(risk > 0)) return { err: t.dir === "short" ? "En un corto el stop va por encima de la entrada." : "En un largo el stop va por debajo de la entrada." };
@@ -2696,10 +2701,10 @@ function dChecklist() {
 function dForm() {
   const f = store.get("nq2.jform", { c: "MNQ", dir: "long", setup: D_SETUPS[0], qty: 1 }), sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   return `<form class="calc" id="jf" onsubmit="return false">
-   <label>Fecha<input id="j-day" type="date" value="${dToday()}"></label><label>Contrato${sel("j-c", [["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"]], f.c)}</label>
+   <label>Fecha<input id="j-day" type="date" value="${dToday()}"></label><label>Contrato${sel("j-c", [["MNQ", "MNQ · $2 por punto"], ["NQ", "NQ · $20 por punto"], ["ES", "ES · $50 por punto"], ["MES", "MES · $5 por punto"]], f.c)}</label>
    <label>Dirección${sel("j-dir", [["long", "Largo"], ["short", "Corto"]], f.dir)}</label><label>Setup${sel("j-setup", D_SETUPS.map(s => [s, s]), f.setup)}</label>
    <label>Entrada<input id="j-entry" inputmode="decimal"></label><label>Stop inicial<input id="j-stop" inputmode="decimal"></label><label>Salida<input id="j-exit" inputmode="decimal"></label><label>Contratos<input id="j-qty" inputmode="numeric" value="${f.qty || 1}"></label>
-   <label>¿Seguiste tu plan?${sel("j-plan", [["si", "Sí"], ["no", "No"]], "si")}</label><label>Hora de entrada en Nueva York (opcional)<input id="j-time" type="time"></label><label style="grid-column:1/-1">Nota (qué viste, qué harías distinto)<input id="j-note" maxlength="300"></label>
+   <label>¿Seguiste tu plan?${sel("j-plan", [["si", "Sí"], ["no", "No"]], "si")}</label><label>Hora de entrada en Nueva York (opcional)<input id="j-time" type="time"></label><label>Hora salida NY (opcional)<input id="j-exit-time" type="time"></label><label>Costos totales de esta operación ($, vacío = desconocidos)<input id="j-costos" inputmode="decimal"></label><label>Vencimiento de esta operación (opcional)<input id="j-contrato" maxlength="16"></label><label>ID de alerta (opcional)<input id="j-alerta" maxlength="512"></label><label>BE aplicado (opcional)<select id="j-be"><option value="">Sin registrar</option><option>SIN_BE</option><option>1R_NETO</option><option>TP1_TOCA</option><option>QUIEBRE_ESTRUCTURAL_VELA_CERRADA</option></select></label><label style="grid-column:1/-1">Nota (qué viste, qué harías distinto)<input id="j-note" maxlength="300"></label>
    <label>&nbsp;<button type="submit" style="padding:7px 8px;border:1px solid var(--amber);background:var(--panel2);cursor:pointer">Guardar operación</button></label></form><div id="j-msg" role="status"></div>`;
 }
 function dStats() {
@@ -2854,8 +2859,10 @@ function diario() {
   $("#jf").addEventListener("submit", () => {
     const t = { id: Date.now(), day: $("#j-day").value || dToday(), time: journalTime($("#j-time").value), c: $("#j-c").value, dir: $("#j-dir").value, setup: $("#j-setup").value, entry: num("j-entry"), stop: num("j-stop"), exit: num("j-exit"), qty: num("j-qty"), plan: $("#j-plan").value === "si", note: $("#j-note").value.trim().slice(0, 300) };
     const r = tradeCalc(t); if (r.err) { $("#j-msg").innerHTML = `<div class="verdict no">${r.err}</div>`; return; }
+    const costos=$("#j-costos").value.trim(),importe=num("j-costos"),contrato=$("#j-contrato").value.trim().toUpperCase();if(costos&&(!Number.isFinite(importe)||importe<0)){ $("#j-msg").textContent="Costos totales inválidos.";return;}if(contrato&&(!/^(NQ|MNQ|ES|MES)[FGHJKMNQUVXZ]\d{1,4}$/.test(contrato)||!/^(NQ|MNQ|ES|MES)/.exec(contrato)||/^(NQ|MNQ|ES|MES)/.exec(contrato)[0]!==t.c)){ $("#j-msg").textContent="El vencimiento debe corresponder al contrato de esta operación.";return;}
+    if(costos){t.costos_totales_usd=importe;t.pnl_neto_usd=r.usd-importe;}if(contrato)t.contrato_vencimiento=contrato;const idAlerta=$("#j-alerta").value.trim();if(idAlerta)t.id_alerta=idAlerta;const be=$("#j-be").value;if(be)t.be_modo=be;const inicio=journalInstant(t.day,t.time),fin=journalInstant(t.day,journalTime($("#j-exit-time").value));if(inicio)t.entry_time_ms=inicio;if(fin&&(!inicio||fin>=inicio))t.exit_time_ms=fin;
     store.set("nq2.journal", [...list(), t]); store.set("nq2.jform", { c: t.c, dir: t.dir, setup: t.setup, qty: t.qty });
-    for (const k of ["entry", "stop", "exit", "note", "time"]) $("#j-" + k).value = "";
+    for (const k of ["entry", "stop", "exit", "note", "time", "exit-time", "costos", "contrato", "alerta"]) $("#j-" + k).value = "";
     $("#j-msg").innerHTML = `<div class="verdict go">Guardada: ${m2(r.pts)} puntos, ${r.r.toFixed(2)}R, $${m2(r.usd)}.</div>`; draw(); });
   $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
   const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
