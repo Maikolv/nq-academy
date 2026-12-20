@@ -1,5 +1,15 @@
 # Deuda técnica y pruebas faltantes
 
+## Cierre real de publicación · 20-dic-2026
+
+- Verificación de mercado abierto programada como comprobación única20-dic17:05 en este chat, activa; depende de equipo/Codex disponibles. No se presenta como ejecutada ni se activan datos o métricas simuladas para acreditarla.
+
+- `a045d3a` del bot integrado en tandas `ec39943` y `a3ece66`, conservando íntegros sus seis JSON. Build +312/312 por tanda, sin reescritura de historial. Publicado `a3ece66`: CI Windows/Linux 50688652228 y Pages 50688650068 correctos.
+- Se levantó el bloqueo de verificación de la extensión: se cargó realmente en Chrome159 con un perfil temporal propio; hash del módulo nuevo idéntico, cuatro contratos y tarjetas canónicas, sin errores. Página pública idéntica al build, nueve mediciones a360/768/1920 sin errores ni desbordes. No se acredita recarga del perfil habitual ni datos reales por esa prueba: el puente se simuló. Evidencia detallada permanece en datos-locales.
+- Arranque15:22:49 explicado por cierre de sesión00:59:23 (LocalSessionManager23), suspensión Application API (Kernel-Power42), reanudación15:21:44, nuevo inicio de sesión15:21:45 (LocalSessionManager21) y tarea ejecutada15:21:46 cuyo disparador es Logon. Cerrar sesión termina sus procesos; no se identifica qué aplicación solicitó ese cierre. El historial operativo de la tarea está deshabilitado. Defender se actualizó después. Sin reinicios ni cambios en tareas.
+- Sigue pendiente activar el aviso por contrato en un arranque natural y comprobar audibilidad. `/estado` de la instancia actual todavía no contiene `por_contrato`. Historial vacío/cambio de servidor sin fallo HTTP son límites visibles en `Envio.cs`; queda contraste después17:00, con prueba de reproducción si persiste. Fases5/6/8 no se dan por completadas.
+- [Cierre operativo y pasos del usuario](CIERRE_2026-12-20.md) y [resumen para el mentor](RESUMEN_MENTOR.md); PDF privado de máximo dos páginas, sin datos personales ni de mercado. Las notas históricas siguientes conservan su fecha; no sustituyen estas verificaciones nuevas.
+
 ## Aviso de corte por contrato · 20-dic-2026
 
 - Corregido el reloj único que permitía que la actividad de NQ ocultara un corte de MNQ, ES o MES. Cada contrato mantiene su último dato, corte, recuperación y resultado del sonido en `supervision.por_contrato`; también se muestran por separado en `/estado` textual.
