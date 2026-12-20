@@ -13,7 +13,7 @@ export async function comprobarListo({dia=fechaMexico(Date.now()),eventos='C:\\d
  try{const r=await request(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(4000)});if(r.status!==200)throw Error('HTTP '+r.status);const j=await r.json();anotar('Puente HTTP 200',j.supervision?.activa===true,'grabación/supervisión '+Boolean(j.supervision?.activa));}catch{anotar('Puente HTTP 200',false,'sin respuesta válida; no se reinicia');}
  anotar('Escritura en eventos',await escribir(eventos),'archivo temporal propio, retirado al terminar');
  const sonido=sonidoSinVentanas??!(/MessageBox|Popup|ShowBalloonTip/.test(fs.readFileSync(new URL('./supervision.mjs',import.meta.url),'utf8')+fs.readFileSync(new URL('./puente.mjs',import.meta.url),'utf8')));
- anotar('Corte sin ventanas',sonido,'sonido del puente; testigo pasivo A10 sin globos; audibilidad no acreditada');
+ anotar('Corte sin ventanas',sonido,'solo sonido del puente; testigo visual deshabilitado por defecto; audibilidad no acreditada');
  const calendario=sesionDia(dia);anotar('Calendario',calendario?.calendario_validado,calendario?.advertencia||calendario?.motivo||'fecha inválida');
  return {estado:comprobaciones.every(c=>c.cumple)?'LISTO':'NO LISTO',dia,comprobaciones};
 }

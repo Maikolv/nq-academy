@@ -16,7 +16,7 @@ param(
   [string]$RaizDatos = 'C:\datos-locales',
   [ValidateRange(0,65535)][int]$Puerto = 8765,
   [string]$NombreMutex = 'Global\NqAcademy-Puente-Vigilante',
-  [switch]$SinTestigo,
+  [switch]$SinTestigo = $true, # A10: solo sonido; no arrancar icono visual por defecto.
   [string]$ArchivoPuente = (Join-Path $PSScriptRoot 'puente.mjs')
 )
 $ErrorActionPreference = 'Continue'

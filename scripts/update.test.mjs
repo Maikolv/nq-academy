@@ -1754,14 +1754,14 @@ test('Vigilante completo Windows: muerte abrupta y arranque nuevo recuperan log 
  function lanzar(archivo,args){const h=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',archivo,...args],{windowsHide:true,stdio:['ignore','ignore','pipe']});let error='';h.stderr.on('data',b=>error+=b);const cierre=new Promise(r=>h.once('close',r));const salida=new Promise((r,j)=>{h.once('error',j);h.once('exit',code=>r({code,error}));});salida.catch(()=>{});const p={h,salida,cierre};hijos.push(p);return p;}
  const esperar=async f=>{const limite=Date.now()+15000;while(!f()){if(Date.now()>limite)throw Error('No arrancó el vigilante aislado: '+(fs.existsSync(path.join(dir,'puente-registro.log'))?fs.readFileSync(path.join(dir,'puente-registro.log'),'utf8'):''));await new Promise(r=>setTimeout(r,30));}};
  const datos=()=>fs.readdirSync(dir).filter(f=>/^hijo-\d+\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')));
- const iniciar=()=>lanzar(fuente,['-RaizDatos',dir,'-Puerto','0','-NombreMutex',nombre,'-SinTestigo','-ArchivoPuente',fixture]);
+ const iniciar=()=>lanzar(fuente,['-RaizDatos',dir,'-Puerto','0','-NombreMutex',nombre,'-ArchivoPuente',fixture]);
  t.after(async()=>{
   for(const {h}of hijos)if(h.exitCode===null&&h.signalCode===null)h.kill();
   for(const p of new Map([...nodos,...datos()].map(p=>[p.pid,p])).values())if(!detenidos.has(p.pid)){try{process.kill(p.pid);}catch{}detenidos.add(p.pid);}
   let reloj;try{await Promise.race([Promise.allSettled(hijos.map(p=>p.cierre)),new Promise(r=>{reloj=setTimeout(r,5000);})]);}finally{clearTimeout(reloj);}
   await borrarTemporalVigilante(dir);
  });
- const primero=iniciar();await esperar(()=>datos().length===1);const a=datos()[0];nodos.push(a);
+ const primero=iniciar();await esperar(()=>datos().length===1);const a=datos()[0];nodos.push(a);assert.doesNotMatch(fs.readFileSync(path.join(dir,'puente-registro.log'),'utf8'),/testigo visual arrancado/,'A10 arranca sin icono visual, sin flags adicionales');
  lanzar(observador,[nombre,listo,fin]);await esperar(()=>fs.existsSync(listo));
  primero.h.kill();await primero.salida;process.kill(a.pid);detenidos.add(a.pid);
  const log=path.join(dir,'puente-registro.log');assert.doesNotMatch(fs.readFileSync(log,'utf8'),/puente cerrado/,'el dueño murió sin ejecutar finally ni registrar cierre');
