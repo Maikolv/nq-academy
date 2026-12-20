@@ -1,5 +1,15 @@
 ## Contrato vigente del escáner · 19-dic-2026
 
+### Aplicación solicitada20-dic · implementación por tandas locales
+
+Regla6 autorizada: programar entradas deterministas exclusivamente de las listas y datos reales del usuario. No es criterio discrecional ni contiene transporte de órdenes. El aviso obligatorio, la taxonomía canónica, el objetivo arriba/abajo y el rechazo de ESTIMADO_OHLC se mantienen en web, extensión y motor. Los valores calculados no cambian contratos, SL o TP de una cuenta.
+
+Política personal: dll_diaria=200 por defecto, editable; dll_restante=max(0,dll_diaria+min(0,pnl_diario_cerrado)). Riesgo por contrato=SL_pts×valor_punto+comisión_RT+slippage_ticks×valor_tick. Riesgo_op_max=min(presupuesto explícito, DLL restante, riesgo restante de índices). Cantidad=min(3,límite_del_perfil,max(0,floor(riesgo_op_max/riesgo_por_contrato))). Si falta presupuesto se pide elegir65/100/200; no se supone uno. Resultado0 conserva0 y NO_OPERABLE_CON_ESTE_SL. Se muestra tabla1/2/3 con SL máximo al tick, riesgo y porcentaje del DLL; equivalencia micro solo matemática y con costes del micro declarados. BE neto conserva redondeo al tick y advertencia por feed AMARILLO. Las protecciones adicionales deben mostrarse, nunca disfrazarse de otra fórmula.
+
+El ranking ordenará únicamente candidatas válidas: estado ALERTA antes que PREPARAR; grado A+/A/B; porcentaje de reglas cumplidas sin ausencia crítica; R:R neto; distancia al nivel; contradicción entre índices y desempate estable por identidad. Precio alejado más de ttl_ticks invalida la candidatura. Parámetros iniciales visibles previstos: PREPARAR8ticks, ttl_ticks12, permanencia3s o cierre confirmado, cooldown180s y TTL60s. La ventana RTH y sus festivos proceden del calendario existente.
+
+Diagnóstico Tanda1: cuatro recepciones y velas verificadas; el feed no emite vencimiento concreto. Fallback solo tras confirmación explícita de un contrato activo, siempre marcado provisional y aislado de otros vencimientos (incluidos PDH/PDL, POC y naked POC). Gamma no disponible, icebergs sin calibrar hasta Fase6, A10 solo sonido sin ventanas. Código del emisor y plataformas intactos. Esta sección define la implementación autorizada; no certifica que todas las tandas estén terminadas.
+
 El usuario sustituye la prohibición anterior de señales por un motor determinista que indica entradas exclusivamente a partir de SUS listas y datos reales. No es asesoramiento discrecional ni tiene API de órdenes. Texto visible obligatorio: «Alerta algorítmica de tus reglas · solo lectura · no ejecuta órdenes · sin garantía de acierto».
 
 1. Salida canónica: ALERTA: LARGO/CORTO, PREPARAR: LARGO/CORTO, ESPERAR, NO_OPERABLE_RR_MENOR_1_5, NO_OPERABLE_CON_ESTE_SL, BLOQUEADO_POR_FEED, BLOQUEADO_POR_REGLA_DIARIA, BLOQUEADO_POR_PROTECCION, SIN_DATOS_CONTRATO. ALERTA_INVALIDADA es evento de ciclo de vida. Incluir entrada exacta, SL, TP1/TP2, BE neto, contratos, grado A+/A/B, lista, motivo, reglas_ok/faltantes/sin_dato.
