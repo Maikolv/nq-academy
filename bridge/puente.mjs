@@ -174,6 +174,10 @@ function main() {
   const state = newState(), clients = new Set(), feed = {}; let count = 0, rep = null;
   const recepcion=crearRecepcionLotes(),retardo=monitorEventLoopDelay({resolution:20});retardo.enable();
   const supervision = Boolean(grabar && !repetir && !demo), iniciado = new Date().toISOString();
+  // Los niveles son una lectura opcional: no se cargan durante el arranque ni
+  // participan de la recepción/escritura. Una carga fallida solo afecta a su GET.
+  let cargaNiveles=null;
+  const obtenerNiveles=()=>cargaNiveles||(cargaNiveles=import('./niveles-sesion.mjs').then(m=>m.crearServicioNiveles({grabar})));
   const supervisor = crearSupervision({ grabar, activo: supervision, sonido: avisar });
   if (supervision) { void supervisor.pulso(); setInterval(() => { void supervisor.pulso(); }, 30000); }
   const send = (c, obj) => { try { c.sock.write(frame(JSON.stringify(obj))); } catch { clients.delete(c); } };
@@ -190,6 +194,12 @@ function main() {
     } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 
   const server = http.createServer((req, res) => {
+    if(req.method==='GET'&&req.url==='/niveles-sesion'){
+      const origen=req.headers.origin;if(origen&&!ORIGINS.has(origen)&&origen!==`http://${HOST}:${port}`){res.writeHead(403);return res.end();}
+      const responder=(dato,codigo)=>{res.writeHead(codigo??(dato.estado==='CALCULANDO'?202:200),{'content-type':'application/json','cache-control':'no-store',...(origen?{'access-control-allow-origin':origen,vary:'Origin'}:{})});res.end(JSON.stringify({...dato,activos:Object.fromEntries(SYMBOLS.map(s=>[s,feed[s]?.contrato_vencimiento||null]))}));};
+      if(!supervision){responder({estado:'INACTIVO',contratos:{}});return;}
+      void obtenerNiveles().then(s=>responder(s.consultar())).catch(()=>{cargaNiveles=null;responder({estado:'ERROR',motivo:'No se pudo cargar el lector local de niveles',contratos:{}},503);});return;
+    }
     if (req.url === '/diario-snapshot') {
       const origen = req.headers.origin || '', permitido = ORIGINS.has(origen) || origen === `http://${HOST}:${port}`;
       if (!supervision || !permitido) { res.writeHead(403); return res.end(); }

@@ -74,7 +74,7 @@ test('A10: testigo usa NotifyIcon sin ventanas ni globos y el script es válido'
 });
 test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza origen extraño', async t => {
   const d = temporal(t), prog = path.join(d, 'programa'); fs.mkdirSync(path.join(prog, 'bridge'), { recursive: true });
-  for (const f of ['puente.mjs', 'supervision.mjs', 'laboratorio-auto.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
+  for (const f of ['puente.mjs', 'supervision.mjs', 'laboratorio-auto.mjs', 'calendario.mjs', 'flujo.mjs', 'revisar-dia.mjs','niveles-sesion.mjs']) fs.copyFileSync(new URL('../bridge/' + f, import.meta.url), path.join(prog, 'bridge', f));
   let mensajes = '', puerto = 0;
   const hijo = spawn(process.execPath, [path.join(prog, 'bridge', 'puente.mjs'), '--port', '0'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   hijo.stderr.on('data', b => { mensajes += b; puerto = Number(/Abre la página en http:\/\/127\.0\.0\.1:(\d+)/.exec(mensajes)?.[1] || 0); });
@@ -98,6 +98,7 @@ test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza orige
     const historia=await enviar({type:'bar',symbol:'NQ',contract:'NQM7',t:Date.now(),o:100,h:101,l:99,c:100,v:1});assert.equal(historia.feed.NQ.contrato_vencimiento,'NQH7','el historial no declara el activo');
     const libro=await enviar({type:'book',symbol:'NQ',contract:'NQM7',time:Date.now(),bids:[[100,1]],asks:[[100.25,1]]});assert.equal(libro.feed.NQ.contrato_vencimiento,'NQM7');assert.equal(libro.feed.MNQ.contrato_vencimiento,'MNQH7');
     const alias=await enviar({type:'trade',symbol:'NQ',contract:'NQ',time:Date.now(),price:100,size:1,side:'B'});assert.equal(alias.feed.NQ.contrato_vencimiento,null);assert.equal(alias.feed.NQ.vencimiento_recibido_ms,null);
+    const niveles=await fetch(base+'/niveles-sesion');assert.equal(niveles.status,200);assert.equal((await niveles.json()).estado,'INACTIVO','sin grabación no se inicia ningún lector');assert.equal((await fetch(base+'/niveles-sesion',{headers:{Origin:'https://app.tradesea.ai'}})).status,403,'la página no consulta HTTP: lo hace el service worker');
     assert.equal((await fetch(base + '/estado', { headers: { Origin: 'https://desconocido.invalid' } })).status, 403);
   } finally { hijo.kill(); await salida; }
 });
