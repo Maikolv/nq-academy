@@ -18,6 +18,7 @@ select,input,button{background:var(--panel2);border:1px solid var(--line);color:
 .reg-si b{color:var(--up)}.reg-no b{color:var(--down)}.reg-nd{opacity:.7}
 .reg-form{display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;flex:1 1 110px}
 .reg-form button{cursor:pointer;background:var(--amber);color:#000;border:0;padding:6px 12px;font-weight:600}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
+#niveles-preferencias{border:1px solid var(--line);padding:8px;margin:8px 0;overflow-wrap:anywhere}#niveles-preferencias summary{color:var(--amber);cursor:pointer}#niveles-preferencias label{display:flex;gap:6px;align-items:baseline;margin:6px 0;font-size:12px}#niveles-preferencias input{flex:0 0 auto}#niveles-preferencias small{display:block;color:var(--dim)}
 </style>
 <h1><img src="icons/logo.svg" width="28" height="28" alt=""><span><b>NQ</b> Academy · Escáner de tus reglas</span></h1>
 <div class="top"><label>Contrato <select id="sym"><option>MNQ</option><option>NQ</option><option>ES</option><option>MES</option></select></label><span id="estado" role="status">Conectando…</span></div>
@@ -25,10 +26,12 @@ select,input,button{background:var(--panel2);border:1px solid var(--line);color:
 <div id="medidas" aria-live="polite"></div>
 <section id="clc-principal" aria-label="Escáner CLC de solo lectura"></section>
 <section style="margin:8px 0"><label>Enlace a tu cuaderno<input id="cuaderno-url" type="url" maxlength="2048" style="display:block;width:100%"></label><button id="cuaderno-guardar" type="button">Guardar enlace</button><span id="cuaderno-estado" role="status"></span></section>
+<details id="niveles-preferencias"><summary>Niveles de sesión en TradeSea</summary><label><input id="niveles-activos" type="checkbox" checked>Mostrar formas «NQA » en el gráfico visible</label><label><input id="niveles-londres" type="checkbox">Añadir High/Low de Londres desde las 08:15 México</label><small>Solo dibujos propios; sin órdenes ni guardado del diseño. Los niveles de grabaciones incompletas llevan «parcial».</small><small id="niveles-preferencias-estado" role="status"></small></details>
 <div id="reg-raiz"><div id="reg-out" aria-live="polite"></div><div id="cob-out"></div></div>
 <p class="dim" style="font-size:12px">Lee el puente local de NQ Academy (127.0.0.1:8765), que alimenta Quantower. Solo cuenta cuáles de tus reglas se cumplen: la decisión es tuya. No tiene órdenes ni acceso a cuentas.</p>
 <script src="reglas.js"></script>
 <script src="cobertura.js"></script>
 <script src="sync-base.js"></script>
 <script src="panel.js"></script>
+<script src="preferencias-niveles.js"></script>
 </html>
