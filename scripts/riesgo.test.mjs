@@ -1,11 +1,41 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {calcularRiesgo,calcularBE,progresoDiario,INSTRUMENTOS} from './riesgo.mjs';
 const e=()=>({datos_sinteticos:true,simbolo:'MNQ',perfil:'Tradeify25k',direccion:'largo',entrada:100,sl_base:90,tp1:120,tp2:130,buffer_modo:'ticks',buffer_ticks:0,comision_rt:1,slippage_ticks:2,pnl_diario:0,eod_buffer_usd:1000,riesgo_configurado:100,confluencia:{estado:'ESCENARIO_CONFLUENTE',solo_simulacion:true}});
-test('MNQ/NQ: punto, tick, costos RT y slippage sin duplicación',()=>{assert.equal(INSTRUMENTOS.MNQ.valor_tick,.5);assert.equal(INSTRUMENTOS.NQ.valor_tick,5);const r=calcularRiesgo(e());assert.equal(r.riesgo_por_contrato,22);assert.equal(r.contratos,4);assert.equal(r.tp1.usd_brutos,160);assert.equal(r.tp1.costos_totales,8);assert.equal(r.tp1.usd_netos,152);assert.equal(r.riesgo_total,88);const n=calcularRiesgo({...e(),simbolo:'NQ',riesgo_configurado:1000});assert.equal(n.riesgo_por_contrato,211);assert.equal(n.contratos,1);});
+test('MNQ/NQ: punto, tick, costos RT y slippage sin duplicación',()=>{assert.equal(INSTRUMENTOS.MNQ.valor_tick,.5);assert.equal(INSTRUMENTOS.NQ.valor_tick,5);const r=calcularRiesgo(e());assert.equal(r.riesgo_por_contrato,22);assert.equal(r.contratos,3);assert.equal(r.tp1.usd_brutos,120);assert.equal(r.tp1.costos_totales,6);assert.equal(r.tp1.usd_netos,114);assert.equal(r.riesgo_total,66);const n=calcularRiesgo({...e(),simbolo:'NQ',riesgo_configurado:1000});assert.equal(n.riesgo_por_contrato,211);assert.equal(n.contratos,0);});
 test('Buffer ticks vs ATR y redondeo conservador largo/corto a 0.25',()=>{assert.equal(calcularRiesgo({...e(),sl_base:90.1,buffer_ticks:1}).sl_efectivo,89.75);assert.equal(calcularRiesgo({...e(),sl_base:90.1,buffer_modo:'atr',atr:1.1,mult_atr:.5}).sl_efectivo,89.5);const c=calcularRiesgo({...e(),direccion:'corto',sl_base:110.1,tp1:80,tp2:70,buffer_ticks:1});assert.equal(c.sl_efectivo,110.5);});
-test('DLL conservador: pérdidas descuentan, ganancias no agrandan y puede estar apagado',()=>{const p={dll_activo:true,dll_limite:600};assert.equal(calcularRiesgo({...e(),perfil_config:p,pnl_diario:200}).dll_restante,600);assert.equal(calcularRiesgo({...e(),perfil_config:p,pnl_diario:-580}).contratos,0);assert.equal(calcularRiesgo({...e(),perfil_config:{...p,dll_activo:false},pnl_diario:-580}).dll_restante,null);});
+test('DLL personal: 200 por defecto, ganancias no agrandan y el flag viejo no lo desactiva',()=>{const p={dll_activo:true,dll_limite:600};assert.equal(calcularRiesgo({...e(),perfil_config:p,pnl_diario:200}).dll_restante,200);assert.equal(calcularRiesgo({...e(),perfil_config:p,pnl_diario:-200}).contratos,0);assert.equal(calcularRiesgo({...e(),perfil_config:{...p,dll_activo:false},pnl_diario:-200}).dll_restante,0);});
 test('EOD, reservas, riesgo máximo y cero contratos nunca fuerzan uno',()=>{const r=calcularRiesgo({...e(),eod_buffer_usd:30,reserva_eod_usd:10});assert.equal(r.riesgo_max_efectivo,20);assert.equal(r.contratos,0);assert.equal(r.estado,'NO_OPERABLE_CON_ESTE_SL');assert.equal(calcularRiesgo({...e(),riesgo_configurado:0}).contratos,0);assert.equal(calcularRiesgo({...e(),riesgo_configurado:21.99999}).contratos,0);assert.throws(()=>calcularRiesgo({...e(),eod_buffer_usd:undefined}),/EOD/);});
 test('Geometría estricta y cotizaciones al tick: rechaza niveles invertidos',()=>{for(const cambio of[{sl_base:101},{tp1:99},{tp2:119},{entrada:100.1},{direccion:'otro'}])assert.throws(()=>calcularRiesgo({...e(),...cambio}));});
-test('Consistencia: TP máximo neto tras comisión y alerta con PnL previo',()=>{const r=calcularRiesgo({...e(),pnl_diario:580});assert.equal(r.margen_consistencia,20);assert.equal(r.tp_max_diario,103);assert.equal(r.tp1.rebasa_consistencia,true);assert.equal(r.tp2.rebasa_consistencia,true);const c=calcularRiesgo({...e(),direccion:'corto',sl_base:110,tp1:80,tp2:70,pnl_diario:580});assert.equal(c.tp_max_diario,97);});
+test('Consistencia: TP máximo neto tras comisión y alerta con PnL previo',()=>{const r=calcularRiesgo({...e(),pnl_diario:580});assert.equal(r.margen_consistencia,20);assert.equal(r.tp_max_diario,103.75);assert.equal(r.tp1.rebasa_consistencia,true);assert.equal(r.tp2.rebasa_consistencia,true);const c=calcularRiesgo({...e(),direccion:'corto',sl_base:110,tp1:80,tp2:70,pnl_diario:580});assert.equal(c.tp_max_diario,96.25);});
+
+test('Política200: pnl0/-120/-200, máximo3, cero no se fuerza y ganancias no amplían DLL',()=>{
+ const p={...e(),dll_diaria:200,sl_base:85,tp1:130,tp2:140,limite_contratos:30};
+ const r=calcularRiesgo(p);assert.equal(r.riesgo_por_contrato,32);assert.equal(r.contratos,3);assert.equal(r.dll_restante,200);
+ const perdida=calcularRiesgo({...p,pnl_diario:-120});assert.equal(perdida.dll_restante,80);assert.equal(perdida.riesgo_max_efectivo,80);assert.equal(perdida.contratos,2);
+ const agotado=calcularRiesgo({...p,pnl_diario:-200});assert.equal(agotado.estado,'BLOQUEADO_POR_REGLA_DIARIA');assert.equal(agotado.contratos,0);
+ assert.equal(calcularRiesgo({...p,pnl_diario:800,riesgo_configurado:1000}).riesgo_max_efectivo,200);
+});
+test('Política200: tabla1/2/3, SL máximo al tick y porcentaje del DLL',()=>{
+ const r=calcularRiesgo({...e(),dll_diaria:200,sl_base:85,tp1:130,tp2:140});
+ assert.deepEqual(r.tabla_contratos.map(x=>x.sl_max_pts),[49,24,15.5]);assert.deepEqual(r.tabla_contratos.map(x=>x.riesgo_usd_neto),[32,64,96]);assert.deepEqual(r.tabla_contratos.map(x=>x.pct_dll),[16,32,48]);
+});
+test('Política200: NQ10pts y ES4pts dan0, equivalencia micro solo con costes declarados',()=>{
+ for(const [simbolo,micro,sl]of [['NQ','MNQ',90],['ES','MES',96]]){
+  const p={...e(),dll_diaria:200,simbolo,sl_base:sl,tp1:130,tp2:150,riesgo_configurado:1000,costos_micro:{[micro]:{comision_rt:1,slippage_ticks:1}}};
+  const r=calcularRiesgo(p);assert.equal(r.contratos,0);assert.equal(r.estado,'NO_OPERABLE_CON_ESTE_SL');assert.equal(r.micro_equivalente.simbolo,micro);assert.equal(r.micro_equivalente.contratos,3);assert.equal(r.micro_equivalente.solo_matematica,true);assert.ok(r.micro_equivalente.riesgo_usd_neto<=200);
+  assert.equal(calcularRiesgo({...p,costos_micro:undefined}).micro_equivalente.disponible,false);
+ }
+});
+test('Política200: cuatro puntos/tick correctos y presupuesto explícito sin herencia silenciosa',()=>{
+ for(const [simbolo,vp]of [['NQ',20],['MNQ',2],['ES',50],['MES',5]]){const r=calcularRiesgo({...e(),dll_diaria:200,simbolo,comision_rt:1,slippage_ticks:1});assert.equal(r.valor_punto,vp);assert.equal(r.valor_tick,vp*.25);assert.equal(r.riesgo_por_contrato,10*vp+1+vp*.25);assert.ok(r.contratos<=3);}
+ assert.equal(calcularRiesgo({...e(),dll_diaria:200,riesgo_configurado:undefined}).estado,'ESPERAR');
+});
+test('Política200: DLL editable, límite propio, índices restantes y EOD no sustituye la fórmula',()=>{
+ const p={...e(),dll_diaria:200,eod_buffer_usd:1,riesgo_configurado:200,limite_contratos:2,riesgo_restante_indices:70,riesgo_indices_activo_usd:100};const r=calcularRiesgo(p);
+ assert.equal(r.riesgo_max_efectivo,70);assert.equal(r.contratos,2);assert.equal(calcularRiesgo({...p,dll_diaria:150,pnl_diario:-120}).dll_restante,30);
+});
+test('Política200: protección explícita x0.5 conserva el presupuesto base visible',()=>{
+ const r=calcularRiesgo({...e(),dll_diaria:200,noticia_macro_fuerte:true});assert.equal(r.riesgo_op_max,100);assert.equal(r.factor_regimen,.5);assert.equal(r.riesgo_max_efectivo,50);assert.equal(r.contratos,2);
+});
 test('Vetos y ESPERAR congelan cálculo y no conservan un plan anterior',()=>{for(const estado of['ESPERAR','ESCENARIO_EN_VIGILANCIA','BLOQUEADO_POR_FEED','BLOQUEADO_POR_PROTECCION']){const r=calcularRiesgo({...e(),confluencia:{estado}});assert.equal(r.estado,'ESPERAR');assert.equal(r.contratos,0);assert.equal(r.sl_efectivo,undefined);}});
 test('Riesgo CLC: RR neto >=1.5 duro y nunca acerca SL para calificar',()=>{const r=calcularRiesgo({...e(),tp1:110});assert.equal(r.estado,'NO_OPERABLE_RR_MENOR_1_5');assert.equal(r.contratos,0);assert.equal(r.sl_efectivo,90);const exacto=calcularRiesgo({...e(),tp1:115,comision_rt:0,slippage_ticks:0});assert.equal(exacto.rr_neto_tp1,1.5);assert.ok(exacto.contratos>0);});
 test('Gamma negativa: doble colchón y mitad presupuesto; noticia fuerte no divide otra vez',()=>{const r=calcularRiesgo({...e(),tp1:150,tp2:160,buffer_ticks:2,regimen_gamma:'NEGATIVA',noticia_macro_fuerte:true});assert.equal(r.buffer_pts,1);assert.equal(r.riesgo_max_efectivo,50);assert.equal(r.factor_regimen,.5);assert.equal(r.sl_efectivo,89);assert.equal(r.contratos,2);assert.equal(calcularRiesgo({...e(),front_run_ticks:2}).tp1.precio,119.5);});
