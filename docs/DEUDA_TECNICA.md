@@ -1,5 +1,23 @@
 # Deuda técnica y pruebas faltantes
 
+## Cierre local vigente · 21-dic-2026, después del cierre
+
+Prevalece sobre las notas históricas. [Guía, límites y activación](GUIA_NIVELES_Y_CORTES.md). Sin push, compras, instalación ni reinicio del puente por el agente; ninguna acción de órdenes o sobre cantidades/SL/TP reales.
+
+**Resuelto en código y pruebas:** A `ffd5503`, consultas de historial/libro separadas del envío, cola no descartada al reconectar, lote reintentable/deduplicado y métricas nuevas; arnés C# aislado ejecutable con proveedor bloqueado y ráfagas de cuatro contratos. B1 `75eb070`, siete fallos del runner resueltos mediante importación opcional diferida y fixtures completos del lector, sin renunciar al aislamiento. B2 `f96f589`, niveles automáticos por sesión y vencimiento, solo dibujos `NQA ` y lecturas extra autorizadas. B3 `c6d9cd7`, dos preferencias locales, sin modificar perfil ni Supabase. Puertas build+batería:332/337/343/**345** correctas, cero fallos/omisiones.
+
+**Comprobado en Chrome aislado:** extensión1.1.0 instalada realmente con service worker en Chrome159.0.8154.110 mediante CDP por pipe; panel disponible. API de dibujo simulada, transiciones17:00/02:00/08:15, cuatro contratos, rollover, deduplicación de líneas y conservación de dibujos ajenos; panel360/768/1920 sin errores/desbordes. El intento anterior con banderas de carga no cargó la extensión; no era prueba de fallo del manifiesto. Red de panel simulada, sin cuenta habitual.
+
+**Pendientes operativos, no simular como resueltos:**
+
+1. El proceso vivo Node12612 inició08:03 y tiene aviso por contrato, pero no `transporte`; `/niveles-sesion` devuelve404. Requiere activación humana fuera de08:15–15:10. Los dos DLL compilaron a TEMP; no se copiaron a Quantower. No se afirma que el emisor corregido esté instalado.
+2. Lunes INCOMPLETA en las cuatro raíces:12/12/12/13 huecos >60 s. Evidencia privada de saltos de secuencia722/723/1443 y recuperación sin cola de ticks antigua; el código anterior recargaba historial y vaciaba cola. Disparador inicial **sin causa concluyente**; tampoco se distingue HTTP ausente de escritura retrasada en todos los intervalos por falta de telemetría antigua. No se cambia el umbral para aprobar el día.
+3. Validación real de corrección durante sesión completa. La deduplicación es acotada por arranque, no exactamente-una-vez durable entre reinicios; cola finita. Métricas y arnés no garantizan cero pérdidas en caídas prolongadas.
+4. Confirmar que `tradingViewApi` es accesible en el marco principal o un iframe del mismo origen en la pestaña habitual. Otro origen inaccesible se informa sin ampliar permisos. No se tocó la cuenta ni se comprobó su autosalvado interno; nuestro código usa `disableSave` y nunca guarda. Solo retira textos que empiezan exactamente `NQA `.
+5. Niveles incompletos: autorización expresa de etiqueta visible «parcial»; sin operaciones no se inventan. H7/M7 y raíces siempre separados. Confirmar las etiquetas y horarios reales tras recargar extensión; Londres opcional no borra NY.
+6. Fases6/8 EN_ESPERA; audibilidad física, perfil/SL real y primer día completo pendientes. La consulta de SL es lectura de un valor guardado, no prueba una sola llamada de guardado ni cambia una orden.
+7. Databento: cotización metadata1099.86USD excede10USD, vencida, portal sin verificar. Cero compra/descarga de pago; no ejecutar parcialmente ni ampliar tope. Instrucción actual: ninguna compra.22-dic15:10 solo cotiza; Fase7 bloqueada.
+
 Actualización real21-dic01:57 México: publicado b7dd7bb (incluye62c54f4 y10e8378), build+331/331,0 omisiones. [CI Windows/Linux50734524891](https://github.com/Maikolv/nq-academy/actions/runs/50734524891) y [Pages50734523522](https://github.com/Maikolv/nq-academy/actions/runs/50734523522) success. Chrome público propio:48 mediciones, web/extensión, cuatro raíces y ambos objetivos a360/768/1920, confirmación de código antes de ALERTA sintética,0 errores/desbordes. Siete archivos servidos idénticos a los blobs del commit; la copia Windows usa CRLF en un fuente y no indica diferencia funcional. Evidencia privada: verificacion-publica-vencimiento-2026-12-20.json.
 
 Reloj observado01:56: stripchart−0,0099446/−0,0104243/−0,0103092s y latencias81–301ms. El desfase grande ya no se reproduce; NO se acredita sincronización persistente: query/status sigue «sin sincronizar», Local CMOS Clock, sin última sincronización correcta. El agente no ejecutó servicios/config/resync ni atribuye quién cambió la hora. Node sigue2176/inicio20-dic15:22:49, sin por_contrato ni identidad en GET; nuevo inicio de sesión y perfil habitual siguen pendientes del usuario. Una latencia baja no certifica que todas las compuertas estén verdes (se requiere tick reciente, sesión y demás reglas).
