@@ -1606,7 +1606,11 @@ test('Laboratorio: cuenta por día los movimientos sin cobertura y los lleva al 
 });
 test('Indicador puente de Quantower: arranca con el gráfico, solo lee y comparte turno con la estrategia para no enviar doble', () => {
   const rd = f => fs.readFileSync(new URL('../bridge/quantower/' + f, import.meta.url), 'utf8'), ind = rd('PuenteInd.cs'), env = rd('Envio.cs');
-  assert.match(ind, /class NqaPuente : Indicator/); assert.match(ind, /new Envio\(Puerto, simbolo, sym\.Name, Historial, LibroActual/);
+  assert.match(ind, /class NqaPuente : Indicator/); assert.match(ind, /new Envio\(Puerto, simbolo, ContratoActual\(sym\), Historial, LibroActual/);
+  for (const src of [ind, rd('PuenteNQ.cs')]) {
+    assert.match(src, /Envio\.ContratoReal\(simbolo, s\.Name, s\.Id, s\.Description\)/, 'El código de contrato procede exclusivamente de metadatos explícitos');
+    assert.match(src, /e\.Operacion\(x\.Time, x\.Price, x\.Size, 'B', ContratoActual\(s\)\)/, 'Cada operación conserva el contrato de su símbolo, también tras cambiar de vencimiento');
+  }
   assert.doesNotMatch(ind, /PlaceOrder|ModifyOrder|CancelOrder|ClosePosition|\bAccount\b|\bCore\b|\.Positions|\.Orders|https?:/);
   assert.match(env, /new Semaphore\(1, 1, "NqAcademyPuente-"/); assert.match(env, /if \(!dueno && !\(dueno = turno\.WaitOne\(0\)\)\) return;/); assert.match(env, /turno\.Release\(\)/);
   assert.match(rd('instalar.ps1'), /Indicadores\.cs" "\$PSScriptRoot\\Envio\.cs" "\$PSScriptRoot\\PuenteInd\.cs"/);

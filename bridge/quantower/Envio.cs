@@ -45,6 +45,31 @@ namespace NqAcademy
         }
         // Nombre del contrato tal como lo da Quantower (NQH7, MNQH27…), solo letras, cifras, punto y barra.
         public static string Contrato(string nombre) { var b = new StringBuilder(); foreach (char ch in (nombre ?? "").ToUpperInvariant()) if (char.IsLetterOrDigit(ch) || ch == '.' || ch == '/') b.Append(ch); return b.ToString(); }
+        // Name puede ser solo «MNQ». Se acepta únicamente un código explícito y no contradictorio
+        // de Name/Id/Description; nunca se deduce mes/año del calendario o del precio.
+        // Sin código inequívoco se conserva la raíz: la grabación continúa y las alertas se bloquean.
+        public static string ContratoReal(string raiz, params string[] campos)
+        {
+            if (raiz != "NQ" && raiz != "MNQ" && raiz != "ES" && raiz != "MES") return null;
+            string unico = null;
+            foreach (string campo in campos ?? new string[0])
+            {
+                string texto = (campo ?? "").ToUpperInvariant();
+                for (int i = 0; i + raiz.Length + 1 < texto.Length; i++)
+                {
+                    if (i > 0 && char.IsLetterOrDigit(texto[i - 1])) continue;
+                    if (string.CompareOrdinal(texto, i, raiz, 0, raiz.Length) != 0) continue;
+                    int mes = i + raiz.Length, fin = mes + 1;
+                    if ("FGHJKMNQUVXZ".IndexOf(texto[mes]) < 0) continue;
+                    while (fin < texto.Length && texto[fin] >= '0' && texto[fin] <= '9') fin++;
+                    if (fin == mes + 1 || fin - mes - 1 > 4 || fin < texto.Length && char.IsLetterOrDigit(texto[fin])) continue;
+                    string candidato = texto.Substring(i, fin - i);
+                    if (unico != null && unico != candidato) return raiz;
+                    unico = candidato;
+                }
+            }
+            return unico ?? raiz;
+        }
         static string N(double v) { return v.ToString("0.########", CultureInfo.InvariantCulture); }
         public static long Ms(DateTime t) { return (long)((t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : t) - Epoca).TotalMilliseconds; }
 
@@ -61,9 +86,9 @@ namespace NqAcademy
             var b = new StringBuilder(); foreach (double[] f in filas) { if (b.Length > 0) b.Append(','); b.Append('[').Append(N(f[0])).Append(',').Append(N(f[1])).Append(']'); } return b.ToString();
         }
         // lado: 'B' compra agresiva, 'A' venta agresiva
-        public void Operacion(DateTime t, double precio, double cantidad, char lado)
+        public void Operacion(DateTime t, double precio, double cantidad, char lado, string contratoActual = null)
         {
-            string linea = "{\"type\":\"trade\",\"symbol\":\"" + simbolo + "\",\"contract\":\"" + contrato + "\",\"price\":" + N(precio) + ",\"size\":" + N(cantidad) + ",\"side\":\"" + lado + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + "}";
+            string linea = "{\"type\":\"trade\",\"symbol\":\"" + simbolo + "\",\"contract\":\"" + Contrato(contratoActual ?? contrato) + "\",\"price\":" + N(precio) + ",\"size\":" + N(cantidad) + ",\"side\":\"" + lado + "\",\"time\":" + Ms(t).ToString(CultureInfo.InvariantCulture) + "}";
             lock (llave) { if (cola.Count >= Tope) cola.RemoveRange(0, Lote); cola.Add(linea); }
         }
 

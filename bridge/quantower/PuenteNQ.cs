@@ -30,7 +30,7 @@ namespace NqAcademy
             if (Instrumento != null) Instrumento = Core.Instance.GetSymbol(Instrumento.CreateInfo()) ?? Instrumento;
             simbolo = Instrumento == null ? null : Envio.Simbolo(Instrumento.Name);
             if (simbolo == null) { Log("Elige NQ o ES (o sus micros) y vuelve a pulsar Run.", StrategyLoggingLevel.Error); Stop(); return; }
-            envio = new Envio(Puerto, simbolo, Instrumento.Name, Historial, LibroActual, m => Log(m), 250);
+            envio = new Envio(Puerto, simbolo, ContratoActual(Instrumento), Historial, LibroActual, m => Log(m), 250);
             Instrumento.NewLast += AlOperar;
             Instrumento.NewLevel2 += AlCambiarLibro; // sin esta suscripción Quantower no pide el libro al proveedor
         }
@@ -40,11 +40,12 @@ namespace NqAcademy
             if (envio != null) { envio.Dispose(); envio = null; }
         }
 
+        string ContratoActual(Symbol s) { return s == null ? simbolo : Envio.ContratoReal(simbolo, s.Name, s.Id, s.Description); }
         void AlOperar(Symbol s, Last x)
         {
             Envio e = envio; if (e == null) return;
-            if (x.AggressorFlag == AggressorFlag.Buy) e.Operacion(x.Time, x.Price, x.Size, 'B');
-            else if (x.AggressorFlag == AggressorFlag.Sell) e.Operacion(x.Time, x.Price, x.Size, 'A'); // sin lado conocido no se inventa
+            if (x.AggressorFlag == AggressorFlag.Buy) e.Operacion(x.Time, x.Price, x.Size, 'B', ContratoActual(s));
+            else if (x.AggressorFlag == AggressorFlag.Sell) e.Operacion(x.Time, x.Price, x.Size, 'A', ContratoActual(s)); // sin lado conocido no se inventa
         }
         void AlCambiarLibro(Symbol s, Level2Quote n, DOMQuote d) { libroNuevo = true; }
 
@@ -55,7 +56,7 @@ namespace NqAcademy
                 for (int i = 0; i < h.Count; i++)
                 {
                     var b = h[i, SeekOriginHistory.Begin] as HistoryItemBar;
-                    if (b != null && b.Low > 0) salida.Add(Envio.Vela(simbolo, Instrumento.Name, b.TimeLeft, b.Open, b.High, b.Low, b.Close, b.Volume));
+                    if (b != null && b.Low > 0) salida.Add(Envio.Vela(simbolo, ContratoActual(Instrumento), b.TimeLeft, b.Open, b.High, b.Low, b.Close, b.Volume));
                 }
             libroNuevo = true;
             return salida;
@@ -66,7 +67,7 @@ namespace NqAcademy
             libroNuevo = false;
             DepthOfMarketAggregatedCollections d = Instrumento.DepthOfMarket.GetDepthOfMarketAggregatedCollections(new GetLevel2ItemsParameters { AggregateMethod = AggregateMethod.ByPriceLVL, LevelsCount = 10 });
             if (d == null || d.Bids == null || d.Asks == null) return null;
-            return new List<string> { Envio.Libro(simbolo, Instrumento.Name, DateTime.UtcNow, d.Bids.Take(10).Select(n => new[] { n.Price, n.Size }), d.Asks.Take(10).Select(n => new[] { n.Price, n.Size })) };
+            return new List<string> { Envio.Libro(simbolo, ContratoActual(Instrumento), DateTime.UtcNow, d.Bids.Take(10).Select(n => new[] { n.Price, n.Size }), d.Asks.Take(10).Select(n => new[] { n.Price, n.Size })) };
         }
     }
 }

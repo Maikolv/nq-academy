@@ -45,7 +45,7 @@ test('A6: arnés ejecutable del emisor original, sin Quantower ni red', { skip: 
   const c = spawnSync(path.join(framework, 'csc.exe'), ['/nologo', '/target:library', '/out:' + exe, '/r:' + path.join(framework, 'System.Net.Http.dll'), source, fileURLToPath(new URL('./fixtures/EnvioHarness.cs', import.meta.url))], { encoding: 'utf8', timeout: 15000 });
   assert.equal(c.status, 0, c.stdout + c.stderr);
   const driver = "$a=[Reflection.Assembly]::LoadFrom('" + exe.replace(/'/g, "''") + "');$m=$a.GetType('EnvioHarness').GetMethod('Main',[Reflection.BindingFlags]'Static,NonPublic');exit ([int]$m.Invoke($null,$null))";
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', driver], { encoding: 'utf8', timeout: 15000, windowsHide: true }); assert.equal(r.status, 0, String(r.error || '') + r.stderr); assert.match(r.stdout, /umbral original 60 s/); assert.deepEqual(fs.readFileSync(source), antes);
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', driver], { encoding: 'utf8', timeout: 15000, windowsHide: true }); assert.equal(r.status, 0, String(r.error || '') + r.stderr); assert.match(r.stdout, /umbral original 60 s/); assert.match(r.stdout, /OK vencimientos reales: nombre\/id\/descripcion, cuatro raices y cambio de contrato/); assert.deepEqual(fs.readFileSync(source), antes);
 });
 test('A8: redirección cmd UTF-8 conserva acentos nuevos, sin reescribir el registro histórico', { skip: process.platform !== 'win32' }, t => {
   const d = temporal(t), script = path.join(d, 'acentos.js'), salida = path.join(d, 'salida.log'); fs.writeFileSync(script, "process.stderr.write('Revisión: grabación y último corte\\n')");
