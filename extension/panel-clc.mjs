@@ -8,7 +8,8 @@ const historiaAlertas=[];
 const numero=v=>String(v??'').trim()===''?NaN:Number(v),finito=Number.isFinite;
 function trazaOperacion(o){
  const p={};for(const k of ['id_alerta','contrato_vencimiento','be_modo'])if(typeof o[k]==='string'&&o[k].length<=512&&o[k])p[k]=o[k];for(const k of ['entry_time_ms','exit_time_ms'])if(Number.isFinite(o[k])&&o[k]>0)p[k]=o[k];
- const entrada=o.entrada??o.entry,salida=o.salida??o.exit,contratos=o.contratos??o.qty,lado=o.lado||(o.dir==='short'?'CORTO':o.dir==='long'?'LARGO':null);if(Number.isFinite(entrada)&&entrada>0)p.entrada=entrada;if(Number.isFinite(salida)&&salida>0)p.salida=salida;if(Number.isInteger(contratos)&&contratos>0)p.contratos=contratos;if(['LARGO','CORTO'].includes(lado))p.lado=lado;return p;
+ const entrada=o.entrada??o.entry,salida=o.salida??o.exit,contratos=o.contratos??o.qty;if(Number.isFinite(entrada)&&entrada>0)p.entrada=entrada;if(Number.isFinite(salida)&&salida>0)p.salida=salida;if(Number.isInteger(contratos)&&contratos>0)p.contratos=contratos;p.lado=['LONG','LARGO'].includes(o.lado)?'LONG':['SHORT','CORTO'].includes(o.lado)?'SHORT':null;
+ for(const [k,v]of Object.entries({sl_efectivo:o.sl_efectivo??o.stop,tp1:o.tp1,tp2:o.tp2,be_neto:o.be_neto}))if(Number.isFinite(v)&&v>0)p[k]=v;return p;
 }
 export function observarSosten(c,datos,contrato,ahora){
  const b=datos?.libro,lado=c?.lado,filas=lado==='BID'?b?.bids:lado==='ASK'?b?.asks:null,precio=c?.precio,minimo=c?.minimo_visible;
@@ -49,7 +50,9 @@ export function crearExportadorDiario({getDiario,getReglasPorContrato,ahora=Date
   const turno=generacion;let payload;try{payload=crearSnapshotDiario(getDiario(),getReglasPorContrato(),ahora());}catch(e){return Promise.reject(e);}
   const tarea=cola.catch(()=>{}).then(async()=>{
    if(turno!==generacion)return {guardado:false,motivo:'COPIA_LOCAL_PAUSADA'};
-   const r=await enviar(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(3000)});
+   // Transporte compatible con el puente anterior en memoria; el escritor nuevo normaliza a LONG/SHORT.
+   const wire={...payload,operaciones:payload.operaciones.map(o=>({...o,lado:o.lado==='LONG'?'LARGO':o.lado==='SHORT'?'CORTO':null}))};
+   const r=await enviar(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(wire),signal:AbortSignal.timeout(3000)});
    if(!r.ok)throw Error('El puente no confirmó el snapshot; falta cargar la versión nueva o revisar los datos.');const dato=await r.json();
    const conocidos=payload.operaciones.filter(o=>o.cerrada&&finito(o.pnl_neto_usd)).length;
    if(dato.guardado!==true||dato.operaciones!==payload.operaciones.length||dato.neto_conocido!==conocidos)throw Error('Respuesta local sin confirmación del diario.');
@@ -153,5 +156,5 @@ export function montarPanelCLC(root, opciones={}) {
  el('registrar-revision').onclick=()=>{const sesion=opciones.getReplaySession?.();if(!sesion)return;set('nq2.repeticiones',registrarRevision(get('nq2.repeticiones',[]),sesion,el('revision-plan').checked,ahora()));pintar();texto('aviso','Sesión revisada registrada; no se duplica por ID.');};
  cargar();pintar();const timer=setInterval(()=>{if(!root.isConnected)return destruir();if(activo)void leer();else pintar();},2500);function destruir(){desechado=true;clearInterval(timer);fuente?.desconectar();void contextoAudio?.close();}
  // La copia confirmada sobrevive al cambio de F10 a Diario en esta ventana; sin timer ni red al abrir.
- return {pintar,destruir,guardarSnapshotSiConectado,cargarObservaciones:v=>{observaciones=v;pintar();},resultado:()=>ultimo,historial:()=>historiaAlertas.map(p=>({...p}))};
+ return {pintar,destruir,guardarSnapshotSiConectado,cargarObservaciones:v=>{observaciones=v;pintar();},resultado:()=>ultimo,historial:()=>historiaAlertas.map(p=>presentarAlerta(p,ahora()))};
 }

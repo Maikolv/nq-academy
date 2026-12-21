@@ -3,6 +3,11 @@ import {limpiarSnapshot,guardarSnapshot} from '../bridge/diario-local.mjs';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';import {crearSnapshotDiario,observarSosten} from './panel-clc.mjs';
 const fixture=()=>({version:1,operaciones:[{id:'fixture',day:'2026-12-21',simbolo:'MNQ',cerrada:true,pnl_neto_usd:null,nota:'campo sintético omitido'}],por_contrato:{MNQ:{reglas:[{id:'r',lista:'A',m:'precio',op:'>',v:1,nombre:'omitido'}],cfg:{A:{sl:10,tp:20,dir:1,be_modo:'SIN_BE',extra:'omitido'}}}},extra:'omitido'});
+test('Snapshot: LONG/SHORT/null legacy, ID y niveles declarados, sin deducir lado de precio o dir',()=>{
+ const t=Date.parse('2026-12-21T15:00Z'),filas=['LONG','SHORT',null,'LARGO','CORTO'].map((lado,id)=>({id,day:'2026-12-21',c:'MNQ',dir:'short',cerrada:true,pnl_neto_usd:1,entrada:100,sl_efectivo:90,tp1:120,tp2:130,be_neto:100.75,contratos:1,id_alerta:'ID-'+id,contrato_vencimiento:'MNQH7',...(lado?{lado}:{})})),p=crearSnapshotDiario(filas,{},t),q=limpiarSnapshot(p);
+ assert.deepEqual(p,q);assert.deepEqual(q.operaciones.map(o=>o.lado),['LONG','SHORT',null,'LONG','SHORT']);assert.equal(q.operaciones[2].id_alerta,'ID-2');for(const k of ['entrada','sl_efectivo','tp1','tp2','be_neto','contratos'])assert.equal(q.operaciones[0][k],filas[0][k]);
+ const viejo=fixture();assert.equal(limpiarSnapshot(viejo).operaciones[0].lado,null);const mal=structuredClone(p);mal.operaciones[0].lado='inventado';assert.throws(()=>limpiarSnapshot(mal),/Lado/);
+});
 test('Diario local: esquema cerrado, neto desconocido, duplicados y contratos separados',()=>{
  const p=fixture();p.operaciones.push({...p.operaciones[0]});p.por_contrato.ES={reglas:[],cfg:{}};const limpio=limpiarSnapshot(p);
  assert.equal(limpio.operaciones.length,1);assert.equal(limpio.operaciones[0].pnl_neto_usd,null);assert.deepEqual(limpio.por_contrato.ES,{reglas:[],cfg:{}});assert.doesNotMatch(JSON.stringify(limpio),/omitido|nota|nombre|extra/);
