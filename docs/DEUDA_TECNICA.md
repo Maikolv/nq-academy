@@ -1,5 +1,17 @@
 # Deuda técnica y pruebas faltantes
 
+## Cierre previo al lunes ·20-dic23:16 México
+
+- Resuelto `62c54f4`: /estado identifica vencimiento realmente recibido por raíz y fecha de recepción; trade/libro actualizan, historial no. Validación estricta y bloqueo si cambia/no se acredita. Build+329/329, cero omitidas.
+- Resuelto `10e8378`: solicitud de telemetría con Accept:application/json (sin ello se recibía texto y se descartaba), propuesta de vencimiento recibido con confirmación explícita en web/extensión y aislamiento de niveles al rollover. Persistencia de la confirmación pendiente; ni calendario ni alias como autorización. Build+331/331, cero fallos/omisiones; HTTP puerto0 y Chrome aislado verifican ambos módulos, cuatro raíces, clic, bloqueo y ausencia de herencia de SL. Seis archivos. LONG/SHORT/contraste/anchos y demás regresiones verdes.
+- Instalación manual del usuario22:46 acreditada por JSONL real trade/libro a23:15. Ya no queda pendiente el emisor. Sí queda cargar el puente nuevo: Node2176/inicio15:22:49 mantiene aviso global y GET sin vencimiento. No se reinició, ni se afirma que publicar actualice un proceso vivo. Tras cierre/inicio de sesión que hará el usuario se verificará supervision.por_contrato, cuatro identidades y ticks.
+- Sigue pendiente el reloj: Local CMOS Clock y stripchart−7,714/−7,713/−7,715s a23:15. Acceso denegado previo; servicio/config/resync corresponden exclusivamente al usuario Administrador. Latencia ROJO bloquea alertas; JSONL independiente. Sin cambiar umbral.
+- Operación programada y verificada ACTIVE: lunes08:00/08:20/15:12 México; martes22 15:10 cotización sola. No hay duplicados de estas tareas; requieren equipo/Codex disponibles. Después del cierre, fase5 valida NQ/MNQ/ES/MES por separado; propuesta fase6 sin aplicar, SÍ y contraste manual pendientes.
+- Aún sin prueba real: sonido por corte/audibilidad, sesión completa, perfil habitual tras ↻ (objetivos, riesgo/costes propios, SL), recepción del nuevo GET tras cierre de sesión. El arnés aislado no simula esa confirmación humana. Si falta comisión/slippage del instrumento se bloquea; costes del micro ausentes impiden su equivalencia numérica, no todas las alertas del grande.
+- Rollover documentado en la guía: calendario CME solo referencia; actual recibido + clic, parámetros/POC/PDH/PDL por vencimiento, sin traslado automático de niveles ni operación alguna. Fases3/7 sin compras/activación; fase6 sin aplicar y fase8 sin ejecutar sobre días incompletos.
+
+Este bloque sustituye el estado de las notas históricas siguientes. Evidencia operativa/CI final solo en datos-locales; ninguna clave, perfil, enlace privado, precio o registro CME entra al repositorio.
+
 ## Cierre de publicación y vencimiento ·20-dic22:33 México
 
 - Publicado `bd0e097` con build+327/327,0 omisiones; CI Windows/Linux50725895280 y Pages50725893092 success. Chrome público aislado:24 tarjetas/anchos,0 errores ni desbordes, HTML igual al build. No se tocó el perfil habitual.

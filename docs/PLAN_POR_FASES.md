@@ -1,5 +1,17 @@
 # Plan por fases del observatorio NQ Academy
 
+## Cierre previo al lunes ·20-dic23:16 México
+
+Prevalece sobre los diagnósticos históricos: el usuario instaló el indicador a22:46; el JSONL real consultado a23:15 contiene códigos explícitos coherentes en operaciones y libros de los cuatro instrumentos. No se publican registros ni precios: permanecen en datos-locales. No se reinstaló ni se manejó Quantower/Tradesea.
+
+- `62c54f4`: el puente publica vencimiento recibido y sello por raíz en /estado; solo operación/libro válidos lo actualizan, nunca velas históricas. Identidad desconocida o distinta bloquea avisos, sin impedir grabación. Build+329/329,0 omisiones.
+- `10e8378`: web/extensión proponen el código recibido y requieren clic explícito antes de habilitar avisos; el cambio observado muestra ROLLOVER_PENDIENTE, bloquea la selección antigua y carga solo parámetros del nuevo vencimiento al confirmarlo. Corregido Accept:application/json en la fuente: antes el servidor devolvía texto y se perdía telemetría. Sin red al abrir ni calendario para inventar códigos. Seis archivos; build+331/331,0 fallos/omisiones. Chrome real aislado: cuatro raíces, web/extensión, confirmación/rollover, LONG/SHORT y anchos360/768/1440/1920, sin errores ni desbordes. No acredita el perfil habitual.
+- Despliegue real aún pendiente: a23:15 seguía Node2176, inicio20-dic15:22:49; /estado sin vencimiento ni supervision.por_contrato porque ese proceso conserva código previo. La nueva publicación no reinicia Node. El usuario cerrará/iniciará sesión fuera de08:15–15:10 y abrirá su espacio; después se verifican inicio/PID nuevos, cuatro supervisores, identidad y ticks crecientes. La grabación actual sigue recibiendo; no se reinició nada.
+- Reloj a23:15: Local CMOS Clock, sin sincronizar, stripchart−7,714/−7,713/−7,715s. Latencias recientes7,8–7,9s. El usuario corregirá como Administrador; acceso denegado anterior no sincronizó. ROJO bloquea alertas como BLOQUEADO_POR_FEED; no corta JSONL. Umbral5s intacto.
+- Comprobaciones locales ACTIVE, México: lunes21 08:00 (nuevo proceso/identidades),08:20 (cuatro ticks, existente),15:12 (fase5/postcierre/registro después15:10); martes22 15:10 solo cotización Databento. Requieren equipo/Codex disponibles; ninguna tarea compra ni maneja plataformas. Sin avisos nuevos08:30–15:00; retrasos de las comprobaciones matinales se difieren fuera del intervalo.
+
+Acciones humanas, campos que bloquean avisos y comandos completos de reloj en [guía del lunes](GUIA_LUNES_2026-12-21.md). Falta confirmar reloj, nuevo proceso, recarga y parámetros del perfil habitual, audibilidad real y primer día completo de los cuatro. Fase6 solo propuesta tras COMPLETA, contraste manual y SÍ antes de aplicar; Fase8 tres días COMPLETA y30 cierres únicos con neto conocido. Rollover: referencia habitual CME15-mar-2027 y vencimiento19-mar; el panel cambia únicamente al recibir y confirmar el nuevo código, nunca por fecha.
+
 ## Publicación y preparación del lunes · cierre20-dic22:33 México
 
 `bd0e097` publicado sobre `3352fe3` después de fetch (8/0) y build+327/327, cero omisiones. CI Windows/Linux50725895280 y Pages50725893092 correctos. Chrome público propio:24 mediciones de tarjetas LONG/SHORT de los cuatro,360/768/1920, campos y aviso presentes, HTML idéntico al build y cero errores/desbordes. Evidencia privada en datos-locales.
