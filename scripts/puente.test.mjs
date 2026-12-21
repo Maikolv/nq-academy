@@ -45,7 +45,21 @@ test('A6: arnés ejecutable del emisor original, sin Quantower ni red', { skip: 
   const c = spawnSync(path.join(framework, 'csc.exe'), ['/nologo', '/target:library', '/out:' + exe, '/r:' + path.join(framework, 'System.Net.Http.dll'), source, fileURLToPath(new URL('./fixtures/EnvioHarness.cs', import.meta.url))], { encoding: 'utf8', timeout: 15000 });
   assert.equal(c.status, 0, c.stdout + c.stderr);
   const driver = "$a=[Reflection.Assembly]::LoadFrom('" + exe.replace(/'/g, "''") + "');$m=$a.GetType('EnvioHarness').GetMethod('Main',[Reflection.BindingFlags]'Static,NonPublic');exit ([int]$m.Invoke($null,$null))";
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', driver], { encoding: 'utf8', timeout: 15000, windowsHide: true }); assert.equal(r.status, 0, String(r.error || '') + r.stderr); assert.match(r.stdout, /umbral original 60 s/); assert.match(r.stdout, /OK vencimientos reales: nombre\/id\/descripcion, cuatro raices y cambio de contrato/); assert.deepEqual(fs.readFileSync(source), antes);
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', driver], { encoding: 'utf8', timeout: 45000, windowsHide: true }); assert.equal(r.status, 0, String(r.error || '') + r.stdout + r.stderr); assert.match(r.stdout, /umbral original 60 s/); assert.match(r.stdout, /OK vencimientos reales: nombre\/id\/descripcion, cuatro raices y cambio de contrato/);assert.match(r.stdout,/OK cuatro contratos: rafaga, consulta bloqueada y reintento sin vaciar cola/); assert.deepEqual(fs.readFileSync(source), antes);
+});
+
+test('Recepción: ráfaga de cuatro contratos y respuesta perdida no duplican lotes',async()=>{
+ const {crearRecepcionLotes}=await import('../bridge/puente.mjs'),r=crearRecepcionLotes(()=>1000),eventos=[],ingest=l=>{eventos.push(JSON.parse(l));return true;};
+ for(const [i,s]of ['NQ','MNQ','ES','MES'].entries()){
+  const id=(i+1).toString(16).padStart(32,'0'),body=Array.from({length:2000},(_,n)=>JSON.stringify({type:'trade',symbol:s,contract:s+'H7',price:100,size:1,side:'B',time:n+1})).join('\n');
+  r.iniciar();assert.equal(r.procesar(id+':1',body,ingest).dato.accepted,2000);
+  r.iniciar();assert.equal(r.procesar(id+':1',body,ingest).dato.repetido,true);
+  assert.equal(r.procesar(id+':1',body+'\n{}',ingest).codigo,409);
+  assert.equal(r.procesar(id+':2','{"type":"book","symbol":"'+s+'"}',ingest).dato.accepted,1);
+  assert.equal(r.procesar(id+':1',body,ingest).dato.repetido,true);
+ }
+ for(const s of ['NQ','MNQ','ES','MES'])assert.equal(eventos.filter(e=>e.symbol===s&&e.type==='trade').length,2000);
+ assert.equal(r.estado.eventos_aceptados,8004);assert.equal(r.estado.repeticiones,8);assert.equal(r.estado.conflictos,4);assert.equal(r.procesar('invalido','{}',ingest).codigo,400);
 });
 test('A8: redirección cmd UTF-8 conserva acentos nuevos, sin reescribir el registro histórico', { skip: process.platform !== 'win32' }, t => {
   const d = temporal(t), script = path.join(d, 'acentos.js'), salida = path.join(d, 'salida.log'); fs.writeFileSync(script, "process.stderr.write('Revisión: grabación y último corte\\n')");

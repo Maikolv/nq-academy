@@ -22,8 +22,16 @@ namespace NqAcademy
         readonly Semaphore turno; // un solo emisor por puerto y símbolo en todo el equipo: la estrategia y el indicador no envían a la vez
         bool dueno;
         int ocupado, fallos;
-        bool conectado, parado;
+        bool conectado;
+        volatile bool parado;
         DateTime esperar = DateTime.MinValue;
+        readonly object consultas = new object();
+        bool hActiva, bActiva, hAvisada, bAvisada;
+        long hDesde, bDesde;
+        List<string> hLista, bLista, pendiente;
+        readonly string emisor = Guid.NewGuid().ToString("N");
+        long numeroLote;
+        string idPendiente;
 
         // El destino es siempre este equipo: solo se elige el puerto.
         public Envio(int puerto, string simbolo, string contrato, Func<List<string>> historial, Func<List<string>> libro, Action<string> aviso, int cadaMs)
@@ -92,61 +100,86 @@ namespace NqAcademy
             lock (llave) { if (cola.Count >= Tope) cola.RemoveRange(0, Lote); cola.Add(linea); }
         }
 
-        // Una llamada a Quantower (historial o libro) puede no volver nunca si el proveedor se cae: el 17-dic dejó la estrategia en «Working» sin enviar 7 horas.
-        // Pasado este tiempo la ronda atascada se abandona y la siguiente continúa sin ese paso.
+        // Consultas del proveedor aisladas del transporte: como máximo un hilo por consulta.
+        // Un historial/libro bloqueado nunca retiene la cola de operaciones ni el Timer.
         const long Atasco = 60 * TimeSpan.TicksPerSecond;
-        int ronda; long desde; string paso = ""; bool sinHistorial; DateTime sinLibro = DateTime.MinValue;
+        void Preparar(bool historia)
+        {
+            lock (consultas)
+            {
+                if (parado || (historia ? hActiva || hLista != null : bActiva || bLista != null)) return;
+                if (historia) { hActiva = true; hAvisada = false; hDesde = DateTime.UtcNow.Ticks; }
+                else { bActiva = true; bAvisada = false; bDesde = DateTime.UtcNow.Ticks; }
+            }
+            var hilo = new Thread(() => {
+                List<string> datos = null; Exception error = null;
+                try { datos = (historia ? historial : libro)(); } catch (Exception e) { error = e; }
+                lock (consultas) {
+                    if (historia) { hActiva = false; if (!parado) hLista = datos; }
+                    else { bActiva = false; if (!parado) bLista = datos; }
+                }
+                if (!parado && error != null) aviso("Consulta " + (historia ? "historial" : "libro") + ": " + error.GetBaseException().Message);
+            });
+            hilo.IsBackground = true; hilo.Start();
+        }
+        void VigilarConsultas()
+        {
+            lock (consultas) {
+                if (hActiva && !hAvisada && DateTime.UtcNow.Ticks - hDesde >= Atasco) { hAvisada = true; aviso("Historial sin responder en 60 s; las operaciones siguen enviándose."); }
+                if (bActiva && !bAvisada && DateTime.UtcNow.Ticks - bDesde >= Atasco) { bAvisada = true; aviso("Libro sin responder en 60 s; las operaciones siguen enviándose."); }
+            }
+        }
 
         void Pulso(object _)
         {
             if (parado || DateTime.UtcNow < esperar) return;
-            if (Interlocked.Exchange(ref ocupado, 1) == 1)
-            {
-                if (DateTime.UtcNow.Ticks - Interlocked.Read(ref desde) < Atasco) return;
-                if (paso == "historial") sinHistorial = true; else if (paso == "libro") sinLibro = DateTime.UtcNow.AddMinutes(5);
-                aviso("Quantower no respondió en 60 s al pedir «" + paso + "». Sigo enviando sin ese paso.");
-            }
-            int yo = Interlocked.Increment(ref ronda); Interlocked.Exchange(ref desde, DateTime.UtcNow.Ticks);
+            if (Interlocked.CompareExchange(ref ocupado, 1, 0) != 0) return;
             try
             {
                 if (!dueno && !(dueno = turno.WaitOne(0))) return; // ya envía otro; si se detiene, este toma el relevo
                 if (!conectado)
                 {
-                    int n = 0;
-                    if (sinHistorial) sinHistorial = false; // tras un atasco se conecta sin historial y se conserva la cola
-                    else
-                    {
-                        // Al conectar o reconectar, el historial ya incluye lo ocurrido durante el corte: las operaciones en cola se descartan para no contarlas dos veces.
-                        paso = "historial"; List<string> h = historial(); if (yo != ronda) return;
-                        paso = "envío"; Enviar(h); n = h.Count;
-                        lock (llave) cola.Clear();
-                    }
-                    conectado = true; fallos = 0; aviso("Conectado al puente: " + n + " velas enviadas.");
+                    Preparar(true);
+                    conectado = true; aviso("Puente local: historial en consulta separada; se conserva toda la cola.");
                 }
-                paso = "envío";
-                List<string> lote;
-                do
+                Preparar(false); VigilarConsultas();
+                EnviarPendiente();
+                for (int i = 0; i < 2; i++)
                 {
+                    List<string> lote;
                     lock (llave) { lote = cola.GetRange(0, Math.Min(Lote, cola.Count)); cola.RemoveRange(0, lote.Count); }
+                    if (lote.Count == 0) break;
                     Enviar(lote);
-                } while (lote.Count == Lote);
-                if (DateTime.UtcNow < sinLibro) return;
-                paso = "libro"; List<string> l = libro(); if (yo != ronda) return;
-                paso = "envío"; Enviar(l);
+                }
+                List<string> h, l;
+                lock (consultas) { h = hLista; hLista = null; l = bLista; bLista = null; }
+                // Si falla el historial, no se retira un libro todavía no enviado.
+                try { Enviar(h); } catch { lock (consultas) { if (bLista == null) bLista = l; } throw; }
+                Enviar(l); fallos = 0;
             }
             catch (Exception e)
             {
-                if (parado || yo != ronda) return;
+                if (parado) return;
                 if (fallos == 0) aviso("No llego al puente en " + url + ". Ábrelo y me conecto solo. " + e.GetBaseException().Message);
                 conectado = false; esperar = DateTime.UtcNow.AddSeconds(Math.Min(30, 1 << Math.Min(5, ++fallos)));
             }
-            finally { if (yo == ronda) Interlocked.Exchange(ref ocupado, 0); }
+            finally { Interlocked.Exchange(ref ocupado, 0); }
         }
         void Enviar(List<string> lineas)
         {
             if (lineas == null || lineas.Count == 0) return;
-            using (var cuerpo = new StringContent(string.Join("\n", lineas), Encoding.UTF8, "text/plain"))
-            using (HttpResponseMessage r = http.PostAsync(url, cuerpo).GetAwaiter().GetResult()) r.EnsureSuccessStatusCode();
+            pendiente = lineas; idPendiente = emisor + ":" + (++numeroLote).ToString(CultureInfo.InvariantCulture);
+            EnviarPendiente();
+        }
+        void EnviarPendiente()
+        {
+            if (pendiente == null) return;
+            using (var peticion = new HttpRequestMessage(HttpMethod.Post, url)) {
+                peticion.Headers.Add("X-NQA-Lote", idPendiente);
+                peticion.Content = new StringContent(string.Join("\n", pendiente), Encoding.UTF8, "text/plain");
+                using (HttpResponseMessage r = http.SendAsync(peticion).GetAwaiter().GetResult()) r.EnsureSuccessStatusCode();
+            }
+            pendiente = null; idPendiente = null;
         }
         public void Dispose() { parado = true; reloj.Dispose(); http.Dispose(); if (dueno) { dueno = false; try { turno.Release(); } catch (SemaphoreFullException) { } } turno.Dispose(); }
     }

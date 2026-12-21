@@ -948,8 +948,8 @@ test('Complemento de Quantower: solo lee el mercado y solo envía a este equipo'
 
 test('Complemento de Quantower: una llamada que no vuelve no deja el envío parado', () => {
   const env = fs.readFileSync(new URL('../bridge/quantower/Envio.cs', import.meta.url), 'utf8');
-  // El comportamiento se probó con un historial que nunca responde (17-dic); aquí se vigila que la salida del atasco siga en el código.
-  assert.match(env, /Interlocked\.Read\(ref desde\) < Atasco\) return;/); assert.match(env, /if \(yo != ronda\) return;/); assert.match(env, /finally \{ if \(yo == ronda\) Interlocked\.Exchange\(ref ocupado, 0\); \}/);
+  // El arnés ejecuta consultas bloqueadas mientras las cuatro colas siguen saliendo.
+  assert.match(env, /hilo\.IsBackground = true; hilo\.Start\(\)/);assert.match(env,/Interlocked\.CompareExchange\(ref ocupado, 1, 0\)/);assert.doesNotMatch(env,/cola\.Clear\(\)/);assert.match(env,/X-NQA-Lote/);
 });
 
 test('Puente local: sirve solo los archivos de la página', async () => {

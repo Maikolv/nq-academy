@@ -23,12 +23,28 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { addFlow } from './flujo.mjs';
 import { crearSupervision, fechaLocal } from './supervision.mjs';
 export { avisoCorte, tocaRevisar } from './supervision.mjs';
 
 const HOST = '127.0.0.1', MAX_BARS = 720, SYMBOLS = ['NQ', 'MNQ', 'ES', 'MES'];
 const ORIGINS = new Set(['https://maikolv.github.io', 'http://localhost:4173', 'http://127.0.0.1:4173', 'chrome-extension://ekbooffidmfgjfkfigpajimbbckmkcff']); // la última es la extensión extension/ (su clave fija ese id)
+
+// Un emisor conserva un único lote sin confirmar. Repetirlo tras perder la respuesta
+// no duplica operaciones dentro de este arranque; no almacena cuerpos ni precios.
+export function crearRecepcionLotes(ahora=Date.now) {
+  const emisores=new Map(),estado={solicitudes:0,repeticiones:0,conflictos:0,eventos_aceptados:0,ultima_solicitud_ms:null,ultima_respuesta_ms:null,duracion_max_ms:0};
+  return {estado,iniciar(){estado.solicitudes++;estado.ultima_solicitud_ms=ahora();return ahora();},procesar(id,body,ingest,inicio=ahora()){
+    const terminar=(codigo,dato)=>{estado.ultima_respuesta_ms=ahora();estado.duracion_max_ms=Math.max(estado.duracion_max_ms,ahora()-inicio);return {codigo,dato};};
+    let clave,numero,hash;
+    if(id){const m=/^([a-f0-9]{32}):([1-9]\d{0,15})$/.exec(id);if(!m||!Number.isSafeInteger(+m[2]))return terminar(400,{error:'Lote inválido'});clave=m[1];numero=+m[2];hash=crypto.createHash('sha256').update(body).digest('hex');const previo=emisores.get(clave);
+      if(previo&&numero<=previo.numero){if(numero===previo.numero&&hash!==previo.hash){estado.conflictos++;return terminar(409,{error:'Identidad de lote reutilizada con otro cuerpo'});}estado.repeticiones++;return terminar(200,{accepted:numero===previo.numero?previo.accepted:0,repetido:true});}}
+    const accepted=body.split('\n').filter(l=>l.trim()).map(ingest).filter(Boolean).length;estado.eventos_aceptados+=accepted;
+    if(clave){emisores.delete(clave);emisores.set(clave,{numero,hash,accepted});while(emisores.size>256)emisores.delete(emisores.keys().next().value);}
+    return terminar(200,{accepted});
+  }};
+}
 
 /* ---------- Estado y normalización (funciones puras, con prueba) ---------- */
 export const newState = () => ({ bars: new Map(), book: new Map(), seq: new Map(), rechazos: {}, sinHora: 0 });
@@ -152,10 +168,11 @@ function main() {
   if (repetir && !(fs.existsSync(repetir) && fs.statSync(repetir).isFile())) { console.error('No encuentro el archivo de --repetir.'); process.exitCode = 1; return; }
   if (grabar) fs.mkdirSync(grabar, { recursive: true });
   // shortcut: sin rotación ni límite de tamaño; un día de libro puede pesar cientos de MB, borra los archivos viejos a mano.
-  let out = null, outDay = ''; const rec = e => { if (!grabar || repetir || demo || e.type === 'bar') return; const day = fechaLocal(e.recv);
-    if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => console.error('No pude grabar: ' + err.message)); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
+  let out = null, outDay = '', errorGrabacion=null; const rec = e => { if (!grabar || repetir || demo || e.type === 'bar') return; const day = fechaLocal(e.recv);
+    if (day !== outDay) { if (out) out.end(); outDay = day; out = fs.createWriteStream(path.join(grabar, `eventos-${day}.jsonl`), { flags: 'a' }); out.on('error', err => {errorGrabacion={hora_ms:Date.now(),mensaje:err.message};console.error('No pude grabar: ' + err.message);}); out.write(JSON.stringify({ type: 'inicio', recv: Date.now() }) + '\n'); } // un solo flujo: las líneas quedan en el orden de llegada
     out.write(JSON.stringify(e) + '\n'); };
   const state = newState(), clients = new Set(), feed = {}; let count = 0, rep = null;
+  const recepcion=crearRecepcionLotes(),retardo=monitorEventLoopDelay({resolution:20});retardo.enable();
   const supervision = Boolean(grabar && !repetir && !demo), iniciado = new Date().toISOString();
   const supervisor = crearSupervision({ grabar, activo: supervision, sonido: avisar });
   if (supervision) { void supervisor.pulso(); setInterval(() => { void supervisor.pulso(); }, 30000); }
@@ -204,8 +221,9 @@ function main() {
     }
     if (req.method === 'POST' && req.url === '/push') { let body = '';
       if (req.headers.origin) { res.writeHead(403); res.end(); return; } // un navegador siempre manda Origin: así ninguna página web puede inyectar precios
+      const llegada=recepcion.iniciar();
       req.on('data', d => { body += d; if (body.length > 1e6) req.destroy(); });
-      req.on('end', () => { const ok = body.split('\n').filter(l => l.trim()).map(ingest).filter(Boolean).length; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ accepted: ok })); }); return; }
+      req.on('end', () => { const r=recepcion.procesar(req.headers['x-nqa-lote'],body,ingest,llegada);res.writeHead(r.codigo, { 'content-type': 'application/json' });res.end(JSON.stringify(r.dato)); }); return; }
     const sf = req.method === 'GET' && req.url !== '/estado' ? staticFile(req.url) : null; if (mine && sf && sf.file === path.join(ROOT, 'data', 'replay.json')) { res.writeHead(200, { 'content-type': sf.type, 'cache-control': 'no-store' }); return res.end(mine); }
     if(sf?.type==='audio/mp4')return fs.stat(sf.file,(err,stat)=>{if(err||!stat.isFile()){res.writeHead(404);return res.end();}const rango=req.headers.range,m=rango&&/^bytes=(\d*)-(\d*)$/.exec(rango);let desde=0,hasta=stat.size-1;
       if(rango){if(!m||!m[1]&&!m[2]){res.writeHead(416,{'content-range':`bytes */${stat.size}`});return res.end();}desde=m[1]?+m[1]:Math.max(0,stat.size- +m[2]);hasta=m[1]&&m[2]?Math.min(+m[2],hasta):hasta;if(desde>hasta||desde>=stat.size){res.writeHead(416,{'content-range':`bytes */${stat.size}`});return res.end();}}
@@ -220,7 +238,7 @@ function main() {
     if (String(req.headers.accept || '').includes('application/json')) {
       res.writeHead(200, { ...cors, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       const feedEstado = Object.fromEntries(Object.entries(feed).map(([symbol, f]) => { const corte = supervisor.estado.por_contrato[symbol].corte_activo; return [symbol, { ...f, corte_activo: corte, degradado: corte }]; }));
-      return res.end(JSON.stringify({ inicio_local: inicioLocal, inicio_utc: iniciado, ahora_ms: Date.now(), eventos_recibidos: count, feed: feedEstado, supervision: supervisor.estado, corte_activo: supervisor.estado.corte_activo }));
+      return res.end(JSON.stringify({ inicio_local: inicioLocal, inicio_utc: iniciado, ahora_ms: Date.now(), eventos_recibidos: count, feed: feedEstado, supervision: supervisor.estado, corte_activo: supervisor.estado.corte_activo,transporte:{...recepcion.estado,retardo_max_event_loop_ms:Math.round(retardo.max/1e6)},grabacion:{pendiente_bytes:out?.writableLength||0,error:errorGrabacion} }));
     }
     res.writeHead(200, { ...cors, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     res.end(`Puente local de NQ Academy\nInicio (hora local): ${inicioLocal}\nInicio (UTC): ${iniciado}\n${supervisor.texto()}Eventos recibidos: ${count}\nPáginas conectadas: ${clients.size}\nVelas ${SYMBOLS.map(s => `${s}: ${(state.bars.get(s) || []).length}`).join(' · ')}\nOperaciones sin hora de la fuente: ${state.sinHora}\nRechazados: ${Object.entries(state.rechazos).map(([k, n]) => `${k} ${n}`).join(' · ') || 'ninguno'}\n`);
