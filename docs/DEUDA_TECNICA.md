@@ -1,5 +1,9 @@
 # Deuda técnica y pruebas faltantes
 
+Actualización real21-dic01:57 México: publicado b7dd7bb (incluye62c54f4 y10e8378), build+331/331,0 omisiones. [CI Windows/Linux50734524891](https://github.com/Maikolv/nq-academy/actions/runs/50734524891) y [Pages50734523522](https://github.com/Maikolv/nq-academy/actions/runs/50734523522) success. Chrome público propio:48 mediciones, web/extensión, cuatro raíces y ambos objetivos a360/768/1920, confirmación de código antes de ALERTA sintética,0 errores/desbordes. Siete archivos servidos idénticos a los blobs del commit; la copia Windows usa CRLF en un fuente y no indica diferencia funcional. Evidencia privada: verificacion-publica-vencimiento-2026-12-20.json.
+
+Reloj observado01:56: stripchart−0,0099446/−0,0104243/−0,0103092s y latencias81–301ms. El desfase grande ya no se reproduce; NO se acredita sincronización persistente: query/status sigue «sin sincronizar», Local CMOS Clock, sin última sincronización correcta. El agente no ejecutó servicios/config/resync ni atribuye quién cambió la hora. Node sigue2176/inicio20-dic15:22:49, sin por_contrato ni identidad en GET; nuevo inicio de sesión y perfil habitual siguen pendientes del usuario. Una latencia baja no certifica que todas las compuertas estén verdes (se requiere tick reciente, sesión y demás reglas).
+
 ## Cierre previo al lunes ·20-dic23:16 México
 
 - Resuelto `62c54f4`: /estado identifica vencimiento realmente recibido por raíz y fecha de recepción; trade/libro actualizan, historial no. Validación estricta y bloqueo si cambia/no se acredita. Build+329/329, cero omitidas.
