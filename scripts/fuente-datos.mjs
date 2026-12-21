@@ -38,7 +38,7 @@ export function crearFuenteDatos({tipo='QUANTOWER_LOCAL',ahora=Date.now,crearSoc
  }
  async function refrescarEstado(){
   if(!activo||tipo==='REPLAY_LOCAL')return;const turno=generacion;let nueva=null;
-  try{if(obtenerEstado)nueva=await obtenerEstado();else if(tipo==='QUANTOWER_LOCAL'){const u=new URL(url.replace(/^ws:/,'http:'));u.pathname='/estado';const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('Sin estado');nueva=await r.json();}}catch{nueva=null;}if(turno===generacion){telemetria=nueva;notificar();}
+  try{if(obtenerEstado)nueva=await obtenerEstado();else if(tipo==='QUANTOWER_LOCAL'){const u=new URL(url.replace(/^ws:/,'http:'));u.pathname='/estado';const r=await fetch(u,{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('Sin estado');nueva=await r.json();}}catch{nueva=null;}if(turno===generacion){telemetria=nueva;notificar();}
  }
  function desconectar(){generacion++;activo=false;socket?.close();socket=null;soltar?.();soltar=null;telemetria=null;notificar();}
  async function conectar(s){
