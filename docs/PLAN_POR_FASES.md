@@ -1,5 +1,17 @@
 # Plan por fases del observatorio NQ Academy
 
+## Publicación y preparación del lunes · cierre20-dic22:33 México
+
+`bd0e097` publicado sobre `3352fe3` después de fetch (8/0) y build+327/327, cero omisiones. CI Windows/Linux50725895280 y Pages50725893092 correctos. Chrome público propio:24 mediciones de tarjetas LONG/SHORT de los cuatro,360/768/1920, campos y aviso presentes, HTML idéntico al build y cero errores/desbordes. Evidencia privada en datos-locales.
+
+`c38688d` corrige únicamente el vencimiento del emisor: Name puede ser un alias; se aceptan códigos explícitos coherentes de Name/Id/Description, sin deducir fechas, en trade/libro/historial. Arnés sin red ni Quantower, compilación a TEMP sin instalar y build+327/327; CI Windows/Linux50728634842 y Pages50728632736 correctos. La regresión textual se actualizó sin retirar las verificaciones de solo lectura/semaforo. Seis archivos en esa tanda. **No instalado** en la plataforma: el usuario sigue los pasos de la [guía del lunes](GUIA_LUNES_2026-12-21.md) fuera de08:15–15:10.
+
+Usuario confirma apertura sin Run; ticks de los cuatro recientes y crecientes después de reabrir. A22:32 seguía Node2176, inicio15:22:49, un vigilante16200, aviso global sin por_contrato. Corrección de precisión: los escritores se importan bajo demanda y GET no identifica su versión; no se acredita cuál cargó sin escribir. Un nuevo arranque de sesión manual carga código actual; el agente no reinició ni manejó plataformas. Conservar esta distinción sobre las notas históricas de «escritor antiguo».
+
+Reloj diagnosticado sin modificar: Local CMOS Clock, sin sincronizar; NTP−7,70s frente a medianas recv−time7,879–7,903s. Desfase dominante, resto estimado176–200ms, sin garantía de latencia pura de proveedor. Umbral5s intacto; sincronización manual pendiente. La causa inicial de la pausa21:11 no es concluyente; recuperación21:48:44 tras nuevo proceso de Quantower21:45:54. Detalle y eventos Windows en la guía.
+
+Preparación real pendiente del usuario: instalación de DLL si quiere resolver vencimientos, reloj, carga del supervisor por contrato y audibilidad, recarga del perfil habitual, objetivos/códigos/costes propios y prueba SL. La grabación no exige Chrome ni que las alertas estén habilitadas. Windows/Quantower/Codex disponibles08:15–15:10; comprobación08:20 ACTIVE, revisión15:01 y Postcierre15:05. Fases6/8 siguen esperando sus días y autorizaciones; nada de órdenes ni compras. La publicación está hecha antes del plazo; no se certifica una sesión completa futura.
+
 ## Cierre local LONG/SHORT · 20-dic-2026, 21:25 México
 
 Prevalece sobre las notas históricas: dirección LONG/SHORT según el objetivo elegido por el usuario (entrada, SL, TP1/TP2, BE neto y 1–3 contratos dentro de DLL $200). Arriba significa LONG ↑; abajo SHORT ↓; sin objetivo no se autoriza un aviso. La dirección no se obtiene del precio, delta, CVD, MTF ni playbook. Los tres estados de cada regla y todas las compuertas permanecen; ESTIMADO_OHLC nunca acredita ALERTA. Sin vencimiento real recibido: «símbolo (sin vencimiento)» y bloqueo, sin fallback provisional.
