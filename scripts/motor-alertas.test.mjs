@@ -1,5 +1,15 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {evaluarEscaner,resolverLado,semaforoLatencia,AVISO_ALERTAS,direccionObjetivo,presentarAlerta,normalizarLado} from './motor-alertas.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {evaluarEscaner,resolverLado,semaforoLatencia,AVISO_ALERTAS,direccionObjetivo,presentarAlerta,normalizarLado,vencimientoRecibido} from './motor-alertas.mjs';
 export function caso(){const t=Date.parse('2026-12-21T15:00Z');return {ahora_ms:t,simbolo:'MNQ',contrato_vencimiento:'MNQH7',datos_sinteticos:true,telemetria:{feed:{MNQ:{ultimo_tick_ms:t,latencia_ms:5}}},datos:{tipo_flujo:'REAL_CINTA_L2',precio:100},lista:{id:'A',objetivo:'arriba',nivel:100,reglas:[{id:'precio',m:'precio',op:'>=',v:100}]},diario:{disponible:true,entradas_hoy:0,perdidas_hoy:0,pnl_diario:0},riesgo:{sl_base:90,tp1:120,tp2:130,comision_rt:1,slippage_usd:.5,riesgo_configurado:100,eod_buffer_usd:1000,limite_contratos:10},config:{confirmacion_seg:0}};}
+test('Vencimiento recibido: cuatro raíces, sin alias, calendario, dato viejo ni provisional',()=>{
+ const t=caso().ahora_ms;for(const s of ['NQ','MNQ','ES','MES']){const f={ultimo_tick_ms:t,contrato_vencimiento:s+'H7',vencimiento_recibido_ms:t,latencia_ms:8000},estado={feed:{[s]:f}};assert.equal(vencimientoRecibido(estado,s,t).contrato_vencimiento,s+'H7');
+ for(const cambio of [{contrato_vencimiento:s},{contrato_vencimiento:'OTROH7'},{vencimiento_recibido_ms:t-5001},{vencimiento_recibido_ms:t+1},{provisional:true}])assert.equal(vencimientoRecibido({feed:{[s]:{...f,...cambio}}},s,t),null);
+ }
+ assert.equal(vencimientoRecibido({feed:{}},'MNQ',t),null);
+});
+test('Vencimiento: sin confirmar o tras rollover no alerta con el precio del contrato anterior',()=>{
+ const e=caso(),f={...e.telemetria.feed.MNQ,contrato_vencimiento:'MNQH7',vencimiento_recibido_ms:e.ahora_ms};const con=extra=>({...e,...extra,telemetria:{feed:{MNQ:f}}});assert.equal(evaluarEscaner(con({contrato_confirmado:false})).estado,'SIN_DATOS_CONTRATO');assert.equal(evaluarEscaner(con({contrato_confirmado:true})).estado,'ALERTA: LARGO');
+ for(const code of ['MNQM7',null])assert.equal(evaluarEscaner({...e,telemetria:{feed:{MNQ:{...f,contrato_vencimiento:code}}}}).estado,'SIN_DATOS_CONTRATO');
+});
 test('Canónica: LONG/SHORT solo desde objetivo; sin dirección o vencimiento no anuncia',()=>{
  const e=caso(),q=evaluarEscaner(e);assert.equal(direccionObjetivo('arriba'),'LONG');assert.equal(direccionObjetivo('abajo'),'SHORT');assert.equal(direccionObjetivo(null),null);
  const p=presentarAlerta(q);assert.match(p.titulo,/^ALERTA · LONG ↑ · lista A · MNQH7$/);assert.equal(p.lado,'LONG');assert.equal(p.entrada,100);assert.equal(p.sl_efectivo,90);assert.equal(p.riesgo_usd_neto,p.contratos*p.riesgo_por_contrato);assert.equal(p.ttl_seg,60);

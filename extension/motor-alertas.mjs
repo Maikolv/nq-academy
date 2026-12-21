@@ -26,6 +26,8 @@ export function evaluarEscaner(e={}){
  if(semaforo.color==='ROJO')return salir('BLOQUEADO_POR_FEED','Feed sin ticks recientes, latencia no válida o corte');
  const c=/^(MNQ|NQ|MES|ES)[FGHJKMNQUVXZ]\d{1,4}$/.exec(e.contrato_vencimiento||'');
  if(!c||c[1]!==e.simbolo||datos.contrato_vencimiento&&datos.contrato_vencimiento!==e.contrato_vencimiento)return salir('SIN_DATOS_CONTRATO','sin datos del vencimiento concreto de '+e.simbolo);
+ if(e.contrato_confirmado===false)return salir('SIN_DATOS_CONTRATO','Confirma el vencimiento recibido antes de habilitar avisos');
+ if(Object.hasOwn(f,'contrato_vencimiento')&&(f.contrato_vencimiento!==e.contrato_vencimiento||!vencimientoRecibido(e.telemetria,e.simbolo,t)))return salir('SIN_DATOS_CONTRATO','El vencimiento recibido cambió o no está acreditado; confirma el contrato actual');
  if(datos.tipo_flujo==='ESTIMADO_OHLC')return salir('ESPERAR','ESTIMADO_OHLC no acredita una alerta');
  if(!['REAL_CINTA_L2','REAL_CINTA','REAL_LIBRO'].includes(datos.tipo_flujo))return salir('ESPERAR','Falta fuente real identificada');
  const sesion=sesionDia(fechaMexico(t));
@@ -75,6 +77,11 @@ export function evaluarEscaner(e={}){
 // Frontera pública: nunca deriva dirección de precio, delta, MTF o un registro sin objetivo.
 export const direccionObjetivo=objetivo=>objetivo==='arriba'?'LONG':objetivo==='abajo'?'SHORT':null;
 export const normalizarLado=lado=>['LONG','LARGO','long'].includes(lado)?'LONG':['SHORT','CORTO','short'].includes(lado)?'SHORT':null;
+export function vencimientoRecibido(telemetria,simbolo,ahora){
+ if(!['NQ','MNQ','ES','MES'].includes(simbolo))return null;
+ const f=telemetria?.feed?.[simbolo],m=/^(NQ|MNQ|ES|MES)[FGHJKMNQUVXZ]\d{1,4}$/.exec(f?.contrato_vencimiento||''),t=f?.vencimiento_recibido_ms??f?.ultimo_evento_ms??f?.ultimo_tick_ms;
+ return m?.[1]===simbolo&&f.provisional!==true&&finito(ahora)&&finito(t)&&t>0&&t<=ahora&&ahora-t<=5000?{contrato_vencimiento:m[0],recibido_ms:t}:null;
+}
 export function presentarAlerta(q={},ahora=q.timestamp_ms){
  const lado=direccionObjetivo(q.objetivo),flecha=lado==='LONG'?'↑':lado==='SHORT'?'↓':'',m=/^(MNQ|NQ|MES|ES)[FGHJKMNQUVXZ]\d{1,4}$/.exec(q.contrato_vencimiento||''),valido=m?.[1]===q.simbolo&&q.provisional!==true;
  let estado=String(q.estado||'ESPERAR').split(':')[0];if(!ESTADOS_ALERTAS.some(s=>s.split(':')[0]===estado))estado='ESPERAR';

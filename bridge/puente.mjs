@@ -165,6 +165,10 @@ function main() {
       supervisor.recibido(e);
       const f = feed[e.symbol] || (feed[e.symbol] = { ultimo_tick_ms: null, latencia_ms: null, ultimo_evento_ms: null });
       f.ultimo_evento_ms = e.recv;
+      // Solo lo recibido en cinta/libro identifica el activo; un historial no cambia el vencimiento vivo.
+      const vencimiento = /^(NQ|MNQ|ES|MES)[FGHJKMNQUVXZ]\d{1,4}$/.exec(e.contract || '');
+      f.contrato_vencimiento = vencimiento?.[1] === e.symbol ? e.contract : null;
+      f.vencimiento_recibido_ms = f.contrato_vencimiento ? e.recv : null;
       if (e.type === 'trade') { f.ultimo_tick_ms = e.recv; f.latencia_ms = e.sinHora ? null : Math.max(0, e.recv - e.time); }
     } rec(e); if (e.type !== 'bar') for (const c of clients) if (c.symbol === e.symbol) send(c, e); return true; };
 

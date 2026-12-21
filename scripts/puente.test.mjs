@@ -70,15 +70,20 @@ test('A7 y telemetría: /estado da hora local y JSON por símbolo; rechaza orige
     assert.ok(puerto > 0, mensajes); const base = `http://127.0.0.1:${puerto}`;
     const r = await fetch(base + '/estado');
     assert.match(await r.text(), /Inicio \(hora local\):/);
-    const time = Date.now(); const p = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol: 'MNQ', price: 100, size: 1, side: 'B', time }) }); assert.equal((await p.json()).accepted, 1);
+    const time = Date.now(); const p = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol: 'MNQ', contract:'MNQH7', price: 100, size: 1, side: 'B', time }) }); assert.equal((await p.json()).accepted, 1);
     const j = await (await fetch(base + '/estado', { headers: { Accept: 'application/json', Origin: 'https://maikolv.github.io' } })).json();
     assert.ok(j.feed.MNQ.ultimo_tick_ms >= time); assert.ok(j.feed.MNQ.latencia_ms >= 0); assert.equal(j.feed.NQ, undefined); assert.ok(j.inicio_local); assert.equal(JSON.stringify(j).includes('price'), false);
     const mnq = j.feed.MNQ.ultimo_tick_ms;
     for (const symbol of ['NQ', 'ES', 'MES']) {
-      const r = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol, price: 100 + symbol.length, size: 1, side: 'B', time: Date.now() }) }); assert.equal((await r.json()).accepted, 1);
+      const r = await fetch(base + '/push', { method: 'POST', body: JSON.stringify({ type: 'trade', symbol, contract:symbol+'H7', price: 100 + symbol.length, size: 1, side: 'B', time: Date.now() }) }); assert.equal((await r.json()).accepted, 1);
       const estado = await (await fetch(base + '/estado', { headers: { Accept: 'application/json' } })).json(); assert.ok(estado.feed[symbol].ultimo_tick_ms); assert.equal(estado.feed.MNQ.ultimo_tick_ms, mnq);
     }
     const cuatro = await (await fetch(base + '/estado', { headers: { Accept: 'application/json' } })).json(); assert.deepEqual(Object.keys(cuatro.feed).sort(), ['ES', 'MES', 'MNQ', 'NQ']);
+    for(const s of ['NQ','MNQ','ES','MES']){assert.equal(cuatro.feed[s].contrato_vencimiento,s+'H7');assert.ok(cuatro.feed[s].vencimiento_recibido_ms>=time);}
+    const enviar=async e=>{const r=await fetch(base+'/push',{method:'POST',body:JSON.stringify(e)});assert.equal((await r.json()).accepted,1);return(await fetch(base+'/estado',{headers:{Accept:'application/json'}})).json();};
+    const historia=await enviar({type:'bar',symbol:'NQ',contract:'NQM7',t:Date.now(),o:100,h:101,l:99,c:100,v:1});assert.equal(historia.feed.NQ.contrato_vencimiento,'NQH7','el historial no declara el activo');
+    const libro=await enviar({type:'book',symbol:'NQ',contract:'NQM7',time:Date.now(),bids:[[100,1]],asks:[[100.25,1]]});assert.equal(libro.feed.NQ.contrato_vencimiento,'NQM7');assert.equal(libro.feed.MNQ.contrato_vencimiento,'MNQH7');
+    const alias=await enviar({type:'trade',symbol:'NQ',contract:'NQ',time:Date.now(),price:100,size:1,side:'B'});assert.equal(alias.feed.NQ.contrato_vencimiento,null);assert.equal(alias.feed.NQ.vencimiento_recibido_ms,null);
     assert.equal((await fetch(base + '/estado', { headers: { Origin: 'https://desconocido.invalid' } })).status, 403);
   } finally { hijo.kill(); await salida; }
 });
