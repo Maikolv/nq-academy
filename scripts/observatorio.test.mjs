@@ -163,12 +163,12 @@ test('Extensión de Chrome: usa el mismo escáner, solo lee el puente local y el
   const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   assert.equal(rd('extension/reglas.js'), rd('src/reglas.js').replace(/\r\n/g, '\n'));
   const man = JSON.parse(rd('extension/manifest.json'));
-  assert.deepEqual(man.permissions, ['sidePanel', 'storage']); assert.equal(man.host_permissions, undefined);
+  assert.deepEqual(man.permissions, ['sidePanel', 'storage','scripting']);assert.deepEqual(man.host_permissions,['http://127.0.0.1:8765/*','https://app.tradesea.ai/*']);assert.deepEqual(man.content_scripts.map(s=>s.matches),[['https://app.tradesea.ai/*']]);
   const id = [...crypto.createHash('sha256').update(Buffer.from(man.key, 'base64')).digest('hex').slice(0, 32)].map(h => String.fromCharCode(97 + parseInt(h, 16))).join('');
   assert.match(rd('bridge/puente.mjs'), new RegExp(`'chrome-extension://${id}'`));
   const panel = rd('extension/panel.js') + rd('extension/background.js');
-  assert.deepEqual([...panel.matchAll(/(?:wss?|https?):\/\/[^"\s`]*/g)].map(m => m[0]), ['ws://127.0.0.1:8765']);
-  assert.doesNotMatch(panel, /fetch\(|XMLHttpRequest|order|account/i);
+  assert.deepEqual([...panel.matchAll(/(?:wss?|https?):\/\/[^"'\s`]*/g)].map(m => m[0]), ['ws://127.0.0.1:8765','https://app.tradesea.ai','http://127.0.0.1:8765/niveles-sesion']);
+  assert.doesNotMatch(rd('extension/panel.js'), /fetch\(|XMLHttpRequest|order|account/i);assert.doesNotMatch(panel,/XMLHttpRequest|PlaceOrder|ModifyOrder|CancelOrder|saveChartToServer/i);assert.match(rd('extension/background.js'),/world:'MAIN'/);
   // Lo único que sale del equipo son tus reglas hacia tu perfil, con la misma dirección y clave publicable que usa la página.
   assert.equal(rd('extension/cobertura.js'), rd('src/cobertura.js').replace(/\r\n/g, '\n')); const base = rd('extension/sync-base.js');
   assert.ok(rd('src/sync.js').replace(/\r\n/g, '\n').includes(base.slice(base.indexOf('const SYNC_URL')))); assert.deepEqual([...base.matchAll(/(?:wss?|https?):\/\/[^"\s`]*/g)].map(m => new URL(m[0]).host), ['lndfsdcndjfyywchiztw.supabase.co']);
