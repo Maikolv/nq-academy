@@ -30,6 +30,8 @@ export function labEvento(S, e) {
   if (!e) return;
   if (e.type === 'inicio') { S.lib = S.R.libNuevo(); S.book = null; return; } // tras un corte no se compara el libro viejo con el nuevo
   if (e.symbol !== S.sym) return; const t = +e.time || +e.recv; if (!(t > 0)) return;
+  const contrato=e.contract||e.contrato_vencimiento,concreto=new RegExp('^'+S.sym+'[FGHJKMNQUVXZ]\\d{1,4}$').test(contrato||'');
+  if(concreto){if(S.contrato&&S.contrato!==contrato){S.bars=[];S.flow={cvd:0,mDelta:0,mTs:0};S.book=null;S.lib=S.R.libNuevo();S.abiertas=[];S.llenas={};S.ult={};S.seg=0;}S.contrato=contrato;}else if(S.contrato)return;
   if (e.type === 'trade') {
     const px = +e.price, sz = +e.size; if (!(px > 0 && sz > 0)) return;
     S.R.libTrade(S.lib, px, sz, e.side, t);
@@ -51,7 +53,8 @@ export function labEvento(S, e) {
   for (const n of Object.keys(res.listas)) { const l = res.listas[n], llena = l.si === l.total;
     // Cuenta al pasar de «no se cumple» a «se cumple», y como mucho una vez por minuto por lista.
     if (llena && !S.llenas[n] && t - (S.ult[n] || 0) >= 60000) { const c = S.R.regCfg(S.cfg, n), nv = S.R.regNiveles(med.precio, c);
-      const a = { lista: n, t, entrada: med.precio, sl: nv.sl, tp: nv.tp, dir: c.dir, slPts: c.sl, tpPts: c.tp, fav: { 1: 0, 5: 0, 15: 0 }, con: { 1: 0, 5: 0, 15: 0 }, primero: '' };
+      const objetivo=S.cfg[n]?.objetivo,lado=objetivo==='arriba'?'LONG':objetivo==='abajo'?'SHORT':null;
+      const a = { lista: n, lado, id_alerta:null, contrato_vencimiento:S.contrato||null, t, entrada: med.precio, sl: nv.sl, sl_efectivo:nv.sl, tp: nv.tp, tp1:nv.tp, dir: c.dir, slPts: c.sl, tpPts: c.tp, fav: { 1: 0, 5: 0, 15: 0 }, con: { 1: 0, 5: 0, 15: 0 }, primero: '' };
       S.ult[n] = t; S.abiertas.push(a); S.filas.push(a); }
     S.llenas[n] = llena; }
 }
@@ -71,6 +74,14 @@ Cómo leerlo: cada fila es un momento en que la lista pasó a cumplirse completa
 | Lista | Veces | TP primero | SL primero | Ninguno | A favor medio 15 min | En contra medio 15 min |
 |---|---|---|---|---|---|---|
 ${listas.map(l => { const a = filas.filter(f => f.lista === l), c = k => a.filter(f => f.primero === k).length; return `| ${l} | ${a.length} | ${c('TP')} | ${c('SL')} | ${c('')} | ${media(a, 'fav', 15)} | ${media(a, 'con', 15)} |`; }).join('\n') || '| (ninguna lista se cumplió) | 0 | | | | | |'}
+
+## Resumen por lado
+
+Los registros sin lado explícito quedan en SIN_DIRECCION; no se les inventa una dirección.
+
+| Lado | Veces | TP primero | SL primero | Ninguno | A favor medio 15 min | En contra medio 15 min |
+|---|---|---|---|---|---|---|
+${['LONG','SHORT',null].map(lado=>{const a=filas.filter(f=>(f.lado??null)===lado),c=k=>a.filter(f=>f.primero===k).length;return `| ${lado??'SIN_DIRECCION'} | ${a.length} | ${c('TP')} | ${c('SL')} | ${c('')} | ${media(a,'fav',15)} | ${media(a,'con',15)} |`;}).join('\n')}
 
 ## Cada vez que se cumplió
 

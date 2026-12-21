@@ -42,7 +42,8 @@ const regConPlantillas = list => { const cur = regNorm(list), hay = new Set(cur.
 const regCfgPlantillas = cfg => ({ ...REG_PLANTILLAS_CFG, ...(cfg || {}) });
 // SL y TP de una lista, en puntos, y hacia dónde está el objetivo (1 arriba, −1 abajo). Lo que falte o no sea un número positivo vale 25.
 const regObjetivo = (cfg,lista) => ['arriba','abajo'].includes(cfg?.[lista]?.objetivo)?cfg[lista].objetivo:null;
-const regCfg = (cfg, lista) => { const c = (cfg && cfg[lista]) || {}, n = x => (Number.isFinite(+x) && +x > 0 ? +x : REG_PTS); return { sl: n(c.sl), tp: n(c.tp), dir: +c.dir === -1 ? -1 : 1 }; };
+const regDireccion = objetivo => objetivo==='arriba'?'LONG':objetivo==='abajo'?'SHORT':null;
+const regCfg = (cfg, lista) => { const c = (cfg && cfg[lista]) || {}, n = x => (Number.isFinite(+x) && +x > 0 ? +x : REG_PTS); return { sl: n(c.sl), tp: n(c.tp), dir: c.objetivo==='arriba'?1:c.objetivo==='abajo'?-1:+c.dir === -1 ? -1 : 1 }; };
 const REG_BE_MODOS = ['SIN_BE','1R_NETO','TP1_TOCA','QUIEBRE_ESTRUCTURAL_VELA_CERRADA'];
 const regBeModo = (cfg, lista) => REG_BE_MODOS.includes(cfg?.[lista]?.be_modo) ? cfg[lista].be_modo : 'SIN_BE';
 const regNiveles = (precio, c) => ({ sl: precio - c.dir * c.sl, tp: precio + c.dir * c.tp });
@@ -56,7 +57,7 @@ function regSeguir(G, res, t) {
   const p = res.med ? res.med.precio : NaN; let nuevo = false; G.t = t;
   for (const n of Object.keys(res.listas)) { const l = res.listas[n], llena = l.si === l.total, a = G.ab[n];
     if (a && !a.fin) { if (Number.isFinite(p)) { a.pts = a.dir * (p - a.entrada); a.fin = a.pts >= a.tpPts ? "TP" : -a.pts >= a.slPts ? "SL" : ""; if (a.fin) a.tFin = t; } }
-    else if (llena && !G.antes[n] && Number.isFinite(p)) { const c = regCfg(res.cfg, n), nv = regNiveles(p, c); G.hist.push(G.ab[n] = { lista: n, t, entrada: p, sl: nv.sl, tp: nv.tp, dir: c.dir, slPts: c.sl, tpPts: c.tp, pts: 0, fin: "" }); nuevo = true; }
+    else if (llena && !G.antes[n] && Number.isFinite(p)) { const c = regCfg(res.cfg, n), nv = regNiveles(p, c); G.hist.push(G.ab[n] = { lista: n, lado:regDireccion(regObjetivo(res.cfg,n)), t, entrada: p, sl: nv.sl, tp: nv.tp, dir: c.dir, slPts: c.sl, tpPts: c.tp, pts: 0, fin: "" }); nuevo = true; }
     G.antes[n] = llena; }
   return nuevo;
 }
@@ -66,7 +67,7 @@ const regPts = x => (x > 0 ? "+" : x < 0 ? "−" : "") + regNum(Math.abs(x));
 function regAvisosUnir(a, b) {
   const m = new Map(), n = x => (Number.isFinite(+x) ? +x : 0);
   for (const x of [...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]) { if (!x || !(+x.t > 0) || !Number.isFinite(+x.entrada)) continue;
-    const y = { lista: String(x.lista || "Mi lista").slice(0, 30), t: +x.t, entrada: +x.entrada, sl: n(x.sl), tp: n(x.tp), dir: +x.dir === -1 ? -1 : 1, slPts: n(x.slPts), tpPts: n(x.tpPts), pts: n(x.pts), fin: x.fin === "TP" || x.fin === "SL" ? x.fin : "", tFin: n(x.tFin) }, k = y.lista + "|" + y.t, z = m.get(k);
+    const y = { lado:["LONG","LARGO"].includes(x.lado)?"LONG":["SHORT","CORTO"].includes(x.lado)?"SHORT":null, lista: String(x.lista || "Mi lista").slice(0, 30), t: +x.t, entrada: +x.entrada, sl: n(x.sl), tp: n(x.tp), dir: +x.dir === -1 ? -1 : 1, slPts: n(x.slPts), tpPts: n(x.tpPts), pts: n(x.pts), fin: x.fin === "TP" || x.fin === "SL" ? x.fin : "", tFin: n(x.tFin) }, k = y.lista + "|" + y.t, z = m.get(k);
     if (!z || (!z.fin && y.fin)) m.set(k, y); }
   return [...m.values()].sort((p, q) => p.t - q.t).slice(-200);
 }
@@ -115,8 +116,8 @@ async function regSync(call, code, local) {
 function regResultHtml(res, G) {
   const names = Object.keys(res.listas);
   if (!names.length) return '<p class="dim">Aún no tienes reglas. Escribe la primera abajo: por ejemplo «CVD &gt; 0» o «Precio &gt; 26,500».</p>';
-  return names.map(n => { const l = res.listas[n];
-    return `<div class="reg-lista"><h3>${regEsc(n)} <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${(() => { const c = regCfg(res.cfg, n), p = res.med ? res.med.precio : NaN, nv = regNiveles(p, c), campo = "display:flex;flex-direction:column;font-size:11px;flex:1 1 70px;min-width:0";
+  return names.map(n => { const l = res.listas[n],lado=regDireccion(regObjetivo(res.cfg,n)),etiqueta=lado?(lado==='LONG'?'LONG ↑':'SHORT ↓')+' · objetivo '+regObjetivo(res.cfg,n):'SIN DIRECCIÓN · elige arriba o abajo';
+    return `<div class="reg-lista"><h3>${regEsc(n)} <span style="display:inline-block;max-width:100%;overflow-wrap:anywhere;background:#000;color:${lado==='LONG'?'#22c55e':lado==='SHORT'?'#f87171':'#ff9e1b'};font-size:12px">${etiqueta}</span> <span class="reg-cuenta">${l.si} de ${l.total} se cumplen${l.sinDato ? ` · ${l.sinDato} sin dato` : ""}</span></h3>${(() => { const c = regCfg(res.cfg, n), p = res.med ? res.med.precio : NaN, nv = regNiveles(p, c), campo = "display:flex;flex-direction:column;font-size:11px;flex:1 1 70px;min-width:0";
       return `<div class="reg-cfg" style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:4px 0"><label style="${campo}">SL (puntos)<input data-reg-cfg="sl" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.sl}"></label><label style="${campo}">TP (puntos)<input data-reg-cfg="tp" data-lista="${regEsc(n)}" inputmode="decimal" value="${c.tp}"></label><label style="${campo}">Objetivo<select data-reg-cfg="objetivo" data-lista="${regEsc(n)}"><option value=""${!regObjetivo(res.cfg,n)?" selected":""}>Elige objetivo</option><option value="arriba"${regObjetivo(res.cfg,n)==="arriba"?" selected":""}>arriba</option><option value="abajo"${regObjetivo(res.cfg,n)==="abajo"?" selected":""}>abajo</option></select></label><label style="${campo}">BE (hipótesis)<select style="width:100%;max-width:100%" data-reg-be data-lista="${regEsc(n)}">${REG_BE_MODOS.map(m=>`<option${regBeModo(res.cfg,n)===m?" selected":""}>${m}</option>`).join("")}</select></label><button type="button" data-reg-reset="${regEsc(n)}">Restablecer</button></div>`; })()}<ul>${res.rows.filter(r => r.lista === n).map(r =>
       `<li class="${r.ok === true ? "reg-si" : r.ok === false ? "reg-no" : "reg-nd"}"><b aria-hidden="true">${r.ok === true ? "✓" : r.ok === false ? "✗" : "—"}</b> <span>${r.nombre ? regEsc(r.nombre) + " · " : ""}${regEsc(REG_MED[r.m])} ${regOp(r.op)} ${regNum(r.v, r.m)}</span> <small>ahora ${regNum(r.x, r.m)}</small> <button type="button" data-reg-del="${regEsc(r.id)}" aria-label="Borrar regla">×</button></li>`).join("")}</ul></div>`; }).join("");
 }
