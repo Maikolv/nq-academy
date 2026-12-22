@@ -156,6 +156,9 @@ Cambio del delta de una opción por el paso del tiempo.
 ### Clímax de volumen
 La vela de más volumen de un tramo largo, con rango grande y cierre lejos del extremo. Suele marcar el final del tramo fácil.
 
+### Cola (tail)
+Impresiones sueltas en un extremo del perfil: prueba de rechazo rápido.
+
 ### COT
 Informe semanal de posiciones por tipo de participante (CFTC).
 
@@ -194,6 +197,9 @@ Setup: stop run que falla sin participación de dinero grande; se opera en contr
 
 ### Esfuerzo y resultado
 Comparar el volumen (esfuerzo) con el recorrido del precio (resultado). Si no cuadran, alguien absorbe o no hay nadie en el camino.
+
+### Extensión de rango
+El precio supera el balance inicial después de la primera hora; delata al participante de largo plazo.
 
 ### FIFO
 Regla de cola: la orden que llegó primero al precio se ejecuta primero.
@@ -234,6 +240,9 @@ Contratos de opciones o futuros que siguen abiertos. En opciones se publica una 
 ### Layering
 Capas de órdenes grandes. Estático puede ser real; dinámico suele ser presión falsa.
 
+### Liquidación de largos
+Cierre forzado de posiciones compradas; suele dejar un perfil en «b».
+
 ### Lvl2 (Quantower)
 Quantower. Libro de nivel 2 dibujado junto al precio: contratos esperando en cada nivel de compra y de venta. Con el plan actual de Lucid llega solo el mejor nivel; el complemento Market Depth añade más.
 
@@ -245,6 +254,9 @@ Strike donde más gamma se añadió o se quitó en una ventana de tiempo.
 
 ### MBO / MBP
 Datos por orden / datos agregados por precio.
+
+### Migración del valor
+Desplazamiento del área de valor de un día al siguiente. Es la tendencia vista como subasta.
 
 ### MNQ / NQ
 Micro ($2 por punto) y E-mini ($20 por punto) del Nasdaq-100.
@@ -288,6 +300,9 @@ Máximo y mínimo del día anterior. Niveles de referencia donde suelen estar lo
 ### Perfil compuesto
 Perfil de volumen que suma varias sesiones (5 a 20). Enseña dónde está el valor de la semana o del mes.
 
+### Perfil en D, P, b y B
+Siluetas del perfil: D balance, P volumen arriba, b volumen abajo, B dos distribuciones separadas por un valle.
+
 ### POC
 Precio con más volumen del perfil.
 
@@ -309,14 +324,23 @@ Unidad de riesgo. 2R = ganar el doble de lo arriesgado.
 ### Reclaim
 El precio recupera un nivel que había perdido.
 
+### Regla del 80 %
+Pauta clásica: si el precio reingresa al área de valor y se mantiene dos tramos de 30 minutos, tiende a recorrerla entera.
+
 ### Retesteo
 Vuelta del precio al nivel que acaba de romper. Sano si llega con menos volumen que la ruptura y no lo atraviesa.
+
+### Rotación
+Vaivén del precio dentro del balance, típico del operador de corto plazo.
 
 ### RTH
 Sesión regular de Nueva York, 09:30 a 16:00 ET.
 
 ### RVOL
 Volumen relativo: el volumen de un tramo dividido por el promedio de ese mismo tramo en días anteriores. Mayor que 1, más actividad de lo normal para esa hora.
+
+### Short covering
+Recompra de posiciones vendidas que quedaron atrapadas; suele dejar un perfil en «P».
 
 ### Skew
 Diferencia de volatilidad implícita entre puts y calls fuera del dinero. Mide la demanda de seguro contra caídas.
@@ -338,6 +362,9 @@ Cadena de stops que se disparan y barren el libro.
 
 ### Straddle
 Call y put del mismo strike y vencimiento. Su precio marca los puntos de equilibrio a cada lado del strike.
+
+### Subasta doble
+Compradores y vendedores pujan a la vez; el precio sube hasta que nadie compra más caro y baja hasta que nadie vende más barato.
 
 ### Subasta fallida
 El precio sale del rango sin fuerza y vuelve a entrar.
@@ -369,6 +396,9 @@ Volatilidad que justifica el precio actual de una opción. Se deduce del precio;
 ### Volumen (barras)
 Quantower y Tradesea. Contratos de cada vela al pie del gráfico. Mídelo contra la misma hora de otros días (volumen relativo), no contra la vela anterior.
 
+### VPVR
+Perfil de volumen del rango visible: se recalcula con lo que hay en pantalla y cambia con el zoom.
+
 ### VPVR (Tradesea)
 Tradesea. Perfil de volumen del rango visible: volumen por precio del tramo en pantalla, con compras y ventas separadas. Muestra POC, HVN y LVN; cambia al mover el gráfico.
 
@@ -380,4 +410,7 @@ Tradesea. VWAP con precio típico hlc3 que arranca en cada sesión. Referencia d
 
 ### VXN
 El equivalente del VIX para el Nasdaq-100. Suele ir varios puntos por encima.
+
+### Zona sin historia
+Precios donde nunca se construyó volumen (por ejemplo, máximos históricos): no hay referencias y el precio se mueve rápido.
 

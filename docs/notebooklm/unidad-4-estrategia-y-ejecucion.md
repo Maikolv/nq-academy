@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Convertir la lectura en decisiones repetibles, con el riesgo escrito antes de entrar.
 
-**Lecciones (8):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. El proceso profesional con volumen: lista de 6 pasos · 5. Dónde poner el stop y el objetivo · 6. Riesgo y tamaño · 7. Cuándo no operar · 8. Plan, diario y progresión
+**Lecciones (11):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. Cinco planes clásicos con el perfil · 5. La regla del 80 %, paso a paso · 6. El proceso profesional con volumen: lista de 6 pasos · 7. Preparación de 15 minutos, siete errores y hoja de ruta · 8. Dónde poner el stop y el objetivo · 9. Riesgo y tamaño · 10. Cuándo no operar · 11. Plan, diario y progresión
 
 ## 1. El proceso completo
 
@@ -101,7 +101,70 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Operar en contra de cada zona de alto volumen durante una tendencia. Ahí lo probable es continuación; el giro llega la primera vez que una de esas zonas falla.
 3. Ejercicio: Elige UN setup. Escribe sus condiciones en una tarjeta y etiqueta candidatos en 20 sesiones de repetición antes de operar.
 
-## 4. El proceso profesional con volumen: lista de 6 pasos
+## 4. Cinco planes clásicos con el perfil
+
+**En simple:** La tradición de subasta describe cinco situaciones que se repiten. Todas tienen la misma gramática: contexto, ubicación, confirmación y gestión. Si falta una de las cuatro, no hay operación. Aquí se estudian como recetas para practicar en simulado, no como señales.
+
+### Puntos clave
+- El stop nunca dentro de un nodo gordo: ahí el ruido es máximo. Va al otro lado del nodo o del valle que sostiene la idea.
+- El objetivo va en la siguiente referencia de volumen, no en una cifra redonda.
+- Menos tamaño en días sin tendencia y cuando la apertura va fuera del rango en contra de tu idea.
+- Pérdida máxima del día y de la semana escrita de antemano: protege del peor caso, que es leer mal el estado del mercado toda la sesión.
+- 1 · Rotación en día balanceado — Apertura dentro del valor, perfil en D, valores solapados — Rechazo en el VAL o en el VAH; destino: primero el POC, después el otro extremo — Aceptación fuera del área de valor
+- 2 · Regla del 80 % — Apertura fuera del valor de ayer — Reingreso al valor que se mantiene dos periodos de 30 minutos; destino: el otro extremo — Volver a aceptarse fuera por donde entró
+- 3 · Ruptura con aceptación — Varios días de valor solapado o un perfil en B formándose — El precio sale y construye un perfil pequeño fuera; se mira el retesteo del borde roto — Reingreso y aceptación dentro del balance
+- 4 · POC desnudo — El precio llega a un POC sin revisitar tras un movimiento largo — Es un lugar donde el movimiento puede terminar: sirve mejor como objetivo que como entrada — Lo atraviesa con volumen
+
+### Reglas y patrones que enseña
+- El stop nunca dentro de un nodo gordo: ahí el ruido es máximo. Va al otro lado del nodo o del valle que sostiene la idea.
+- El objetivo va en la siguiente referencia de volumen, no en una cifra redonda.
+- Menos tamaño en días sin tendencia y cuando la apertura va fuera del rango en contra de tu idea.
+- 2 · Regla del 80 % — Apertura fuera del valor de ayer — Reingreso al valor que se mantiene dos periodos de 30 minutos; destino: el otro extremo — Volver a aceptarse fuera por donde entró
+- 4 · POC desnudo — El precio llega a un POC sin revisitar tras un movimiento largo — Es un lugar donde el movimiento puede terminar: sirve mejor como objetivo que como entrada — Lo atraviesa con volumen
+- **Error típico:** Entrar a ciegas en un POC desnudo como si garantizara un giro, o poner el stop en medio de un nodo de alto volumen.
+
+### Ejemplo con números
+- 2 · Regla del 80 % — Apertura fuera del valor de ayer — Reingreso al valor que se mantiene dos periodos de 30 minutos; destino: el otro extremo — Volver a aceptarse fuera por donde entró
+
+### Autoevaluación
+1. Explica con tus palabras: Cinco planes clásicos con el perfil. — *Respuesta:* La tradición de subasta describe cinco situaciones que se repiten. Todas tienen la misma gramática: contexto, ubicación, confirmación y gestión. Si falta una de las cuatro, no hay operación. Aquí se estudian como recetas para practicar en simulado, no como señales.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar a ciegas en un POC desnudo como si garantizara un giro, o poner el stop en medio de un nodo de alto volumen.
+3. Ejercicio: Elige el plan 1 o el 2 y síguelo en el simulador durante diez sesiones. Anota contexto, disparador, entrada, stop, objetivo y resultado. El fin no es ganar: es ejecutar el mismo plan diez veces sin improvisar.
+
+## 5. La regla del 80 %, paso a paso
+
+**En simple:** Es la pauta más fácil de estudiar. Si el precio abre fuera del área de valor de ayer, vuelve a entrar y se mantiene dentro durante dos tramos de 30 minutos, tiende a recorrer el área entera hasta el otro extremo. Su nombre viene de la probabilidad con la que se popularizó; trátala como hipótesis a comprobar en tu registro, no como garantía.
+
+### Puntos clave
+- Primeros 30 minutos. El precio cotiza bajo el VAL sin construir volumen: los precios bajos no atraen vendedores nuevos. Primera pista de rechazo.
+- Reingreso. El precio cruza el VAL hacia arriba. Todavía no hay nada: los reingresos fallidos son frecuentes.
+- Confirmación. Completa dos tramos de 30 minutos dentro del área de valor. La pauta queda activa.
+- Lugar. Dentro del valor; lo ideal es un retesteo del VAL desde arriba.
+- Invalidación. Unos ticks por debajo del VAL. Si lo aceptan de nuevo fuera, la hipótesis murió.
+- Gestión. Primera parte en el POC, que es el imán central; el resto hacia el VAH.
+- Cierre. En el VAH se mira el comportamiento: rechazo, se cierra todo; aceptación por encima, puede quedar una parte.
+- Ayer quedó un perfil en D con el POC centrado.
+
+### Reglas y patrones que enseña
+- Invalidación. Unos ticks por debajo del VAL. Si lo aceptan de nuevo fuera, la hipótesis murió.
+- **Error típico:** Entrar en cuanto el precio cruza el borde del valor, sin esperar los dos tramos dentro, o mantener la posición cuando el precio vuelve a aceptarse fuera.
+
+### Ejemplo con números
+```
+VAH de ayer 28,180 objetivo final
+POC de ayer 28,130 primera parcial
+VAL de ayer 28,080 línea de la hipótesis
+Entrada en el retesteo: 28,085 · stop: 28,070 (15 puntos)
+Hasta el POC: 45 puntos (3 a 1) · hasta el VAH: 95 puntos (6.3 a 1)
+Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
+```
+
+### Autoevaluación
+1. Explica con tus palabras: La regla del 80 %, paso a paso. — *Respuesta:* Es la pauta más fácil de estudiar. Si el precio abre fuera del área de valor de ayer, vuelve a entrar y se mantiene dentro durante dos tramos de 30 minutos, tiende a recorrer el área entera hasta el otro extremo. Su nombre viene de la probabilidad con la que se popularizó; trátala como hipótesis a comprobar en tu registro, no como garantía.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar en cuanto el precio cruza el borde del valor, sin esperar los dos tramos dentro, o mantener la posición cuando el precio vuelve a aceptarse fuera.
+3. Ejercicio: Busca en el simulador tres días que abrieran fuera del área de valor del día anterior. En cada uno, anota si hubo dos tramos de 30 minutos dentro y hasta dónde llegó el precio.
+
+## 6. El proceso profesional con volumen: lista de 6 pasos
 
 **En simple:** Un profesional no opera «porque hay volumen». Recorre siempre los mismos pasos: contexto, hora, ubicación, confirmación, gestión y revisión. El volumen aparece en cada uno con una pregunta concreta. Lo que mejora los resultados no es una señal nueva: es hacer siempre la misma lista y medir cuál paso falla.
 
@@ -131,7 +194,33 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Añadir indicadores de volumen hasta que alguno confirme la idea que ya tenías. Eso no es confirmación: es buscar permiso. La lista se recorre antes de querer entrar, no después.
 3. Ejercicio: Copia los seis pasos en el escáner de F10 como una lista con tus valores (por ejemplo «Volumen relativo > 1.2» y «Precio − VWAP > 0»). Durante una semana, opera en simulador solo cuando la lista esté completa y anota el resultado en el diario.
 
-## 5. Dónde poner el stop y el objetivo
+## 7. Preparación de 15 minutos, siete errores y hoja de ruta
+
+**En simple:** El operador de subasta no improvisa: antes de la apertura responde por escrito seis preguntas y deja dos o tres escenarios con su plan. Así la sesión consiste en ejecutar un guion. Ese orden también ayuda a la cabeza: una pérdida pasa a ser el coste de comprobar una hipótesis, no un juicio sobre ti.
+
+### Puntos clave
+- ¿Dónde está el precio en la estructura compuesta: nodo gordo, valle o zona sin historia?
+- ¿Cómo migró el valor en los últimos tres a cinco días: sube, baja o se solapa?
+- ¿Qué queda pendiente: POC desnudos, bordes de balance, colas sin revisitar?
+- ¿Dónde están el POC, el VAH y el VAL de ayer y el cierre de la sesión nocturna?
+- ¿Hay datos macro que puedan cambiar el estado del mercado?
+- ¿Cuáles son los dos o tres escenarios de apertura y qué plan toca en cada uno?
+- Operar la forma sin la secuencia.
+- Ignorar el marco superior: un VAL diario en medio de un valle semanal va contra la estructura.
+
+### Reglas y patrones que enseña
+- Mes 2 — Simular rotación y regla del 80 %, con captura del perfil en cada operación
+- **Error típico:** Abrir la plataforma sin escenarios escritos y decidir sobre la marcha, vela a vela.
+
+### Ejemplo con números
+- Mes 2 — Simular rotación y regla del 80 %, con captura del perfil en cada operación
+
+### Autoevaluación
+1. Explica con tus palabras: Preparación de 15 minutos, siete errores y hoja de ruta. — *Respuesta:* El operador de subasta no improvisa: antes de la apertura responde por escrito seis preguntas y deja dos o tres escenarios con su plan. Así la sesión consiste en ejecutar un guion. Ese orden también ayuda a la cabeza: una pérdida pasa a ser el coste de comprobar una hipótesis, no un juicio sobre ti.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Abrir la plataforma sin escenarios escritos y decidir sobre la marcha, vela a vela.
+3. Ejercicio: Mañana, 15 minutos antes de la apertura, responde las seis preguntas por escrito en tu diario. Al cierre, marca cuál de tus escenarios ocurrió.
+
+## 8. Dónde poner el stop y el objetivo
 
 **En simple:** El stop va donde tu idea deja de ser cierta, no donde te duele menos. El objetivo va en el siguiente nivel del mapa, no en un número redondo de dólares.
 
@@ -161,7 +250,7 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Elegir primero cuántos contratos quieres y luego poner el stop donde te alcance. Es al revés.
 3. Ejercicio: Abre F4 · TP/SL y calcula tres operaciones que viste hoy. ¿Cuántas llegaban a 1.5R?
 
-## 6. Riesgo y tamaño
+## 9. Riesgo y tamaño
 
 **En simple:** El tamaño sale de una cuenta: lo que aceptas perder dividido entre lo que cuesta el stop. Si da cero, no se opera.
 
@@ -192,7 +281,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Doblar el tamaño tras dos pérdidas para «recuperar». Y creer que reducir tamaño es ganar menos: es seguir en el juego.
 3. Ejercicio: Calcula tu riesgo en dólares por operación y tu límite diario. Escríbelos en un papel pegado a la pantalla.
 
-## 7. Cuándo no operar
+## 10. Cuándo no operar
 
 **En simple:** No operar es una decisión válida y frecuente. La mayoría de las pérdidas evitables vienen de operar cuando las condiciones no acompañan.
 
@@ -218,7 +307,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Pensar que esperar es no hacer nada.
 3. Ejercicio: Durante una semana, cuenta las veces que no operaste por una de estas razones. Ese número es parte de tu resultado.
 
-## 8. Plan, diario y progresión
+## 11. Plan, diario y progresión
 
 **En simple:** Estrategia, riesgo y cabeza son las tres patas. El order flow no sube tu porcentaje de aciertos: te dice rápido cuándo te equivocaste, y solo sirve si lo respetas.
 

@@ -1387,7 +1387,7 @@ test('Terminal: la calculadora se rellena con Mi estrategia y la página públic
   assert.match(eng, /id="c-rules"/); assert.match(eng, /no dice si entrar ni hacia dónde/);
   const build = fs.readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(build.includes("'let REPLAY = /*REPLAY*/{};'")); assert.ok(page.includes('let REPLAY = /*REPLAY*/{};'), 'la página pública pide las velas al abrir'); assert.ok(sw.includes('data/replay.json'), 'y quedan guardadas sin conexión');
-  assert.ok(page.length < 800000, 'la página pública pesa menos de 800 KB');
+  assert.ok(page.length < 900000, 'la página pública pesa menos de 900 KB');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'); assert.match(d, /el resultado del día guardado manda sobre la suma de operaciones/);
 });
 
@@ -1664,7 +1664,7 @@ test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apar
   for(const [termino,definicion]of GLOSS){assert.ok(extra.includes(termino),termino);assert.ok(extra.includes(definicion.replace(/<[^>]+>/g,'')),termino+' conserva la definición de la página');}
   for(const t of ['### Puntos clave','### Reglas y patrones que enseña','### Ejemplo con números','### Autoevaluación'])assert.equal(extra.split(t).length-1,4,t+' en los cuatro recursos');
   assert.match(extra,/Glosario completo/);assert.match(extra,/Dónde poner el TP y el SL/);assert.match(extra,/Biblioteca/);assert.match(extra,/Simulador/);assert.doesNotMatch(extra,/\$\{|<\/?[a-z]+>|cuaderno-[a-z0-9]/);
-  assert.match(rd('README.md'), /5 unidades y 51 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
+  assert.match(rd('README.md'), /5 unidades y 59 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });
 
 test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', () => {
