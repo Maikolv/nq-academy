@@ -276,6 +276,7 @@ const NBLM_SRC = [["unidad-0-fundamentos", "Piso 0 · Fundamentos"], ["unidad-1-
 const PODCASTS = [
   ['piso-0.m4a','Mecánica y liquidez en futuros NQ','Piso 0 · Fundamentos'],
   ['piso-1.m4a','Cómo leer el mercado como una subasta','Piso 1 · Subasta y valor'],
+  ['subasta-perfil.m4a','Teoría de subasta y perfil de volumen','Piso 1 y 4 · Balance, perfil, regla del 80 % y premercado'],
   ['piso-2.m4a','Order Flow y trampas en Nasdaq','Piso 2 · Order flow'],
   ['piso-3.m4a','Impacto del flujo de opciones en NQ','Piso 3 · Opciones y entorno'],
   ['piso-4.m4a','Estrategia y ejecución en Micro Nasdaq','Piso 4 · Estrategia y ejecución'],
