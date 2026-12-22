@@ -1,6 +1,12 @@
 {
- "updatedAt": "2026-12-21T21:38:05.228Z",
+ "updatedAt": "2026-12-22T02:45:19.787Z",
  "videos": [
+  {
+   "id": "zOgKSlwTZg4",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "d": "2026-12-22",
+   "src": "Forex Trading"
+  },
   {
    "id": "VkKgLmh-ThA",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
@@ -50,12 +56,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "AAOWvot9YMg",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-18",
-   "src": "Forex Trading"
-  },
-  {
    "id": "bLrsrnvgB6o",
    "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
    "d": "2026-12-18",
@@ -70,6 +70,12 @@
   {
    "id": "ZASDzCTivYo",
    "t": "HD 01 - 12/17/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-18",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "AAOWvot9YMg",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "d": "2026-12-18",
    "src": "Forex Trading"
   },

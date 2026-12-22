@@ -1,8 +1,18 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-21T21:38:04.620Z",
- "date": "2026-12-21 21:38 UTC",
+ "updatedAt": "2026-12-22T02:45:19.044Z",
+ "date": "2026-12-22 02:45 UTC",
  "videos": [
+  {
+   "id": "zOgKSlwTZg4",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-22T00:22:37Z",
+   "publishedAt": "2026-12-22T00:22:34Z"
+  },
   {
    "id": "VkKgLmh-ThA",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
@@ -54,16 +64,6 @@
    "publishedAt": "2026-12-18T09:48:36Z"
   },
   {
-   "id": "AAOWvot9YMg",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-18T09:47:00Z",
-   "publishedAt": "2026-12-18T09:47:02Z"
-  },
-  {
    "id": "bLrsrnvgB6o",
    "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
    "live": true,
@@ -82,6 +82,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-18T08:39:10Z",
    "publishedAt": "2026-12-18T21:29:40Z"
+  },
+  {
+   "id": "AAOWvot9YMg",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-18T09:47:00Z",
+   "publishedAt": "2026-12-18T09:47:02Z"
   },
   {
    "id": "Nu5t8kUtxt8",
