@@ -31,7 +31,7 @@ export function crearCalculoNiveles(ahora){
    for(const [n,r]of Object.entries(c)){const rev=r.revision.resultado();resumen[n]={completa:rev.completa&&contexto.valido&&r.operaciones>0,operaciones:r.operaciones,cortes:rev.cortes.length,cobertura_ms:rev.tiempo_cubierto_ms};}
    const poner=(sesion,nombre,precio,n)=>{if(Number.isFinite(precio)&&precio>0&&contexto.valido)niveles.push({sesion,nombre,precio,parcial:!resumen[n].completa,fuente:n,desde_ms:contexto.ventanas[n][0],hasta_ms:contexto.ventanas[n][1]});};
    const ny=c.NY,fase=contexto.fase;poner(fase,'PDH',ny.max,'NY');poner(fase,'PDL',ny.min,'NY');poner(fase,'PDC',ny.cierre,'NY');
-   if(ny.volumen>0){poner(fase,'VWAP',ny.pv/ny.volumen,'NY');const poc=[...ny.perfil].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];poner(fase,'POC',poc,'NY');const p=(ny.max+ny.min+ny.cierre)/3;poner(fase,'Pivote',p,'NY');poner(fase,'R1',2*p-ny.min,'NY');poner(fase,'S1',2*p-ny.max,'NY');}
+   if(ny.volumen>0){poner(fase,'VWAP',ny.pv/ny.volumen,'NY');const poc=[...ny.perfil].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];poner(fase,'POC',poc,'NY');const p=(ny.max+ny.min+ny.cierre)/3,tick=v=>Math.round(v*4)/4;poner(fase,'Pivote',tick(p),'NY');poner(fase,'R1',tick(2*p-ny.min),'NY');poner(fase,'S1',tick(2*p-ny.max),'NY');}
    if(fase==='Asia'){poner(fase,'Sesión completa High',c.completa.max,'completa');poner(fase,'Sesión completa Low',c.completa.min,'completa');}
    else{poner(fase,'Asia High',c.Asia.max,'Asia');poner(fase,'Asia Low',c.Asia.min,'Asia');if(c.Londres){poner('Londres','High',c.Londres.max,'Londres');poner('Londres','Low',c.Londres.min,'Londres');}}
    salida.contratos[codigo]={simbolo:/^(MNQ|MES|NQ|ES)/.exec(codigo)[1],vencimiento:codigo,niveles,resumen};

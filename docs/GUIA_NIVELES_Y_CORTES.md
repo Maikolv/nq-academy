@@ -2,6 +2,28 @@
 
 Código local, sin push. No se ha reiniciado el puente, instalado DLL ni manejado Quantower o TradeSea. Las cantidades, SL y TP del panel son cálculos de las reglas del usuario: estas tandas no incorporan ninguna ejecución ni modificación de órdenes.
 
+## Revisión de Claude · extensión 1.1.1
+
+**La extensión ya no borra las líneas manuales NQA.** Esta revisión sustituye la limpieza de prefijos de 1.1.0: solo reconoce como automáticas las etiquetas que empiezan exactamente por `NQA auto · `. Las líneas `NQA Asia · …` y `NQA NY · …`, incluido el temporizador manual de la página, quedan intactas. Una línea antigua de 1.1.0 que use el prefijo ambiguo también se conserva: no se puede distinguir con seguridad de una manual.
+
+404 (`PUENTE_ANTERIOR`), `SIN_PUENTE`, `ERROR`, `CALCULANDO` y datos inválidos no borran líneas de inmediato ni renuevan su vigencia. Las propias se conservan hasta 45 segundos desde la última respuesta válida; después solo caducan las del prefijo automático. Al cargar sin datos hay la misma espera inicial. Desactivar explícitamente el dibujo (`PAUSADO`) retira solo las automáticas. Las manuales sobreviven a errores, caducidad, pausa, transiciones y cambios de contrato.
+
+Los estilos son por nivel, sin alterar el fondo claro, el tema, indicadores o diseño del usuario. Etiqueta con `textcolor` igual al color de línea, tamaño11, alineada a la derecha y «parcial» visible. Todos los dibujos conservan `disableSave`; no se llama a guardar ni a métodos de órdenes.
+
+| Nivel | Color | Grosor | Tipo de línea |
+| --- | --- | --- | --- |
+| Pivote | #d500f9 | 3 | Continua (0) |
+| VWAP | #0033cc | 3 | Punteada (1) |
+| PDH, PDL, PDC | #ff9e1b | 2 | Continua (0) |
+| POC | #8e24aa | 1 | Punteada (1) |
+| R1, S1 | #616161 | 1 | Discontinua (2) |
+| Asia High | #26a69a | 2 | Continua (0) |
+| Asia Low | #ef5350 | 2 | Continua (0) |
+| Sesión completa High/Low | #455a64 | 1 | Continua (0) |
+| Londres High/Low | #5e35b1 | 1 | Continua (0) |
+
+Pivote/R1/S1 se redondean al tick más cercano de0.25, calculando R1/S1 desde el pivote matemático sin redondear. VWAP conserva su precisión. Las pruebas dirigidas (`node --test scripts/niveles-extension.test.mjs scripts/niveles-sesion.test.mjs`) pasaron14/14, cero omisiones: incluyen Chrome temporal con API simulada, cuatro contratos, manuales NQA intactas ante404/errores/caducidad y colores Pivote/VWAP. La apariencia real en el gráfico habitual y la activación por el usuario siguen pendientes; no se recargó su extensión ni se instaló/reinició nada.
+
 ## Qué se comprobó
 
 | Tanda | Commit | Validación real |
@@ -38,16 +60,16 @@ Ahora historial y libro se consultan en trabajadores separados del envío; se co
 
 Solo lectura de JSONL locales. El cálculo corre en un worker con memoria acotada, snapshot del tamaño de los archivos y caché por cambio de sesión; no carga el día entero ni escanea cada 15 s en el grabador. Solo acepta operaciones/libros con vencimiento explícito de su propia raíz. Precios y volumen salen de operaciones grabadas; la cobertura se comprueba por recepción. VWAP es precio por volumen; POC es el precio de mayor volumen, con empate al menor. No son niveles oficiales certificados cuando falta grabación.
 
-- 17:00 México: `NQA Asia ·` con PDH/PDL/PDC/VWAP/POC de NY previa, High/Low de sesión completa previa, Pivote/R1/S1.
-- 02:00: sustituye Asia por `NQA NY ·`, base NY previa más Asia High/Low.
-- 08:15: si se habilita, añade `NQA Londres · High/Low` de 02:00–08:15 conservando los identificadores de NY.
+- 17:00 México: `NQA auto · Asia ·` con PDH/PDL/PDC/VWAP/POC de NY previa, High/Low de sesión completa previa, Pivote/R1/S1.
+- 02:00: sustituye solo Asia automática por `NQA auto · NY ·`, base NY previa más Asia High/Low.
+- 08:15: si se habilita, añade `NQA auto · Londres · High/Low` de 02:00–08:15 conservando los identificadores de NY automática.
 - NY usa el calendario de sesión existente; sesión completa es 17:00 del día anterior a 16:00. Pivote clásico NY = (PDH+PDL+PDC)/3; R1 = 2P−PDL; S1 = 2P−PDH.
 
 Los niveles de ventanas incompletas llevan **«parcial» visible**, según autorización del usuario. Sin operaciones no se inventa un nivel. Una grabación que acaba a las 15:10 puede dejar parcial la ventana completa que termina a las 16:00. Viernes/festivos se resuelven con el calendario validado. No se mezclan NQ/MNQ, ES/MES ni H7/M7. Un alias se resuelve exclusivamente con el vencimiento recibido por telemetría; nunca por calendario. No se atribuye una fecha fija de rollover: cuando llegue M7, se trata como contrato distinto y no hereda niveles H7.
 
 El service worker hace exclusivamente GET al endpoint fijo del puente; el contenido y MAIN no hacen fetch. Permisos de host: loopback y `https://app.tradesea.ai/*`; emisor y ejecución limitados a `/trade`, marco principal. Busca la API visible en el marco principal o iframes accesibles del mismo origen. Un iframe de otro origen no accesible queda pendiente, sin ampliar permisos.
 
-Únicos métodos de gráfico: `activeChart`, `symbol`, `getAllShapes`, `getShapeById().getProperties`, `createShape(horizontal_line)` y `removeEntity`. Las dos lecturas adicionales fueron autorizadas expresamente. Solo retira formas cuyo texto actual empiece exactamente por `NQA `; preserva textos ajenos o ilegibles. Usa `disableSave`, sin llamadas a guardar ni botones de órdenes. No cambia símbolo, cantidades, SL/TP, indicadores, tema o diseño. El autosalvado interno de terceros no fue comprobado en la cuenta habitual.
+Únicos métodos de gráfico: `activeChart`, `symbol`, `getAllShapes`, `getShapeById().getProperties`, `createShape(horizontal_line)` y `removeEntity`. Las dos lecturas adicionales fueron autorizadas expresamente. Solo retira formas cuyo texto actual empiece exactamente por `NQA auto · `; preserva textos manuales `NQA ` y textos ajenos o ilegibles. Usa `disableSave`, sin llamadas a guardar ni botones de órdenes. No cambia símbolo, cantidades, SL/TP, indicadores, tema o diseño. El autosalvado interno de terceros no fue comprobado en la cuenta habitual.
 
 Actualización silenciosa cada 15 s; al cambiar de símbolo solo usa niveles del visible. Sin respuesta válida durante 45 s retira sus líneas caducadas. Preferencias en el panel: «Niveles de sesión en TradeSea», activación general y Londres opcional (apagado de inicio). Guarda solo dos booleanos locales, sin Supabase ni datos de mercado. No hay ventanas, globos, clics automáticos, sonidos ni atención solicitada por estos dibujos.
 
@@ -77,8 +99,8 @@ Actualización silenciosa cada 15 s; al cambiar de símbolo solo usa niveles del
    ```
 
    Debe haber `transporte`, `grabacion` sin error y `supervision.por_contrato` con las cuatro raíces. Comprueba ticks recientes que avanzan y sus códigos recibidos NQH7/MNQH7/ESH7/MESH7. El lector puede responder CALCULANDO al principio y después CALCULADO/SIN_SESION; no debe seguir en 404. Una respuesta vacía por falta de ventana grabada no habilita niveles inventados.
-4. En `chrome://extensions`, localiza NQ Academy y pulsa **↻**; comprueba versión **1.1.0**. Si Chrome pide los permisos nuevos, revísalos: scripting y acceso a app.tradesea.ai, además del puente local. No hace falta recargar TradeSea ni pulsar Save: la extensión intenta incorporarse a la pestaña `/trade` ya abierta.
-5. En el panel lateral abre «Niveles de sesión en TradeSea». Mantén activado el dibujo y elige si quieres Londres. En tu pestaña normal, comprueba etiquetas `NQA `, «parcial» cuando corresponda y conservación de tus otros dibujos. Cambia tú de símbolo para revisar cada contrato; la extensión no lo cambia. Si no aparecen, puedes leer `globalThis.__nqaNiveles?.estado()` en la consola del marco principal y comunicar el resultado. `GRAFICO_NO_ACCESIBLE` requiere diagnosticar dónde expone la plataforma su API, sin probar órdenes ni ampliar acceso a ciegas.
+4. En `chrome://extensions`, localiza NQ Academy y pulsa **↻**; comprueba versión **1.1.1**. Si Chrome pide los permisos nuevos, revísalos: scripting y acceso a app.tradesea.ai, además del puente local. No hace falta recargar TradeSea ni pulsar Save: la extensión intenta incorporarse a la pestaña `/trade` ya abierta.
+5. En el panel lateral abre «Niveles de sesión en TradeSea». Mantén activado el dibujo y elige si quieres Londres. En tu pestaña normal, comprueba etiquetas `NQA auto · `, «parcial» cuando corresponda, colores Pivote/VWAP y conservación de tus dibujos, incluidas las líneas manuales `NQA Asia · …` y `NQA NY · …`. Cambia tú de símbolo para revisar cada contrato; la extensión no lo cambia. Si no aparecen, puedes leer `globalThis.__nqaNiveles?.estado()` en la consola del marco principal y comunicar el resultado. `GRAFICO_NO_ACCESIBLE` requiere diagnosticar dónde expone la plataforma su API, sin probar órdenes ni ampliar acceso a ciegas.
 6. Para probar sin tu perfil habitual: abre un perfil temporal propio de Chrome, visita `chrome://extensions`, activa modo desarrollador y «Cargar descomprimida» sobre `C:\Users\MIKE\NQ-Academy\extension`. No inicies sesión de trading para una prueba de carga. La comprobación aislada de esta tanda ya acreditó carga; el gráfico real sigue siendo una comprobación humana pendiente.
 7. Martes: equipo con corriente y sin suspensión, Quantower con los cuatro gráficos/indicadores y conexión abierta de 08:15 a 15:10. Conserva Chrome/extensión si quieres los dibujos; grabar depende del puente y los indicadores, no de tener la web visible. Solo el informe posterior podrá acreditar un día COMPLETA. No se garantizan cero cortes por estas pruebas aisladas.
 
