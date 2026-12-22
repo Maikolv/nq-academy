@@ -1,6 +1,12 @@
 {
- "updatedAt": "2026-12-21T06:09:49.348Z",
+ "updatedAt": "2026-12-22T04:06:01.748Z",
  "videos": [
+  {
+   "id": "zOgKSlwTZg4",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "d": "2026-12-22",
+   "src": "Forex Trading"
+  },
   {
    "id": "VkKgLmh-ThA",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
@@ -50,32 +56,8 @@
    "src": "Forex Trading"
   },
   {
-   "id": "AAOWvot9YMg",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-18",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "BwuebRLQX94",
-   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
-   "d": "2026-12-18",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "9a1yCYTBjms",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "d": "2026-12-18",
-   "src": "Forex Trading"
-  },
-  {
    "id": "bLrsrnvgB6o",
    "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "d": "2026-12-18",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "UiMcCZd1BHU",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "d": "2026-12-18",
    "src": "Forex Trading"
   },
@@ -88,6 +70,12 @@
   {
    "id": "ZASDzCTivYo",
    "t": "HD 01 - 12/17/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-12-18",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "AAOWvot9YMg",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "d": "2026-12-18",
    "src": "Forex Trading"
   },
@@ -140,12 +128,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "msOr19HVrxs",
-   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-13",
-   "src": "Forex Trading"
-  },
-  {
    "id": "h0n27DN8MR4",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "d": "2026-12-13",
@@ -160,6 +142,12 @@
   {
    "id": "bp_URcTR55Y",
    "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
+   "d": "2026-12-13",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "msOr19HVrxs",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "d": "2026-12-13",
    "src": "Forex Trading"
   },
@@ -326,30 +314,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "5-6rfLN7UjE",
-   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "d": "2026-12-01",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "0v1s3AjoI18",
-   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
-   "d": "2026-12-01",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "XUrzfnTcTJY",
-   "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
-   "d": "2026-12-01",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "Wuenxb_6iIE",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-01",
-   "src": "Forex Trading"
-  },
-  {
    "id": "T8Vyd8YFDXY",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "d": "2026-11-21",
@@ -395,6 +359,24 @@
    "id": "HU-u5OW5SRw",
    "t": "HD 01 - 11/16/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
    "d": "2026-11-17",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "Btl9MtvB3rs",
+   "t": "HD 01 - 11/13/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-11-14",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "6A4lunuNLok",
+   "t": "HD 02 - 11/13/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-11-14",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "uAGShIr_MLo",
+   "t": "HD 02 - 11/12/2026 - HEATMAP | GOLD FUTURES | XAUUSD (GOLD -GC) | Liquidity| GMT+7",
+   "d": "2026-11-14",
    "src": "Forex Trading"
   },
   {
