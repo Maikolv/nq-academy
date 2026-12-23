@@ -1237,6 +1237,18 @@ test('Actualizador: se repite dentro de la sesión y no pierde datos si otro emp
   assert.doesNotMatch(fs.readFileSync(new URL('../src/sesion.js', import.meta.url), 'utf8'), /live_stream\?channel/, 'el reproductor que no cargaba no se publica');
 });
 
+test('Calendario al payout en cuenta fondeada: metas, límite proporcional, precaución y prioridad', () => {
+  const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
+  const { payoutPlan, payoutLoss, payoutMarks } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutLoss,payoutMarks})');
+  const cfg = { start: '2026-12-23', recover: 0, pass: 0, payout: 2000, payDaily: 400, payMax: 2000, warn: [1, 5], prioFrom: '2027-01-04', prioTo: '2027-01-08' };
+  const p = payoutPlan(cfg, { '2026-12-23': -126 }, '2026-12-23'), left = p.days.filter(d => d.target != null);
+  assert.equal(p.funded, true); assert.equal(left.map(d => d.date.slice(5) + ':' + d.phase + ':' + d.target).join(), '12-24:2:400,12-28:2:400,12-29:2:400,12-30:2:400,12-31:2:400,01-04:2:126');
+  assert.equal(payoutPlan(cfg, { '2026-12-23': -126, '2026-12-24': 110 }, '2026-12-24').eff, 1, 'un día de $100 cuenta aunque el saldo siga bajo el inicial');
+  assert.equal(payoutLoss(left[0], p.c, 200, 874), 200); assert.equal(payoutLoss(left[5], p.c, 200, 874), 63); assert.equal(payoutLoss(left[0], p.c, 200, 90), 90, 'nunca más que el colchón'); assert.equal(payoutLoss(left[0], p.c, 200, -5), 0);
+  const m = d => { const k = payoutMarks(d, p.c); return (k.warn ? 'w' : '') + (k.prio ? 'p' : ''); };
+  assert.equal(['2026-12-28', '2026-12-30', '2027-01-01', '2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11'].map(m).join(), 'w,,,wp,p,wp,w');
+  assert.equal(payoutPlan({}, {}, '2026-12-04').funded, false);
+});
 test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo propio del payout y semanas', () => {
   const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
   const { payoutPlan, payoutNextDay, payoutWeeks, payoutCushion, payoutChoices } = vm.runInNewContext(src.slice(src.indexOf('const PAYOUT_DEF'), src.indexOf('function payoutHtml')) + ';({payoutPlan,payoutNextDay,payoutWeeks,payoutCushion,payoutChoices})');
