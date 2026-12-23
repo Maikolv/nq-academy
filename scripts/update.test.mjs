@@ -1248,6 +1248,9 @@ test('Calendario al payout en cuenta fondeada: metas, límite proporcional, prec
   const m = d => { const k = payoutMarks(d, p.c); return (k.warn ? 'w' : '') + (k.prio ? 'p' : ''); };
   assert.equal(['2026-12-28', '2026-12-30', '2027-01-01', '2027-01-04', '2027-01-06', '2027-01-08', '2027-01-11'].map(m).join(), 'w,,,wp,p,wp,w');
   assert.equal(payoutPlan({}, {}, '2026-12-04').funded, false);
+  const low = payoutPlan({ ...cfg, lowDaily: 100 }, { '2026-12-23': -126 }, '2026-12-23'), meta = low.days.filter(d => d.target != null);
+  assert.equal(meta.map(d => d.date.slice(5) + ':' + d.target).join(), '12-24:100,12-28:100,12-29:100,12-30:100,12-31:100,01-04:400,01-05:400,01-06:400,01-07:400,01-08:26', 'poco antes de la prioridad y la meta normal dentro de ella');
+  assert.equal(payoutLoss(meta[0], low.c, 200, 874), 50); assert.equal(payoutLoss(meta[5], low.c, 200, 874), 200);
 });
 test('Calendario al payout: tres tramos, días hábiles, días efectivos, ritmo propio del payout y semanas', () => {
   const src = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8');
