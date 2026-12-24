@@ -1,7 +1,9 @@
 /* ============ RESULTADO DEL DÍA: capturas, lectura automática y cumplimiento del plan ============ */
 // El usuario adjunta capturas de su plataforma. Se guardan solo en este navegador (IndexedDB) y se leen aquí mismo con un lector de texto (OCR):
 // la imagen no sale del equipo. Lo leído se propone y el usuario lo confirma antes de guardar. Con el resultado, el calendario al payout se rehace.
-const DAY_RULES = { maxQty: 3, minGoal: 200, maxGoal: 600, maxPts: 87.5, refPts: 78 };
+const DAY_DEF = { maxQty: 3, minGoal: 200, maxGoal: 600, maxPts: 87.5, refPts: 78 };
+// Los valores de arriba valen mientras el usuario no guarde los suyos en «Configurar mis reglas» (F9).
+const DAY_RULES = Object.defineProperties({}, Object.fromEntries(Object.keys(DAY_DEF).map(k => [k, { enumerable: true, get() { const v = typeof store === "object" && store ? (store.get("nq2.misreglas", {}) || {})[k] : null; return v != null && Number.isFinite(+v) && +v >= 0 ? +v : DAY_DEF[k]; } }])));
 
 // Número tal como lo escribe una plataforma: «-$416.5», «$24,513.50», «(416.50)», «−203».
 function shotNum(s) {
@@ -48,13 +50,15 @@ const SINS = [
   ["codicia", "Codicia", "#ffd34d", "Ya llegaste a tu meta y quieres un poco más.", "Al llegar a la meta del día, se cierra. El objetivo no se alarga si el mercado no lo permite."],
   ["sobreoperar", "Sobreoperar", "#ff6fa5", "Abres una operación tras otra sin que se cumpla tu plan.", "Tu máximo de operaciones es un tope, vayas ganando o perdiendo."],
   ["fomo", "FOMO · miedo a quedarte fuera", "#4fe3b0", "El precio ya se movió y lo persigues.", "Si el movimiento se fue, se fue. Espera tu nivel: siempre hay otra sesión."],
-  ["apalancar", "Sobreapalancarte", "#ffb35c", "Subes contratos para ganar más rápido o recuperar.", `De 1 a ${DAY_RULES.maxQty} contratos. El tamaño se decide antes de abrir, nunca en medio de una pérdida.`],
+  ["apalancar", "Sobreapalancarte", "#ffb35c", "Subes contratos para ganar más rápido o recuperar.", ""],
   ["venganza", "Venganza", "#ff4b45", "Acabas de perder y quieres quitárselo al mercado.", "Después de una pérdida, aléjate de la pantalla. Cerrar el día también es cumplir."],
   ["duda", "Duda", "#6cc7ff", "Tu plan se cumple y no actúas, o mueves el stop por miedo.", "Lo que decidiste con calma se respeta. Si no tienes claro el plan, no hay operación."]
 ];
 // Día malo: terminó en pérdida o rompió alguna regla. Del más reciente al más antiguo.
 function sinDays(recs, verdictOf) { return Object.keys(recs).sort().reverse().filter(d => { const v = verdictOf(d); return v.color === "r" || !v.ok; }); }
 // Cuántas veces se marcó cada pecado, contando solo los días que siguen siendo malos.
+// Se arma al mostrarlo: este archivo se carga antes que el almacén y el tope puede cambiar.
+Object.defineProperty(SINS.find(s => s[0] === "apalancar"), 4, { enumerable: true, get: () => `${DAY_RULES.maxQty > 0 ? `De 1 a ${DAY_RULES.maxQty} contratos. ` : ""}El tamaño se decide antes de abrir, nunca en medio de una pérdida.` });
 function sinCount(marks, days) { const out = {}; for (const [k] of SINS) out[k] = days.filter(d => Array.isArray((marks || {})[d]) && marks[d].includes(k)).length; return out; }
 
 /* ---- Capturas en IndexedDB (solo en este navegador) ---- */
@@ -104,7 +108,7 @@ function sinBanner() {
   return `<aside id="sin-top" aria-label="Recordatorio antes de operar" style="column-span:all;border:1px solid var(--down);border-left-width:3px;background:var(--panel);padding:10px 12px;margin-bottom:14px"><b class="down" style="letter-spacing:.06em">HOY NO LOS REPITAS · LOS 7 PECADOS CAPITALES DEL TRADING</b>
   <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${SINS.map(([k, n, col]) => `<span style="flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:4px 6px;font-size:12.5px">${sinSkull(col, 20)}<span>${n.split(" ·")[0]}${count[k] ? ` <b class="down">×${count[k]}</b>` : ""}</span></span>`).join("")}</div>
   ${top ? `<p style="margin:0 0 6px"><b class="am">El que más has repetido: ${top[1]}.</b> ${top[4]}</p>` : ""}
-  <p style="margin:0"><b class="am">Si el mercado no lo permite, no operes.</b> Choppy, sin dirección, o con una noticia fuerte encima: quedarte fuera también es cumplir el plan. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Ver mis trades malos</button></p></aside>`;
+  <p style="margin:0"><b class="am">Si el mercado no lo permite, no operes.</b> Choppy, sin dirección, o con una noticia fuerte encima: quedarte fuera también es cumplir el plan. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Ver mis trades malos</button></p>${typeof mrIsNew === "function" && mrIsNew() ? '<p style="margin:6px 0 0"><b class="am">¿Primera vez aquí?</b> Los límites de la página son un ejemplo. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Configurar mis reglas</button></p>' : ""}</aside>`;
 }
 function sinHtml() {
   const { recs, verdict, days, marks, count } = sinState();

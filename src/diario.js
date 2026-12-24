@@ -229,6 +229,7 @@ function diario() {
   const btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
   $("#app").innerHTML = `<h1>Diario · checklist previa y registro</h1>
   <p class="dim">Primero la lista antes de abrir; después anotas cada operación y la página hace las cuentas en R. Todo se guarda solo en este navegador: haz una copia de vez en cuando. No hay recomendaciones: son tus datos y tus límites.</p>
+  <div id="d-mr"></div>
   <h2>Checklist antes de la sesión</h2><div id="d-check"></div>
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
@@ -243,6 +244,7 @@ function diario() {
   const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda(); if (typeof syncWire === "function") syncWire();
   $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-pay").innerHTML = payoutHtml(dToday()); $("#d-day").innerHTML = dayHtml(dToday()); $("#d-sins").innerHTML = sinHtml(); dayThumbs(); $("#d-table").innerHTML = dTable(); check(); };
+  if (typeof mrWire === "function") mrWire(() => draw());
   dayWire(() => draw()); sinWire(() => { $("#d-sins").innerHTML = sinHtml(); });
   $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")), payout: Math.max(0, num("py-payout")), payDaily: Math.max(1, num("py-payday")), payMax: Math.max(1, num("py-paymax")), size: Math.max(0, num("py-size")), floor: Math.max(0, num("py-floor")) }); draw(); });
   $("#d-pay").addEventListener("click", e => { const b = e.target.closest("[data-daily]"); if (!b) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), daily: +b.dataset.daily }); draw(); $(`#d-pay [data-daily="${b.dataset.daily}"]`).focus(); });
@@ -271,7 +273,7 @@ function diario() {
       if (!confirm(`Vas a sustituir TODO lo guardado en este navegador (avance, racha, repaso, estrategia, diario y práctica) por la copia ${/^\d{4}-\d\d-\d\d/.test(inc.at) ? "del " + inc.at.slice(0, 10) : "de ese archivo"} (${n} apartado${n === 1 ? "" : "s"}). No se puede deshacer. ¿Continuar?`)) return;
       for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") localStorage.removeItem(k);
       for (const k of Object.keys(data)) localStorage.setItem(k, JSON.stringify(data[k]));
-      if (typeof syncSoon === "function") syncSoon(); // lo restaurado queda pendiente de subir
+      if (typeof syncSoon === "function") syncSoon(); // sin apartado: la copia sustituye también lo del servidor. Lo restaurado queda pendiente de subir
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");

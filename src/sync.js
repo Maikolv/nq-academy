@@ -16,15 +16,44 @@ function syncData() { return regPerfilSinFlujo(backupMake(localStorage, "").data
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
   // Una sola llamada: el servidor guarda solo si nadie más guardó desde s.at. Si otro equipo guardó, devuelve lo suyo sin escribir;
-  // aquí se combinan las reglas y los avisos y se reintenta una vez con su sello.
-  let r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: s.at || null });
-  if (r && r.conflicto) { syncReglas(r.data); r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: r.updated_at }); }
+  // aquí se combina con lo que cambió en este equipo y se reintenta una vez con su sello.
+  let subido = syncData(), r = await syncCall("save_progress_si", { p_code: s.code, p_data: subido, p_at: s.at || null });
+  if (r && r.conflicto) { syncReglas(r.data); syncJuntar(r); subido = syncData(); r = await syncCall("save_progress_si", { p_code: s.code, p_data: subido, p_at: r.updated_at }); }
   if (!r || r.conflicto) throw new Error("otro equipo está guardando");
-  syncSet({ code: s.code, at: r.updated_at, dirty: false });
+  // Lo que cambió mientras se subía sigue pendiente: darlo por guardado lo perdería.
+  const a = syncState(), ahora = syncData(), base = {}; for (const k of Object.keys(a.base || {})) if (JSON.stringify(ahora[k]) !== JSON.stringify(subido[k])) base[k] = subido[k] ?? null;
+  const falta = Object.keys(base).length > 0; syncSet({ code: s.code, at: r.updated_at, dirty: falta, ...(falta ? { base } : {}) });
   // Solo una copia local ya confirmada por el usuario. No cambia ni retrasa el RPC del perfil.
   const copiaLocal = typeof window !== 'undefined' && window.nqaGuardarDiarioLocal;
   if (typeof copiaLocal === 'function') void Promise.resolve().then(() => copiaLocal()).catch(() => {});
   return true;
+}
+// Combina a tres bandas: base = antes de tocarlo aquí, mio = este equipo, suyo = el servidor. Cada lado conserva lo que cambió; si los dos cambiaron lo mismo, vale lo de aquí.
+function syncTres(base, mio, suyo) {
+  const J = JSON.stringify, obj = v => v && typeof v === "object" && !Array.isArray(v);
+  if (J(mio) === J(base)) return suyo; if (J(suyo) === J(base)) return mio; if (mio == null) return suyo; if (suyo == null) return mio;
+  if (Array.isArray(mio) && Array.isArray(suyo)) {
+    const antes = Array.isArray(base) ? base.map(J) : [], mios = new Set(mio.map(J)), quitados = new Set(antes.filter(x => !mios.has(x))), nuevos = mio.filter(x => !antes.includes(J(x))), ids = new Set(nuevos.map(x => x && x.id).filter(x => x != null));
+    const quedan = suyo.filter(x => !quitados.has(J(x)) && !(x && ids.has(x.id))), hay = new Set(quedan.map(J)); return [...quedan, ...nuevos.filter(x => !hay.has(J(x)))];
+  }
+  if (obj(mio) && obj(suyo)) { const out = {}; for (const k of new Set([...Object.keys(suyo), ...Object.keys(mio)])) { const v = syncTres(obj(base) ? base[k] : undefined, mio[k], suyo[k]); if (v !== undefined) out[k] = v; } return out; }
+  return mio;
+}
+// Otro equipo guardó antes (r): lo que aquí no se tocó se toma del servidor y lo que sí se combina. Antes se subía todo lo de este equipo y borraba lo del otro.
+function syncJuntar(r) {
+  const s = syncState(); if (s.todo) return syncSet({ ...s, at: r.updated_at });
+  const mio = syncData(), suyo = r.data || {}, base = {}, previo = s.base || (s.dirty ? null : {}); // sin nada pendiente aquí, vale lo del servidor
+  for (const k of Object.keys(suyo)) {
+    if (!BK_KEY.test(k) || k === "nq2.sync" || /^nq2\.(avisos|alertas|eventos|reglas|reglasCfg)(\.|$)/.test(k)) continue; // las reglas ya las combinó syncReglas
+    let v = suyo[k];
+    if (/^nq2?\.(done|scores|streak|daily)$/.test(k) && k in mio) v = syncMerge({ [k]: mio[k] }, { [k]: suyo[k] })[k]; // el avance solo suma
+    else if (previo && k in previo) v = syncTres(previo[k] ?? undefined, mio[k], suyo[k]);
+    else if (!previo && k in mio) v = syncTres(undefined, suyo[k], mio[k]); // pendiente de una versión anterior, sin saber qué cambió: se une y manda el servidor
+    if (v != null) localStorage.setItem(k, JSON.stringify(v));
+    if (JSON.stringify(v) !== JSON.stringify(suyo[k])) base[k] = suyo[k];
+  }
+  for (const k of Object.keys(previo || {})) if (!(k in suyo)) base[k] = null;
+  syncSet({ code: s.code, at: r.updated_at, dirty: true, base });
 }
 // Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
 function syncReglas(d) {
@@ -60,10 +89,14 @@ function syncApply(code, r, sumar) {
 }
 // Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
 let syncTimer = 0;
-function syncSoon() {
+// k = apartado que cambió y antes = su texto anterior: así, si otro equipo guardó, se sabe qué cambió aquí. Sin k (copia completa restaurada) manda todo lo de aquí.
+function syncSoon(k, antes) {
   const s = syncState(); if (!s.code) return;
-  if (!s.dirty) syncSet({ ...s, dirty: true });
-  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
+  let base = s.base || (s.dirty ? null : {}), nuevo = !s.dirty;
+  if (k && base && !(k in base)) { let v = null; try { v = JSON.parse(antes ?? null); } catch (e) { /* valor roto: cuenta como vacío */ } base = { ...base, [k]: v }; nuevo = true; }
+  if (!k && !s.todo) nuevo = true;
+  if (nuevo) syncSet({ ...s, dirty: true, ...(base ? { base } : {}), ...(k ? {} : { todo: true }) });
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => saveStatus("Sin subir todavía: guardado solo en este navegador")); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
@@ -103,6 +136,18 @@ function syncWire() {
   draw();
 }
 
+// Botón «Cargar progreso»: trae lo último del perfil. Si aquí queda algo sin subir, primero se combina y se sube: cargar nunca descarta lo pendiente.
+async function syncCargar() {
+  const s = syncState(); if (s.dirty) { await syncPush(); return true; }
+  const r = await syncPull(s.code); if (!r) throw new Error("sin perfil");
+  if (r.updated_at === s.at) return false;
+  syncApply(s.code, r); return true;
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async e => {
+  if (!e.target.closest("#load-prog")) return;
+  if (!syncState().code) { saveStatus("Escribe tu código abajo para cargar tu progreso."); location.hash = "diario"; setTimeout(() => { document.getElementById("d-sync")?.scrollIntoView({ block: "center" }); document.getElementById("sync-code")?.focus(); }, 300); return; }
+  saveStatus("Cargando…"); try { if (await syncCargar()) location.reload(); else saveStatus(syncPerfil() + " · ya tienes lo último ✓"); } catch (err) { saveStatus("No se pudo cargar: lo de este navegador sigue igual"); }
+});
 // Botón «Guardar progreso» de la cabecera: sube el avance ya (con código) o lleva a crear el código.
 const syncPerfil = () => { const c = syncState().code; return c ? "Perfil ····" + c.slice(-4) : "Sin perfil · solo este navegador"; };
 if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("DOMContentLoaded", () => saveStatus(syncPerfil()));

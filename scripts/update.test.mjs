@@ -1659,7 +1659,7 @@ test('Sincronización: la página guarda con una sola llamada y solo repite cuan
   const src = fs.readFileSync(new URL('../src/sync.js', import.meta.url), 'utf8'), reglas = fs.readFileSync(new URL('../src/reglas.js', import.meta.url), 'utf8');
   const mem = { 'nq2.sync': '{"code":"ABCDEFGH23456789","at":"T1","dirty":true}', 'nq2.reglas': '[{"id":"a","lista":"A","m":"precio","op":">","v":1}]', 'nq2.reglasCfg': '{"A":{"sl":9,"tp":9,"dir":1,"t":500}}' }, llamadas = [];
   let otro = null;
-  const ctx = { localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } }, store: { get: (k, d) => (mem[k] ? JSON.parse(mem[k]) : d) }, backupMake: () => ({ data: Object.fromEntries(Object.entries(mem).filter(([k]) => k !== 'nq2.sync').map(([k, v]) => [k, JSON.parse(v)])) }),
+  const ctx = { BK_KEY: /^nq2?\.[\w.-]{1,40}$/, localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); } }, store: { get: (k, d) => (mem[k] ? JSON.parse(mem[k]) : d) }, backupMake: () => ({ data: Object.fromEntries(Object.entries(mem).filter(([k]) => k !== 'nq2.sync').map(([k, v]) => [k, JSON.parse(v)])) }),
     syncParse: c => c, syncCall: async (fn, b) => { llamadas.push([fn, b.p_at, JSON.parse(JSON.stringify(b.p_data))]); if (otro) { const r = { conflicto: true, data: otro, updated_at: 'T9' }; otro = null; return r; } return { updated_at: 'T' + (llamadas.length + 1) }; } };
   const { syncPush } = vm.runInNewContext(reglas + '\n' + src.slice(src.indexOf('const syncState'), src.indexOf('// Combina lo del servidor')) + ';({ syncPush })', ctx);
   assert.equal(await syncPush(), true); assert.deepEqual(llamadas.map(l => [l[0], l[1]]), [['save_progress_si', 'T1']], 'una sola llamada, con el sello de la última vez');
@@ -1906,4 +1906,56 @@ test('Fase 5: revisión tras el cierre, recuperación al arrancar y estado real 
   assert.equal(tocaRevisar(t(21, 15, 0), ''), ''); assert.equal(tocaRevisar(t(21, 14, 59), ''), ''); assert.equal(tocaRevisar(t(21, 16, 0), ''), '2026-12-21'); assert.equal(tocaRevisar(t(19, 15, 5), ''), '', 'sábado');
   await comprobarSupervision(contexto);
   await comprobarEstadoHTTP(contexto);
+});
+
+test('Configurar mis reglas: abrir no escribe nada, solo se guarda lo que cambió y lo personal no se toca', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), mem = new Map(), escritos = [];
+  const store = { get(k, d) { return mem.has(k) ? JSON.parse(mem.get(k)) : d; }, set(k, v) { escritos.push(k); mem.set(k, JSON.stringify(v)); } };
+  const dia = rd('dia.js'), est = rd('estrategia.js'), pay = rd('diario.js'), corte = (t, a, b) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a)));
+  const ctx = { store, esc: String }; vm.createContext(ctx);
+  vm.runInContext(corte(dia, 'const DAY_DEF', '// Número tal') + corte(est, 'const STRAT_DEF', 'const stratGet') + corte(pay, 'const PAYOUT_DEF', 'const PAYOUT_NAMES') + rd('misreglas.js') + ';globalThis.x={DAY_RULES,mrNow,mrDiff,mrHtml,mrIsNew,MR_FIELDS};', ctx);
+  const { DAY_RULES, mrNow, mrDiff, mrHtml, mrIsNew, MR_FIELDS } = ctx.x, plano = v => JSON.parse(JSON.stringify(v));
+  assert.equal(mrIsNew(), true); assert.match(mrHtml(), /valores de ejemplo/); assert.equal(DAY_RULES.maxQty, 3); assert.equal(DAY_RULES.maxPts, 87.5);
+  mem.set('nq2.strategy', '{"maxLoss":200,"rr":1.75,"setup":"X"}'); mem.set('nq2.payout', '{"warn":[1,5],"payDaily":400,"payMax":2000,"pass":0}'); const antes = JSON.stringify([...mem]);
+  assert.equal(mrIsNew(), false); assert.match(mrHtml(), /personalizadas/); assert.equal(escritos.length, 0); assert.equal(JSON.stringify([...mem]), antes);
+  const form = () => Object.fromEntries(MR_FIELDS.map(([k, f, , , , kind]) => { const v = mrNow()[k + '|' + f]; return [k + '|' + f, kind === 'dias' ? v || [] : kind === 'pct' ? String(v * 100) : String(v ?? '')]; }));
+  assert.deepEqual(plano(mrDiff(mrNow(), form())), { cambios: {} }, 'sin cambios no se guarda nada');
+  assert.deepEqual(plano(mrDiff(mrNow(), { ...form(), 'nq2.strategy|maxLoss': '$1,500', 'nq2.misreglas|maxQty': '5', 'nq2.payout|share': '80' })), { cambios: { 'nq2.strategy': { maxLoss: 1500 }, 'nq2.misreglas': { maxQty: 5 }, 'nq2.payout': { share: 0.8 } } });
+  for (const [k, v] of [['nq2.strategy|maxLoss', ''], ['nq2.strategy|maxLoss', '-5'], ['nq2.strategy|maxLoss', 'abc'], ['nq2.payout|payMax', '10'], ['nq2.payout|start', ''], ['nq2.misreglas|minGoal', '700']]) assert.ok(mrDiff(mrNow(), { ...form(), [k]: v }).error, k + '=' + v);
+  mem.set('nq2.misreglas', '{"maxQty":5,"maxPts":"x"}'); assert.equal(DAY_RULES.maxQty, 5); assert.equal(DAY_RULES.maxPts, 87.5, 'un valor roto no anula la regla');
+});
+
+test('Perfil: un equipo con datos viejos no pisa lo que guardó otro, y cargar no descarta lo pendiente', async () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), nube = { data: null, at: 0 }, copia = v => JSON.parse(JSON.stringify(v));
+  const equipo = () => {
+    const m = new Map(), localStorage = new Proxy({ getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null }, { get: (t, p) => p === 'length' ? m.size : t[p], ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+    const antesDeGuardar = {}, fetch = async (u, o) => { const b = JSON.parse(o.body), si = v => ({ ok: true, json: async () => copia(v) }); if (antesDeGuardar.f) { const f = antesDeGuardar.f; antesDeGuardar.f = null; f(); }
+      if (/load_progress/.test(u)) return si({ data: nube.data, updated_at: 'T' + nube.at });
+      if (nube.data && b.p_at !== 'T' + nube.at) return si({ conflicto: true, data: nube.data, updated_at: 'T' + nube.at });
+      nube.data = b.p_data; nube.at++; return si({ updated_at: 'T' + nube.at }); };
+    const ctx = { localStorage, fetch, setTimeout: () => 1, addEventListener() {}, sessionStorage: { getItem: () => '1' } }; vm.createContext(ctx);
+    const dia = rd('diario.js'), eng = rd('engine.js');
+    vm.runInContext(rd('reglas.js') + ';' + dia.slice(dia.indexOf('const BK_APP'), dia.indexOf('// Convierte exclusivamente')) + rd('sync.js') + ';' + eng.slice(eng.indexOf('const store'), eng.indexOf('\n', eng.indexOf('const store'))) + ';globalThis.x={store,syncPush,syncSet,syncState,syncCargar,syncSoon};', ctx);
+    ctx.x.syncSet({ code: 'ABCDEFGH23456789', at: nube.data ? 'T' + nube.at : '' }); if (nube.data) for (const k in nube.data) m.set(k, JSON.stringify(nube.data[k]));
+    return { ...ctx.x, antesDeGuardar };
+  };
+  const pc = equipo(); pc.store.set('nq2.payout', { floor: 24270, daily: 350 }); pc.store.set('nq2.days', { a: { usd: 1 }, b: { usd: 2 } }); pc.store.set('nq2.journal', [{ id: 1, n: 'x' }, { id: 2, n: 'y' }]); await pc.syncPush();
+  const movil = equipo();
+  pc.store.set('nq2.payout', { floor: 24000, daily: 350, warn: [1, 5] }); pc.store.set('nq2.days', { a: { usd: 1 }, b: { usd: 2 }, c: { usd: -126 } }); await pc.syncPush();
+  movil.store.set('nq2.check', { limit: 200 }); movil.store.set('nq2.days', { b: { usd: 2 } }); movil.store.set('nq2.journal', [{ id: 1, n: 'editada' }, { id: 3, n: 'z' }]); await movil.syncPush();
+  assert.deepEqual(copia(nube.data['nq2.payout']), { floor: 24000, daily: 350, warn: [1, 5] }, 'el calendario del otro equipo sobrevive');
+  assert.deepEqual(copia(nube.data['nq2.days']), { b: { usd: 2 }, c: { usd: -126 } }, 'se conserva el día nuevo y se respeta el borrado');
+  assert.deepEqual(copia(nube.data['nq2.journal']), [{ id: 1, n: 'editada' }, { id: 3, n: 'z' }]); assert.deepEqual(copia(nube.data['nq2.check']), { limit: 200 });
+  assert.deepEqual(copia(movil.store.get('nq2.payout')), copia(nube.data['nq2.payout'])); assert.equal(movil.syncState().dirty, false);
+  assert.equal(await pc.syncCargar(), true); assert.deepEqual(copia(pc.store.get('nq2.check')), { limit: 200 }); assert.equal(await pc.syncCargar(), false, 'ya tenía lo último');
+  movil.store.set('nq2.voz', { v: 1 }); await movil.syncPush(); pc.store.set('nq2.avg', { p1: 9 }); assert.equal(await pc.syncCargar(), true); assert.deepEqual(copia(nube.data['nq2.avg']), { p1: 9 }, 'cargar sube antes lo pendiente'); assert.deepEqual(copia(pc.store.get('nq2.voz')), { v: 1 });
+  pc.store.set('nq2.avg', { p1: 10 }); pc.antesDeGuardar.f = () => pc.store.set('nq2.avg', { p1: 11 }); await pc.syncPush(); assert.equal(pc.syncState().dirty, true, 'lo cambiado durante la subida sigue pendiente'); await pc.syncPush(); assert.deepEqual(copia(nube.data['nq2.avg']), { p1: 11 });
+  movil.syncSet({ code: 'ABCDEFGH23456789', at: 'T1', dirty: true }); movil.store.set('nq2.payout', { floor: 1 }); await movil.syncPush(); assert.equal(nube.data['nq2.payout'].floor, 24000, 'pendiente de una versión anterior: manda el servidor');
+  await pc.syncCargar(); pc.syncSoon(); movil.store.set('nq2.voz', { v: 2 }); await movil.syncPush(); await pc.syncPush(); assert.equal(nube.data['nq2.voz'].v, 1, 'una copia restaurada sustituye todo');
+});
+
+test('Arranque: el orden real de carga no lee el almacén antes de que exista', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const x = vm.runInNewContext(rd('diario.js') + ';' + rd('dia.js') + ';' + rd('misreglas.js') + ';const store = { get: () => ({ maxQty: 5 }) };({ SINS, DAY_RULES })', { document: undefined, localStorage: {} });
+  assert.match(x.SINS.find(s => s[0] === 'apalancar')[4], /^De 1 a 5 contratos\. El tamaño/);
 });

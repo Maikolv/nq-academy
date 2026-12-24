@@ -179,7 +179,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <span class="tick">MNQ <b>$2/pt</b> · tick 0.25 = <b>$0.50</b></span>
     <span class="tick" id="mkt"></span>
     <span class="tick" id="prog"></span>
-    <button type="button" class="tick save-btn" id="save-prog" title="Guarda tu avance en el servidor con tu código">Guardar progreso</button><span class="tick" id="save-st" role="status" aria-live="polite"></span>
+    <span style="display:inline-flex;gap:6px;white-space:nowrap"><button type="button" class="tick save-btn" id="save-prog" title="Guarda tu avance en el servidor con tu código">Guardar progreso</button><button type="button" class="tick save-btn" id="load-prog" title="Trae lo último que guardaste en cualquier equipo con tu código">Cargar progreso</button></span><span class="tick" id="save-st" role="status" aria-live="polite"></span>
     <span class="tick" id="net" hidden style="color:var(--amber)">SIN CONEXIÓN · datos guardados</span>
   </div>
   <nav id="nav"></nav>
@@ -188,7 +188,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <footer class="wrap"><div class="sig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#000"/><rect x="1.5" y="1.5" width="61" height="61" rx="10.5" fill="none" stroke="#7a4c0c" stroke-width="3"/><rect x="11" y="14" width="22" height="6" fill="#ff4b45"/><rect x="11" y="23" width="14" height="6" fill="#ff4b45"/><rect x="11" y="35" width="18" height="6" fill="#35e06f"/><rect x="11" y="44" width="22" height="6" fill="#35e06f"/><polyline points="36,17 51,32 36,47" fill="none" stroke="#ff9e1b" stroke-width="7" stroke-linejoin="miter"/></svg><span>NQ ACADEMY <small>· Lee el flujo. Opera con reglas.</small></span></div>Material educativo armado con tu manual de 14 días, 34 videos del canal Forex Trading (14 de ellos de miembros), las listas de Bookmap, Matt Owen, cbrackn, Andrea Cimi y Jigsaw, los temarios de Chart Academy, tu guía de futuros-lab y las alertas de tu bot. No es asesoría de inversión. Operar futuros puede hacerte perder más de lo que depositas: practica en simulador hasta cumplir los criterios del piso 4.</footer>
 
 <script>
-const UPDATED = "2026-12-23";
+const UPDATED = "2026-12-24";
 let HOLIDAYS = {"source":"CME Group · CME Globex · Equities (NQ/MNQ)","sourceUrl":"https://www.cmegroup.com/trading-hours.html#trading-holiday-hours","years":[2026,2027],"reviewedAt":"2026-11-30","timeZone":"America/Chicago","coverageStart":"2026-09-01","coverageEnd":"2028-01-02","maintenance":"2026: transcripción manual de la tabla Equities. 2027: horarios del E-mini Nasdaq-100 (NQ) leídos del servicio de horarios de la misma página el 2026-11-30; coinciden con los del E-mini S&P 500. El 31 de diciembre de 2027 y el 1 de enero de 2028 (sábado) no tienen horario especial. Para Juneteenth 2027 CME lista además una apertura el sábado 19 de junio (05:00–17:00 CT) que parece un marcador provisional y no se incluye. CME avisa de que los horarios se confirman unas dos semanas antes de cada festivo: revisar antes de cada uno. Fuera de esta cobertura no se conocen los festivos. cashOpen marca los días en que la bolsa de acciones abre media sesión (hasta las 13:00 NY).","events":[{"date":"2026-09-07","name":"Labor Day","type":"early_close","closeAt":"2026-09-07T12:00:00-05:00","reopenAt":"2026-09-07T17:00:00-05:00"},{"date":"2026-11-26","name":"Thanksgiving","type":"early_close","closeAt":"2026-11-26T12:00:00-06:00","reopenAt":"2026-11-26T17:00:00-06:00"},{"date":"2026-11-27","name":"Día posterior a Thanksgiving","type":"early_close","cashOpen":true,"closeAt":"2026-11-27T12:15:00-06:00","reopenAt":"2026-11-29T17:00:00-06:00"},{"date":"2026-12-24","name":"Navidad","type":"early_close","cashOpen":true,"closeAt":"2026-12-24T12:15:00-06:00","reopenAt":"2026-12-27T17:00:00-06:00"},{"date":"2027-01-01","name":"Año Nuevo","type":"closed","closeAt":"2026-12-31T16:00:00-06:00","reopenAt":"2027-01-03T17:00:00-06:00"},{"date":"2027-01-18","name":"Martin Luther King Jr.","type":"early_close","closeAt":"2027-01-18T12:00:00-06:00","reopenAt":"2027-01-18T17:00:00-06:00"},{"date":"2027-02-15","name":"Presidents Day","type":"early_close","closeAt":"2027-02-15T12:00:00-06:00","reopenAt":"2027-02-15T17:00:00-06:00"},{"date":"2027-03-26","name":"Viernes Santo","type":"closed","closeAt":"2027-03-25T16:00:00-05:00","reopenAt":"2027-03-28T17:00:00-05:00"},{"date":"2027-05-31","name":"Memorial Day","type":"early_close","closeAt":"2027-05-31T12:00:00-05:00","reopenAt":"2027-05-31T17:00:00-05:00"},{"date":"2027-06-18","name":"Juneteenth (observado)","type":"early_close","closeAt":"2027-06-18T12:00:00-05:00","reopenAt":"2027-06-20T17:00:00-05:00"},{"date":"2027-07-05","name":"Día de la Independencia (observado)","type":"early_close","closeAt":"2027-07-05T12:00:00-05:00","reopenAt":"2027-07-05T17:00:00-05:00"},{"date":"2027-09-06","name":"Labor Day","type":"early_close","closeAt":"2027-09-06T12:00:00-05:00","reopenAt":"2027-09-06T17:00:00-05:00"},{"date":"2027-11-25","name":"Thanksgiving","type":"early_close","closeAt":"2027-11-25T12:00:00-06:00","reopenAt":"2027-11-25T17:00:00-06:00"},{"date":"2027-11-26","name":"Día posterior a Thanksgiving","type":"early_close","cashOpen":true,"closeAt":"2027-11-26T12:15:00-06:00","reopenAt":"2027-11-28T17:00:00-06:00"},{"date":"2027-12-24","name":"Navidad (observada)","type":"closed","closeAt":"2027-12-23T16:00:00-06:00","reopenAt":"2027-12-26T17:00:00-06:00"}]};
 let MARKET = {"date":"2026-12-21","last":28171,"high":28342.25,"low":27972.5,"prevHigh":27375,"prevLow":27092.75,"prevClose":27370.75,"atr14":762,"qqq":677.99,"ratio":41.551,"updatedAt":"2026-12-22T04:06:03.360Z","previousWeek":{"referenceDate":"2026-12-21","start":"2026-12-14","end":"2026-12-20","datesUsed":["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],"high":27436.5,"low":25550},"source":"Yahoo Finance · serie diaria NQ=F/QQQ existente","closeBasis":"último precio de la sesión terminada (velas de 1 minuto, 18:00–17:00 NY)","priceType":"daily_close","realtime":false};
 /* ============ LECCIONES · pisos 0 a 2 ============
@@ -3182,6 +3182,7 @@ function diario() {
   const btn = 'style="padding:6px 10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer"';
   $("#app").innerHTML = `<h1>Diario · checklist previa y registro</h1>
   <p class="dim">Primero la lista antes de abrir; después anotas cada operación y la página hace las cuentas en R. Todo se guarda solo en este navegador: haz una copia de vez en cuando. No hay recomendaciones: son tus datos y tus límites.</p>
+  <div id="d-mr"></div>
   <h2>Checklist antes de la sesión</h2><div id="d-check"></div>
   <h2>Anotar una operación</h2>${dForm()}
   <h2>Estadísticas</h2><div id="d-stats"></div>
@@ -3196,6 +3197,7 @@ function diario() {
   const agenda = () => { $("#d-agenda").innerHTML = agendaHtml(dToday()); }; agenda(); if (typeof syncWire === "function") syncWire();
   $("#d-agenda").addEventListener("change", e => { const b = e.target.closest("[data-ag]"); if (!b) return; store.set("nq2.agenda", { ...store.get("nq2.agenda", {}), [b.dataset.ag]: b.checked }); agenda(); });
   const list = () => store.get("nq2.journal", []), draw = () => { $("#d-stats").innerHTML = dStats(); $("#d-pay").innerHTML = payoutHtml(dToday()); $("#d-day").innerHTML = dayHtml(dToday()); $("#d-sins").innerHTML = sinHtml(); dayThumbs(); $("#d-table").innerHTML = dTable(); check(); };
+  if (typeof mrWire === "function") mrWire(() => draw());
   dayWire(() => draw()); sinWire(() => { $("#d-sins").innerHTML = sinHtml(); });
   $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")), payout: Math.max(0, num("py-payout")), payDaily: Math.max(1, num("py-payday")), payMax: Math.max(1, num("py-paymax")), size: Math.max(0, num("py-size")), floor: Math.max(0, num("py-floor")) }); draw(); });
   $("#d-pay").addEventListener("click", e => { const b = e.target.closest("[data-daily]"); if (!b) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), daily: +b.dataset.daily }); draw(); $(`#d-pay [data-daily="${b.dataset.daily}"]`).focus(); });
@@ -3224,7 +3226,7 @@ function diario() {
       if (!confirm(`Vas a sustituir TODO lo guardado en este navegador (avance, racha, repaso, estrategia, diario y práctica) por la copia ${/^\d{4}-\d\d-\d\d/.test(inc.at) ? "del " + inc.at.slice(0, 10) : "de ese archivo"} (${n} apartado${n === 1 ? "" : "s"}). No se puede deshacer. ¿Continuar?`)) return;
       for (const k of Object.keys(localStorage)) if (BK_KEY.test(k) && k !== "nq2.sync") localStorage.removeItem(k);
       for (const k of Object.keys(data)) localStorage.setItem(k, JSON.stringify(data[k]));
-      if (typeof syncSoon === "function") syncSoon(); // lo restaurado queda pendiente de subir
+      if (typeof syncSoon === "function") syncSoon(); // sin apartado: la copia sustituye también lo del servidor. Lo restaurado queda pendiente de subir
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");
@@ -3238,7 +3240,9 @@ function diario() {
 /* ============ RESULTADO DEL DÍA: capturas, lectura automática y cumplimiento del plan ============ */
 // El usuario adjunta capturas de su plataforma. Se guardan solo en este navegador (IndexedDB) y se leen aquí mismo con un lector de texto (OCR):
 // la imagen no sale del equipo. Lo leído se propone y el usuario lo confirma antes de guardar. Con el resultado, el calendario al payout se rehace.
-const DAY_RULES = { maxQty: 3, minGoal: 200, maxGoal: 600, maxPts: 87.5, refPts: 78 };
+const DAY_DEF = { maxQty: 3, minGoal: 200, maxGoal: 600, maxPts: 87.5, refPts: 78 };
+// Los valores de arriba valen mientras el usuario no guarde los suyos en «Configurar mis reglas» (F9).
+const DAY_RULES = Object.defineProperties({}, Object.fromEntries(Object.keys(DAY_DEF).map(k => [k, { enumerable: true, get() { const v = typeof store === "object" && store ? (store.get("nq2.misreglas", {}) || {})[k] : null; return v != null && Number.isFinite(+v) && +v >= 0 ? +v : DAY_DEF[k]; } }])));
 
 // Número tal como lo escribe una plataforma: «-$416.5», «$24,513.50», «(416.50)», «−203».
 function shotNum(s) {
@@ -3285,13 +3289,15 @@ const SINS = [
   ["codicia", "Codicia", "#ffd34d", "Ya llegaste a tu meta y quieres un poco más.", "Al llegar a la meta del día, se cierra. El objetivo no se alarga si el mercado no lo permite."],
   ["sobreoperar", "Sobreoperar", "#ff6fa5", "Abres una operación tras otra sin que se cumpla tu plan.", "Tu máximo de operaciones es un tope, vayas ganando o perdiendo."],
   ["fomo", "FOMO · miedo a quedarte fuera", "#4fe3b0", "El precio ya se movió y lo persigues.", "Si el movimiento se fue, se fue. Espera tu nivel: siempre hay otra sesión."],
-  ["apalancar", "Sobreapalancarte", "#ffb35c", "Subes contratos para ganar más rápido o recuperar.", `De 1 a ${DAY_RULES.maxQty} contratos. El tamaño se decide antes de abrir, nunca en medio de una pérdida.`],
+  ["apalancar", "Sobreapalancarte", "#ffb35c", "Subes contratos para ganar más rápido o recuperar.", ""],
   ["venganza", "Venganza", "#ff4b45", "Acabas de perder y quieres quitárselo al mercado.", "Después de una pérdida, aléjate de la pantalla. Cerrar el día también es cumplir."],
   ["duda", "Duda", "#6cc7ff", "Tu plan se cumple y no actúas, o mueves el stop por miedo.", "Lo que decidiste con calma se respeta. Si no tienes claro el plan, no hay operación."]
 ];
 // Día malo: terminó en pérdida o rompió alguna regla. Del más reciente al más antiguo.
 function sinDays(recs, verdictOf) { return Object.keys(recs).sort().reverse().filter(d => { const v = verdictOf(d); return v.color === "r" || !v.ok; }); }
 // Cuántas veces se marcó cada pecado, contando solo los días que siguen siendo malos.
+// Se arma al mostrarlo: este archivo se carga antes que el almacén y el tope puede cambiar.
+Object.defineProperty(SINS.find(s => s[0] === "apalancar"), 4, { enumerable: true, get: () => `${DAY_RULES.maxQty > 0 ? `De 1 a ${DAY_RULES.maxQty} contratos. ` : ""}El tamaño se decide antes de abrir, nunca en medio de una pérdida.` });
 function sinCount(marks, days) { const out = {}; for (const [k] of SINS) out[k] = days.filter(d => Array.isArray((marks || {})[d]) && marks[d].includes(k)).length; return out; }
 
 /* ---- Capturas en IndexedDB (solo en este navegador) ---- */
@@ -3341,7 +3347,7 @@ function sinBanner() {
   return `<aside id="sin-top" aria-label="Recordatorio antes de operar" style="column-span:all;border:1px solid var(--down);border-left-width:3px;background:var(--panel);padding:10px 12px;margin-bottom:14px"><b class="down" style="letter-spacing:.06em">HOY NO LOS REPITAS · LOS 7 PECADOS CAPITALES DEL TRADING</b>
   <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${SINS.map(([k, n, col]) => `<span style="flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:4px 6px;font-size:12.5px">${sinSkull(col, 20)}<span>${n.split(" ·")[0]}${count[k] ? ` <b class="down">×${count[k]}</b>` : ""}</span></span>`).join("")}</div>
   ${top ? `<p style="margin:0 0 6px"><b class="am">El que más has repetido: ${top[1]}.</b> ${top[4]}</p>` : ""}
-  <p style="margin:0"><b class="am">Si el mercado no lo permite, no operes.</b> Choppy, sin dirección, o con una noticia fuerte encima: quedarte fuera también es cumplir el plan. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Ver mis trades malos</button></p></aside>`;
+  <p style="margin:0"><b class="am">Si el mercado no lo permite, no operes.</b> Choppy, sin dirección, o con una noticia fuerte encima: quedarte fuera también es cumplir el plan. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Ver mis trades malos</button></p>${typeof mrIsNew === "function" && mrIsNew() ? '<p style="margin:6px 0 0"><b class="am">¿Primera vez aquí?</b> Los límites de la página son un ejemplo. <button type="button" class="btn ghost" data-go="diario" style="padding:3px 8px">Configurar mis reglas</button></p>' : ""}</aside>`;
 }
 function sinHtml() {
   const { recs, verdict, days, marks, count } = sinState();
@@ -3393,6 +3399,84 @@ function dayWire(redraw) {
   });
 }
 
+/* ============ MIS REGLAS: cada usuario pone aquí sus límites, metas y datos de cuenta ============
+   Un solo formulario para lo que ya usan el diario, el calendario al payout, F4 y la práctica. Solo escribe al pulsar «Guardar»
+   y solo los campos que cambiaron: abrir la página nunca toca la configuración de nadie. Se guarda en este navegador
+   (y en el perfil de quien tenga código), nunca en la página pública. */
+const MR_GROUPS = [
+  ["Límites del día", [
+    ["nq2.strategy", "maxLoss", "Pérdida máxima al día ($)", 0, 1e6], ["nq2.strategy", "maxTrades", "Operaciones como máximo al día (0 = sin tope)", 0, 999, "int"],
+    ["nq2.misreglas", "maxQty", "Contratos como máximo (0 = sin tope)", 0, 999, "int"], ["nq2.misreglas", "maxPts", "Puntos como máximo por operación (0 = sin tope)", 0, 5000]]],
+  ["Metas del día", [
+    ["nq2.strategy", "goal", "Meta del día ($)", 0, 1e6], ["nq2.misreglas", "minGoal", "Mínimo para un día verde ($)", 0, 1e6], ["nq2.misreglas", "maxGoal", "Tope del día: al llegar, cierras ($)", 0, 1e6]]],
+  ["Cada operación", [
+    ["nq2.strategy", "c", "Contrato", 0, 0, "contrato"], ["nq2.strategy", "risk", "Riesgo por operación ($)", 0, 1e6], ["nq2.strategy", "stopPts", "Stop (puntos)", 0.25, 5000], ["nq2.strategy", "rr", "Objetivo (veces tu riesgo, R)", 0.1, 100],
+    ["nq2.strategy", "from", "Operas desde (Nueva York)", 0, 0, "time"], ["nq2.strategy", "to", "Operas hasta (Nueva York)", 0, 0, "time"]]],
+  ["Tu cuenta y el payout", [
+    ["nq2.payout", "start", "Primer día del calendario", 0, 0, "date"], ["nq2.payout", "size", "Tamaño de la cuenta ($)", 0, 1e8], ["nq2.payout", "floor", "Piso de la cuenta · MLL (0 = no mostrar)", 0, 1e8],
+    ["nq2.payout", "recover", "Por recuperar ($)", 0, 1e7], ["nq2.payout", "pass", "Meta de la evaluación (0 si ya estás fondeado)", 0, 1e7], ["nq2.payout", "daily", "Meta diaria en evaluación ($)", 1, 1e6],
+    ["nq2.payout", "payout", "Ganancia para el payout ($)", 0, 1e7], ["nq2.payout", "payDaily", "Meta diaria del payout ($)", 1, 1e6], ["nq2.payout", "payMax", "Tope diario del payout ($)", 1, 1e6],
+    ["nq2.payout", "minDay", "Ganancia mínima para un día efectivo ($)", 0, 1e6], ["nq2.payout", "needDays", "Días efectivos que te piden", 0, 60, "int"], ["nq2.payout", "share", "Tu parte del payout (%)", 0, 100, "pct"]]],
+  ["Precaución y prioridad", [
+    ["nq2.payout", "warn", "Días de la semana con precaución ⚠", 0, 0, "dias"], ["nq2.payout", "prioFrom", "Días con prioridad ★ · desde", 0, 0, "date"], ["nq2.payout", "prioTo", "Días con prioridad ★ · hasta", 0, 0, "date"],
+    ["nq2.payout", "lowDaily", "Meta diaria antes de la prioridad (0 = la normal)", 0, 1e6]]]
+];
+const MR_FIELDS = MR_GROUPS.flatMap(g => g[1]);
+// Lo que está en vigor ahora: lo guardado por el usuario sobre los valores de la página.
+function mrNow() { const base = { "nq2.strategy": STRAT_DEF, "nq2.misreglas": DAY_DEF, "nq2.payout": PAYOUT_DEF }, out = {}; for (const [k, f] of MR_FIELDS) out[k + "|" + f] = { ...base[k], ...store.get(k, {}) }[f]; return out; }
+const mrIsNew = () => ["nq2.strategy", "nq2.misreglas", "nq2.payout"].every(k => !Object.keys(store.get(k, {}) || {}).length);
+// Compara lo escrito con lo vigente. Devuelve solo lo que cambió, por apartado, o el primer error.
+function mrDiff(now, form) {
+  const cambios = {};
+  for (const [k, f, label, min, max, kind] of MR_FIELDS) {
+    const id = k + "|" + f, raw = form[id]; let v = raw;
+    if (raw === undefined) continue;
+    if (kind === "dias") v = [...raw].map(Number).filter(n => n >= 1 && n <= 5).sort();
+    else if (kind === "contrato") { if (!["MNQ", "NQ", "MES", "ES"].includes(v)) return { error: `${label}: elige un contrato.` }; }
+    else if (kind === "time") { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: `${label}: pon una hora.` }; }
+    else if (kind === "date") { if (v !== "" && (!/^\d{4}-\d\d-\d\d$/.test(v) || isNaN(Date.parse(v + "T12:00:00Z")))) return { error: `${label}: la fecha no es válida.` }; if (v === "" && f === "start") return { error: `${label}: pon una fecha.` }; }
+    else {
+      const t = String(raw).trim().replace(/[$\s]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", "."); v = t === "" ? NaN : Number(t);
+      if (!Number.isFinite(v)) return { error: `${label}: escribe un número.` };
+      if (v < min || v > max) return { error: `${label}: tiene que estar entre ${min} y ${max}.` };
+      if (kind === "int") v = Math.floor(v); if (kind === "pct") v = v / 100;
+    }
+    if (JSON.stringify(v) !== JSON.stringify(now[id] ?? (kind === "dias" ? [] : kind === "date" ? "" : now[id]))) (cambios[k] ||= {})[f] = v;
+  }
+  const val = (k, f) => (cambios[k] && f in cambios[k] ? cambios[k][f] : now[k + "|" + f]);
+  if (val("nq2.misreglas", "maxGoal") > 0 && val("nq2.misreglas", "minGoal") > val("nq2.misreglas", "maxGoal")) return { error: "El mínimo del día verde no puede pasar del tope del día." };
+  if (val("nq2.payout", "payMax") < val("nq2.payout", "payDaily")) return { error: "El tope diario del payout no puede ser menor que su meta diaria." };
+  if (val("nq2.payout", "prioFrom") && val("nq2.payout", "prioTo") && val("nq2.payout", "prioTo") < val("nq2.payout", "prioFrom")) return { error: "La prioridad no puede terminar antes de empezar." };
+  return { cambios };
+}
+function mrHtml() {
+  const now = mrNow(), nuevo = mrIsNew();
+  const field = ([k, f, label, , , kind]) => { const id = k + "|" + f, v = now[id], at = `data-mr="${id}"`;
+    if (kind === "dias") return `<fieldset style="border:1px solid var(--line);padding:6px 8px;min-width:0;margin:0"><legend style="font-size:12.5px">${label}</legend><span style="display:flex;flex-wrap:wrap;gap:4px 10px">${["Lun", "Mar", "Mié", "Jue", "Vie"].map((d, i) => `<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" data-mrd="${i + 1}" ${Array.isArray(v) && v.includes(i + 1) ? "checked" : ""} style="width:auto">${d}</label>`).join("")}</span></fieldset>`;
+    if (kind === "contrato") return `<label>${label}<select ${at}>${["MNQ", "NQ", "MES", "ES"].map(c => `<option ${c === v ? "selected" : ""}>${c}</option>`).join("")}</select></label>`;
+    return `<label>${label}<input ${at} ${kind === "time" || kind === "date" ? `type="${kind}"` : 'inputmode="decimal"'} value="${esc(kind === "pct" ? Math.round((+v || 0) * 1000) / 10 : v ?? "")}" style="min-width:0"></label>`; };
+  return `<details class="box" id="mr" ${nuevo ? "open" : ""} style="margin-bottom:14px"><summary style="cursor:pointer;color:var(--amber);font-weight:700;letter-spacing:.06em">CONFIGURAR MIS REGLAS ${nuevo ? '<span class="tag lock">valores de ejemplo</span>' : '<span class="tag">personalizadas</span>'}</summary>
+  <p class="dim" style="margin:8px 0">${nuevo ? "Las cifras que ves son un ejemplo, no una recomendación: cámbialas por las tuyas. " : ""}Tus límites valen para el diario, el calendario al payout, la calculadora de TP y SL y la práctica. Se guardan solo al pulsar el botón, en este navegador y en tu perfil si tienes código; nadie más los ve ni los cambia.</p>
+  <form class="calc" id="mr-form" onsubmit="return false" style="align-items:end">${MR_GROUPS.map(([t, fs]) => `<h3 style="grid-column:1/-1;margin:10px 0 0">${t}</h3>${fs.map(field).join("")}`).join("")}
+  <div class="row" style="grid-column:1/-1"><button type="button" class="btn" id="mr-save">Guardar mis reglas</button></div></form><div id="mr-msg" aria-live="polite"></div></details>`;
+}
+function mrWire(redraw) {
+  const root = $("#d-mr"); if (!root) return;
+  root.innerHTML = mrHtml();
+  root.addEventListener("click", e => {
+    if (e.target.id !== "mr-save") return;
+    const form = { "nq2.payout|warn": [...root.querySelectorAll("[data-mrd]:checked")].map(x => +x.dataset.mrd) }; root.querySelectorAll("[data-mr]").forEach(x => { form[x.dataset.mr] = x.value; });
+    const say = (t, c) => { $("#mr-msg").innerHTML = `<div class="verdict ${c}" style="margin-top:10px">${esc(t)}</div>`; }, r = mrDiff(mrNow(), form); if (r.error) return say(r.error, "no");
+    const n = Object.values(r.cambios).reduce((s, o) => s + Object.keys(o).length, 0); if (!n) return say("No cambiaste nada: todo sigue igual.", "go");
+    const st = r.cambios["nq2.strategy"], practica = st && store.get("nq2.strategyOn", false);
+    for (const [k, o] of Object.entries(r.cambios)) store.set(k, { ...store.get(k, {}), ...o });
+    if (practica) store.set("nq2.strategyOn", false); // igual que en F10: los cambios se aplican a la práctica cuando el usuario lo pide
+    if (st && ("maxLoss" in st || "maxTrades" in st)) { const ck = store.get("nq2.check", {}); store.set("nq2.check", { ...ck, items: ck.items || {}, ...("maxLoss" in st ? { limit: st.maxLoss } : {}), ...("maxTrades" in st ? { maxTrades: st.maxTrades } : {}) }); }
+    redraw(); root.innerHTML = mrHtml(); $("#mr").open = true;
+    say(`Guardado: ${n} ${n === 1 ? "cambio" : "cambios"}.${practica ? " Para usarlo en la práctica, vuelve a aplicar tu estrategia en F10." : ""}`, "go");
+  });
+}
+
 /* ============ Avance en cualquier equipo, con un código personal ============
    GitHub Pages no tiene servidor ni cuentas: el avance se guarda en una base de datos externa (Supabase) bajo un código largo y aleatorio.
    Quien tiene el código puede leer y cambiar ese avance; por eso no se muestra a nadie más ni viaja en la dirección de la página.
@@ -3411,15 +3495,44 @@ function syncData() { return regPerfilSinFlujo(backupMake(localStorage, "").data
 async function syncPush() {
   const s = syncState(); if (!s.code) return false;
   // Una sola llamada: el servidor guarda solo si nadie más guardó desde s.at. Si otro equipo guardó, devuelve lo suyo sin escribir;
-  // aquí se combinan las reglas y los avisos y se reintenta una vez con su sello.
-  let r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: s.at || null });
-  if (r && r.conflicto) { syncReglas(r.data); r = await syncCall("save_progress_si", { p_code: s.code, p_data: syncData(), p_at: r.updated_at }); }
+  // aquí se combina con lo que cambió en este equipo y se reintenta una vez con su sello.
+  let subido = syncData(), r = await syncCall("save_progress_si", { p_code: s.code, p_data: subido, p_at: s.at || null });
+  if (r && r.conflicto) { syncReglas(r.data); syncJuntar(r); subido = syncData(); r = await syncCall("save_progress_si", { p_code: s.code, p_data: subido, p_at: r.updated_at }); }
   if (!r || r.conflicto) throw new Error("otro equipo está guardando");
-  syncSet({ code: s.code, at: r.updated_at, dirty: false });
+  // Lo que cambió mientras se subía sigue pendiente: darlo por guardado lo perdería.
+  const a = syncState(), ahora = syncData(), base = {}; for (const k of Object.keys(a.base || {})) if (JSON.stringify(ahora[k]) !== JSON.stringify(subido[k])) base[k] = subido[k] ?? null;
+  const falta = Object.keys(base).length > 0; syncSet({ code: s.code, at: r.updated_at, dirty: falta, ...(falta ? { base } : {}) });
   // Solo una copia local ya confirmada por el usuario. No cambia ni retrasa el RPC del perfil.
   const copiaLocal = typeof window !== 'undefined' && window.nqaGuardarDiarioLocal;
   if (typeof copiaLocal === 'function') void Promise.resolve().then(() => copiaLocal()).catch(() => {});
   return true;
+}
+// Combina a tres bandas: base = antes de tocarlo aquí, mio = este equipo, suyo = el servidor. Cada lado conserva lo que cambió; si los dos cambiaron lo mismo, vale lo de aquí.
+function syncTres(base, mio, suyo) {
+  const J = JSON.stringify, obj = v => v && typeof v === "object" && !Array.isArray(v);
+  if (J(mio) === J(base)) return suyo; if (J(suyo) === J(base)) return mio; if (mio == null) return suyo; if (suyo == null) return mio;
+  if (Array.isArray(mio) && Array.isArray(suyo)) {
+    const antes = Array.isArray(base) ? base.map(J) : [], mios = new Set(mio.map(J)), quitados = new Set(antes.filter(x => !mios.has(x))), nuevos = mio.filter(x => !antes.includes(J(x))), ids = new Set(nuevos.map(x => x && x.id).filter(x => x != null));
+    const quedan = suyo.filter(x => !quitados.has(J(x)) && !(x && ids.has(x.id))), hay = new Set(quedan.map(J)); return [...quedan, ...nuevos.filter(x => !hay.has(J(x)))];
+  }
+  if (obj(mio) && obj(suyo)) { const out = {}; for (const k of new Set([...Object.keys(suyo), ...Object.keys(mio)])) { const v = syncTres(obj(base) ? base[k] : undefined, mio[k], suyo[k]); if (v !== undefined) out[k] = v; } return out; }
+  return mio;
+}
+// Otro equipo guardó antes (r): lo que aquí no se tocó se toma del servidor y lo que sí se combina. Antes se subía todo lo de este equipo y borraba lo del otro.
+function syncJuntar(r) {
+  const s = syncState(); if (s.todo) return syncSet({ ...s, at: r.updated_at });
+  const mio = syncData(), suyo = r.data || {}, base = {}, previo = s.base || (s.dirty ? null : {}); // sin nada pendiente aquí, vale lo del servidor
+  for (const k of Object.keys(suyo)) {
+    if (!BK_KEY.test(k) || k === "nq2.sync" || /^nq2\.(avisos|alertas|eventos|reglas|reglasCfg)(\.|$)/.test(k)) continue; // las reglas ya las combinó syncReglas
+    let v = suyo[k];
+    if (/^nq2?\.(done|scores|streak|daily)$/.test(k) && k in mio) v = syncMerge({ [k]: mio[k] }, { [k]: suyo[k] })[k]; // el avance solo suma
+    else if (previo && k in previo) v = syncTres(previo[k] ?? undefined, mio[k], suyo[k]);
+    else if (!previo && k in mio) v = syncTres(undefined, suyo[k], mio[k]); // pendiente de una versión anterior, sin saber qué cambió: se une y manda el servidor
+    if (v != null) localStorage.setItem(k, JSON.stringify(v));
+    if (JSON.stringify(v) !== JSON.stringify(suyo[k])) base[k] = suyo[k];
+  }
+  for (const k of Object.keys(previo || {})) if (!(k in suyo)) base[k] = null;
+  syncSet({ code: s.code, at: r.updated_at, dirty: true, base });
 }
 // Lo que otro equipo guardó (d): sus reglas se combinan lista por lista con las de aquí, y su historial de avisos se une. Así esta página no pisa lo que cambiaste en la extensión o en otro equipo.
 function syncReglas(d) {
@@ -3455,10 +3568,14 @@ function syncApply(code, r, sumar) {
 }
 // Cada cambio guardado se sube solo, como mucho una vez cada 15 segundos.
 let syncTimer = 0;
-function syncSoon() {
+// k = apartado que cambió y antes = su texto anterior: así, si otro equipo guardó, se sabe qué cambió aquí. Sin k (copia completa restaurada) manda todo lo de aquí.
+function syncSoon(k, antes) {
   const s = syncState(); if (!s.code) return;
-  if (!s.dirty) syncSet({ ...s, dirty: true });
-  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => {}); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
+  let base = s.base || (s.dirty ? null : {}), nuevo = !s.dirty;
+  if (k && base && !(k in base)) { let v = null; try { v = JSON.parse(antes ?? null); } catch (e) { /* valor roto: cuenta como vacío */ } base = { ...base, [k]: v }; nuevo = true; }
+  if (!k && !s.todo) nuevo = true;
+  if (nuevo) syncSet({ ...s, dirty: true, ...(base ? { base } : {}), ...(k ? {} : { todo: true }) });
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => saveStatus("Sin subir todavía: guardado solo en este navegador")); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
 // Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
@@ -3498,6 +3615,18 @@ function syncWire() {
   draw();
 }
 
+// Botón «Cargar progreso»: trae lo último del perfil. Si aquí queda algo sin subir, primero se combina y se sube: cargar nunca descarta lo pendiente.
+async function syncCargar() {
+  const s = syncState(); if (s.dirty) { await syncPush(); return true; }
+  const r = await syncPull(s.code); if (!r) throw new Error("sin perfil");
+  if (r.updated_at === s.at) return false;
+  syncApply(s.code, r); return true;
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", async e => {
+  if (!e.target.closest("#load-prog")) return;
+  if (!syncState().code) { saveStatus("Escribe tu código abajo para cargar tu progreso."); location.hash = "diario"; setTimeout(() => { document.getElementById("d-sync")?.scrollIntoView({ block: "center" }); document.getElementById("sync-code")?.focus(); }, 300); return; }
+  saveStatus("Cargando…"); try { if (await syncCargar()) location.reload(); else saveStatus(syncPerfil() + " · ya tienes lo último ✓"); } catch (err) { saveStatus("No se pudo cargar: lo de este navegador sigue igual"); }
+});
 // Botón «Guardar progreso» de la cabecera: sube el avance ya (con código) o lleva a crear el código.
 const syncPerfil = () => { const c = syncState().code; return c ? "Perfil ····" + c.slice(-4) : "Sin perfil · solo este navegador"; };
 if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("DOMContentLoaded", () => saveStatus(syncPerfil()));
@@ -5327,7 +5456,7 @@ document.addEventListener("change", e => { if (e.target && (e.target.id === "obs
 /* ============ MOTOR DE LA PÁGINA ============ */
 const $ = (s, r = document) => r.querySelector(s);
 // Las listas guardadas (diario, práctica) solo llevan registros: cualquier otro elemento se descarta al leer.
-const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; if (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) return d; return Array.isArray(d) ? v.filter(x => x && typeof x === "object") : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (k !== "nq2.sync" && typeof syncSoon === "function") syncSoon(); } };
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) ?? d; if (d != null && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d))) return d; return Array.isArray(d) ? v.filter(x => x && typeof x === "object") : v; } catch (e) { return d; } }, set(k, v) { let antes = null; try { antes = localStorage.getItem(k); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (k !== "nq2.sync" && typeof syncSoon === "function") syncSoon(k, antes); } };
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));

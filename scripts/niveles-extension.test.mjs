@@ -65,3 +65,33 @@ test('Chrome aislado: manuales NQA sobreviven404/errores/caducidad; colores Pivo
   }return resultados;
  })()`);for(const v of r){assert.equal(v.estado.estado,'ACTUALIZADO');assert.equal(v.estado.dibujos,10);for(const k of ['sinBorrado404','conservadosErrores','caducadas','manuales'])assert.equal(v[k],true,v.s+':'+k);assert.ok(v.etiquetas.every(t=>t.includes('parcial')));for(const [nivel,color,tipo]of [['Pivote','#d500f9',0],['VWAP','#0033cc',1]]){const o=v.estilos[nivel];assert.equal(o.disableSave,true);assert.equal(o.overrides.linecolor,color);assert.equal(o.overrides.textcolor,color);assert.equal(o.overrides.linewidth,3);assert.equal(o.overrides.linestyle,tipo);assert.equal(o.overrides.fontsize,11);}}assert.deepEqual(errores,[]);},{superficies:true,plazo_ms:60000});
 });
+
+const {nivelesDeVelas,ventanas,caducada,CIERRES}=mod.exports,plano=x=>JSON.parse(JSON.stringify(x));
+function velas(desde,hasta,precio,saltar=()=>false){const r=[];for(let k=t(desde);k<t(hasta);k+=60000)if(!saltar(k)){const p=precio(k);r.push({time:k,open:p,high:p+1,low:p-1,close:p,volume:10});}return r;}
+test('Velas: el calendario copiado coincide con el del puente y las ventanas también',async()=>{
+ const {EXCEPCIONES_SESION}=await import('../bridge/calendario.mjs'),{contextoNiveles}=await import('../bridge/niveles-sesion.mjs');
+ const esperado={};for(const [d,e]of Object.entries(EXCEPCIONES_SESION)){if(e.sin_sesion)esperado[d]=0;else if(e.cierre_ny_minutos)esperado[d]=e.cierre_ny_minutos;}assert.deepEqual(plano(CIERRES),esperado);
+ for(let d=t('2026-12-21T00:07Z');d<t('2027-12-30T00:00Z');d+=7*3600000+86400000){const a=ventanas(d),b=contextoNiveles(d);assert.equal(Boolean(a),b.valido,new Date(d).toISOString());if(!a)continue;assert.equal(a.previo,b.previo);assert.equal(a.fase,b.fase);assert.deepEqual(plano(a.v),plano(b.ventanas),new Date(d).toISOString());}
+});
+test('Velas: niveles por sesión, extremos exactos, hueco parcial y día sin sesión',()=>{
+ const hora=t('2026-12-22T14:15Z'),precio=k=>k===t('2026-12-21T16:00Z')?200:k===t('2026-12-21T17:00Z')?50:k===t('2026-12-21T20:59Z')?110:k===t('2026-12-22T03:00Z')?300:k===t('2026-12-22T07:59Z')?20:k===t('2026-12-22T10:00Z')?400:100;
+ const n=nivelesDeVelas(velas('2026-12-20T23:00Z','2026-12-22T14:15Z',precio),hora),v=k=>n.find(x=>x.sesion+' '+x.nombre===k);
+ assert.equal(v('NY PDH').precio,201);assert.equal(v('NY PDL').precio,49);assert.equal(v('NY PDC').precio,110);assert.equal(v('NY Asia High').precio,301);assert.equal(v('NY Asia Low').precio,19);assert.equal(v('Londres High').precio,401);assert.equal(v('NY Pivote').precio,120);assert.equal(n.length,12);assert.ok(n.every(x=>!x.parcial));
+ const roto=nivelesDeVelas(velas('2026-12-20T23:00Z','2026-12-22T14:15Z',precio,k=>k>=t('2026-12-22T01:00Z')&&k<t('2026-12-22T01:30Z')),hora);assert.ok(roto.filter(x=>x.fuente==='Asia').every(x=>x.parcial));assert.ok(roto.filter(x=>x.fuente==='NY').every(x=>!x.parcial));
+ assert.equal(nivelesDeVelas([],t('2026-12-25T15:00Z')).length,0);
+});
+test('Velas: dibuja sin Quantower ni puente, cambia de sesión solo, respeta la pausa y vuelve al respaldo',async()=>{
+ let ahora=t('2026-12-21T23:00Z'),falla=false,lecturas=0;const g=grafico('CME:MNQ'),leer=async()=>{lecturas++;if(falla)throw Error('x');return {codigo:'MNQH7',velas:velas('2026-12-17T23:00Z','2026-12-22T14:20Z',()=>100)};},d=crearDibujante(()=>g.api,()=>ahora,leer),espera=()=>new Promise(r=>setTimeout(r,5));
+ const autos=()=>[...g.formas.values()].filter(f=>f.text?.startsWith('NQA auto · ')).map(f=>f.text);
+ await d.actualizar({estado:'SIN_PUENTE',contratos:{}});await espera();let r=await d.revisar();assert.equal(r.origen,'velas_plataforma');assert.equal(r.dibujos,10);assert.equal(r.parciales,0);assert.ok(autos().every(x=>x.includes('Asia · ')&&x.includes('[MNQH7]')));
+ for(let i=0;i<5;i++){ahora+=60000;await d.actualizar({estado:'SIN_PUENTE',contratos:{}});}assert.equal(autos().length,10,'no caduca sin puente');assert.equal(lecturas,1,'una sola lectura por sesión');
+ ahora=t('2026-12-22T08:00Z');await d.revisar();await espera();await d.revisar();assert.equal(autos().length,10);assert.ok(autos().every(x=>x.includes('NQA auto · NY · ')));
+ ahora=t('2026-12-22T14:15Z');await d.actualizar({estado:'SIN_PUENTE'},{londres:true});await espera();await d.revisar();assert.equal(autos().filter(x=>x.includes('Londres')).length,2);
+ await d.actualizar({estado:'PAUSADO',contratos:{}});assert.equal(autos().length,0);const n=lecturas;await d.revisar();await espera();assert.equal(lecturas,n,'en pausa no lee');
+ falla=true;ahora=t('2026-12-22T14:16Z');g.cambiar('CME:NQ');await d.actualizar(datos(ahora));await espera();r=await d.actualizar(datos(ahora));assert.equal(r.origen,'grabacion_local');assert.equal(r.vencimiento,'NQH7');
+ for(const k of ['usuario','manualAsia','manualNY','ilegible'])assert.ok(g.formas.has(k));
+});
+test('Líneas del autor: caducan solas al cambiar de día y las de hoy se quedan',async()=>{
+ assert.equal(caducada('NQA Autor · 22-dic · QQQ 672 techo','2026-12-23'),true);assert.equal(caducada('NQA Autor · 23-dic · QQQ 672 techo','2026-12-23'),false);assert.equal(caducada('NQA NY · Mín Asia (gráfico)','2026-12-23'),true);for(const x of ['Mi nivel','NQA NY · VWAP','NQA Autor · sin fecha','nqa autor · 22-dic · x'])assert.equal(caducada(x,'2026-12-23'),false);
+ const ahora=t('2026-12-22T14:15Z'),g=grafico('CME:MNQ');g.formas.set('v',{text:'NQA Autor · 21-dic · a',price:1});g.formas.set('h',{text:'NQA Autor · 22-dic · b',price:1});const d=crearDibujante(()=>g.api,()=>ahora,async()=>({codigo:'MNQH7',velas:[]}));await d.actualizar({estado:'SIN_PUENTE'});assert.ok(!g.formas.has('v'));assert.ok(g.formas.has('h'));assert.ok(g.formas.has('usuario'));
+});

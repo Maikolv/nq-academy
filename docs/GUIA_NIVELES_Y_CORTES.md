@@ -2,7 +2,7 @@
 
 Código local, sin push. No se ha reiniciado el puente, instalado DLL ni manejado Quantower o TradeSea. Las cantidades, SL y TP del panel son cálculos de las reglas del usuario: estas tandas no incorporan ninguna ejecución ni modificación de órdenes.
 
-## Revisión de Claude · extensión 1.1.1
+## Revisión de Claude · extensión 1.2.0
 
 **La extensión ya no borra las líneas manuales NQA.** Esta revisión sustituye la limpieza de prefijos de 1.1.0: solo reconoce como automáticas las etiquetas que empiezan exactamente por `NQA auto · `. Las líneas `NQA Asia · …` y `NQA NY · …`, incluido el temporizador manual de la página, quedan intactas. Una línea antigua de 1.1.0 que use el prefijo ambiguo también se conserva: no se puede distinguir con seguridad de una manual.
 
@@ -60,6 +60,8 @@ Ahora historial y libro se consultan en trabajadores separados del envío; se co
 
 Solo lectura de JSONL locales. El cálculo corre en un worker con memoria acotada, snapshot del tamaño de los archivos y caché por cambio de sesión; no carga el día entero ni escanea cada 15 s en el grabador. Solo acepta operaciones/libros con vencimiento explícito de su propia raíz. Precios y volumen salen de operaciones grabadas; la cobertura se comprueba por recepción. VWAP es precio por volumen; POC es el precio de mayor volumen, con empate al menor. No son niveles oficiales certificados cuando falta grabación.
 
+Desde la 1.2.0 los niveles se calculan primero con las velas de 1 minuto de la propia plataforma, sin depender de que Quantower haya grabado; la grabación del puente queda como respaldo. VWAP y POC salen de velas, así que son aproximados frente al cálculo por operación. Las líneas `NQA Autor · DD-mes · …` de otro día se retiran solas; las del día y las del usuario no se tocan. Exige Chrome abierto en TradeSea y el equipo despierto.
+
 - 17:00 México: `NQA auto · Asia ·` con PDH/PDL/PDC/VWAP/POC de NY previa, High/Low de sesión completa previa, Pivote/R1/S1.
 - 02:00: sustituye solo Asia automática por `NQA auto · NY ·`, base NY previa más Asia High/Low.
 - 08:15: si se habilita, añade `NQA auto · Londres · High/Low` de 02:00–08:15 conservando los identificadores de NY automática.
@@ -99,7 +101,7 @@ Actualización silenciosa cada 15 s; al cambiar de símbolo solo usa niveles del
    ```
 
    Debe haber `transporte`, `grabacion` sin error y `supervision.por_contrato` con las cuatro raíces. Comprueba ticks recientes que avanzan y sus códigos recibidos NQH7/MNQH7/ESH7/MESH7. El lector puede responder CALCULANDO al principio y después CALCULADO/SIN_SESION; no debe seguir en 404. Una respuesta vacía por falta de ventana grabada no habilita niveles inventados.
-4. En `chrome://extensions`, localiza NQ Academy y pulsa **↻**; comprueba versión **1.1.1**. Si Chrome pide los permisos nuevos, revísalos: scripting y acceso a app.tradesea.ai, además del puente local. No hace falta recargar TradeSea ni pulsar Save: la extensión intenta incorporarse a la pestaña `/trade` ya abierta.
+4. En `chrome://extensions`, localiza NQ Academy y pulsa **↻**; comprueba versión **1.2.0**. Si Chrome pide los permisos nuevos, revísalos: scripting y acceso a app.tradesea.ai, además del puente local. No hace falta recargar TradeSea ni pulsar Save: la extensión intenta incorporarse a la pestaña `/trade` ya abierta.
 5. En el panel lateral abre «Niveles de sesión en TradeSea». Mantén activado el dibujo y elige si quieres Londres. En tu pestaña normal, comprueba etiquetas `NQA auto · `, «parcial» cuando corresponda, colores Pivote/VWAP y conservación de tus dibujos, incluidas las líneas manuales `NQA Asia · …` y `NQA NY · …`. Cambia tú de símbolo para revisar cada contrato; la extensión no lo cambia. Si no aparecen, puedes leer `globalThis.__nqaNiveles?.estado()` en la consola del marco principal y comunicar el resultado. `GRAFICO_NO_ACCESIBLE` requiere diagnosticar dónde expone la plataforma su API, sin probar órdenes ni ampliar acceso a ciegas.
 6. Para probar sin tu perfil habitual: abre un perfil temporal propio de Chrome, visita `chrome://extensions`, activa modo desarrollador y «Cargar descomprimida» sobre `C:\Users\MIKE\NQ-Academy\extension`. No inicies sesión de trading para una prueba de carga. La comprobación aislada de esta tanda ya acreditó carga; el gráfico real sigue siendo una comprobación humana pendiente.
 7. Martes: equipo con corriente y sin suspensión, Quantower con los cuatro gráficos/indicadores y conexión abierta de 08:15 a 15:10. Conserva Chrome/extensión si quieres los dibujos; grabar depende del puente y los indicadores, no de tener la web visible. Solo el informe posterior podrá acreditar un día COMPLETA. No se garantizan cero cortes por estas pruebas aisladas.
