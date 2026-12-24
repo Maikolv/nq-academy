@@ -4,9 +4,39 @@
 
 **Meta de la unidad:** Saber qué es un futuro, cuánto vale cada movimiento y cómo se encuentra una orden con otra.
 
-**Lecciones (6):** 1. Qué es un futuro y por qué no un CFD · 2. El contrato NQ y el micro MNQ · 3. Órdenes agresivas y pasivas · 4. Qué datos ves: nivel 1, nivel 2 y por orden · 5. ES contra NQ: por qué el NQ corre más · 6. El mapa: cuatro filtros en orden
+**Lecciones (7):** 1. Qué es el trading y cómo ganan dinero las prop firms · 2. Qué es un futuro y por qué no un CFD · 3. El contrato NQ y el micro MNQ · 4. Órdenes agresivas y pasivas · 5. Qué datos ves: nivel 1, nivel 2 y por orden · 6. ES contra NQ: por qué el NQ corre más · 7. El mapa: cuatro filtros en orden
 
-## 1. Qué es un futuro y por qué no un CFD
+## 1. Qué es el trading y cómo ganan dinero las prop firms
+
+**En simple:** Hacer trading es comprar y vender para ganar con el cambio de precio, arriesgando dinero con un plan. Una prop firm vende evaluaciones: pagas por demostrar que respetas sus reglas y, si pasas, reparte contigo lo que ganes.
+
+### Puntos clave
+- La bolsa y el bróker: una comisión por contrato, ganes o pierdas.
+- El proveedor de datos y la plataforma: una cuota mensual.
+- Tú: lo que quede después de pagar todo eso.
+- Drawdown máximo: es tu capital de verdad. Una cuenta «de $50,000» con $2,000 de drawdown es una cuenta de $2,000.
+- Cómo se mueve ese límite: fijo, al cierre del día o siguiendo tu ganancia en vivo. El último es el más duro.
+- Pérdida diaria, consistencia y días mínimos: puedes ir ganando y no poder cobrar.
+- Pagos: reparto, tope por retiro, y si la cuenta es simulada o real.
+- Coste total: evaluación, reintentos, activación y datos. Las reglas y la propia firma pueden cambiar o cerrar.
+
+### Reglas y patrones que enseña
+- Nadie acierta siempre: se gana cuando el promedio de lo que ganas supera al promedio de lo que pierdes más los costes.
+- Las que se anuncian por internet hacen otra cosa: venden el acceso a una evaluación con objetivo de ganancia y límites de pérdida.
+- Mira siempre sobre qué se calcula cada porcentaje: por intento y por persona dan números muy distintos.
+- Si cobras $600, tu negocio ganó $150, no $600.
+- **Error típico:** Creer que la cuenta fondeada es dinero tuyo o que pasar la evaluación ya es ganar. Lo que cuenta es lo cobrado menos todo lo pagado, y tu margen real es el drawdown, no el tamaño que anuncia la cuenta.
+
+### Ejemplo con números
+- Drawdown máximo: es tu capital de verdad. Una cuenta «de $50,000» con $2,000 de drawdown es una cuenta de $2,000.
+- Topstep, año 2025, según su propia página: se completó el 16.8 % de las evaluaciones iniciadas; el 51.8 % de las personas pasó al menos una; y cobró algún pago el 33.3 % de quienes llegaron al nivel fondeado.
+
+### Autoevaluación
+1. Explica con tus palabras: Qué es el trading y cómo ganan dinero las prop firms. — *Respuesta:* Hacer trading es comprar y vender para ganar con el cambio de precio, arriesgando dinero con un plan. Una prop firm vende evaluaciones: pagas por demostrar que respetas sus reglas y, si pasas, reparte contigo lo que ganes.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que la cuenta fondeada es dinero tuyo o que pasar la evaluación ya es ganar. Lo que cuenta es lo cobrado menos todo lo pagado, y tu margen real es el drawdown, no el tamaño que anuncia la cuenta.
+3. Ejercicio: Suma lo que has pagado en evaluaciones, reintentos, activaciones y datos, y réstalo de lo que has cobrado: ese es el resultado de tu negocio. Después busca en tu contrato el tipo de drawdown, la regla de consistencia y si la cuenta es simulada.
+
+## 2. Qué es un futuro y por qué no un CFD
 
 **En simple:** Un futuro es un contrato estándar que se negocia en una bolsa real (CME). Todos ven el mismo precio y el mismo volumen. Un CFD es un trato con tu bróker: el precio y el volumen los pone él.
 
@@ -33,7 +63,7 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que el volumen de tu gráfico de CFD o el «tick volume» de TradingView es el volumen real. Es una aproximación: el POC y el área de valor salen desplazados.
 3. Ejercicio: Abre NQ y NAS100 lado a lado en el mismo minuto. Anota la diferencia de precio y de spread durante una noticia.
 
-## 2. El contrato NQ y el micro MNQ
+## 3. El contrato NQ y el micro MNQ
 
 **En simple:** NQ es el futuro del Nasdaq-100: cada punto vale $20. MNQ es idéntico pero diez veces más pequeño: $2 por punto. Los dos se mueven los mismos puntos. Se empieza en simulador y luego en MNQ.
 
@@ -60,7 +90,7 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Pensar que el MNQ «se mueve menos». Se mueve igual; lo que cambia es cuánto vale cada punto.
 3. Ejercicio: Calcula a mano cuánto ganas o pierdes con 3 MNQ si el precio se mueve 17.5 puntos. Luego compruébalo con el examen del piso.
 
-## 3. Órdenes agresivas y pasivas
+## 4. Órdenes agresivas y pasivas
 
 **En simple:** La orden pasiva (límite) espera en el libro y ofrece liquidez. La orden agresiva (a mercado) llega y la consume. Toda operación es un agresivo contra un pasivo. Siempre hay un comprador por cada vendedor.
 
@@ -94,7 +124,7 @@ VENDEDORES PASIVOS (ask)
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Decir «las instituciones compran y el minorista vende». 50,000 contratos negociados son 50,000 compras y 50,000 ventas. Lo que cambia es quién fue el agresivo.
 3. Ejercicio: Mira el DOM cinco minutos y cuenta cuántas veces una orden grande desaparece antes de ser tocada.
 
-## 4. Qué datos ves: nivel 1, nivel 2 y por orden
+## 5. Qué datos ves: nivel 1, nivel 2 y por orden
 
 **En simple:** No todos ven lo mismo. Con nivel 1 ves el resultado. Con nivel 2 ves cuántos contratos esperan en cada precio. Con datos por orden (MBO) ves cada orden entrar, cancelarse y reponerse.
 
@@ -121,7 +151,7 @@ VENDEDORES PASIVOS (ask)
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar porque «se ve mucha liquidez». La liquidez mostrada se puede cancelar. Lo único que no se puede falsear es la reacción después de que la atacan.
 3. Ejercicio: Identifica en tu plataforma qué nivel de datos tienes contratado y anótalo en tu plan.
 
-## 5. ES contra NQ: por qué el NQ corre más
+## 6. ES contra NQ: por qué el NQ corre más
 
 **En simple:** El ES tiene muchos contratos esperando en cada precio. El NQ tiene menos, así que la misma orden lo empuja más lejos. Más recorrido, más mechas y más riesgo por contrato.
 
@@ -144,7 +174,7 @@ VENDEDORES PASIVOS (ask)
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Operar NQ con los stops de 2 a 4 puntos que funcionan en ES. Cuando el rango se amplía, el stop tiene que ampliarse y el tamaño bajar.
 3. Ejercicio: Compara el rango de la primera hora de ES y NQ durante cinco días, en puntos y en dólares por contrato.
 
-## 6. El mapa: cuatro filtros en orden
+## 7. El mapa: cuatro filtros en orden
 
 **En simple:** Cada herramienta responde una pregunta. Se usan como un embudo: primero el contexto, luego el lugar, luego la confirmación y al final la entrada. Buscar la señal antes que el contexto es adivinar.
 
@@ -170,11 +200,11 @@ VENDEDORES PASIVOS (ask)
 3. Ejercicio: Antes de la próxima sesión escribe una línea por filtro. Si no puedes llenar el primero, no abras el footprint.
 
 ## Repaso de la unidad: ¿verdadero o falso?
-- Un stop de venta, al dispararse, se convierte en una orden a mercado y consume liquidez del bid. — **Verdadero.**
-- Estar primero en un precio no garantiza la ejecución: depende del algoritmo de casación de la bolsa. — **Verdadero.**
-- El margen que pide el bróker no es tu pérdida máxima ni tu presupuesto de riesgo. — **Verdadero.**
-- El NQ suele tener menos contratos por nivel que el ES, así que la misma orden lo desplaza más. — **Verdadero.**
+- Una prop firm puede ganar dinero con las cuotas de evaluación aunque el trader no pase. — **Verdadero.**
+- En una prop firm el capital real del trader es el drawdown permitido, no el tamaño anunciado de la cuenta. — **Verdadero.**
+- El resultado del negocio con prop firms es lo cobrado menos evaluaciones, reintentos, activaciones y datos. — **Verdadero.**
+- Una cuenta fondeada de una prop firm puede seguir siendo simulada: lo dice su contrato. — **Verdadero.**
+- Pasar la evaluación de una prop firm ya es haber ganado dinero. — **Falso.** Solo has ganado cuando lo cobrado supera todo lo pagado en evaluaciones, reintentos y activación.
+- El trading en una prop firm funciona como un sueldo fijo del negocio. — **Falso.** No hay sueldo: hay reparto de ganancias, sujeto a reglas y topes.
+- Una cuenta de $50,000 de una prop firm te permite perder $50,000. — **Falso.** Solo puedes perder el drawdown máximo; al tocarlo, la cuenta se cierra.
 - Como el tick del NQ vale $5 y el del ES $12.50, operar NQ siempre arriesga menos. — **Falso.** El NQ recorre muchos más puntos; con el mismo número de contratos el riesgo real suele ser mayor.
-- Un stop loss garantiza el precio de salida. — **Falso.** Un stop se vuelve orden a mercado: en un hueco o con poca liquidez se ejecuta peor.
-- Una orden límite de compra por debajo del precio es agresiva porque quiere comprar barato. — **Falso.** Es pasiva: espera en el libro y aporta liquidez. Agresiva es la que cruza el spread.
-- Si en el DOM hay más contratos en el bid que en el ask, el precio subirá. — **Falso.** El DOM muestra intención; esas órdenes se pueden cancelar. Lo que mueve el precio son las ejecuciones.

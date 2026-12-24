@@ -702,14 +702,14 @@ test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nue
   for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });
 
-test('Lección diaria: todas las preguntas tratan de la lección del día, en las 46 lecciones', () => {
+test('Lección diaria: todas las preguntas tratan de la lección del día, en las 47 lecciones de estos archivos', () => {
   const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
   const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
     '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
     ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
   const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
-  assert.equal(ALL.length, 46);
+  assert.equal(ALL.length, 47);
   for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
   const counts = [];
   for (const L of ALL) for (let rep = 0; rep < 5; rep++) {
@@ -1679,7 +1679,7 @@ test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apar
   for(const [termino,definicion]of GLOSS){assert.ok(extra.includes(termino),termino);assert.ok(extra.includes(definicion.replace(/<[^>]+>/g,'')),termino+' conserva la definición de la página');}
   for(const t of ['### Puntos clave','### Reglas y patrones que enseña','### Ejemplo con números','### Autoevaluación'])assert.equal(extra.split(t).length-1,4,t+' en los cuatro recursos');
   assert.match(extra,/Glosario completo/);assert.match(extra,/Dónde poner el TP y el SL/);assert.match(extra,/Biblioteca/);assert.match(extra,/Simulador/);assert.doesNotMatch(extra,/\$\{|<\/?[a-z]+>|cuaderno-[a-z0-9]/);
-  assert.match(rd('README.md'), /5 unidades y 59 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
+  assert.match(rd('README.md'), /5 unidades y 60 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });
 
 test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', () => {
@@ -2045,4 +2045,28 @@ test('HOY: adelantar lecciones no cuenta el día siguiente, pero sí cambia la q
   assert.equal(dyState().hoy.id, 'ordenes', 'con todo hecho, vuelven las adelantadas como repaso');
   delete datos['nq.done'].esnq; dia('2026-12-28'); assert.equal(dyState().hoy.id, 'esnq', 'si la desmarcas vuelve a tocar');
   datos['nq2.dyprog'] = { day: '2026-12-29', id: 'ordenes' }; dia('2026-12-29'); assert.equal(dyState().hoy.id, 'ordenes', 'un borrador de hoy a medias se respeta');
+});
+
+test('Lecciones: completar suma avance, cierra el día si es la de hoy y las preguntas son de la lección', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), eng = rd('engine.js'), datos = {}; let guardados = 0;
+  const ctx = { GEN: { n4: [] }, ALL: ['negocio', 'futuro', 'contrato'].map(id => ({ id, lv: 'n0' })), store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, nav() {}, document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] } };
+  vm.createContext(ctx);
+  vm.runInContext(rd('diaria.js') + ';let done = {}, cur = { check: null };' + eng.slice(eng.indexOf('const markDone'), eng.indexOf('const VIEWS')) + eng.slice(eng.indexOf('function otraPregunta'), eng.indexOf('function lecciones()')) + ';dyGuardar = () => { globalThis.g = (globalThis.g || 0) + 1; }; lessonQuiz = L => [1, 2, 3].map(n => L.id + n);globalThis.x={completar,lecBoton,dyState,otraPregunta,cur};', ctx);
+  const { completar, lecBoton, dyState, otraPregunta, cur } = ctx.x;
+  assert.equal(dyState().hoy.id, 'negocio'); assert.match(lecBoton('negocio'), /de hoy/); assert.equal(lecBoton('contrato'), '✓ Completar lección');
+  completar('contrato'); assert.equal(datos['nq.done'].contrato, true); assert.equal(dyState().n, 0, 'adelantar no cierra el día'); assert.match(lecBoton('contrato'), /completada/);
+  completar('negocio'); assert.equal(dyState().n, 1); assert.equal(dyState().streak, 1); assert.equal(datos['nq.done'].negocio, true);
+  completar('negocio'); assert.equal(datos['nq.done'].negocio, true, 'la del día cumplida no se desmarca'); assert.equal(dyState().n, 1);
+  completar('contrato'); assert.equal(datos['nq.done'].contrato, false, 'la adelantada sí'); assert.equal(ctx.g, 3, 'cada cambio se guarda');
+  const vistas = []; for (let i = 0; i < 4; i++) { otraPregunta({ id: 'futuro' }); vistas.push(cur.check.q); } assert.equal(vistas.join(), 'futuro1,futuro2,futuro3,futuro1');
+});
+
+test('Compilación: las líneas de comentario que se quitan de la página nunca son texto de una lección', () => {
+  const dir = new URL('../src/', import.meta.url); let vistas = 0;
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    const L = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\r\n/g, '\n').split('\n');
+    // Un «@» en su lugar rompe el código, pero no rompería un texto entre comillas invertidas.
+    L.forEach((l, i) => { if (!/^[ \t]*\/\/ /.test(l)) return; vistas++; assert.throws(() => new vm.Script([...L.slice(0, i), '@', ...L.slice(i + 1)].join('\n')), SyntaxError, f + ':' + (i + 1)); });
+  }
+  assert.ok(vistas > 200);
 });

@@ -2,6 +2,30 @@
    Campos: t título · s "en simple" · h cuerpo · err error típico · haz ejercicio */
 const LEVELS = [
 {id:"n0", name:"Piso 0 · Fundamentos", goal:"Saber qué es un futuro, cuánto vale cada movimiento y cómo se encuentra una orden con otra.", lessons:[
+{id:"negocio", t:"Qué es el trading y cómo ganan dinero las prop firms", s:"Hacer trading es comprar y vender para ganar con el cambio de precio, arriesgando dinero con un plan. Una prop firm vende evaluaciones: pagas por demostrar que respetas sus reglas y, si pasas, reparte contigo lo que ganes.",
+h:`<p>El trading es un negocio de probabilidades, no un sueldo. Nadie acierta siempre: se gana cuando el promedio de lo que ganas supera al promedio de lo que pierdes más los costes. En futuros, lo que uno gana lo pierde otro, y los dos pagan comisión. Por eso, sin ventaja ni control del riesgo, el resultado normal es perder.</p>
+<h3>Quién cobra en cada operación</h3>
+<ul><li><b>La bolsa y el bróker:</b> una comisión por contrato, ganes o pierdas.</li>
+<li><b>El proveedor de datos y la plataforma:</b> una cuota mensual.</li>
+<li><b>Tú:</b> lo que quede después de pagar todo eso.</li></ul>
+<h3>Qué es una prop firm</h3>
+<p>En su sentido clásico, una firma de trading propio opera con su capital y sus empleados. Las que se anuncian por internet hacen otra cosa: venden el acceso a una <b>evaluación</b> con objetivo de ganancia y límites de pérdida. Muchas cuentas son simuladas, y a veces también lo es la «fondeada»: el pago lo hace la firma, según su contrato.</p>
+<div class="tw"><table><tr><th>De dónde entra el dinero de la firma</th><th>En qué se le va</th></tr>
+<tr><td>Cuotas de evaluación, reintentos y activación</td><td>Pagos a quienes cobran (payouts)</td></tr>
+<tr><td>Su parte de las ganancias del trader</td><td>Plataforma, datos, soporte y publicidad</td></tr>
+<tr><td>A veces, copiar en real a los mejores</td><td>Pérdidas de las cuentas reales</td></tr></table></div>
+<p>La consecuencia es clara: la firma puede ganar aunque tú no pases. No es por sí mismo un engaño, pero sus reglas están hechas para limitar lo que ella arriesga, no para cuidar tu cuenta.</p>
+<h3>Las cifras que publica una firma</h3>
+<p>Topstep, año 2025, según su propia página: se completó el 16.8 % de las evaluaciones iniciadas; el 51.8 % de las personas pasó al menos una; y cobró algún pago el 33.3 % de quienes llegaron al nivel fondeado. Son datos de una sola firma y no predicen tu resultado. Mira siempre sobre qué se calcula cada porcentaje: por intento y por persona dan números muy distintos.</p>
+<h3>Lo que hay que leer antes de pagar</h3>
+<ul><li><b>Drawdown máximo:</b> es tu capital de verdad. Una cuenta «de $50,000» con $2,000 de drawdown es una cuenta de $2,000.</li>
+<li><b>Cómo se mueve ese límite:</b> fijo, al cierre del día o siguiendo tu ganancia en vivo. El último es el más duro.</li>
+<li><b>Pérdida diaria, consistencia y días mínimos:</b> puedes ir ganando y no poder cobrar.</li>
+<li><b>Pagos:</b> reparto, tope por retiro, y si la cuenta es simulada o real.</li>
+<li><b>Coste total:</b> evaluación, reintentos, activación y datos. Las reglas y la propia firma pueden cambiar o cerrar.</li></ul>
+<p>Ejemplo inventado: tres evaluaciones de $100 y una activación de $150 son $450. Si cobras $600, tu negocio ganó $150, no $600.</p>`,
+err:"Creer que la cuenta fondeada es dinero tuyo o que pasar la evaluación ya es ganar. Lo que cuenta es lo cobrado menos todo lo pagado, y tu margen real es el drawdown, no el tamaño que anuncia la cuenta.",
+haz:"Suma lo que has pagado en evaluaciones, reintentos, activaciones y datos, y réstalo de lo que has cobrado: ese es el resultado de tu negocio. Después busca en tu contrato el tipo de drawdown, la regla de consistencia y si la cuenta es simulada."},
 {id:"futuro", t:"Qué es un futuro y por qué no un CFD", s:"Un futuro es un contrato estándar que se negocia en una bolsa real (CME). Todos ven el mismo precio y el mismo volumen. Un CFD es un trato con tu bróker: el precio y el volumen los pone él.",
 h:`<p>Piensa en un mercado de frutas con una sola pizarra de precios a la vista de todos: eso es el futuro. El CFD es comprarle la fruta a un revendedor que mira esa pizarra y te da su propio precio.</p>
 <div class="tw"><table><tr><th></th><th>Futuro (NQ)</th><th>CFD (NAS100)</th></tr>

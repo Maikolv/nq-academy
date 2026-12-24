@@ -5,7 +5,7 @@ const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
-// Guardado automático del avance: una lección cuenta al acertar su pregunta o al completar su lección del día (antes solo contaba con «Marcar como leída»).
+// Guardado automático del avance: una lección cuenta al acertar su pregunta o al completar su lección del día o con «Completar lección».
 const markDone = id => { if (!id || done[id]) return; done[id] = true; store.set("nq.done", done); };
 const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"], ["sim", "F10", "PRÁCTICA"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
@@ -58,10 +58,26 @@ function inicio() {
   <p class="dim" style="margin-top:18px">Contenido revisado el ${UPDATED}. Videos nuevos y datos de mercado se actualizan solos cada día hábil${MARKET.date ? " (último dato: " + MARKET.date + ")" : ""}.</p>`;
 }
 
+// «Compruébalo ahora»: solo preguntas de esa lección, sin repetir hasta agotarlas. Las variadas están en Exámenes.
+function otraPregunta(L) { const cola = cur.check && cur.check.lesson === L.id && cur.check.cola.length ? cur.check.cola : lessonQuiz(L); cur.check = { lesson: L.id, q: cola[0], cola: cola.slice(1), picked: null }; }
+// Botón de completar: la de hoy cierra además el día. Se repinta en su sitio para no perder lo escrito ni cortar la lectura.
+const lecBoton = id => dyEsHoy(id) ? "✓ Completar la lección de hoy" : done[id] ? "Lección completada ✓" : "✓ Completar lección";
+function lecPinta(id) {
+  document.querySelectorAll("[data-done]").forEach(b => { b.textContent = lecBoton(b.dataset.done); });
+  const m = document.querySelector(`.idx [data-lesson="${id}"] .ok`); if (m) m.textContent = done[id] ? "■" : "□";
+  nav();
+}
+function completar(id) {
+  const eraHoy = dyCompletar(id);
+  if (!eraHoy && done[id]) { if ((dyState().completed || []).includes(id)) return; done[id] = false; store.set("nq.done", done); } // las lecciones del día ya cumplidas no se desmarcan
+  else markDone(id);
+  lecPinta(id); dyGuardar();
+}
+
 function lecciones() {
   const L = ALL.find(x => x.id === cur.lesson) || ALL[0], i = ALL.indexOf(L);
   store.set("nq.last", L.id);
-  if (!cur.check || cur.check.lesson !== L.id) cur.check = { lesson: L.id, q: oneQuestion(L.lv, miss), picked: null };
+  if (!cur.check || cur.check.lesson !== L.id) otraPregunta(L);
   $("#app").innerHTML = `<div class="study"><div class="idx">${LEVELS.map(l => `<h4>${l.name.toUpperCase()}</h4>` + l.lessons.map(x => `<button data-lesson="${x.id}" aria-current="${x.id === L.id}"><span class="ok">${done[x.id] ? "■" : "□"}</span>${x.t}</button>`).join("")).join("")}</div>
   <article class="read"><span class="tag">${lvName(L.lv)}</span>
    <h1 style="margin-top:8px">${L.t}</h1>
@@ -69,12 +85,13 @@ function lecciones() {
    <div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
    ${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}
    <div class="simple do"><b>HAZLO TÚ</b><p>${L.haz}</p></div>
+   <div class="row"><button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button><span class="dim" data-dy-guardado role="status"></span></div>
    <h2>Compruébalo ahora</h2><div id="check">${qHtml(cur.check.q, cur.check.picked, "cpick")}</div>
    <div class="row"><button class="btn ghost" data-newcheck="1">Otra pregunta</button></div>
    ${vids(L.lv)}
    <div class="row">
     ${i > 0 ? `<button class="btn ghost" data-lesson="${ALL[i - 1].id}">← Anterior</button>` : ""}
-    <button class="btn" data-done="${L.id}">${done[L.id] ? "Leída ■" : "Marcar como leída"}</button>
+    <button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button>
     ${i < ALL.length - 1 ? `<button class="btn ghost" data-lesson="${ALL[i + 1].id}">Siguiente →</button>` : `<button class="btn ghost" data-go="examen">Ir a exámenes →</button>`}
    </div></article></div>`;
 }
@@ -112,13 +129,14 @@ function examen() {
   $("#app").innerHTML = `<h1>Exámenes</h1><p class="dim">Cada pregunta se fabrica al momento con números y escenarios al azar, y las opciones incorrectas son errores reales que comete la gente. Si fallas, te explica en qué trampa caíste. Los temas que más fallas salen más seguido. Se aprueba con 80%.</p>
   <div class="grid fill">${LEVELS.map(l => card(l.id, l.name, 10, (streak[l.id] || 0) >= 2 ? '<span class="up">Dominado: 2 aprobados seguidos</span>' : `Aprobados seguidos: ${streak[l.id] || 0} de 2`)).join("")}
   ${card("final", "Examen final", 25, "Mezcla los cinco pisos")}
+  <div class="box"><h3>Preguntas variadas</h3><p>De todos los pisos, mezcladas<br>Las de cada lección están en Lecciones<br>No cambian tus notas de examen</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="mix">5 preguntas</button><button class="btn ghost" data-quiz="p:mix">Práctica sin fin</button></div></div>
   ${(() => { const due = srsDue(srs, dyDay()).length, all = Object.keys(srs).length; return `<div class="box"><h3>Repaso espaciado</h3><p>Lo que fallas vuelve a 1, 3 y 7 días<br>Para hoy: <b class="${due ? "am" : "up"}">${due} tema${due === 1 ? "" : "s"}</b><br>En el calendario: ${all}</p><div class="row" style="margin-top:8px"><button class="btn" data-quiz="repaso" ${due ? "" : "disabled"}>Repasar ahora</button></div></div>`; })()}</div>
   ${weak.length ? `<h2>Tus puntos débiles ahora</h2><ul style="columns:340px">${weak.map(([k, n]) => `<li>${lvName(k.split(".")[0])} · ${TOPIC[k.split(".")[1]] || k.split(".")[1]} <span class="tag">${n} fallo${n > 1 ? "s" : ""} pendiente${n > 1 ? "s" : ""}</span></li>`).join("")}</ul>` : ""}`;
 }
-const TOPIC = { pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK", breakeven: "acierto mínimo según R", recover: "recuperar una caída", dayLimit: "límite diario de pérdidas" };
+const TOPIC = { propNeto: "cuentas de una prop firm", leccion: "ideas de las lecciones", facts: "afirmaciones", pnl: "resultado en dólares", ticks: "ticks y puntos", symbol: "símbolos de contrato", aggressor: "órdenes agresivas y pasivas", levelsData: "niveles de datos", poc: "POC y LVN", vwap: "cálculo del VWAP", accept: "aceptación y rechazo", state: "estados de la subasta", band: "bandas de VWAP", delta: "delta de la vela", imbalance: "imbalance diagonal", effort: "esfuerzo y resultado", wall: "lectura de muros", stoprun: "los cinco setups", sweep: "tipos de sweep", hidden: "alertas de orden oculta", cvd: "divergencias de CVD", gamma: "regímenes de gamma", conv: "conversión QQQ a NQ", netgex: "Net GEX intradía", dex: "DEX y respuesta del precio", vanna: "vanna y charm", node: "nodos de gamma", midrange: "ubicación en el rango gamma", size: "tamaño de posición", sl: "colocación del stop", rmult: "múltiplos de R", expect: "esperanza matemática", playbook: "elección de setup", facts: "conceptos", greekHedge: "cobertura con delta", greekWhich: "qué griega es", tickRead: "lectura del TICK", breakeven: "acierto mínimo según R", recover: "recuperar una caída", dayLimit: "límite diario de pérdidas" };
 function startQuiz(id) {
   const all = LEVELS.map(l => l.id), practice = id.startsWith("p:"), lv = practice ? id.slice(2) : id;
-  const qs = id === "repaso" ? srsQuiz() : id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam([lv], practice ? 1 : 10, miss);
+  const qs = id === "repaso" ? srsQuiz() : id === "mix" ? buildExam(all, 5, miss) : lv === "final" ? buildExam(all, 25, miss) : buildExam(lv === "mix" ? all : [lv], practice ? 1 : 10, miss);
   if (!qs.length) return;
   cur.quiz = { id, lv, practice, i: 0, ok: 0, n: 0, picked: null, qs }; location.hash === "#examen" ? render() : go("examen");
 }
@@ -134,7 +152,7 @@ function quizView() {
     <div class="row"><button class="btn" data-quiz="${z.id}">Otro examen distinto</button><button class="btn ghost" data-go="examen">Volver a exámenes</button></div>`; nav(); return;
   }
   const q = z.qs[z.i];
-  $("#app").innerHTML = `<span class="tag">${z.practice ? `PRÁCTICA · ${lvName(z.lv)} · ${z.ok}/${z.n} aciertos` : `PREGUNTA ${z.i + 1} DE ${z.qs.length} · ACIERTOS ${z.ok}`}</span>
+  $("#app").innerHTML = `<span class="tag">${z.practice ? `PRÁCTICA · ${z.lv === "mix" ? "Preguntas variadas" : lvName(z.lv)} · ${z.ok}/${z.n} aciertos` : `PREGUNTA ${z.i + 1} DE ${z.qs.length} · ACIERTOS ${z.ok}`}</span>
   ${qHtml(q, z.picked, "pick")}
   <div class="row">${z.picked != null ? `<button class="btn" data-next="1">${z.practice || z.i + 1 < z.qs.length ? "Siguiente →" : "Ver resultado"}</button>` : ""}${z.practice ? `<button class="btn ghost" data-stop="1">Terminar práctica</button>` : ""}</div>`;
 }
@@ -372,12 +390,12 @@ document.addEventListener("click", e => {
   if (d.go) { if (d.go !== "examen") cur.quiz = null; go(d.go); }
   else if (d.lesson) { cur.lesson = d.lesson; go("lecciones"); }
   else if (d.level) { const l = LEVELS.find(x => x.id === d.level); cur.lesson = (l.lessons.find(x => !done[x.id]) || l.lessons[0]).id; go("lecciones"); }
-  else if (d.done) { done[d.done] = !done[d.done]; store.set("nq.done", done); render(); }
+  else if (d.done) completar(d.done);
   else if (d.quiz) startQuiz(d.quiz);
   else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
-  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); nav(); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
-  else if (d.newcheck) { cur.check = { lesson: cur.lesson, q: oneQuestion((ALL.find(x => x.id === cur.lesson) || ALL[0]).lv, miss), picked: null }; $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
-  else if (d.next && z) { if (z.practice) z.qs = buildExam([z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); lecPinta(c.lesson); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
+  else if (d.newcheck) { otraPregunta(ALL.find(x => x.id === cur.lesson) || ALL[0]); $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
+  else if (d.next && z) { if (z.practice) z.qs = buildExam(z.lv === "mix" ? LEVELS.map(l => l.id) : [z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
   else if (d.stop) { cur.quiz = null; render(); }
 });
 window.addEventListener("hashchange", render);

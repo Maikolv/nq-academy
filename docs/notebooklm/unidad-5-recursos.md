@@ -189,6 +189,9 @@ Escalera con las órdenes límite pendientes en este instante.
 ### Double Whammy
 Setup: stop run y iceberg contrario al mismo tiempo.
 
+### Drawdown
+Caída desde un máximo de la cuenta. En una prop firm, el drawdown máximo es lo que puedes perder antes de que la cierren: tu capital de verdad.
+
 ### DTE
 Días que faltan para el vencimiento de una opción. 0DTE vence hoy.
 
@@ -294,6 +297,9 @@ Quantower. Marca la vela que pasó un máximo o mínimo reciente por pocos ticks
 ### NQA · Velocidad de la cinta
 Quantower. Operaciones por vela y tamaño medio por operación: muchas pequeñas es actividad minorista; pocas y grandes, participantes grandes.
 
+### Payout
+Retiro de ganancias que paga la prop firm, ya con su reparto, su tope y sus condiciones.
+
 ### PDH / PDL
 Máximo y mínimo del día anterior. Niveles de referencia donde suelen estar los stops; Tradesea los rotula en el borde derecho.
 
@@ -314,6 +320,9 @@ Extremo sin rechazo claro.
 
 ### Prima
 Lo que se paga por una opción: precio × contratos × 100.
+
+### Prop firm
+Empresa que evalúa a traders a cambio de una cuota y reparte ganancias con quien cumple sus reglas. La cuenta puede ser simulada o real según el contrato.
 
 ### Pull / Stack
 Retirar / añadir liquidez a un nivel.

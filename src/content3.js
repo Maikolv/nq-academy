@@ -50,4 +50,5 @@ err:"Comprar la ruptura por miedo a perderse el movimiento. La ruptura es la inf
 haz:"Marca tres rupturas de la semana. ¿Hubo retesteo? ¿Aguantó el nivel? ¿Qué mostró el footprint ahí?"});
 
 MNEMO.estrellas = "«Imán, toca y rebota»: el pico de gamma atrae, se toca y rechaza. Lista <b>U-A-N-C-N</b>: Ubicación, Acumulación, Nada más allá, Cambio de flujo, Noticias fuera. «Mañana 3, tarde 4, coincide con 90 días 5».";
+MNEMO.negocio = "«El drawdown es tu cuenta; lo cobrado menos lo pagado es tu negocio».";
 MNEMO.clc = "<b>C-L-C</b>: Contexto, Lugar, Confirmación. «Dónde + por qué = operación». Y para rupturas: «la ruptura avisa, el retesteo paga».";

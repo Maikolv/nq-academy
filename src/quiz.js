@@ -16,6 +16,13 @@ const MONTHS = { H: "marzo", M: "junio", U: "septiembre", Z: "diciembre" };
 const GEN = {
 /* ---------- NIVEL 0 ---------- */
 n0: [
+function propNeto() {
+  const fee = pick([80, 100, 120, 150]), n = rnd(2, 4), act = pick([100, 130, 150]), pay = pick([700, 800, 900, 1000, 1200]), split = pick([80, 90]), cobrado = pay * split / 100, neto = cobrado - n * fee - act;
+  return { q: `En una prop firm pagaste ${n} evaluaciones de $${fee} y una activación de $${act}. Pediste un retiro de $${pay} con reparto del ${split} % para ti. ¿Cuál es el resultado de tu negocio?`, good: usd(neto),
+    bad: [{ t: usd(cobrado), why: "Eso es lo que cobras. Falta restar todo lo que pagaste." }, { t: usd(pay), why: "Ese es el retiro completo: falta el reparto con la firma y lo pagado." },
+      { t: usd(pay - n * fee - act), why: "Olvidaste el reparto: la firma se queda su parte del retiro." }, { t: usd(cobrado - fee - act), why: "Contaste una sola evaluación; los reintentos también se pagan." }, { t: usd(cobrado - n * fee), why: "Olvidaste la activación." }],
+    e: `$${pay} × ${split} % = ${usd(cobrado)} cobrados. Menos ${n} × $${fee} y $${act} de activación: ${usd(neto)}.` };
+},
 function pnl() {
   const c = pick(["NQ", "MNQ"]), o = c === "NQ" ? "MNQ" : "NQ", n = rnd(1, 4), pts = rnd(20, 240) / 4, dir = pick(["sube", "baja"]), side = pick(["comprado", "vendido"]);
   const win = (dir === "sube") === (side === "comprado") ? 1 : -1, v = win * pts * PV[c] * n;
@@ -358,6 +365,10 @@ function playbook() {
 /* ---------- AFIRMACIONES: V = verdadera, F = falsa creíble con su corrección ---------- */
 const FACTS = {
 n0: { V: [
+  "Una prop firm puede ganar dinero con las cuotas de evaluación aunque el trader no pase.",
+  "En una prop firm el capital real del trader es el drawdown permitido, no el tamaño anunciado de la cuenta.",
+  "El resultado del negocio con prop firms es lo cobrado menos evaluaciones, reintentos, activaciones y datos.",
+  "Una cuenta fondeada de una prop firm puede seguir siendo simulada: lo dice su contrato.",
   "Un stop de venta, al dispararse, se convierte en una orden a mercado y consume liquidez del bid.",
   "Estar primero en un precio no garantiza la ejecución: depende del algoritmo de casación de la bolsa.",
   "El margen que pide el bróker no es tu pérdida máxima ni tu presupuesto de riesgo.",
@@ -367,6 +378,9 @@ n0: { V: [
   "El contrato continuo sirve para ver historia, pero las órdenes se envían a un vencimiento concreto.",
   "Con datos de nivel 1 solo ves el resultado final: precio, mejor bid y ask, y volumen."],
  F: [
+  ["Pasar la evaluación de una prop firm ya es haber ganado dinero.", "Solo has ganado cuando lo cobrado supera todo lo pagado en evaluaciones, reintentos y activación."],
+  ["El trading en una prop firm funciona como un sueldo fijo del negocio.", "No hay sueldo: hay reparto de ganancias, sujeto a reglas y topes."],
+  ["Una cuenta de $50,000 de una prop firm te permite perder $50,000.", "Solo puedes perder el drawdown máximo; al tocarlo, la cuenta se cierra."],
   ["Como el tick del NQ vale $5 y el del ES $12.50, operar NQ siempre arriesga menos.", "El NQ recorre muchos más puntos; con el mismo número de contratos el riesgo real suele ser mayor."],
   ["Un stop loss garantiza el precio de salida.", "Un stop se vuelve orden a mercado: en un hueco o con poca liquidez se ejecuta peor."],
   ["Una orden límite de compra por debajo del precio es agresiva porque quiere comprar barato.", "Es pasiva: espera en el libro y aporta liquidez. Agresiva es la que cruza el spread."],
@@ -496,4 +510,3 @@ function buildExam(levels, n, miss) {
   for (let guard = 0; out.length < n && guard < 200; guard++) { const q = fromFacts(pick(levels)), k = q.o.find(o => o.good).t; if (!texts.has(k)) { texts.add(k); out.push(q); } }
   return shuffle(out);
 }
-function oneQuestion(lv, miss) { return buildExam([lv], 1, miss)[0]; }

@@ -1,5 +1,8 @@
 // Glosario por tipo de concepto, y la sección «Indicadores» con lo que tienes cargado en Quantower y Tradesea.
 GLOSS.push(
+  ["Prop firm", "Empresa que evalúa a traders a cambio de una cuota y reparte ganancias con quien cumple sus reglas. La cuenta puede ser simulada o real según el contrato."],
+  ["Drawdown", "Caída desde un máximo de la cuenta. En una prop firm, el drawdown máximo es lo que puedes perder antes de que la cierren: tu capital de verdad."],
+  ["Payout", "Retiro de ganancias que paga la prop firm, ya con su reparto, su tope y sus condiciones."],
   ["Lvl2 (Quantower)", "Quantower. Libro de nivel 2 dibujado junto al precio: contratos esperando en cada nivel de compra y de venta. Con el plan actual de Lucid llega solo el mejor nivel; el complemento Market Depth añade más."],
   ["NQA · Microprice L1", "Quantower. Precio medio ponderado por los tamaños del mejor bid y del mejor ask. Dice hacia qué lado pesa el libro ahora; no predice dirección. Solo en vivo."],
   ["NQA · Sesiones y niveles clave", "Quantower. Máximo y mínimo de Asia, Londres y Nueva York, y de la sesión de NY anterior, en hora de Nueva York. Ahí se acumulan stops y el precio acepta o rechaza."],
@@ -26,7 +29,7 @@ const GL_TIPOS = [
   ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
   ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
   ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Prima", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
-  ["Mercado y riesgo", ["COT", "Dark pool", "MNQ / NQ", "R", "RTH", "Tick", "VIX", "VXN"]],
+  ["Mercado y riesgo", ["COT", "Dark pool", "Drawdown", "MNQ / NQ", "Payout", "Prop firm", "R", "RTH", "Tick", "VIX", "VXN"]],
   ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)", "PDH / PDL"]]
 ];
 const glTipo = t => (GL_TIPOS.find(x => x[1].includes(t)) || ["Otros"])[0];

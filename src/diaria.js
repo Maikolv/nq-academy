@@ -50,8 +50,8 @@ function dyComplete(state, ids, id, day) {
     days: [...(state.days || []), day].slice(-60) }, ids);
 }
 
-// Orden real de la cola: las que adelantaste por tu cuenta pasan al final, como repaso. Adelantar no suma día ni racha.
-const dyCola = (d, hechas = store.get("nq.done", {})) => [...d.pending.filter(id => !hechas[id]), ...d.pending.filter(id => hechas[id])];
+// Orden real de la cola, el del catálogo: las que adelantaste por tu cuenta pasan al final, como repaso. Adelantar no suma día ni racha.
+const dyCola = (d, hechas = store.get("nq.done", {})) => { const p = ALL.map(L => L.id).filter(id => d.pending.includes(id)); return [...p.filter(id => !hechas[id]), ...p.filter(id => hechas[id])]; };
 
 function dyState() {
   const state = store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
@@ -69,7 +69,7 @@ const dySave = () => DY.repaso || store.set("nq2.dyprog", { v: 2, id: DY.L.id, d
    1) la idea y el error típico de la lección, contra los de otras lecciones del mismo piso;
    2) los generadores numéricos que practican ese tema (con números nuevos cada vez);
    3) las afirmaciones de verdadero o falso que comparten vocabulario con la lección. */
-const DY_GEN = { contrato: ["pnl", "ticks", "symbol"], ordenes: ["aggressor"], datos: ["levelsData"],
+const DY_GEN = { negocio: ["propNeto"], contrato: ["pnl", "ticks", "symbol"], ordenes: ["aggressor"], datos: ["levelsData"],
   amt: ["state", "accept"], vp: ["poc"], acepta: ["accept", "state"], vwap: ["vwap", "band"],
   regla: ["effort"], footprint: ["imbalance", "delta"], delta: ["delta", "cvd"], imbalance: ["imbalance"], absorcion: ["effort", "wall"], heatmap: ["wall"], iceberg: ["hidden"], stoprun: ["stoprun", "sweep"], cinco: ["hidden", "stoprun"], bigtrades: ["sweep", "effort"], tick: ["tickRead"],
   griegas: ["greekHedge", "greekWhich"], gex: ["gamma", "netgex"], state: ["netgex", "node", "dex"], leergex: ["node", "midrange", "conv"], estrellas: ["node", "midrange"], vanna: ["vanna"], flow: ["dex"], dexvc: ["vanna", "dex", "charmFlow"], vix: ["vixDaily", "vixRegime"], iv: ["ivMove", "straddle"], miedo: ["fearGauge", "macroSurprise"], flujo7: ["flowSide", "flowFilter"], darkpool: ["conv"], rango: ["rangeBars"],
@@ -175,6 +175,12 @@ function dyFin() {
   const caja = () => document.querySelector('[data-habla="hoy"]'), dicho = caja()?.querySelector("[data-habla-text]").value || "", out = caja()?.querySelector("[data-habla-out]").innerHTML || "";
   hoy(); if (caja()) { caja().querySelector("[data-habla-text]").value = dicho; caja().querySelector("[data-habla-out]").innerHTML = out; }
   nav(); dyGuardar(); document.querySelector("[data-dy-guardado]")?.scrollIntoView({ block: "center" });
+}
+// Completar desde Lecciones: si es la de hoy, cierra también el día y la racha. Devuelve si lo cerró.
+const dyEsHoy = id => { const d = dyState(); return d.last !== dyDay() && d.hoy?.id === id; };
+function dyCompletar(id) {
+  if (!dyEsHoy(id)) return false;
+  store.set("nq2.daily", dyComplete(dyState(), ALL.map(L => L.id), id, dyDay())); DY = null; return true;
 }
 async function dyGuardar() {
   const di = t => { const el = document.querySelector("[data-dy-guardado]"); if (el) el.textContent = t; };
