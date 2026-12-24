@@ -3642,11 +3642,31 @@ function vozPlain(html) {
   return t.content.textContent.replace(/\s+/g, " ").replace(/( ?[.,] ?){2,}/g, ". ").trim();
 }
 const vozCan = () => "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
+const VOZ_H = "raul pablo jorge alvaro juan diego carlos enrique gerardo tomas gonzalo alonso eddy reed rocko grandpa".split(" ");
+const VOZ_M = "sabina helena laura dalia elvira paulina monica angelica francisca isabela soledad marisol elena salome ximena google flo sandy shelley grandma".split(" ");
+const VOZ_ROBOT = /eddy|reed|rocko|grandpa|flo|sandy|shelley|grandma/i; // las sintéticas de Apple, solo si no hay otras
 function vozVoices() {
   if (!vozCan()) return [];
-  const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 1 : 0);
+  const score = v => (/natural|neural|online|premium|enhanced|mejorada/i.test(v.name) ? 4 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0) - (VOZ_ROBOT.test(v.name) ? 9 : 0);
   return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => score(b) - score(a));
 }
+function vozCuatro(vs = vozVoices()) {
+  if (!vs.length) return [];
+  const quien = (v, L) => vozNorm(v.name).split(/\s+/).find(w => L.includes(w)), out = [];
+  for (const [id, L, tonos, tono] of [["h", VOZ_H, [0.75, 0.6], "más grave"], ["m", VOZ_M, [1.25, 1.45], "más aguda"]]) {
+    const vistas = new Set(), mias = vs.filter(v => { const q = quien(v, L), k = q === "google" ? v.name : q; return q && !vistas.has(k) && vistas.add(k); }).slice(0, 2);
+    for (let n = 0; n < 2; n++) {
+      const v = mias[n] || mias[0] || vs[0], corto = quien(v, L), nombre = corto ? corto[0].toUpperCase() + corto.slice(1) : "";
+      out.push({ id: id + (n + 1), v, pitch: mias[n] ? 1 : tonos[mias.length ? 0 : n], n: `${id === "h" ? "Hombre" : "Mujer"} ${n + 1}${nombre ? " · " + nombre : ""}${mias[n] ? "" : " (" + tono + ")"}` });
+    }
+  }
+  return out;
+}
+function vozElegida(cuatro = vozCuatro()) {
+  const c = String(store.get("nq2.voz", {}).voice || ""), hombre = vozNorm(c).split(/\s+/).some(w => VOZ_H.includes(w));
+  return cuatro.find(o => o.id === c) || cuatro.find(o => o.v.name === c && o.pitch === 1) || cuatro.find(o => o.id === (hombre ? "h1" : "m1"));
+}
+const vozOpciones = () => { const q = vozCuatro(), e = vozElegida(q); return q.length ? q.map(o => `<option value="${o.id}" ${o === e ? "selected" : ""}>${esc(o.n)}</option>`).join("") : "<option value=\"\">Voz del sistema</option>"; };
 const VOZ = { id: 0, key: "", text: "", on: false, at: 0, t: 0, fin: 0, cps: 14, mueve: false, reloj: 0 };
 const vozCps = () => VOZ.cps * (+store.get("nq2.voz", {}).rate || 1);
 const vozPos = () => VOZ.on && VOZ.t ? Math.min(VOZ.fin, VOZ.at + (performance.now() - VOZ.t) / 1000 * vozCps()) : VOZ.at;
@@ -3673,11 +3693,11 @@ const vozSalto = s => vozIr(vozPos() + s * vozCps());
 function vozSay(desde = vozDestino(VOZ.text, VOZ.at)) {
   if (!vozCan()) return;
   const id = ++VOZ.id; speechSynthesis.cancel(); clearInterval(VOZ.reloj);
-  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0], rate = +cfg.rate || 1, parts = vozTrozos(VOZ.text, desde);
+  const cfg = store.get("nq2.voz", {}), elegida = vozElegida(), voice = elegida?.v, rate = +cfg.rate || 1, parts = vozTrozos(VOZ.text, desde);
   if (!parts.length) return vozFin();
   Object.assign(VOZ, { on: true, at: desde, t: 0, fin: desde, reloj: setInterval(() => vozPinta(), 250) });
   VOZ.us = parts.map(({ i, p }, n) => { const u = new SpeechSynthesisUtterance(p); let t0 = 0; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX"; // VOZ.us las retiene: Chrome puede soltar una frase a medias y perder su aviso de fin
-    u.rate = rate;
+    u.rate = rate; u.pitch = elegida?.pitch || 1;
     u.onstart = () => { if (id !== VOZ.id) return; t0 = VOZ.t = performance.now(); VOZ.at = i; VOZ.fin = i + p.length; };
     u.onboundary = e => { if (id !== VOZ.id || !(e.charIndex > 0)) return; VOZ.at = i + e.charIndex; VOZ.t = performance.now(); };
     u.onend = () => { if (id !== VOZ.id) return; const seg = (performance.now() - t0) / 1000; if (t0 && p.length > 40 && seg > 1) VOZ.cps = Math.max(8, Math.min(25, p.length / seg / rate)); VOZ.at = i + p.length; VOZ.t = 0; if (n === parts.length - 1) vozFin(); };
@@ -3693,7 +3713,7 @@ function vozBar(key, text) {
   const cfg = store.get("nq2.voz", {}), vs = vozVoices(), st = 'style="background:var(--bg);border:1px solid var(--line);padding:6px 8px;max-width:230px"';
   return `<div class="row vozbar" data-voz-bar="${key}" style="margin-top:8px"><button type="button" class="btn" data-voz-play style="min-width:128px">${VOZ.on ? "❚❚ Pausar" : "▶ Escuchar"}</button>${vozSaltos()}
    <span style="display:flex;flex:1 0 100%;gap:10px;align-items:center;min-width:0"><input type="range" data-voz-pos min="0" max="${text.length}" step="any" value="${vozPos()}" aria-label="Punto de la lectura" aria-valuetext="${hora}" style="flex:1;min-width:0;height:32px;margin:0;padding:0;accent-color:var(--amber);cursor:pointer"><span class="dim" data-voz-hora style="white-space:nowrap">${hora}</span></span>
-   <select data-voz-voice aria-label="Voz" ${st}>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join("") : "<option>Voz del sistema</option>"}</select>
+   <select data-voz-voice aria-label="Voz" ${st}>${vozOpciones()}</select>
    <select data-voz-rate aria-label="Velocidad" ${st}>${[[0.85, "Lenta"], [1, "Normal"], [1.2, "Rápida"], [1.4, "Muy rápida"]].map(([v, t]) => `<option value="${v}" ${(+cfg.rate || 1) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
    ${vs.length ? "" : '<span class="dim" data-voz-none>No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
 }
@@ -3739,7 +3759,7 @@ document.addEventListener("input", e => { if (e.target.matches("[data-voz-pos]")
 for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { if (VOZ.mueve) setTimeout(() => { VOZ.mueve = false; }, 300); });
 window.addEventListener("hashchange", () => { vozStop(); if (vozRec) vozRec.stop(); });
 if (vozCan()) speechSynthesis.addEventListener?.("voiceschanged", () => { // las voces llegan tarde en Chrome: se rellena el selector al llegar
-  document.querySelectorAll("[data-voz-voice]").forEach(s => { const cfg = store.get("nq2.voz", {}), vs = vozVoices(); if (vs.length) { document.querySelectorAll("[data-voz-none]").forEach(n => n.remove()); s.innerHTML = vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join(""); } }); });
+  document.querySelectorAll("[data-voz-voice]").forEach(s => { if (vozVoices().length) { document.querySelectorAll("[data-voz-none]").forEach(n => n.remove()); s.innerHTML = vozOpciones(); } }); });
 
 function lessonExtras() {
   const art = document.querySelector("article.read"); if (!art || art.querySelector(".vozbar,.habla")) return;
