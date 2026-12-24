@@ -1,17 +1,17 @@
 {
- "date": "2026-12-23",
- "last": 28198.5,
- "high": 28205,
- "low": 27585,
- "prevHigh": 28278,
- "prevLow": 27577.75,
- "prevClose": 27814.5,
- "atr14": 777,
- "qqq": 677.26,
- "ratio": 41.636,
- "updatedAt": "2026-12-24T03:39:30.236Z",
+ "date": "2026-12-24",
+ "last": 28272.5,
+ "high": 28389.5,
+ "low": 28057.75,
+ "prevHigh": 28205,
+ "prevLow": 27585,
+ "prevClose": 28142.5,
+ "atr14": 735,
+ "qqq": 680.84,
+ "ratio": 41.526,
+ "updatedAt": "2026-12-24T23:43:56.989Z",
  "previousWeek": {
-  "referenceDate": "2026-12-23",
+  "referenceDate": "2026-12-24",
   "start": "2026-12-14",
   "end": "2026-12-20",
   "datesUsed": [
@@ -25,7 +25,7 @@
   "low": 25550
  },
  "source": "Yahoo Finance · serie diaria NQ=F/QQQ existente",
- "closeBasis": "último precio de la sesión terminada (velas de 1 minuto, 18:00–17:00 NY)",
+ "closeBasis": "vela diaria del proveedor",
  "priceType": "daily_close",
  "realtime": false
 }
