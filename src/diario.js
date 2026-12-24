@@ -141,6 +141,11 @@ function agendaHtml(today) {
 // Reparte tres tramos (recuperar, pasar la evaluación, ganar el payout) en días hábiles. Los días con operaciones anotadas cuentan con su
 // resultado real; los demás se proyectan con la meta diaria. Recuperar y evaluación van seguidos (misma cuenta); el payout empieza en día nuevo.
 const PAYOUT_DEF = { start: "2026-12-07", daily: 350, recover: 500, pass: 1250, payout: 2000, payDaily: 350, payMax: 350, share: 0.5, minDay: 100, needDays: 5, size: 25000, floor: 0, warn: [], prioFrom: "", prioTo: "", lowDaily: 0 };
+// Sin configuración guardada no hay plan de nadie: el calendario sale en ceros hasta que el usuario ponga la suya en «Configurar mis reglas».
+// Los valores de arriba solo completan lo que falte en una configuración ya guardada.
+const PAYOUT_CERO = { start: "2000-01-01", recover: 0, pass: 0, payout: 0, minDay: 0, needDays: 0, size: 0, share: 0 };
+const sinPerfil = () => !Object.keys(store.get("nq2.payout", {}) || {}).length;
+const payoutCfg = () => (sinPerfil() ? PAYOUT_CERO : store.get("nq2.payout", {}));
 const PAYOUT_NAMES = ["Recuperar la cuenta", "Pasar la evaluación", "Ganar el payout máximo"];
 const PAYOUT_OFF = ["12-25", "01-01"];
 // Día hábil: lunes a viernes y sin cierre de CME a media mañana de Nueva York. Usa el calendario de festivos del sitio (cubre Viernes Santo y los festivos
@@ -207,7 +212,17 @@ const PAYOUT_DAILY = [200, 350, 500];
 function payoutChoices(cfg, byDay, today) {
   return PAYOUT_DAILY.map(daily => { const left = payoutPlan({ ...cfg, daily }, byDay, today).days.filter(x => x.target != null && x.phase < 2); return { daily, days: left.length, end: left.length ? left[left.length - 1].date : "" }; });
 }
+function payoutVacioHtml(today) {
+  const recs = dayRecords(store.get("nq2.days", {}), journalStats(store.get("nq2.journal", [])).rows), lunes = Date.parse(today + "T12:00:00Z") - ((new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7) * 86400000;
+  const box = (t, v) => `<div><small>${t}</small><b>${v}</b></div>`, cells = [0, 1, 2, 3].flatMap(w => [0, 1, 2, 3, 4].map(k => new Date(lunes + (w * 7 + k) * 86400000).toISOString().slice(0, 10))).map(d => { const x = recs[d], usd = x ? x.usd : 0;
+    return `<div style="border:1px solid var(--line);padding:5px 6px;min-width:0;min-height:62px;overflow:hidden;${d === today ? "outline:2px solid var(--gold);outline-offset:-2px;" : ""}"><small style="display:block">${new Date(d + "T12:00:00Z").toLocaleDateString("es", { timeZone: "UTC", day: "numeric", month: "short" })}</small><b class="${usd > 0 ? "up" : usd < 0 ? "down" : "dim"}" style="display:block;font-size:13px">${usd < 0 ? "−" : ""}$${m2(Math.abs(usd))}</b><small class="dim">${x ? "real" : payoutWork(d) ? "sin meta" : "festivo"}</small></div>`; });
+  return `<p class="dim">Este calendario está vacío porque aún no hay ninguna configuración en este navegador. Pon tus metas, tus límites y tu cuenta, o carga tu progreso si ya tienes código.</p>
+  <p><button type="button" class="btn" data-mr-abrir>Configurar mis reglas</button></p>
+  <div class="out fill">${box("Ganancia para el payout", "$0")}${box("Meta diaria", "$0")}${box("Límite de pérdida diario", "$0")}${box("Días efectivos", "0 de 0")}</div>
+  <div id="py-cal" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px">${["Lun", "Mar", "Mié", "Jue", "Vie"].map(d => `<small class="dim" style="text-align:center;letter-spacing:.08em">${d}</small>`).join("")}${cells.join("")}</div>`;
+}
 function payoutHtml(today) {
+  if (sinPerfil()) return payoutVacioHtml(today);
   const recs = dayRecords(store.get("nq2.days", {}), journalStats(store.get("nq2.journal", [])).rows), by = Object.fromEntries(Object.entries(recs).map(([d, r]) => [d, r.usd]));
   const tint = { g: "53,224,111", y: "255,158,27", r: "255,75,69" }, cls = { g: "up", y: "am", r: "down" };
   const p = payoutPlan(store.get("nq2.payout", {}), by, today), c = p.c, max = typeof stratGet === "function" ? +stratGet().maxLoss || 0 : 0;
@@ -247,7 +262,7 @@ function diario() {
   if (typeof mrWire === "function") mrWire(() => draw());
   dayWire(() => draw()); sinWire(() => { $("#d-sins").innerHTML = sinHtml(); });
   $("#d-pay").addEventListener("change", e => { if (!String(e.target.id).startsWith("py-")) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), start: $("#py-start").value, recover: Math.max(0, num("py-recover")), daily: Math.max(1, num("py-daily")), payout: Math.max(0, num("py-payout")), payDaily: Math.max(1, num("py-payday")), payMax: Math.max(1, num("py-paymax")), size: Math.max(0, num("py-size")), floor: Math.max(0, num("py-floor")) }); draw(); });
-  $("#d-pay").addEventListener("click", e => { const b = e.target.closest("[data-daily]"); if (!b) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), daily: +b.dataset.daily }); draw(); $(`#d-pay [data-daily="${b.dataset.daily}"]`).focus(); });
+  $("#d-pay").addEventListener("click", e => { if (e.target.closest("[data-mr-abrir]")) { const d = $("#mr"); d.open = true; d.scrollIntoView({ block: "center" }); d.querySelector("[data-mr]").focus(); return; } const b = e.target.closest("[data-daily]"); if (!b) return; store.set("nq2.payout", { ...store.get("nq2.payout", {}), daily: +b.dataset.daily }); draw(); $(`#d-pay [data-daily="${b.dataset.daily}"]`).focus(); });
   const check = () => { $("#d-check").innerHTML = dChecklist();
     const save = () => { const items = {}; document.querySelectorAll("[data-ck]").forEach(e => { if (!e.disabled) items[e.dataset.ck] = e.checked; }); store.set("nq2.check", { day: dToday(), items, limit: Math.max(0, num("ck-limit")), maxTrades: Math.max(0, Math.floor(num("ck-max"))) }); check(); };
     $("#d-check").querySelectorAll("input").forEach(e => e.addEventListener("change", save)); };

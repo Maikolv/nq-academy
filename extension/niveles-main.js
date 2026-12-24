@@ -47,7 +47,7 @@
   // Una lectura por símbolo, día y tramo; se repite cada minuto solo si falló o quedó parcial.
   function pedirVelas(visible,clave,t){if(!leerVelas||cargando||propio?.clave===clave&&(propio.completo||t-propio.t<60000))return;cargando=true;
    Promise.resolve().then(()=>leerVelas(visible,t)).then(r=>{const m=raiz.exec(String(visible).toUpperCase().split(':').pop()),codigo=resolverContrato(visible,m?{[m[1]]:r?.codigo}:null),niveles=codigo&&codigo===r?.codigo?nivelesDeVelas(r.velas||[],t):[];propio={clave,t,codigo,niveles,completo:niveles.length>=10&&niveles.every(n=>!n.parcial)};},()=>{propio={clave,t,codigo:null,niveles:[],completo:false};}).finally(()=>{cargando=false;});}
-  async function repasarManuales(chart,dia,t){if(t-ultimoRepaso<60000)return;ultimoRepaso=t;for(const s of await chart.getAllShapes()){try{const p=await chart.getShapeById(s.id).getProperties();if(typeof p?.text==='string'&&caducada(p.text,dia))await chart.removeEntity(s.id);}catch{/* ajena o ilegible: se conserva */}}}
+  async function repasarManuales(chart,dia,t){if(t-ultimoRepaso<10000)return;ultimoRepaso=t;for(const s of await chart.getAllShapes()){try{const p=await chart.getShapeById(s.id).getProperties();if(typeof p?.text==='string'&&caducada(p.text,dia))await chart.removeEntity(s.id);}catch{/* ajena o ilegible: se conserva */}}}
   async function quitar(chart,id){try{const p=await chart.getShapeById(id).getProperties();if(typeof p?.text==='string'&&p.text.startsWith(PREFIJO))await chart.removeEntity(id);}catch{/* una forma ajena o ilegible se conserva */}}
   async function limpiar(chart){let omitidas=0;for(const s of await chart.getAllShapes()){try{const p=await chart.getShapeById(s.id).getProperties();if(typeof p?.text==='string'&&p.text.startsWith(PREFIJO))await chart.removeEntity(s.id);}catch{omitidas++;}}return omitidas;}
   async function revisar(){if(ocupado)return estado;ocupado=true;try{
@@ -79,7 +79,7 @@
  }
  if(typeof module!=='undefined'&&module.exports){module.exports={crearDibujante,resolverContrato,nivelesDeVelas,ventanas,caducada,CIERRES};return;}
  if(global.location?.origin!=='https://app.tradesea.ai'||global!==global.top||!/^\/trade\/?$/.test(global.location.pathname))return;
- if(global.__nqaNiveles?.version==='1.2.0')return;
+ if(global.__nqaNiveles?.version==='1.2.1')return;
  global.__nqaNiveles?.detener?.();
  function buscar(w,profundidad=0){try{if(w.tradingViewApi?.activeChart)return w.tradingViewApi;if(profundidad<4)for(const f of w.document.querySelectorAll('iframe')){const a=buscar(f.contentWindow,profundidad+1);if(a)return a;}}catch{/* iframe de otro origen: no se amplían permisos */}return null;}
  // Historial de 1 minuto por la misma fuente que usa el gráfico: no cambia su símbolo, su temporalidad ni sus indicadores.
@@ -90,5 +90,5 @@
     if(!codigo)return no();w.datafeed.getBars(info,'1',{from:to-6*86400,to,countBack:2,firstDataRequest:false},velas=>{clearTimeout(fin);ok({codigo,velas});},no);},no,{});});
  }
  const d=crearDibujante(()=>buscar(global),Date.now,leerVelas),timer=setInterval(()=>{void d.revisar();},1000);
- global.__nqaNiveles={version:'1.2.0',aplicar:(p,o)=>d.actualizar(p,o),estado:d.estado,detener:()=>clearInterval(timer)};void d.revisar();
+ global.__nqaNiveles={version:'1.2.1',aplicar:(p,o)=>d.actualizar(p,o),estado:d.estado,detener:()=>clearInterval(timer)};void d.revisar();
 })(globalThis);

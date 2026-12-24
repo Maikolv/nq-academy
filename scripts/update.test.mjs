@@ -1913,9 +1913,13 @@ test('Configurar mis reglas: abrir no escribe nada, solo se guarda lo que cambi�
   const store = { get(k, d) { return mem.has(k) ? JSON.parse(mem.get(k)) : d; }, set(k, v) { escritos.push(k); mem.set(k, JSON.stringify(v)); } };
   const dia = rd('dia.js'), est = rd('estrategia.js'), pay = rd('diario.js'), corte = (t, a, b) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a)));
   const ctx = { store, esc: String }; vm.createContext(ctx);
-  vm.runInContext(corte(dia, 'const DAY_DEF', '// Número tal') + corte(est, 'const STRAT_DEF', 'const stratGet') + corte(pay, 'const PAYOUT_DEF', 'const PAYOUT_NAMES') + rd('misreglas.js') + ';globalThis.x={DAY_RULES,mrNow,mrDiff,mrHtml,mrIsNew,MR_FIELDS};', ctx);
+  vm.runInContext(corte(dia, 'const DAY_DEF', '// Número tal') + corte(est, 'const STRAT_DEF', 'const stratGet') + corte(pay, 'const PAYOUT_DEF', 'const PAYOUT_NAMES') + rd('misreglas.js') + ';globalThis.x={DAY_RULES,mrNow,mrDiff,mrHtml,mrIsNew:sinPerfil,MR_FIELDS};', ctx);
   const { DAY_RULES, mrNow, mrDiff, mrHtml, mrIsNew, MR_FIELDS } = ctx.x, plano = v => JSON.parse(JSON.stringify(v));
-  assert.equal(mrIsNew(), true); assert.match(mrHtml(), /valores de ejemplo/); assert.equal(DAY_RULES.maxQty, 3); assert.equal(DAY_RULES.maxPts, 87.5);
+  assert.equal(mrIsNew(), true); assert.match(mrHtml(), /sin configurar/); assert.equal(DAY_RULES.maxQty, 0); assert.equal(DAY_RULES.maxPts, 0); assert.doesNotMatch(mrHtml(), /value="[^"]*(350|200|25000|2026)/, 'sin datos, el formulario sale en blanco');
+  { const enBlanco = Object.fromEntries(MR_FIELDS.map(([k, f, , , , kind]) => [k + '|' + f, kind === 'dias' ? [] : kind === 'contrato' ? 'MNQ' : kind === 'time' ? '09:30' : ''])), con = o => plano(mrDiff(mrNow(), { ...enBlanco, ...o }, true));
+    assert.ok(con({}).error); assert.ok(con({ 'nq2.payout|start': '2027-01-04' }).error); assert.ok(con({ 'nq2.payout|start': '2027-01-04', 'nq2.payout|payout': '1000' }).error);
+    const { cambios: c } = con({ 'nq2.payout|start': '2027-01-04', 'nq2.payout|payout': '1000', 'nq2.payout|payDaily': '150' });
+    assert.deepEqual([c['nq2.payout'].payMax, c['nq2.payout'].minDay, c['nq2.payout'].size, c['nq2.misreglas'], c['nq2.strategy'].maxLoss, 'stopPts' in c['nq2.strategy']], [150, 0, 0, { maxQty: 0, maxPts: 0, minGoal: 0, maxGoal: 0 }, 0, false], 'nada de la página se guarda como si fuera del usuario'); }
   mem.set('nq2.strategy', '{"maxLoss":200,"rr":1.75,"setup":"X"}'); mem.set('nq2.payout', '{"warn":[1,5],"payDaily":400,"payMax":2000,"pass":0}'); const antes = JSON.stringify([...mem]);
   assert.equal(mrIsNew(), false); assert.match(mrHtml(), /personalizadas/); assert.equal(escritos.length, 0); assert.equal(JSON.stringify([...mem]), antes);
   const form = () => Object.fromEntries(MR_FIELDS.map(([k, f, , , , kind]) => { const v = mrNow()[k + '|' + f]; return [k + '|' + f, kind === 'dias' ? v || [] : kind === 'pct' ? String(v * 100) : String(v ?? '')]; }));
