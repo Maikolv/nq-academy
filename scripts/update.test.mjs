@@ -2027,3 +2027,22 @@ test('HOY: la lección ya cumplida se abre como cumplida y repasarla no toca el 
   datos['nq2.daily'] = { ...datos['nq2.daily'], last: '2026-01-05' }; ctx.x.hoy();
   assert.doesNotMatch(app.innerHTML, /cumplida/); assert.match(app.innerHTML, /T-ordenes/, 'al día siguiente toca la que sigue');
 });
+
+test('HOY: adelantar lecciones no cuenta el día siguiente, pero sí cambia la que toca', () => {
+  const src = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8'), datos = {}; let hoy = '2026-12-23';
+  const ctx = { GEN: { n4: [] }, ALL: ['futuro', 'contrato', 'ordenes', 'datos', 'esnq'].map(id => ({ id })), store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, document: { addEventListener() {} } };
+  vm.createContext(ctx); vm.runInContext(src + ';globalThis.x={dyState,dyCola,dyComplete,streakNow};', ctx);
+  const { dyState, dyCola, dyComplete, streakNow } = ctx.x, ids = ctx.ALL.map(L => L.id), dia = d => { hoy = d; ctx.d = d; vm.runInContext('Date.prototype.toLocaleDateString = () => d', ctx); };
+  dia('2026-12-23'); datos['nq.done'] = { futuro: true, contrato: true };
+  datos['nq2.daily'] = { n: 2, streak: 1, best: 1, last: hoy, days: [hoy], v: 3, completed: ['futuro', 'contrato'], pending: ['ordenes', 'datos', 'esnq'], lastLesson: 'contrato' };
+  assert.equal(dyCola(dyState())[0], 'ordenes');
+  datos['nq.done'].ordenes = true; // adelanta la siguiente
+  let d = dyState(); assert.equal(dyCola(d)[0], 'datos', 'mañana toca la primera sin hacer'); assert.equal(d.n, 2); assert.equal(d.streak, 1);
+  dia('2026-12-24'); d = dyState(); assert.equal(d.hoy.id, 'datos'); assert.equal(d.n, 2, 'lo adelantado no cuenta como lección del día'); assert.notEqual(d.last, hoy, 'el día sigue pendiente');
+  datos['nq.done'].datos = true; datos['nq.done'].esnq = true; assert.equal(dyState().hoy.id, 'datos', 'la de hoy no cambia a mitad del día');
+  d = dyComplete(dyState(), ids, 'datos', hoy); assert.equal(d.n, 3); assert.equal(d.streak, 2); assert.equal(d.pending.join(), 'ordenes,esnq'); datos['nq2.daily'] = d;
+  dia('2026-12-26'); assert.equal(streakNow(dyState(), hoy), 0, 'adelantar no salva la racha de un día hábil saltado');
+  assert.equal(dyState().hoy.id, 'ordenes', 'con todo hecho, vuelven las adelantadas como repaso');
+  delete datos['nq.done'].esnq; dia('2026-12-28'); assert.equal(dyState().hoy.id, 'esnq', 'si la desmarcas vuelve a tocar');
+  datos['nq2.dyprog'] = { day: '2026-12-29', id: 'ordenes' }; dia('2026-12-29'); assert.equal(dyState().hoy.id, 'ordenes', 'un borrador de hoy a medias se respeta');
+});

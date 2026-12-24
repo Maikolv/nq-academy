@@ -43,16 +43,22 @@ function dyReconcile(state, ids, saved = null, today = "") {
 }
 
 function dyComplete(state, ids, id, day) {
-  if (state.last >= day || state.pending[0] !== id) return state;
+  if (state.last >= day || !state.pending.includes(id)) return state;
   const streak = streakAfter(state, day);
   return dyReconcile({ ...state, n: state.n + 1, streak, best: Math.max(state.best || 0, streak),
-    last: day, lastLesson: id, completed: [...state.completed, id], pending: state.pending.slice(1),
+    last: day, lastLesson: id, completed: [...state.completed, id], pending: state.pending.filter(x => x !== id),
     days: [...(state.days || []), day].slice(-60) }, ids);
 }
 
+// Orden real de la cola: las que adelantaste por tu cuenta pasan al final, como repaso. Adelantar no suma día ni racha.
+const dyCola = (d, hechas = store.get("nq.done", {})) => [...d.pending.filter(id => !hechas[id]), ...d.pending.filter(id => hechas[id])];
+
 function dyState() {
   const state = store.get("nq2.daily", { n: 0, streak: 0, best: 0, last: "", days: [] });
-  const next = dyReconcile(state, ALL.map(L => L.id), store.get("nq2.dyprog", null), dyDay());
+  const day = dyDay(), saved = store.get("nq2.dyprog", null);
+  let next = dyReconcile(state, ALL.map(L => L.id), saved, day);
+  // La lección del día se fija una vez: leerla o adelantar otra en F2 no la cambia a mitad del día.
+  if (next.last !== day && !(next.hoy?.day === day && next.pending.includes(next.hoy.id))) next = { ...next, hoy: { day, id: saved?.day === day && next.pending.includes(saved.id) ? saved.id : dyCola(next)[0] } };
   if (JSON.stringify(state) !== JSON.stringify(next)) store.set("nq2.daily", next);
   return next;
 }
@@ -108,7 +114,7 @@ let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
   const d = dyState(), day = dyDay(), done = d.last === day;
   const n = Math.max(0, d.n - (done ? 1 : 0));
-  const L = ALL.find(x => x.id === (done ? d.lastLesson : d.pending[0])) || ALL.find(x => x.id === d.pending[0]);
+  const L = ALL.find(x => x.id === (done ? d.lastLesson : d.hoy.id)) || ALL.find(x => x.id === d.pending[0]);
   if (!L) return;
   if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
@@ -122,13 +128,13 @@ function hoy() {
   const N = DY.qs.length, reach = dyReach(DY.heard, DY.picked); if (DY.sl == null || DY.sl > reach) DY.sl = reach; const sl = DY.sl, qi = sl - 1;
   const dots = [...Array(N + 2)].map((_, i) => `<button type="button" data-dysl="${i}" ${i > reach ? "disabled" : ""} class="${i === sl ? "on" : i < reach || (i === N + 1 && DY.spoke) ? "ok" : ""}" aria-label="Diapositiva ${i + 1} de ${N + 2}" ${i === sl ? 'aria-current="step"' : ""}></button>`).join("");
   const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
-  const sig = ALL.find(x => x.id === d.pending[0]);
+  const cola = dyCola(d).filter(id => done || id !== L.id), sig = ALL.find(x => x.id === cola[0]);
   // Ya cumplida al abrir: se dice claro. Antes volvía a la pregunta 1 en blanco y parecía sin hacer.
   const paso = DY.cumplida ? `<div class="verdict go"><b>✓ Lección de hoy cumplida: «${esc(L.t)}».</b><br>Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.</div>
-  <p class="dim">Ya cuenta en tu avance y en tu racha. Repasarla no cambia nada.</p>
-  <div class="row"><button type="button" class="btn" data-go="diario">Ir a la checklist de la sesión</button>${sig ? `<button type="button" class="btn ghost" data-lesson="${sig.id}">Leer la siguiente lección</button>` : ""}<button type="button" class="btn ghost" data-dy="repaso">Repasar esta lección</button></div>` : `
+  <p class="dim">Ya cuenta en tu avance y en tu racha. Repasarla no cambia nada. Si adelantas lecciones no cuentan para el día siguiente: mañana te tocará la primera que no hayas hecho.</p>
+  <div class="row"><button type="button" class="btn" data-go="diario">Ir a la checklist de la sesión</button>${sig ? `<button type="button" class="btn ghost" data-lesson="${sig.id}">Adelantar la siguiente lección</button>` : ""}<button type="button" class="btn ghost" data-dy="repaso">Repasar esta lección</button></div>` : `
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
-  ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
+  ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(sig?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
   ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
   <span class="tag">${lvName(L.lv)}</span><h3 style="margin:8px 0 0;color:var(--amber);font-size:17px">${L.t}</h3>
@@ -136,7 +142,7 @@ function hoy() {
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}`;
   $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
   ${paso}</section>
@@ -144,7 +150,7 @@ function hoy() {
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
   <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
   ${(n => n ? `<h2>Repaso de hoy</h2><div class="verdict no" style="margin-top:0"><b>${n} tema${n === 1 ? "" : "s"} que fallaste toca${n === 1 ? "" : "n"} hoy.</b> Preguntas nuevas de cada uno; si aciertas, se alejan.</div><div class="row"><button class="btn" data-quiz="repaso">Repasar ahora</button></div>` : "")(srsDue(srs, day).length)}
-  <h2>Lo que viene</h2><ol class="dynext">${d.pending.slice(done ? 0 : 1, (done ? 0 : 1) + 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
+  <h2>Lo que viene</h2><ol class="dynext">${cola.slice(0, 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
 }
 document.addEventListener("click", e => {
