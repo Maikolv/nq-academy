@@ -1964,18 +1964,25 @@ test('Arranque: el orden real de carga no lee el almacén antes de que exista', 
   assert.match(x.SINS.find(s => s[0] === 'apalancar')[4], /^De 1 a 5 contratos\. El tamaño/);
 });
 
-test('Voz: retroceder y avanzar segundos reanuda en una palabra y no se sale del texto', () => {
-  const src = fs.readFileSync(new URL('../src/voz.js', import.meta.url), 'utf8'), dichas = []; let ahora = 0;
-  const ctx = { performance: { now: () => ahora }, store: { get: () => ({ rate: 1 }) }, document: { addEventListener() {}, querySelectorAll: () => [] }, SpeechSynthesisUtterance: function (t) { this.text = t; }, speechSynthesis: { cancel() { dichas.length = 0; }, speak: u => dichas.push(u), getVoices: () => [] }, addEventListener() {} };
-  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src + ';globalThis.x={VOZ,vozSay,vozSalto,vozTrozos,vozStop};', ctx);
-  const { VOZ, vozSay, vozSalto, vozTrozos } = ctx.x, texto = Array.from({ length: 30 }, (_, k) => 'Frase número ' + (k + 10) + ' con varias palabras más.').join(' '), btn = { closest: () => null };
+test('Voz: la barra, los saltos y la pausa reanudan en una palabra y no se salen del texto', () => {
+  const src = fs.readFileSync(new URL('../src/voz.js', import.meta.url), 'utf8'), dichas = [], oye = {}; let ahora = 0;
+  const ctx = { esc: String, setInterval: () => 1, clearInterval() {}, setTimeout() {}, performance: { now: () => ahora }, store: { get: () => ({ rate: 1 }), set() {} }, document: { addEventListener: (k, f) => (oye[k] ||= []).push(f), querySelector: () => null, querySelectorAll: () => [] }, SpeechSynthesisUtterance: function (t) { this.text = t; }, speechSynthesis: { cancel() { dichas.length = 0; }, speak: u => dichas.push(u), getVoices: () => [] }, addEventListener() {} };
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src + ';globalThis.x={VOZ,vozSay,vozSalto,vozTrozos,vozStop,vozBar};', ctx);
+  const { VOZ, vozSay, vozSalto, vozTrozos, vozStop, vozBar } = ctx.x, texto = Array.from({ length: 30 }, (_, k) => 'Frase número ' + (k + 10) + ' con varias palabras más.').join(' ');
   for (const { i, p } of vozTrozos(texto, 57)) assert.equal(texto.slice(i, i + p.length), p);
-  const va = () => texto.lastIndexOf(dichas[0].text) >= 0 ? dichas.map(u => u.text).join(' ') : '';
-  vozSay(texto, btn); assert.equal(dichas.length, 30); dichas[0].onstart(); ahora = 1000;
-  vozSalto(10); const resto = va(), pos = texto.length - resto.length; assert.ok(texto.endsWith(resto)); assert.ok(pos > 14 * 9 && pos < 14 * 12, 'avanza unos 10 s: ' + pos); assert.equal(texto[pos - 1], ' ', 'empieza en una palabra');
-  vozSalto(-5); assert.ok(texto.length - va().length < pos); vozSalto(-10); assert.equal(va(), texto, 'nunca antes del principio');
-  const vieja = dichas[0]; vozSalto(5); const at = VOZ.at; vieja.onstart(); vieja.onend(); assert.equal(VOZ.at, at, 'los avisos de la lectura anterior no cuentan');
-  for (let k = 0; k < 40; k++) vozSalto(10); assert.equal(VOZ.btn, null, 'pasarse del final la termina'); assert.equal(dichas.length, 0);
+  const va = () => dichas.map(u => u.text).join(' '), desde = () => texto.length - va().length;
+  const suelta = v => oye.change.forEach(f => f({ target: { value: String(v), matches: q => q === '[data-voz-pos]' } }));
+  assert.match(vozBar('hoy', texto), /type="range" data-voz-pos min="0" max="\d+" step="any" value="0"/);
+  vozSay(); assert.equal(dichas.length, 30); dichas[0].onstart(); ahora = 1000;
+  vozSalto(10); const pos = desde(); assert.ok(texto.endsWith(va())); assert.ok(pos > 14 * 9 && pos < 14 * 12, 'avanza unos 10 s: ' + pos); assert.equal(texto[pos - 1], ' ', 'empieza en una palabra');
+  vozSalto(-5); assert.ok(desde() < pos); vozSalto(-10); assert.equal(va(), texto, 'nunca antes del principio');
+  suelta(700.4); assert.ok(desde() <= 700 && desde() > 680, 'la barra lleva al punto elegido: ' + desde()); assert.equal(texto[desde() - 1], ' ');
+  const punto = desde(); vozStop(); assert.equal(dichas.length, 0); assert.equal(VOZ.at, punto, 'la pausa conserva el punto');
+  assert.ok(vozBar('hoy', texto).includes('value="' + punto + '"'), 'volver a pintar conserva el punto');
+  suelta(300); assert.equal(dichas.length, 0, 'en pausa solo mueve el punto'); vozSay(); assert.ok(desde() <= 300 && desde() > 280);
+  const vieja = dichas[0]; vozSalto(5); const at = VOZ.at; vieja.onstart(); vieja.onend(); vieja.onerror(); assert.equal(VOZ.at, at, 'los avisos de la lectura anterior no cuentan'); assert.equal(VOZ.on, true);
+  suelta(texto.length); assert.equal(VOZ.on, false, 'llegar al final la termina'); assert.equal(VOZ.at, 0); assert.equal(dichas.length, 0);
+  suelta(300); vozBar('hoy', 'Otra lección.'); assert.equal(VOZ.at, 0, 'otra lección empieza de cero');
 });
 
 test('HOY: «Práctica completa» guarda avance y racha una sola vez, con perfil y sin él', async () => {

@@ -5,7 +5,7 @@ test('Podcasts locales: MIME de audio permitido y rutas ajenas rechazadas',()=>{
 test('Podcasts: inventario de audio y ocho reproductores coinciden en ambos sentidos',()=>{
  const raiz=fileURLToPath(new URL('../',import.meta.url)),src=fs.readFileSync(path.join(raiz,'src/engine.js'),'utf8');
  assert.ok(src.includes('última sesión guardada. El entorno operativo'),'punto tras guardada');
- const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>'',vozSaltos:off=>'<i data-saltos="'+!off+'"></i>'};
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>'',vozSaltos:()=>'<i data-saltos="true"></i>'};
  const {PODCASTS,nblmHtml}=vm.runInNewContext(src.slice(src.indexOf('const NBLM_SRC'),src.indexOf('function biblioteca()'))+';({PODCASTS,nblmHtml})',ctx);
  const recorrer=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?recorrer(path.join(dir,f.name)): [path.relative(path.join(raiz,'audio'),path.join(dir,f.name)).replaceAll(path.sep,'/')]);
  const disco=recorrer(path.join(raiz,'audio')).sort(),lista=Array.from(PODCASTS,p=>p[0]).sort();assert.equal(new Set(lista).size,8);assert.deepEqual(lista,disco,'archivo sin reproductor o reproductor sin archivo');

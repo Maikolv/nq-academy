@@ -145,7 +145,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:640px){.verso{padding:10px 12px;gap:8px;margin-top:8px}.verso blockquote{font-size:14.5px;line-height:1.4;margin:4px 0}.verso p.dim{display:none}.verso .runas{font-size:14px}.verso .btn{padding:6px 10px}}
 /* Lección diaria en diapositivas: puntos de avance arriba, navegación abajo; nunca se apila hacia abajo. */
 .dydots{display:flex;gap:4px;margin:10px 0 2px}.dydots button{flex:1;height:8px;min-width:0;padding:0;border:1px solid var(--line);background:var(--panel);cursor:pointer}.dydots button.ok{background:var(--up);border-color:var(--up)}.dydots button.on{background:var(--amber);border-color:var(--amber)}.dydots button:disabled{cursor:default;opacity:.5}
-[data-voz-salto]:disabled{opacity:.4;cursor:default}.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
+.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
 /* Barra de resultado de la práctica: el abierto va en grande y cambia de color con el signo. */
 .simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(auto-fit,minmax(120px,1fr));margin-bottom:8px}
 .reg-lista h3{font-size:13px;margin:8px 0 4px}.reg-cuenta{color:var(--amber);font-family:var(--mono);font-size:12px}.reg-lista ul{list-style:none;margin:0;padding:0}.reg-lista li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}.reg-lista li small{color:var(--dim)}.reg-lista li button{margin-left:auto;background:none;border:1px solid var(--line);color:inherit;cursor:pointer}.reg-si b{color:var(--up)}.reg-no b{color:var(--down)}.reg-nd{opacity:.7}.reg-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;min-width:0;flex:1 1 120px}.reg-form input,.reg-form select{min-width:0;padding:6px;background:var(--panel2);border:1px solid var(--line);color:inherit}.reg-form button{padding:7px 12px;cursor:pointer}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
@@ -3695,43 +3695,59 @@ function vozVoices() {
   const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 1 : 0);
   return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => score(b) - score(a));
 }
-// Lectura en curso. La voz del navegador no sabe de segundos: at = carácter por el que va, t = cuándo se supo, fin = final de la frase, cps = caracteres por segundo a velocidad normal (se afina con cada frase leída).
-const VOZ = { id: 0, text: "", btn: null, at: 0, t: 0, fin: 0, rate: 1, cps: 14 };
-function vozStop() { VOZ.id++; VOZ.btn = null; if (vozCan()) speechSynthesis.cancel(); document.querySelectorAll("[data-voz-play]").forEach(b => { b.textContent = "▶ Escuchar"; }); document.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = true; }); }
+// Reproductor de la lectura. La voz del navegador no sabe de segundos: at = carácter por el que va, t = cuándo se supo, fin = final de la frase, cps = caracteres por segundo a velocidad normal (se afina con cada frase leída).
+const VOZ = { id: 0, key: "", text: "", on: false, at: 0, t: 0, fin: 0, cps: 14, mueve: false, reloj: 0 };
+const vozCps = () => VOZ.cps * (+store.get("nq2.voz", {}).rate || 1);
+const vozPos = () => VOZ.on && VOZ.t ? Math.min(VOZ.fin, VOZ.at + (performance.now() - VOZ.t) / 1000 * vozCps()) : VOZ.at;
+const vozHora = c => { const s = Math.round(c / vozCps()); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+// Pinta botón, barra y tiempo. Mientras se arrastra (pos) la barra manda y solo cambia el tiempo.
+function vozPinta(pos) {
+  const b = document.querySelector(`[data-voz-bar="${VOZ.key}"]`); if (!b) return;
+  b.querySelector("[data-voz-play]").textContent = VOZ.on ? "❚❚ Pausar" : "▶ Escuchar";
+  if (VOZ.mueve && pos == null) return;
+  const p = pos ?? vozPos(), i = b.querySelector("[data-voz-pos]"), h = vozHora(p) + " / " + vozHora(VOZ.text.length);
+  if (pos == null) i.value = p;
+  i.setAttribute("aria-valuetext", h); b.querySelector("[data-voz-hora]").textContent = h;
+}
+// Pausa: conserva el punto. vozFin: terminó, vuelve al principio.
+function vozStop() { VOZ.at = vozPos(); VOZ.t = 0; VOZ.on = false; VOZ.id++; clearInterval(VOZ.reloj); if (vozCan()) speechSynthesis.cancel(); vozPinta(); }
+function vozFin() { vozStop(); VOZ.at = 0; vozPinta(); }
 // Frases cortas desde un punto del texto, con su posición: Chrome corta las locuciones largas.
 function vozTrozos(text, desde = 0) {
   return [...text.slice(desde).matchAll(/[^.!?]+[.!?]*/g)].map(m => ({ i: desde + m.index + m[0].length - m[0].trimStart().length, p: m[0].trim() })).filter(x => x.p);
 }
-// Dónde reanudar al saltar s segundos: siempre al principio de una palabra. Al pasarse del final devuelve la longitud del texto.
-function vozDestino(text, pos, s, cps) { const x = Math.round(pos + s * cps); return x <= 0 ? 0 : x >= text.length ? text.length : text.lastIndexOf(" ", x) + 1; }
-function vozSalto(s) {
-  if (!VOZ.btn) return;
-  const cps = VOZ.cps * VOZ.rate, pos = VOZ.t ? Math.min(VOZ.fin, VOZ.at + (performance.now() - VOZ.t) / 1000 * cps) : VOZ.at, a = vozDestino(VOZ.text, pos, s, cps);
-  if (a >= VOZ.text.length) vozStop(); else vozSay(VOZ.text, VOZ.btn, a);
+// Dónde reanudar: siempre al principio de una palabra. Al pasarse del final devuelve la longitud del texto.
+function vozDestino(text, pos) { const x = Math.round(pos); return x <= 0 ? 0 : x >= text.length ? text.length : text.lastIndexOf(" ", x) + 1; }
+function vozIr(pos) {
+  const a = vozDestino(VOZ.text, pos);
+  if (a >= VOZ.text.length) vozFin(); else if (VOZ.on) vozSay(a); else { VOZ.at = a; vozPinta(); }
 }
-function vozSay(text, btn, desde = 0) {
+const vozSalto = s => vozIr(vozPos() + s * vozCps());
+function vozSay(desde = vozDestino(VOZ.text, VOZ.at)) {
   if (!vozCan()) return;
-  const id = ++VOZ.id; speechSynthesis.cancel();
-  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0], rate = +cfg.rate || 1, parts = vozTrozos(text, desde);
-  if (!parts.length) return vozStop();
-  Object.assign(VOZ, { text, btn, rate, at: desde, t: 0, fin: desde });
+  const id = ++VOZ.id; speechSynthesis.cancel(); clearInterval(VOZ.reloj);
+  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0], rate = +cfg.rate || 1, parts = vozTrozos(VOZ.text, desde);
+  if (!parts.length) return vozFin();
+  Object.assign(VOZ, { on: true, at: desde, t: 0, fin: desde, reloj: setInterval(() => vozPinta(), 250) });
   VOZ.us = parts.map(({ i, p }, n) => { const u = new SpeechSynthesisUtterance(p); let t0 = 0; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX"; // VOZ.us las retiene: Chrome puede soltar una frase a medias y perder su aviso de fin
     u.rate = rate;
     u.onstart = () => { if (id !== VOZ.id) return; t0 = VOZ.t = performance.now(); VOZ.at = i; VOZ.fin = i + p.length; };
     u.onboundary = e => { if (id !== VOZ.id || !(e.charIndex > 0)) return; VOZ.at = i + e.charIndex; VOZ.t = performance.now(); };
-    u.onend = () => { if (id !== VOZ.id) return; const seg = (performance.now() - t0) / 1000; if (t0 && p.length > 40 && seg > 1) VOZ.cps = Math.max(8, Math.min(25, p.length / seg / rate)); VOZ.at = i + p.length; VOZ.t = 0; if (n === parts.length - 1) vozStop(); };
+    u.onend = () => { if (id !== VOZ.id) return; const seg = (performance.now() - t0) / 1000; if (t0 && p.length > 40 && seg > 1) VOZ.cps = Math.max(8, Math.min(25, p.length / seg / rate)); VOZ.at = i + p.length; VOZ.t = 0; if (n === parts.length - 1) vozFin(); };
+    u.onerror = () => { if (id === VOZ.id) vozStop(); };
     speechSynthesis.speak(u); return u; });
-  if (btn) { btn.textContent = "■ Detener"; btn.closest(".vozbar")?.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = false; }); }
+  vozPinta();
 }
-// Botones de retroceder y avanzar. Con la voz solo valen mientras lee; con un audio, siempre.
-const vozSaltos = off => `<span role="group" aria-label="Retroceder o avanzar" style="display:inline-flex;gap:6px;flex-wrap:wrap">${[-10, -5, 5, 10].map(n => `<button type="button" class="btn ghost" data-voz-salto="${n}" ${off ? "disabled" : ""} style="padding:6px 9px;white-space:nowrap" aria-label="${n < 0 ? "Retroceder" : "Avanzar"} ${Math.abs(n)} segundos">${n < 0 ? `« ${-n} s` : `${n} s »`}</button>`).join("")}</span>`;
-// Barra de escucha. key identifica el texto guardado en VOZ_TEXT.
-const VOZ_TEXT = {};
+// Botones de retroceder y avanzar, para la lectura y para los podcasts.
+const vozSaltos = () => `<span role="group" aria-label="Retroceder o avanzar" style="display:inline-flex;gap:6px;flex-wrap:wrap">${[-10, -5, 5, 10].map(n => `<button type="button" class="btn ghost" data-voz-salto="${n}" style="padding:6px 9px;white-space:nowrap" aria-label="${n < 0 ? "Retroceder" : "Avanzar"} ${Math.abs(n)} segundos">${n < 0 ? `« ${-n} s` : `${n} s »`}</button>`).join("")}</span>`;
+// Reproductor de un texto. Si se vuelve a pintar el mismo, sigue donde iba.
 function vozBar(key, text) {
-  VOZ_TEXT[key] = text;
   if (!vozCan()) return '<p class="dim">Este navegador no puede leer en voz alta. Prueba con Chrome o Edge.</p>';
+  if (VOZ.key !== key || VOZ.text !== text) { vozStop(); Object.assign(VOZ, { key, text, at: 0 }); }
+  const hora = vozHora(vozPos()) + " / " + vozHora(text.length);
   const cfg = store.get("nq2.voz", {}), vs = vozVoices(), st = 'style="background:var(--bg);border:1px solid var(--line);padding:6px 8px;max-width:230px"';
-  return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>${vozSaltos(true)}
+  return `<div class="row vozbar" data-voz-bar="${key}" style="margin-top:8px"><button type="button" class="btn" data-voz-play style="min-width:128px">${VOZ.on ? "❚❚ Pausar" : "▶ Escuchar"}</button>${vozSaltos()}
+   <span style="display:flex;flex:1 0 100%;gap:10px;align-items:center;min-width:0"><input type="range" data-voz-pos min="0" max="${text.length}" step="any" value="${vozPos()}" aria-label="Punto de la lectura" aria-valuetext="${hora}" style="flex:1;min-width:0;height:32px;margin:0;padding:0;accent-color:var(--amber);cursor:pointer"><span class="dim" data-voz-hora style="white-space:nowrap">${hora}</span></span>
    <select data-voz-voice aria-label="Voz" ${st}>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join("") : "<option>Voz del sistema</option>"}</select>
    <select data-voz-rate aria-label="Velocidad" ${st}>${[[0.85, "Lenta"], [1, "Normal"], [1.2, "Rápida"], [1.4, "Muy rápida"]].map(([v, t]) => `<option value="${v}" ${(+cfg.rate || 1) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
    ${vs.length ? "" : '<span class="dim" data-voz-none>No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
@@ -3752,7 +3768,7 @@ document.addEventListener("click", e => {
   const play = e.target.closest("[data-voz-play]"), mic = e.target.closest("[data-mic]"), chk = e.target.closest("[data-habla-check]");
   const salto = e.target.closest("[data-voz-salto]");
   if (salto) { const a = salto.closest("article")?.querySelector("audio"), n = +salto.dataset.vozSalto; if (salto.closest(".vozbar")) vozSalto(n); else if (a) a.currentTime = Math.max(0, Math.min(Number.isFinite(a.duration) ? a.duration : Infinity, a.currentTime + n)); }
-  if (play) { if (vozCan() && speechSynthesis.speaking) vozStop(); else vozSay(VOZ_TEXT[play.dataset.vozPlay] || "", play); }
+  if (play) { if (VOZ.on) vozStop(); else vozSay(); }
   if (mic) {
     const box = mic.closest("[data-habla]"), ta = box.querySelector("[data-habla-text]"), out = box.querySelector("[data-habla-out]");
     if (vozRec) { vozRec.stop(); return; }
@@ -3772,8 +3788,12 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("change", e => {
-  if (e.target.matches("[data-voz-voice],[data-voz-rate]")) { const bar = e.target.closest(".vozbar"); store.set("nq2.voz", { voice: bar.querySelector("[data-voz-voice]").value, rate: +bar.querySelector("[data-voz-rate]").value }); vozStop(); }
+  if (e.target.matches("[data-voz-pos]")) { VOZ.mueve = false; vozIr(+e.target.value); }
+  if (e.target.matches("[data-voz-voice],[data-voz-rate]")) { const bar = e.target.closest(".vozbar"), leia = VOZ.on; vozStop(); store.set("nq2.voz", { voice: bar.querySelector("[data-voz-voice]").value, rate: +bar.querySelector("[data-voz-rate]").value }); if (leia) vozSay(); else vozPinta(); }
 });
+document.addEventListener("input", e => { if (e.target.matches("[data-voz-pos]")) { VOZ.mueve = true; vozPinta(+e.target.value); } });
+// Soltar en el mismo punto no lanza «change»: la barra vuelve a seguir la lectura.
+for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { if (VOZ.mueve) setTimeout(() => { VOZ.mueve = false; }, 300); });
 window.addEventListener("hashchange", () => { vozStop(); if (vozRec) vozRec.stop(); });
 if (vozCan()) speechSynthesis.addEventListener?.("voiceschanged", () => { // las voces llegan tarde en Chrome: se rellena el selector al llegar
   document.querySelectorAll("[data-voz-voice]").forEach(s => { const cfg = store.get("nq2.voz", {}), vs = vozVoices(); if (vs.length) { document.querySelectorAll("[data-voz-none]").forEach(n => n.remove()); s.innerHTML = vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join(""); } }); });
@@ -5801,7 +5821,7 @@ function nblmHtml(list) {
   <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
   <button class="btn ghost" type="button" id="nblm-url-guardar">Guardar enlace</button><span id="nblm-url-estado" role="status">${regCuadernoHtml(store.get('nq2.cuaderno', ''))}</span>
   <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
-  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" src="audio/${esc(archivo)}" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}">Tu navegador no reproduce este audio.</audio><div style="margin-top:6px">${vozSaltos(false)}</div></article>`).join('')}</div>
+  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" src="audio/${esc(archivo)}" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}">Tu navegador no reproduce este audio.</audio><div style="margin-top:6px">${vozSaltos()}</div></article>`).join('')}</div>
   <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
   <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
   <button class="btn" type="button" id="nblm-add">Guardar chat</button>
