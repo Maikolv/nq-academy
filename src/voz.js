@@ -29,24 +29,43 @@ function vozVoices() {
   const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 1 : 0);
   return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => score(b) - score(a));
 }
-function vozStop() { if (vozCan()) speechSynthesis.cancel(); document.querySelectorAll("[data-voz-play]").forEach(b => { b.textContent = "▶ Escuchar"; }); }
-function vozSay(text, btn) {
-  if (!vozCan()) return;
-  speechSynthesis.cancel();
-  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0];
-  // Frases cortas: Chrome corta las locuciones largas.
-  const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
-  parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p.trim()); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX";
-    u.rate = +cfg.rate || 1; if (i === parts.length - 1) u.onend = () => { if (btn) btn.textContent = "▶ Escuchar"; }; speechSynthesis.speak(u); });
-  if (btn) btn.textContent = "■ Detener";
+// Lectura en curso. La voz del navegador no sabe de segundos: at = carácter por el que va, t = cuándo se supo, fin = final de la frase, cps = caracteres por segundo a velocidad normal (se afina con cada frase leída).
+const VOZ = { id: 0, text: "", btn: null, at: 0, t: 0, fin: 0, rate: 1, cps: 14 };
+function vozStop() { VOZ.id++; VOZ.btn = null; if (vozCan()) speechSynthesis.cancel(); document.querySelectorAll("[data-voz-play]").forEach(b => { b.textContent = "▶ Escuchar"; }); document.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = true; }); }
+// Frases cortas desde un punto del texto, con su posición: Chrome corta las locuciones largas.
+function vozTrozos(text, desde = 0) {
+  return [...text.slice(desde).matchAll(/[^.!?]+[.!?]*/g)].map(m => ({ i: desde + m.index + m[0].length - m[0].trimStart().length, p: m[0].trim() })).filter(x => x.p);
 }
+// Dónde reanudar al saltar s segundos: siempre al principio de una palabra. Al pasarse del final devuelve la longitud del texto.
+function vozDestino(text, pos, s, cps) { const x = Math.round(pos + s * cps); return x <= 0 ? 0 : x >= text.length ? text.length : text.lastIndexOf(" ", x) + 1; }
+function vozSalto(s) {
+  if (!VOZ.btn) return;
+  const cps = VOZ.cps * VOZ.rate, pos = VOZ.t ? Math.min(VOZ.fin, VOZ.at + (performance.now() - VOZ.t) / 1000 * cps) : VOZ.at, a = vozDestino(VOZ.text, pos, s, cps);
+  if (a >= VOZ.text.length) vozStop(); else vozSay(VOZ.text, VOZ.btn, a);
+}
+function vozSay(text, btn, desde = 0) {
+  if (!vozCan()) return;
+  const id = ++VOZ.id; speechSynthesis.cancel();
+  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0], rate = +cfg.rate || 1, parts = vozTrozos(text, desde);
+  if (!parts.length) return vozStop();
+  Object.assign(VOZ, { text, btn, rate, at: desde, t: 0, fin: desde });
+  VOZ.us = parts.map(({ i, p }, n) => { const u = new SpeechSynthesisUtterance(p); let t0 = 0; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX"; // VOZ.us las retiene: Chrome puede soltar una frase a medias y perder su aviso de fin
+    u.rate = rate;
+    u.onstart = () => { if (id !== VOZ.id) return; t0 = VOZ.t = performance.now(); VOZ.at = i; VOZ.fin = i + p.length; };
+    u.onboundary = e => { if (id !== VOZ.id || !(e.charIndex > 0)) return; VOZ.at = i + e.charIndex; VOZ.t = performance.now(); };
+    u.onend = () => { if (id !== VOZ.id) return; const seg = (performance.now() - t0) / 1000; if (t0 && p.length > 40 && seg > 1) VOZ.cps = Math.max(8, Math.min(25, p.length / seg / rate)); VOZ.at = i + p.length; VOZ.t = 0; if (n === parts.length - 1) vozStop(); };
+    speechSynthesis.speak(u); return u; });
+  if (btn) { btn.textContent = "■ Detener"; btn.closest(".vozbar")?.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = false; }); }
+}
+// Botones de retroceder y avanzar. Con la voz solo valen mientras lee; con un audio, siempre.
+const vozSaltos = off => `<span role="group" aria-label="Retroceder o avanzar" style="display:inline-flex;gap:6px;flex-wrap:wrap">${[-10, -5, 5, 10].map(n => `<button type="button" class="btn ghost" data-voz-salto="${n}" ${off ? "disabled" : ""} style="padding:6px 9px;white-space:nowrap" aria-label="${n < 0 ? "Retroceder" : "Avanzar"} ${Math.abs(n)} segundos">${n < 0 ? `« ${-n} s` : `${n} s »`}</button>`).join("")}</span>`;
 // Barra de escucha. key identifica el texto guardado en VOZ_TEXT.
 const VOZ_TEXT = {};
 function vozBar(key, text) {
   VOZ_TEXT[key] = text;
   if (!vozCan()) return '<p class="dim">Este navegador no puede leer en voz alta. Prueba con Chrome o Edge.</p>';
   const cfg = store.get("nq2.voz", {}), vs = vozVoices(), st = 'style="background:var(--bg);border:1px solid var(--line);padding:6px 8px;max-width:230px"';
-  return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>
+  return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>${vozSaltos(true)}
    <select data-voz-voice aria-label="Voz" ${st}>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join("") : "<option>Voz del sistema</option>"}</select>
    <select data-voz-rate aria-label="Velocidad" ${st}>${[[0.85, "Lenta"], [1, "Normal"], [1.2, "Rápida"], [1.4, "Muy rápida"]].map(([v, t]) => `<option value="${v}" ${(+cfg.rate || 1) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
    ${vs.length ? "" : '<span class="dim" data-voz-none>No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
@@ -65,6 +84,8 @@ function hablaBox(key, prompt, ref) {
 let vozRec = null;
 document.addEventListener("click", e => {
   const play = e.target.closest("[data-voz-play]"), mic = e.target.closest("[data-mic]"), chk = e.target.closest("[data-habla-check]");
+  const salto = e.target.closest("[data-voz-salto]");
+  if (salto) { const a = salto.closest("article")?.querySelector("audio"), n = +salto.dataset.vozSalto; if (salto.closest(".vozbar")) vozSalto(n); else if (a) a.currentTime = Math.max(0, Math.min(Number.isFinite(a.duration) ? a.duration : Infinity, a.currentTime + n)); }
   if (play) { if (vozCan() && speechSynthesis.speaking) vozStop(); else vozSay(VOZ_TEXT[play.dataset.vozPlay] || "", play); }
   if (mic) {
     const box = mic.closest("[data-habla]"), ta = box.querySelector("[data-habla-text]"), out = box.querySelector("[data-habla-out]");

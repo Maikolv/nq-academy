@@ -5,11 +5,11 @@ test('Podcasts locales: MIME de audio permitido y rutas ajenas rechazadas',()=>{
 test('Podcasts: inventario de audio y ocho reproductores coinciden en ambos sentidos',()=>{
  const raiz=fileURLToPath(new URL('../',import.meta.url)),src=fs.readFileSync(path.join(raiz,'src/engine.js'),'utf8');
  assert.ok(src.includes('última sesión guardada. El entorno operativo'),'punto tras guardada');
- const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>''};
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>'',vozSaltos:off=>'<i data-saltos="'+!off+'"></i>'};
  const {PODCASTS,nblmHtml}=vm.runInNewContext(src.slice(src.indexOf('const NBLM_SRC'),src.indexOf('function biblioteca()'))+';({PODCASTS,nblmHtml})',ctx);
  const recorrer=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?recorrer(path.join(dir,f.name)): [path.relative(path.join(raiz,'audio'),path.join(dir,f.name)).replaceAll(path.sep,'/')]);
  const disco=recorrer(path.join(raiz,'audio')).sort(),lista=Array.from(PODCASTS,p=>p[0]).sort();assert.equal(new Set(lista).size,8);assert.deepEqual(lista,disco,'archivo sin reproductor o reproductor sin archivo');
- const html=nblmHtml([]);assert.equal((html.match(/<audio controls preload="none"/g)||[]).length,8);assert.equal((html.match(/<audio\b[^>]*\bsrc="audio\//g)||[]).length,8);assert.doesNotMatch(html,/<source\b|Podcasts aún no cargados/);
+ const html=nblmHtml([]);assert.equal((html.match(/<audio controls preload="none"/g)||[]).length,8);assert.equal((html.match(/<audio\b[^>]*\bsrc="audio\//g)||[]).length,8);assert.equal((html.match(/<\/audio><div[^>]*><i data-saltos="true">/g)||[]).length,8,'cada podcast lleva sus botones de retroceder y avanzar');assert.doesNotMatch(html,/<source\b|Podcasts aún no cargados/);
  for(const p of PODCASTS){assert.match(p[0],/^[a-z0-9-]+\.m4a$/);assert.ok(html.includes('src="audio/'+p[0]+'"'));assert.ok(html.includes(esc(p[1])));const stat=fs.statSync(path.join(raiz,'audio',p[0]));assert.ok(stat.size>0);assert.ok(stat.size<=25*1000000,'avisar antes de publicar archivos mayores de 25 MB');}
 });
 test('Podcasts Chrome: primer Play con SW activo, render y salir/volver sin cortar audio', {skip:!navegador||typeof WebSocket==='undefined',timeout:60000},async contexto=>{

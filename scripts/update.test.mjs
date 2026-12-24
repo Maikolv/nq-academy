@@ -1963,3 +1963,34 @@ test('Arranque: el orden real de carga no lee el almacén antes de que exista', 
   const x = vm.runInNewContext(rd('diario.js') + ';' + rd('dia.js') + ';' + rd('misreglas.js') + ';const store = { get: () => ({ maxQty: 5 }) };({ SINS, DAY_RULES })', { document: undefined, localStorage: {} });
   assert.match(x.SINS.find(s => s[0] === 'apalancar')[4], /^De 1 a 5 contratos\. El tamaño/);
 });
+
+test('Voz: retroceder y avanzar segundos reanuda en una palabra y no se sale del texto', () => {
+  const src = fs.readFileSync(new URL('../src/voz.js', import.meta.url), 'utf8'), dichas = []; let ahora = 0;
+  const ctx = { performance: { now: () => ahora }, store: { get: () => ({ rate: 1 }) }, document: { addEventListener() {}, querySelectorAll: () => [] }, SpeechSynthesisUtterance: function (t) { this.text = t; }, speechSynthesis: { cancel() { dichas.length = 0; }, speak: u => dichas.push(u), getVoices: () => [] }, addEventListener() {} };
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src + ';globalThis.x={VOZ,vozSay,vozSalto,vozTrozos,vozStop};', ctx);
+  const { VOZ, vozSay, vozSalto, vozTrozos } = ctx.x, texto = Array.from({ length: 30 }, (_, k) => 'Frase número ' + (k + 10) + ' con varias palabras más.').join(' '), btn = { closest: () => null };
+  for (const { i, p } of vozTrozos(texto, 57)) assert.equal(texto.slice(i, i + p.length), p);
+  const va = () => texto.lastIndexOf(dichas[0].text) >= 0 ? dichas.map(u => u.text).join(' ') : '';
+  vozSay(texto, btn); assert.equal(dichas.length, 30); dichas[0].onstart(); ahora = 1000;
+  vozSalto(10); const resto = va(), pos = texto.length - resto.length; assert.ok(texto.endsWith(resto)); assert.ok(pos > 14 * 9 && pos < 14 * 12, 'avanza unos 10 s: ' + pos); assert.equal(texto[pos - 1], ' ', 'empieza en una palabra');
+  vozSalto(-5); assert.ok(texto.length - va().length < pos); vozSalto(-10); assert.equal(va(), texto, 'nunca antes del principio');
+  const vieja = dichas[0]; vozSalto(5); const at = VOZ.at; vieja.onstart(); vieja.onend(); assert.equal(VOZ.at, at, 'los avisos de la lectura anterior no cuentan');
+  for (let k = 0; k < 40; k++) vozSalto(10); assert.equal(VOZ.btn, null, 'pasarse del final la termina'); assert.equal(dichas.length, 0);
+});
+
+test('HOY: «Práctica completa» guarda avance y racha una sola vez, con perfil y sin él', async () => {
+  const src = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8');
+  for (const code of ['', 'x']) for (const falla of [false, true]) {
+    const datos = {}, aviso = { scrollIntoView() {} }; let subidas = 0;
+    const ctx = { GEN: { n4: [] }, ALL: [{ id: 'futuro' }, { id: 'contrato' }], store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = v; } }, nav() {}, saveStatus() {}, syncPerfil: () => '', syncState: () => ({ code }), syncPush: async () => { subidas++; if (falla) throw Error('sin red'); },
+      document: { addEventListener() {}, querySelector: q => q === '[data-dy-guardado]' ? aviso : null } };
+    vm.createContext(ctx);
+    const pon = (heard, picked) => vm.runInContext('hoy = () => {}; DY = { day: dyDay(), L: ALL[0], qs: [1, 2], picked: ' + JSON.stringify(picked) + ', heard: ' + heard + ', spoke: false }; dyFin();', ctx);
+    vm.runInContext(src, ctx);
+    pon(true, [0, null]); assert.equal(datos['nq2.daily']?.n || 0, 0, 'sin terminar las preguntas no cuenta');
+    pon(true, [0, 1]); await new Promise(r => setImmediate(r));
+    assert.equal(datos['nq2.daily'].n, 1); assert.equal(datos['nq2.daily'].streak, 1); assert.equal(subidas, code ? 1 : 0);
+    assert.match(aviso.textContent, code && !falla ? /en tu perfil ✓/ : /en este navegador ✓/);
+    pon(true, [0, 1]); assert.equal(datos['nq2.daily'].n, 1, 'no se cuenta dos veces el mismo día'); assert.equal(datos['nq2.daily'].streak, 1);
+  }
+});

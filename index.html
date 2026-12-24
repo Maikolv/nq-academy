@@ -145,7 +145,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:640px){.verso{padding:10px 12px;gap:8px;margin-top:8px}.verso blockquote{font-size:14.5px;line-height:1.4;margin:4px 0}.verso p.dim{display:none}.verso .runas{font-size:14px}.verso .btn{padding:6px 10px}}
 /* Lección diaria en diapositivas: puntos de avance arriba, navegación abajo; nunca se apila hacia abajo. */
 .dydots{display:flex;gap:4px;margin:10px 0 2px}.dydots button{flex:1;height:8px;min-width:0;padding:0;border:1px solid var(--line);background:var(--panel);cursor:pointer}.dydots button.ok{background:var(--up);border-color:var(--up)}.dydots button.on{background:var(--amber);border-color:var(--amber)}.dydots button:disabled{cursor:default;opacity:.5}
-.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
+[data-voz-salto]:disabled{opacity:.4;cursor:default}.dynav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap}.dynav .btn:disabled{opacity:.4;cursor:default}
 /* Barra de resultado de la práctica: el abierto va en grande y cambia de color con el signo. */
 .simpnl{display:grid;gap:8px;grid-template-columns:minmax(200px,1.4fr) repeat(auto-fit,minmax(120px,1fr));margin-bottom:8px}
 .reg-lista h3{font-size:13px;margin:8px 0 4px}.reg-cuenta{color:var(--amber);font-family:var(--mono);font-size:12px}.reg-lista ul{list-style:none;margin:0;padding:0}.reg-lista li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}.reg-lista li small{color:var(--dim)}.reg-lista li button{margin-left:auto;background:none;border:1px solid var(--line);color:inherit;cursor:pointer}.reg-si b{color:var(--up)}.reg-no b{color:var(--down)}.reg-nd{opacity:.7}.reg-form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}.reg-form label{display:flex;flex-direction:column;font-size:11px;min-width:0;flex:1 1 120px}.reg-form input,.reg-form select{min-width:0;padding:6px;background:var(--panel2);border:1px solid var(--line);color:inherit}.reg-form button{padding:7px 12px;cursor:pointer}.reg-estado{flex-basis:100%;margin:0;font-size:12px}
@@ -3695,24 +3695,43 @@ function vozVoices() {
   const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 1 : 0);
   return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => score(b) - score(a));
 }
-function vozStop() { if (vozCan()) speechSynthesis.cancel(); document.querySelectorAll("[data-voz-play]").forEach(b => { b.textContent = "▶ Escuchar"; }); }
-function vozSay(text, btn) {
-  if (!vozCan()) return;
-  speechSynthesis.cancel();
-  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0];
-  // Frases cortas: Chrome corta las locuciones largas.
-  const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
-  parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p.trim()); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX";
-    u.rate = +cfg.rate || 1; if (i === parts.length - 1) u.onend = () => { if (btn) btn.textContent = "▶ Escuchar"; }; speechSynthesis.speak(u); });
-  if (btn) btn.textContent = "■ Detener";
+// Lectura en curso. La voz del navegador no sabe de segundos: at = carácter por el que va, t = cuándo se supo, fin = final de la frase, cps = caracteres por segundo a velocidad normal (se afina con cada frase leída).
+const VOZ = { id: 0, text: "", btn: null, at: 0, t: 0, fin: 0, rate: 1, cps: 14 };
+function vozStop() { VOZ.id++; VOZ.btn = null; if (vozCan()) speechSynthesis.cancel(); document.querySelectorAll("[data-voz-play]").forEach(b => { b.textContent = "▶ Escuchar"; }); document.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = true; }); }
+// Frases cortas desde un punto del texto, con su posición: Chrome corta las locuciones largas.
+function vozTrozos(text, desde = 0) {
+  return [...text.slice(desde).matchAll(/[^.!?]+[.!?]*/g)].map(m => ({ i: desde + m.index + m[0].length - m[0].trimStart().length, p: m[0].trim() })).filter(x => x.p);
 }
+// Dónde reanudar al saltar s segundos: siempre al principio de una palabra. Al pasarse del final devuelve la longitud del texto.
+function vozDestino(text, pos, s, cps) { const x = Math.round(pos + s * cps); return x <= 0 ? 0 : x >= text.length ? text.length : text.lastIndexOf(" ", x) + 1; }
+function vozSalto(s) {
+  if (!VOZ.btn) return;
+  const cps = VOZ.cps * VOZ.rate, pos = VOZ.t ? Math.min(VOZ.fin, VOZ.at + (performance.now() - VOZ.t) / 1000 * cps) : VOZ.at, a = vozDestino(VOZ.text, pos, s, cps);
+  if (a >= VOZ.text.length) vozStop(); else vozSay(VOZ.text, VOZ.btn, a);
+}
+function vozSay(text, btn, desde = 0) {
+  if (!vozCan()) return;
+  const id = ++VOZ.id; speechSynthesis.cancel();
+  const cfg = store.get("nq2.voz", {}), voice = vozVoices().find(v => v.name === cfg.voice) || vozVoices()[0], rate = +cfg.rate || 1, parts = vozTrozos(text, desde);
+  if (!parts.length) return vozStop();
+  Object.assign(VOZ, { text, btn, rate, at: desde, t: 0, fin: desde });
+  VOZ.us = parts.map(({ i, p }, n) => { const u = new SpeechSynthesisUtterance(p); let t0 = 0; if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "es-MX"; // VOZ.us las retiene: Chrome puede soltar una frase a medias y perder su aviso de fin
+    u.rate = rate;
+    u.onstart = () => { if (id !== VOZ.id) return; t0 = VOZ.t = performance.now(); VOZ.at = i; VOZ.fin = i + p.length; };
+    u.onboundary = e => { if (id !== VOZ.id || !(e.charIndex > 0)) return; VOZ.at = i + e.charIndex; VOZ.t = performance.now(); };
+    u.onend = () => { if (id !== VOZ.id) return; const seg = (performance.now() - t0) / 1000; if (t0 && p.length > 40 && seg > 1) VOZ.cps = Math.max(8, Math.min(25, p.length / seg / rate)); VOZ.at = i + p.length; VOZ.t = 0; if (n === parts.length - 1) vozStop(); };
+    speechSynthesis.speak(u); return u; });
+  if (btn) { btn.textContent = "■ Detener"; btn.closest(".vozbar")?.querySelectorAll("[data-voz-salto]").forEach(b => { b.disabled = false; }); }
+}
+// Botones de retroceder y avanzar. Con la voz solo valen mientras lee; con un audio, siempre.
+const vozSaltos = off => `<span role="group" aria-label="Retroceder o avanzar" style="display:inline-flex;gap:6px;flex-wrap:wrap">${[-10, -5, 5, 10].map(n => `<button type="button" class="btn ghost" data-voz-salto="${n}" ${off ? "disabled" : ""} style="padding:6px 9px;white-space:nowrap" aria-label="${n < 0 ? "Retroceder" : "Avanzar"} ${Math.abs(n)} segundos">${n < 0 ? `« ${-n} s` : `${n} s »`}</button>`).join("")}</span>`;
 // Barra de escucha. key identifica el texto guardado en VOZ_TEXT.
 const VOZ_TEXT = {};
 function vozBar(key, text) {
   VOZ_TEXT[key] = text;
   if (!vozCan()) return '<p class="dim">Este navegador no puede leer en voz alta. Prueba con Chrome o Edge.</p>';
   const cfg = store.get("nq2.voz", {}), vs = vozVoices(), st = 'style="background:var(--bg);border:1px solid var(--line);padding:6px 8px;max-width:230px"';
-  return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>
+  return `<div class="row vozbar" style="margin-top:8px"><button type="button" class="btn" data-voz-play="${key}">▶ Escuchar</button>${vozSaltos(true)}
    <select data-voz-voice aria-label="Voz" ${st}>${vs.length ? vs.map(v => `<option value="${esc(v.name)}" ${v.name === cfg.voice ? "selected" : ""}>${esc(v.name.replace(/Microsoft |Google /, ""))}</option>`).join("") : "<option>Voz del sistema</option>"}</select>
    <select data-voz-rate aria-label="Velocidad" ${st}>${[[0.85, "Lenta"], [1, "Normal"], [1.2, "Rápida"], [1.4, "Muy rápida"]].map(([v, t]) => `<option value="${v}" ${(+cfg.rate || 1) === v ? "selected" : ""}>${t}</option>`).join("")}</select>
    ${vs.length ? "" : '<span class="dim" data-voz-none>No encuentro voces en español instaladas: se usará la del sistema.</span>'}</div>`;
@@ -3731,6 +3750,8 @@ function hablaBox(key, prompt, ref) {
 let vozRec = null;
 document.addEventListener("click", e => {
   const play = e.target.closest("[data-voz-play]"), mic = e.target.closest("[data-mic]"), chk = e.target.closest("[data-habla-check]");
+  const salto = e.target.closest("[data-voz-salto]");
+  if (salto) { const a = salto.closest("article")?.querySelector("audio"), n = +salto.dataset.vozSalto; if (salto.closest(".vozbar")) vozSalto(n); else if (a) a.currentTime = Math.max(0, Math.min(Number.isFinite(a.duration) ? a.duration : Infinity, a.currentTime + n)); }
   if (play) { if (vozCan() && speechSynthesis.speaking) vozStop(); else vozSay(VOZ_TEXT[play.dataset.vozPlay] || "", play); }
   if (mic) {
     const box = mic.closest("[data-habla]"), ta = box.querySelector("[data-habla-text]"), out = box.querySelector("[data-habla-out]");
@@ -3904,7 +3925,7 @@ function hoy() {
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
@@ -3918,20 +3939,30 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]"), s = e.target.closest("[data-dysl]");
   if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); } }
   if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
+  if (b && b.dataset.dy === "fin") dyFin();
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
   if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });
-document.addEventListener("habla", e => {
-  if (e.detail.key !== "hoy" || !DY || DY.spoke || !e.detail.ok) return;
+// Cierra la lección del día: avance y racha quedan en este navegador y, con código, también en el perfil en ese momento.
+function dyFin() {
+  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y las preguntas
   const d = dyState(), day = dyDay();
   if (DY.day !== day) { hoy(); return; }
   const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
   if (completed === d) return;
   store.set("nq2.daily", completed); DY.spoke = true;
-  // Se conserva lo que el usuario dijo y el veredicto: solo se añade el cierre debajo.
-  const out = document.querySelector('[data-habla="hoy"]'); if (out) out.insertAdjacentHTML("afterend", `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> Racha: ${streakNow(dyState(), day)} día(s).</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button></div>`);
-  nav();
-});
+  // Se conserva lo que el usuario dijo y el veredicto al volver a pintar la pantalla.
+  const caja = () => document.querySelector('[data-habla="hoy"]'), dicho = caja()?.querySelector("[data-habla-text]").value || "", out = caja()?.querySelector("[data-habla-out]").innerHTML || "";
+  hoy(); if (caja()) { caja().querySelector("[data-habla-text]").value = dicho; caja().querySelector("[data-habla-out]").innerHTML = out; }
+  nav(); dyGuardar(); document.querySelector("[data-dy-guardado]")?.scrollIntoView({ block: "center" });
+}
+async function dyGuardar() {
+  const di = t => { const el = document.querySelector("[data-dy-guardado]"); if (el) el.textContent = t; };
+  if (!syncState().code) return di("Guardado en este navegador ✓. Con un código tuyo lo tendrás en cualquier equipo.");
+  di("Guardando en tu perfil…");
+  try { await syncPush(); di("Guardado en tu perfil ✓"); saveStatus(syncPerfil() + " · guardado ✓"); } catch (e) { di("Guardado en este navegador ✓. Se subirá a tu perfil cuando haya conexión."); }
+}
+document.addEventListener("habla", e => { if (e.detail.key === "hoy" && e.detail.ok) dyFin(); });
 
 /* Más variedad para el examen del piso 4 (riesgo): tres generadores con números distintos cada vez. */
 GEN.n4.push(function breakeven() {
@@ -5770,7 +5801,7 @@ function nblmHtml(list) {
   <label>Enlace a tu cuaderno <input id="nblm-url" type="url" maxlength="2048" value="${esc(store.get('nq2.cuaderno', '') || '')}" placeholder="https://notebooklm.google.com/…" style="width:100%;min-width:0"></label>
   <button class="btn ghost" type="button" id="nblm-url-guardar">Guardar enlace</button><span id="nblm-url-estado" role="status">${regCuadernoHtml(store.get('nq2.cuaderno', ''))}</span>
   <p class="dim">Fuentes para subir a tu cuaderno: ${NBLM_SRC.map(u => `<a href="https://github.com/Maikolv/nq-academy/blob/main/docs/notebooklm/${u[0]}.md" target="_blank" rel="noopener">${u[1]}</a>`).join(" · ")}. Copia aquí lo que te responda NotebookLM y lo verás en esta página y en cualquier equipo con tu código de perfil.</p>
-  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" src="audio/${esc(archivo)}" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}">Tu navegador no reproduce este audio.</audio></article>`).join('')}</div>
+  <div id="nblm-podcasts"><h3>Podcasts</h3>${PODCASTS.map(([archivo,titulo,unidad])=>`<article style="min-width:0;margin:12px 0;overflow-wrap:anywhere"><h4>${esc(titulo)}</h4><p class="dim">${esc(unidad)}</p><audio controls preload="none" src="audio/${esc(archivo)}" style="display:block;width:100%;max-width:100%;min-width:0" aria-label="${esc(titulo)}">Tu navegador no reproduce este audio.</audio><div style="margin-top:6px">${vozSaltos(false)}</div></article>`).join('')}</div>
   <input id="nblm-ti" maxlength="120" placeholder="Título (opcional)" aria-label="Título del chat" style="width:100%;max-width:420px;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px">
   <textarea id="nblm-tx" rows="4" maxlength="20000" placeholder="Pega aquí el chat o la nota de NotebookLM…" aria-label="Texto del chat" style="width:100%;margin:0 0 6px;background:var(--bg);border:1px solid var(--line);padding:7px 8px;color:inherit;font:inherit"></textarea>
   <button class="btn" type="button" id="nblm-add">Guardar chat</button>

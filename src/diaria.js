@@ -132,7 +132,7 @@ function hoy() {
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Cuenta como hecho cuando tu explicación pasa la comprobación. Si no tienes micrófono, escríbela.</p>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
@@ -146,20 +146,30 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-dy]"), o = e.target.closest("[data-dyo]"), s = e.target.closest("[data-dysl]");
   if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); } }
   if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
+  if (b && b.dataset.dy === "fin") dyFin();
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
   if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });
-document.addEventListener("habla", e => {
-  if (e.detail.key !== "hoy" || !DY || DY.spoke || !e.detail.ok) return;
+// Cierra la lección del día: avance y racha quedan en este navegador y, con código, también en el perfil en ese momento.
+function dyFin() {
+  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y las preguntas
   const d = dyState(), day = dyDay();
   if (DY.day !== day) { hoy(); return; }
   const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
   if (completed === d) return;
   store.set("nq2.daily", completed); DY.spoke = true;
-  // Se conserva lo que el usuario dijo y el veredicto: solo se añade el cierre debajo.
-  const out = document.querySelector('[data-habla="hoy"]'); if (out) out.insertAdjacentHTML("afterend", `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> Racha: ${streakNow(dyState(), day)} día(s).</div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button></div>`);
-  nav();
-});
+  // Se conserva lo que el usuario dijo y el veredicto al volver a pintar la pantalla.
+  const caja = () => document.querySelector('[data-habla="hoy"]'), dicho = caja()?.querySelector("[data-habla-text]").value || "", out = caja()?.querySelector("[data-habla-out]").innerHTML || "";
+  hoy(); if (caja()) { caja().querySelector("[data-habla-text]").value = dicho; caja().querySelector("[data-habla-out]").innerHTML = out; }
+  nav(); dyGuardar(); document.querySelector("[data-dy-guardado]")?.scrollIntoView({ block: "center" });
+}
+async function dyGuardar() {
+  const di = t => { const el = document.querySelector("[data-dy-guardado]"); if (el) el.textContent = t; };
+  if (!syncState().code) return di("Guardado en este navegador ✓. Con un código tuyo lo tendrás en cualquier equipo.");
+  di("Guardando en tu perfil…");
+  try { await syncPush(); di("Guardado en tu perfil ✓"); saveStatus(syncPerfil() + " · guardado ✓"); } catch (e) { di("Guardado en este navegador ✓. Se subirá a tu perfil cuando haya conexión."); }
+}
+document.addEventListener("habla", e => { if (e.detail.key === "hoy" && e.detail.ok) dyFin(); });
 
 /* Más variedad para el examen del piso 4 (riesgo): tres generadores con números distintos cada vez. */
 GEN.n4.push(function breakeven() {
