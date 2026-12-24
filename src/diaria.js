@@ -58,7 +58,7 @@ function dyState() {
 }
 const dyDone = () => dyState().last === dyDay();
 
-const dySave = () => store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
+const dySave = () => DY.repaso || store.set("nq2.dyprog", { v: 2, id: DY.L.id, day: DY.day, n: DY.n, qs: DY.qs, picked: DY.picked, heard: DY.heard });
 /* Preguntas de la lección diaria: todas salen del tema de ESA lección, nunca del piso entero al azar.
    1) la idea y el error típico de la lección, contra los de otras lecciones del mismo piso;
    2) los generadores numéricos que practican ese tema (con números nuevos cada vez);
@@ -113,7 +113,7 @@ function hoy() {
   if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
     const qs = ok ? saved.qs : lessonQuiz(L);
-    DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done };
+    DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done, cumplida: done, repaso: done };
   }
   const answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
   const step = !DY.heard ? 1 : answered < DY.qs.length ? 2 : !DY.spoke ? 3 : 4, racha = streakNow(d, day);
@@ -122,7 +122,11 @@ function hoy() {
   const N = DY.qs.length, reach = dyReach(DY.heard, DY.picked); if (DY.sl == null || DY.sl > reach) DY.sl = reach; const sl = DY.sl, qi = sl - 1;
   const dots = [...Array(N + 2)].map((_, i) => `<button type="button" data-dysl="${i}" ${i > reach ? "disabled" : ""} class="${i === sl ? "on" : i < reach || (i === N + 1 && DY.spoke) ? "ok" : ""}" aria-label="Diapositiva ${i + 1} de ${N + 2}" ${i === sl ? 'aria-current="step"' : ""}></button>`).join("");
   const navRow = `<div class="dynav"><button class="btn ghost" data-dysl="${sl - 1}" ${sl === 0 ? "disabled" : ""}>← Anterior</button><span class="dim">${sl + 1} / ${N + 2}</span>${sl === 0 && !DY.heard ? '<button class="btn" data-dy="heard">Entendido, a las preguntas →</button>' : sl <= N ? `<button class="btn" data-dysl="${sl + 1}" ${sl + 1 > reach ? "disabled" : ""}>Siguiente →</button>` : "<span></span>"}</div>`;
-  $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
+  const sig = ALL.find(x => x.id === d.pending[0]);
+  // Ya cumplida al abrir: se dice claro. Antes volvía a la pregunta 1 en blanco y parecía sin hacer.
+  const paso = DY.cumplida ? `<div class="verdict go"><b>✓ Lección de hoy cumplida: «${esc(L.t)}».</b><br>Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.</div>
+  <p class="dim">Ya cuenta en tu avance y en tu racha. Repasarla no cambia nada.</p>
+  <div class="row"><button type="button" class="btn" data-go="diario">Ir a la checklist de la sesión</button>${sig ? `<button type="button" class="btn ghost" data-lesson="${sig.id}">Leer la siguiente lección</button>` : ""}<button type="button" class="btn ghost" data-dy="repaso">Repasar esta lección</button></div>` : `
   <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
   ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
@@ -133,10 +137,12 @@ function hoy() {
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
   ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
   ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(ALL.find(x => x.id === d.pending[0])?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
-  ${navRow}</section>
+  ${navRow}`;
+  $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
+  ${paso}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b style="font-size:14px">${answered}/${N} · ${okQ} bien</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
   ${(n => n ? `<h2>Repaso de hoy</h2><div class="verdict no" style="margin-top:0"><b>${n} tema${n === 1 ? "" : "s"} que fallaste toca${n === 1 ? "" : "n"} hoy.</b> Preguntas nuevas de cada uno; si aciertas, se alejan.</div><div class="row"><button class="btn" data-quiz="repaso">Repasar ahora</button></div>` : "")(srsDue(srs, day).length)}
   <h2>Lo que viene</h2><ol class="dynext">${d.pending.slice(done ? 0 : 1, (done ? 0 : 1) + 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
@@ -147,6 +153,7 @@ document.addEventListener("click", e => {
   if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); } }
   if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "fin") dyFin();
+  if (b && b.dataset.dy === "repaso") { DY.cumplida = false; DY.sl = 0; hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
   if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
 });

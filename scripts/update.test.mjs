@@ -1937,12 +1937,21 @@ test('Perfil: un equipo con datos viejos no pisa lo que guardó otro, y cargar n
       if (/load_progress/.test(u)) return si({ data: nube.data, updated_at: 'T' + nube.at });
       if (nube.data && b.p_at !== 'T' + nube.at) return si({ conflicto: true, data: nube.data, updated_at: 'T' + nube.at });
       nube.data = b.p_data; nube.at++; return si({ updated_at: 'T' + nube.at }); };
-    const ctx = { localStorage, fetch, setTimeout: () => 1, addEventListener() {}, sessionStorage: { getItem: () => '1' } }; vm.createContext(ctx);
+    const pag = { recargas: 0 }, ctx = { localStorage, fetch, setTimeout: (g, ms) => { if (ms === 0) pag.abrir = g; return 1; }, addEventListener() {}, sessionStorage: { getItem: () => '1' }, location: { reload() { pag.recargas++; } } }; vm.createContext(ctx);
     const dia = rd('diario.js'), eng = rd('engine.js');
     vm.runInContext(rd('reglas.js') + ';' + dia.slice(dia.indexOf('const BK_APP'), dia.indexOf('// Convierte exclusivamente')) + rd('sync.js') + ';' + eng.slice(eng.indexOf('const store'), eng.indexOf('\n', eng.indexOf('const store'))) + ';globalThis.x={store,syncPush,syncSet,syncState,syncCargar,syncSoon};', ctx);
     ctx.x.syncSet({ code: 'ABCDEFGH23456789', at: nube.data ? 'T' + nube.at : '' }); if (nube.data) for (const k in nube.data) m.set(k, JSON.stringify(nube.data[k]));
-    return { ...ctx.x, antesDeGuardar };
+    return { ...ctx.x, antesDeGuardar, pag };
   };
+  // La lección cumplida en un equipo aparece en otro atrasado al recargar, tenga o no cambios sin subir, y no se recarga sin fin.
+  const tic = () => new Promise(q => setTimeout(q, 5));
+  for (const pendiente of [false, true]) {
+    nube.data = { 'nq2.daily': { n: 1, last: 'ayer' }, 'nq.last': 'futuro' }; nube.at++; const movil = equipo(), mesa = equipo();
+    mesa.store.set('nq2.daily', { n: 2, last: 'hoy' }); await mesa.syncPush(); if (pendiente) movil.store.set('nq.last', 'contrato');
+    await movil.pag.abrir(); await tic(); assert.equal(movil.store.get('nq2.daily').n, 2, 'el móvil ve la lección cumplida'); assert.equal(movil.pag.recargas, 1);
+    await movil.pag.abrir(); await tic(); assert.equal(movil.pag.recargas, 1, 'sin bucle de recargas'); assert.equal(nube.data['nq2.daily'].n, 2);
+  }
+  nube.data = null; nube.at = 0;
   const pc = equipo(); pc.store.set('nq2.payout', { floor: 24270, daily: 350 }); pc.store.set('nq2.days', { a: { usd: 1 }, b: { usd: 2 } }); pc.store.set('nq2.journal', [{ id: 1, n: 'x' }, { id: 2, n: 'y' }]); await pc.syncPush();
   const movil = equipo();
   pc.store.set('nq2.payout', { floor: 24000, daily: 350, warn: [1, 5] }); pc.store.set('nq2.days', { a: { usd: 1 }, b: { usd: 2 }, c: { usd: -126 } }); await pc.syncPush();
@@ -2000,4 +2009,21 @@ test('HOY: «Práctica completa» guarda avance y racha una sola vez, con perfil
     assert.match(aviso.textContent, code && !falla ? /en tu perfil ✓/ : /en este navegador ✓/);
     pon(true, [0, 1]); assert.equal(datos['nq2.daily'].n, 1, 'no se cuenta dos veces el mismo día'); assert.equal(datos['nq2.daily'].streak, 1);
   }
+});
+
+test('HOY: la lección ya cumplida se abre como cumplida y repasarla no toca el avance', () => {
+  const src = fs.readFileSync(new URL('../src/diaria.js', import.meta.url), 'utf8'), app = {}, clic = [];
+  const L = id => ({ id, t: 'T-' + id, s: 's', err: 'e', lv: 'n0' }), datos = {};
+  const ctx = { GEN: { n4: [] }, ALL: ['futuro', 'contrato', 'ordenes'].map(L), MNEMO: {}, srs: {}, srsDue: () => [], esc: String, lvName: () => 'Piso', sinBanner: () => '', vozPlain: String, vozBar: () => '', vozStop() {}, hablaBox: () => '', qHtml: () => 'PREGUNTA', record() {}, $: () => app,
+    store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, document: { addEventListener: (k, f) => { if (k === 'click') clic.push(f); }, querySelector: q => q === '.hoy' ? {} : null } };
+  vm.createContext(ctx); vm.runInContext(src + ';lessonQuiz = () => [{ o: [{ good: true }] }, { o: [{ good: true }] }];globalThis.x={hoy,dyDay};', ctx);
+  const day = ctx.x.dyDay(), pulsa = (sel, dataset) => clic.forEach(f => f({ target: { closest: s => s === sel ? { dataset, closest: () => ({ dataset: { dyq: '0' } }) } : null } }));
+  datos['nq2.daily'] = { n: 2, streak: 1, best: 1, last: day, days: [day], v: 3, completed: ['futuro', 'contrato'], pending: ['ordenes'], lastLesson: 'contrato' };
+  datos['nq2.dyprog'] = { v: 2, id: 'contrato', day, n: 1, qs: [1, 2], picked: [0, 0], heard: true };
+  const antes = JSON.stringify(datos); ctx.x.hoy();
+  assert.match(app.innerHTML, /✓ Lección de hoy cumplida: «T-contrato»/); assert.match(app.innerHTML, /Mañana toca: T-ordenes/); assert.doesNotMatch(app.innerHTML, /PREGUNTA|Pendiente|0\/2/); assert.match(app.innerHTML, /data-lesson="ordenes"/);
+  pulsa('[data-dy]', { dy: 'repaso' }); assert.match(app.innerHTML, /1 · Escucha o lee el concepto/);
+  pulsa('[data-dyo]', { dyo: '0' }); assert.equal(JSON.stringify(datos), antes, 'repasar no guarda nada en el avance del día');
+  datos['nq2.daily'] = { ...datos['nq2.daily'], last: '2026-01-05' }; ctx.x.hoy();
+  assert.doesNotMatch(app.innerHTML, /cumplida/); assert.match(app.innerHTML, /T-ordenes/, 'al día siguiente toca la que sigue');
 });

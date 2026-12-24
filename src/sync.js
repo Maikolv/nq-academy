@@ -99,13 +99,14 @@ function syncSoon(k, antes) {
   if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncPush().then(ok => ok && saveStatus(syncPerfil() + " · guardado ✓ " + new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })), () => saveStatus("Sin subir todavía: guardado solo en este navegador")); }, 15000); // no se reinicia: con cambios continuos (práctica en vivo) la subida saldría siempre «dentro de 15 segundos»
 }
 addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && syncState().dirty) syncPush().catch(() => {}); });
-// Al abrir: si en el servidor hay algo más nuevo y aquí no quedan cambios sin subir, se trae (una sola vez por pestaña).
+// Al abrir: si en el servidor hay algo más nuevo, se trae. Tras traerlo, s.at queda igual que el servidor y no se repite.
 // Se aplaza un instante: este archivo se carga antes que el almacén (store) y leerlo en el acto fallaba, así que el avance nunca se traía solo al abrir.
 setTimeout(async () => {
   const s = syncState(); if (!s.code) return;
-  if (s.dirty) return void syncPush().catch(() => {});
-  if (sessionStorage.getItem("nq.pulled")) return;
-  try { const r = await syncPull(s.code); if (r && r.updated_at > (s.at || "")) { sessionStorage.setItem("nq.pulled", "1"); syncApply(s.code, r); location.reload(); } } catch (e) { /* sin red: se sigue con lo local */ }
+  if (s.dirty) { // al subir puede llegar la lección que cumpliste en otro equipo: se vuelve a pintar
+    const antes = localStorage.getItem("nq2.daily"); return void syncPush().then(() => { if (localStorage.getItem("nq2.daily") !== antes) location.reload(); }).catch(() => {});
+  }
+  try { const r = await syncPull(s.code); if (r && r.updated_at > (s.at || "")) { syncApply(s.code, r); location.reload(); } } catch (e) { /* sin red: se sigue con lo local */ }
 }, 0);
 
 function syncHtml() {
