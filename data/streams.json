@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-24T23:43:55.242Z",
- "date": "2026-12-24 23:43 UTC",
+ "updatedAt": "2026-12-25T01:28:08.176Z",
+ "date": "2026-12-25 01:28 UTC",
  "videos": [
   {
    "id": "aokvhMDcC-I",
@@ -22,16 +22,6 @@
    "status": "live",
    "scheduledStartTime": "2026-12-22T08:47:05Z",
    "publishedAt": "2026-12-22T08:47:01Z"
-  },
-  {
-   "id": "VkKgLmh-ThA",
-   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-20T23:09:53Z",
-   "publishedAt": "2026-12-20T23:09:53Z"
   },
   {
    "id": "6Oow2fXHHr4",
@@ -82,6 +72,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-22T00:22:37Z",
    "publishedAt": "2026-12-22T09:14:48Z"
+  },
+  {
+   "id": "VkKgLmh-ThA",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-20T23:09:53Z",
+   "publishedAt": "2026-12-20T23:09:53Z"
   },
   {
    "id": "W56S3Ry7Wd0",
