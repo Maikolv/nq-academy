@@ -14,9 +14,9 @@
 - Aceptación: El precio sale de una zona y se queda negociando afuera con volumen.
 - Aggregate DEX: Flujo direccional de opciones acumulado desde la apertura. Sesgo, no gatillo.
 - Agotamiento: El precio avanza con cada vez menos volumen agresivo.
+- AMD: Acumulación, manipulación y distribución: rango, salida falsa y recorrido real. Un modelo para describir el día.
 - AMT: Auction Market Theory: leer el mercado como una subasta que busca valor.
 - Área de valor: Rango con cerca del 70% del volumen. Bordes: VAH y VAL.
-- Ask / Bid: Mejor venta pasiva / mejor compra pasiva. A mercado se compra en el ask y se vende en el bid.
 
 ### Reglas y patrones que enseña
 - Compras agresivas menos ventas agresivas. No es el delta de opciones.
@@ -129,6 +129,9 @@ Flujo direccional de opciones acumulado desde la apertura. Sesgo, no gatillo.
 ### Agotamiento
 El precio avanza con cada vez menos volumen agresivo.
 
+### AMD
+Acumulación, manipulación y distribución: rango, salida falsa y recorrido real. Un modelo para describir el día.
+
 ### AMT
 Auction Market Theory: leer el mercado como una subasta que busca valor.
 
@@ -147,11 +150,20 @@ Rango de la primera hora de la sesión regular (9:30 a 10:30 de Nueva York). Var
 ### Barras de rango
 Gráfico en el que cada barra mide lo mismo de alto y solo se abre otra cuando el precio recorre ese rango.
 
+### Bloque de rechazo
+Mecha que barrió un extremo y rechazó un nivel; se vigila su mitad.
+
 ### Breaking Ice
 Setup: un iceberg defiende, falla, y sus salidas forzadas alimentan el movimiento contrario.
 
+### CE
+Consequent encroachment: la mitad exacta de un hueco o de una mecha.
+
 ### Charm
 Cambio del delta de una opción por el paso del tiempo.
+
+### CISD
+Cambio en el estado de entrega: un cierre supera la última vela contraria. El nivel es la apertura de esa vela.
 
 ### Clímax de volumen
 La vela de más volumen de un tramo largo, con rango grande y cierre lejos del extremo. Suele marcar el final del tramo fácil.
@@ -177,11 +189,20 @@ Compras agresivas menos ventas agresivas. No es el delta de opciones.
 ### Delta estimado
 Reparto aproximado de compras y ventas de una vela según dónde cierra en su rango. No usa la cinta.
 
+### Delta unwind
+El delta acumulado se deshace cuando el lado que mandaba deja de avanzar y cierra posiciones.
+
 ### Descubrimiento de precio
 Movimiento rápido y con poco volumen en busca de liquidez nueva.
 
 ### DEX order flow
 Flujo direccional (delta) de las operaciones de opciones, minuto a minuto.
+
+### Día interior
+Sesión cuyo rango queda entero dentro del rango del día anterior.
+
+### DOL
+Draw on liquidity: el extremo o hueco hacia el que apunta la idea; el destino.
 
 ### DOM
 Escalera con las órdenes límite pendientes en este instante.
@@ -213,6 +234,9 @@ Un nivel defendido pasa al lado contrario: el soporte se vuelve resistencia.
 ### Footprint
 Vela desglosada por precio en volumen al bid y al ask.
 
+### FVG
+Fair value gap: zona que una vela rápida deja entre la mecha de la vela anterior y la de la siguiente, con poca negociación en los dos sentidos.
+
 ### Gamma flip
 Precio donde el GEX neto cambia de signo.
 
@@ -227,6 +251,9 @@ Nodo de alto / bajo volumen en el perfil.
 
 ### Iceberg
 Orden grande que muestra solo una parte y se repone al ejecutarse.
+
+### IFVG
+Hueco invertido: un FVG que una vela atravesó cerrando con el cuerpo al otro lado; se estudia en sentido contrario.
 
 ### Imbalance
 Desproporción de 3 a 1 o más entre agresión compradora y vendedora, en diagonal.
@@ -261,6 +288,9 @@ Datos por orden / datos agregados por precio.
 ### Migración del valor
 Desplazamiento del área de valor de un día al siguiente. Es la tendencia vista como subasta.
 
+### MMXM
+Modelo de ida y vuelta: rango original, tramo con dos pausas, zona mayor y regreso al rango.
+
 ### MNQ / NQ
 Micro ($2 por punto) y E-mini ($20 por punto) del Nasdaq-100.
 
@@ -269,6 +299,9 @@ Rango de una desviación típica que pagan las opciones: precio × IV × raíz d
 
 ### Naked POC
 POC de un día previo aún no revisitado.
+
+### NDOG / NWOG
+Huecos de apertura de día nuevo (17:00 a 18:00 de Nueva York) y de semana nueva (viernes 17:00 a domingo 18:00).
 
 ### NQA · Big Trades Delta
 Quantower. Volumen de las operaciones grandes de compra y de venta por vela, contado desde que se carga el indicador.
@@ -296,6 +329,9 @@ Quantower. Marca la vela que pasó un máximo o mínimo reciente por pocos ticks
 
 ### NQA · Velocidad de la cinta
 Quantower. Operaciones por vela y tamaño medio por operación: muchas pequeñas es actividad minorista; pocas y grandes, participantes grandes.
+
+### Order block
+Zona de la última vela contraria antes de un impulso, a la que el precio vuelve después de alejarse.
 
 ### Payout
 Retiro de ganancias que paga la prop firm, ya con su reparto, su tope y sus condiciones.
@@ -348,11 +384,17 @@ Sesión regular de Nueva York, 09:30 a 16:00 ET.
 ### RVOL
 Volumen relativo: el volumen de un tramo dividido por el promedio de ese mismo tramo en días anteriores. Mayor que 1, más actividad de lo normal para esa hora.
 
+### SFP
+Swing failure pattern: el precio rompe un extremo importante y cierra de vuelta dentro.
+
 ### Short covering
 Recompra de posiciones vendidas que quedaron atrapadas; suele dejar un perfil en «P».
 
 ### Skew
 Diferencia de volatilidad implícita entre puts y calls fuera del dinero. Mide la demanda de seguro contra caídas.
+
+### SMT
+Divergencia entre índices: el NQ hace un extremo nuevo y el ES no, o al revés.
 
 ### Spoofing
 Órdenes grandes sin intención de ejecutarse. Ilegal.
@@ -395,6 +437,9 @@ Tradesea. Cajas de Asia (18:00–03:00), Londres (03:00–09:30) y Nueva York (0
 
 ### Vanna
 Cambio del delta de una opción cuando cambia la volatilidad implícita.
+
+### Vela por volumen
+Vela que se cierra al completar una cantidad fija de contratos, tarde lo que tarde.
 
 ### VIX
 Volatilidad anualizada que las opciones del S&P 500 pagan para los próximos 30 días. Dividido entre 16 da el movimiento diario esperado en porcentaje.

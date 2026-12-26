@@ -2,14 +2,14 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 import {staticFile} from '../bridge/puente.mjs';
 import {navegador,conNavegador} from './fixtures/navegador.mjs';
 test('Podcasts locales: MIME de audio permitido y rutas ajenas rechazadas',()=>{assert.equal(staticFile('/audio/piso-0.m4a').type,'audio/mp4');for(const p of ['/audio/../datos-locales/claves.m4a','/audio/clave.key','/audio/sub/archivo.m4a','/audio/%2e%2e/archivo.m4a'])assert.equal(staticFile(p),null,p);});
-test('Podcasts: inventario de audio y ocho reproductores coinciden en ambos sentidos',()=>{
+test('Podcasts: inventario de audio y nueve reproductores coinciden en ambos sentidos',()=>{
  const raiz=fileURLToPath(new URL('../',import.meta.url)),src=fs.readFileSync(path.join(raiz,'src/engine.js'),'utf8');
  assert.ok(src.includes('última sesión guardada. El entorno operativo'),'punto tras guardada');
  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),ctx={esc,store:{get:()=>''},regCuadernoHtml:()=>'',vozSaltos:()=>'<i data-saltos="true"></i>'};
  const {PODCASTS,nblmHtml}=vm.runInNewContext(src.slice(src.indexOf('const NBLM_SRC'),src.indexOf('function biblioteca()'))+';({PODCASTS,nblmHtml})',ctx);
  const recorrer=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?recorrer(path.join(dir,f.name)): [path.relative(path.join(raiz,'audio'),path.join(dir,f.name)).replaceAll(path.sep,'/')]);
- const disco=recorrer(path.join(raiz,'audio')).sort(),lista=Array.from(PODCASTS,p=>p[0]).sort();assert.equal(new Set(lista).size,8);assert.deepEqual(lista,disco,'archivo sin reproductor o reproductor sin archivo');
- const html=nblmHtml([]);assert.equal((html.match(/<audio controls preload="none"/g)||[]).length,8);assert.equal((html.match(/<audio\b[^>]*\bsrc="audio\//g)||[]).length,8);assert.equal((html.match(/<\/audio><div[^>]*><i data-saltos="true">/g)||[]).length,8,'cada podcast lleva sus botones de retroceder y avanzar');assert.doesNotMatch(html,/<source\b|Podcasts aún no cargados/);
+ const disco=recorrer(path.join(raiz,'audio')).sort(),lista=Array.from(PODCASTS,p=>p[0]).sort();assert.equal(new Set(lista).size,9);assert.deepEqual(lista,disco,'archivo sin reproductor o reproductor sin archivo');
+ const html=nblmHtml([]);assert.equal((html.match(/<audio controls preload="none"/g)||[]).length,9);assert.equal((html.match(/<audio\b[^>]*\bsrc="audio\//g)||[]).length,9);assert.equal((html.match(/<\/audio><div[^>]*><i data-saltos="true">/g)||[]).length,9,'cada podcast lleva sus botones de retroceder y avanzar');assert.doesNotMatch(html,/<source\b|Podcasts aún no cargados/);
  for(const p of PODCASTS){assert.match(p[0],/^[a-z0-9-]+\.m4a$/);assert.ok(html.includes('src="audio/'+p[0]+'"'));assert.ok(html.includes(esc(p[1])));const stat=fs.statSync(path.join(raiz,'audio',p[0]));assert.ok(stat.size>0);assert.ok(stat.size<=25*1000000,'avisar antes de publicar archivos mayores de 25 MB');}
 });
 test('Podcasts Chrome: primer Play con SW activo, render y salir/volver sin cortar audio', {skip:!navegador||typeof WebSocket==='undefined',timeout:60000},async contexto=>{
@@ -24,7 +24,7 @@ test('Podcasts Chrome: primer Play con SW activo, render y salir/volver sin cort
   for(let i=0;i<80&&!await evaluar('!!navigator.serviceWorker.controller');i++)await pausa(50);
   assert.equal(await evaluar('!!navigator.serviceWorker.controller'),true,'SW real debe controlar la página');
   retener=true;await enviar('Page.navigate',{url:base+'/index.html?podcast-inicial=1#biblioteca'});
-  for(let i=0;i<120;i++){if(await evaluar("document.querySelectorAll('#nblm-podcasts audio').length===8"))break;await pausa(40);}
+  for(let i=0;i<120;i++){if(await evaluar("document.querySelectorAll('#nblm-podcasts audio').length===9"))break;await pausa(40);}
   assert.equal(await evaluar('!!navigator.serviceWorker.controller'),true);
   const p=await evaluar(`(()=>{const a=document.querySelector('#nblm-podcasts audio');window.__podcastInicial=a;window.__pausasPodcast=0;a.addEventListener('pause',()=>window.__pausasPodcast++);a.scrollIntoView({block:'center'});const r=a.getBoundingClientRect();return {src:a.getAttribute('src'),networkState:a.networkState,readyState:a.readyState,x:r.left+20,y:r.top+r.height/2};})()`);
   assert.match(p.src||'',/audio\/piso-0\.m4a$/,'src debe estar directamente en el primer audio');assert.notEqual(p.networkState,3);
@@ -44,7 +44,7 @@ test('Podcasts Chrome: primer Play con SW activo, render y salir/volver sin cort
    assert.equal(await evaluar("document.getElementById('app').contains(window.__podcastInicial)"),false,'audio no invade la vista elegida');
    await evaluar("document.querySelector('#nav [data-go=biblioteca]').click()");await pausa(300);
    assert.equal(await evaluar("location.hash==='#biblioteca'&&document.querySelector('#nblm-podcasts audio')===window.__podcastInicial&&document.getElementById('app').contains(window.__podcastInicial)&&!window.__podcastInicial.paused"),true,'volver conserva el mismo reproductor y su reproducción');
-   assert.equal(await evaluar("document.querySelectorAll('#nblm-podcasts audio').length"),8,'sin reproductores duplicados');
+   assert.equal(await evaluar("document.querySelectorAll('#nblm-podcasts audio').length"),9,'sin reproductores duplicados');
   }
   assert.equal(await evaluar('window.__pausasPodcast'),0);assert.deepEqual(errores,[]);await evaluar('window.__podcastInicial.pause()');
  },{superficies:true,serviceWorker:true,interceptar,signal:contexto.signal,ruta:'/index.html#hoy'});

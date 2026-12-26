@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Ver quién ataca, quién defiende y, sobre todo, qué pasa después.
 
-**Lecciones (13):** 1. La regla madre: acción y reacción · 2. Footprint: la vela por dentro · 3. Delta y CVD · 4. Volumen en rupturas y retesteos · 5. Imbalance apilado y subasta de la vela · 6. Absorción y agotamiento · 7. Heatmap: stack, pull y layering · 8. Icebergs y las alertas de tu bot · 9. Barridos y stop runs: qué son de verdad · 10. Cinco setups de iceberg y stop run · 11. Big trades y atrapados · 12. Flujo estimado sin cinta: qué dice y qué no · 13. El TICK: el pulso del mercado entero
+**Lecciones (15):** 1. La regla madre: acción y reacción · 2. Footprint: la vela por dentro · 3. Delta y CVD · 4. Volumen en rupturas y retesteos · 5. Imbalance apilado y subasta de la vela · 6. Absorción y agotamiento · 7. Heatmap: stack, pull y layering · 8. Icebergs y las alertas de tu bot · 9. Barridos y stop runs: qué son de verdad · 10. Ruptura fallida (SFP): leer la trampa con el delta · 11. CISD, order block y bloque de rechazo · 12. Cinco setups de iceberg y stop run · 13. Big trades y atrapados · 14. Flujo estimado sin cinta: qué dice y qué no · 15. El TICK: el pulso del mercado entero
 
 ## 1. La regla madre: acción y reacción
 
@@ -268,7 +268,64 @@ Tranche Size: 10 Volume: 59 Active: 2 Passive: 57 Price: 27,052
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar en la misma vela del sweep, o ir en contra de inmediato. El sweep no es la señal; la señal es la reacción.
 3. Ejercicio: Marca tres rupturas de máximos o mínimos de la semana. Para cada una anota el delta % de la vela: ¿stop run o subasta fallida?
 
-## 10. Cinco setups de iceberg y stop run
+## 10. Ruptura fallida (SFP): leer la trampa con el delta
+
+**En simple:** Un SFP (swing failure pattern) es romper un máximo o un mínimo importante y cerrar de vuelta dentro. Quien entró en la ruptura queda atrapado y su salida empuja en contra. El delta dice si de verdad hubo gente atrapada: agresión fuerte en la ruptura y ningún avance.
+
+### Puntos clave
+- El precio llega a un extremo que otros ven: máximo del día anterior, extremos iguales, borde de balance.
+- Lo cruza con mucho más volumen que las velas previas, concentrado en la punta.
+- Arriba: delta muy positivo y no avanza. Abajo: delta muy negativo y no avanza.
+- Cierra dentro, y el delta cambia de signo mientras recupera los niveles pequeños que perdió.
+- ¿Quién ataca sin avanzar? — El que rompió — El que va en contra
+- ¿Se perdió la estructura? — Sí — No
+- Falta una y no es trampa: puede ser una pausa antes de seguir.
+- En marcos cortos el patrón pesa menos y manda la tendencia mayor.
+
+### Reglas y patrones que enseña
+- En marcos cortos el patrón pesa menos y manda la tendencia mayor.
+- Cuando ese lado cierra, el CVD se deshace en sentido contrario.
+- Si el precio se frena arriba en rango, conserva su último mínimo y entra venta agresiva que no lo hunde, los atrapados son los vendidos y su recompra es gasolina para seguir.
+- **Error típico:** Entrar en contra con la primera mecha. La mecha no prueba nada hasta que la vela cierra dentro y la agresión cambia de bando.
+
+### Ejemplo con números
+- Ejemplo de la unidad (esta lección no trae cifras propias): Una vela con 600 contratos comprados a mercado y 400 vendidos a mercado tiene delta 600 − 400 = +200. Si la siguiente tiene delta −350, el CVD pasa de +200 a −150.
+
+### Autoevaluación
+1. Explica con tus palabras: Ruptura fallida (SFP): leer la trampa con el delta. — *Respuesta:* Un SFP (swing failure pattern) es romper un máximo o un mínimo importante y cerrar de vuelta dentro. Quien entró en la ruptura queda atrapado y su salida empuja en contra. El delta dice si de verdad hubo gente atrapada: agresión fuerte en la ruptura y ningún avance.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar en contra con la primera mecha. La mecha no prueba nada hasta que la vela cierra dentro y la agresión cambia de bando.
+3. Ejercicio: Busca tres rupturas de máximo o mínimo previo. En cada una anota delta de la vela, si avanzó y dónde cerró. Decide si fue SFP o ruptura válida antes de mirar lo que vino después.
+
+## 11. CISD, order block y bloque de rechazo
+
+**En simple:** Son tres nombres para el sitio donde cambió el control. CISD es el precio de apertura de la última vela contraria cuando el mercado la supera con un cierre. Order block es esa misma zona si el precio se aleja y vuelve más tarde. Bloque de rechazo es la mecha que barrió un extremo.
+
+### Puntos clave
+- CISD · cambio en el estado de entrega — Una vela alcista cierra por encima de la mecha de la última bajista. El nivel es la apertura de esa bajista — La vela bajista había barrido un mínimo o tocado una zona mayor; en 1 h, 4 h o diario
+- Order block — La misma zona, pero el precio primero se va y después regresa — Si dejó un FVG al salir
+- Bloque de rechazo — La mecha que barrió liquidez y rechazó un nivel; se vigila su mitad — A favor del destino del día y con un CISD en el marco menor
+- En el caso bajista todo se da la vuelta.
+- Hay autores que piden solo superar la apertura y no la mecha: elige una definición, escríbela y no la cambies a mitad de una prueba.
+- Antes de llegar al nivel, el precio gira un poco antes y deja un pequeño extremo.
+- Quien entró temprano pone ahí su stop.
+- Si después se barre ese extremo y se toca el nivel, los apuntes esperan una reacción más limpia.
+
+### Reglas y patrones que enseña
+- Quien entró temprano pone ahí su stop.
+- Si después se barre ese extremo y se toca el nivel, los apuntes esperan una reacción más limpia.
+- Nadie tiene que haberlo «fabricado»: basta con que los stops estén en el mismo sitio.
+- Si el cierre supera la vela con delta pobre, es un dibujo sin participantes detrás.
+- **Error típico:** Marcar un order block en cada vela contraria. Si el gráfico está lleno de zonas, siempre habrá una que «funcionó» y no habrás aprendido nada.
+
+### Ejemplo con números
+- Ejemplo de la unidad (esta lección no trae cifras propias): Una vela con 600 contratos comprados a mercado y 400 vendidos a mercado tiene delta 600 − 400 = +200. Si la siguiente tiene delta −350, el CVD pasa de +200 a −150.
+
+### Autoevaluación
+1. Explica con tus palabras: CISD, order block y bloque de rechazo. — *Respuesta:* Son tres nombres para el sitio donde cambió el control. CISD es el precio de apertura de la última vela contraria cuando el mercado la supera con un cierre. Order block es esa misma zona si el precio se aleja y vuelve más tarde. Bloque de rechazo es la mecha que barrió un extremo.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Marcar un order block en cada vela contraria. Si el gráfico está lleno de zonas, siempre habrá una que «funcionó» y no habrás aprendido nada.
+3. Ejercicio: En 15 minutos marca solo los CISD que nacieron de un barrido. Anota si el precio volvió a la apertura de la vela, si reaccionó y qué enseñaba el delta.
+
+## 12. Cinco setups de iceberg y stop run
 
 **En simple:** Con dos preguntas se cubren cinco setups. ¿Hubo stop run? ¿El iceberg (si lo hay) aguanta o se rompe? Lo que el precio hace después decide si operas a favor o en contra.
 
@@ -298,7 +355,7 @@ Tranche Size: 10 Volume: 59 Active: 2 Passive: 57 Price: 27,052
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* «Hubo un stop run, así que opero en contra.» No se opera porque hubo un stop run. Se opera porque el stop run falló, o porque fue aceptado.
 3. Ejercicio: En repetición de mercado, busca un ejemplo de cada uno de los cinco. Guarda la captura con tu etiqueta.
 
-## 11. Big trades y atrapados
+## 13. Big trades y atrapados
 
 **En simple:** Una operación grande solo importa por lo que pasa después. Si compran mucho y el precio no sube, esos compradores quedaron atrapados; cuando salgan, sus ventas empujarán el precio contra ellos.
 
@@ -326,7 +383,7 @@ Tranche Size: 10 Volume: 59 Active: 2 Passive: 57 Price: 27,052
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que entrar a mitad de un movimiento siempre es malo. En tendencia, los que operan cientos de contratos entran ahí. Lo malo es entrar sin saber dónde estás equivocado.
 3. Ejercicio: Filtra los big trades al tamaño que deje ver 10 a 20 por sesión. Marca cuáles movieron el precio y cuáles no.
 
-## 12. Flujo estimado sin cinta: qué dice y qué no
+## 14. Flujo estimado sin cinta: qué dice y qué no
 
 **En simple:** Sin cinta no se sabe quién fue el agresor. Con velas de un minuto solo se puede estimar: se reparte el volumen de cada vela según dónde cierra dentro de su rango. Sirve para ver la forma de la sesión y estudiar; no sustituye a un footprint ni a un delta reales.
 
@@ -355,7 +412,7 @@ Tranche Size: 10 Volume: 59 Active: 2 Passive: 57 Price: 27,052
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Tomar el delta estimado por delta real y buscar en él absorciones o divergencias finas. La estimación sale del propio precio: casi siempre le da la razón, y falla justo en los casos en que el flujo real lo contradice.
 3. Ejercicio: Elige en F4 una sesión que también tengas en tu plataforma. Compara el POC y el área de valor estimados con los reales, y luego el delta de un tramo de 30 minutos. Anota en cuál de los dos se parece más y por qué.
 
-## 13. El TICK: el pulso del mercado entero
+## 15. El TICK: el pulso del mercado entero
 
 **En simple:** «Tick» significa tres cosas distintas. Es el paso mínimo del precio, es un tipo de gráfico, y es un indicador que cuenta cuántas acciones están subiendo menos cuántas están bajando en este instante. Este último es el pulso de todo el mercado.
 

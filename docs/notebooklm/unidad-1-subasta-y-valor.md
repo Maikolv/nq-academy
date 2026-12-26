@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Leer el mercado como una subasta y marcar los precios que importan antes de que abra.
 
-**Lecciones (15):** 1. El mercado es una subasta · 2. Balance y desequilibrio: los dos estados del mercado · 3. Perfil de volumen: POC, área de valor y nodos · 4. Market Profile y TPO: el perfil por tiempo · 5. Volumen relativo: compararlo con la misma hora · 6. Aceptación, rechazo y forma del perfil · 7. Seis siluetas del perfil: D, P, b, B, tendencia y neutral · 8. Esfuerzo y resultado: volumen contra rango · 9. VWAP, bandas y VWAP anclado · 10. Barras de rango: el gráfico sin reloj · 11. Extremos débiles y niveles de referencia · 12. Perfil compuesto, POC en desarrollo y POC desnudos · 13. Migración del valor, tres aperturas y tres capas · 14. Balance inicial y tipos de día · 15. Configurar el perfil en tu plataforma
+**Lecciones (18):** 1. El mercado es una subasta · 2. Balance y desequilibrio: los dos estados del mercado · 3. Perfil de volumen: POC, área de valor y nodos · 4. Market Profile y TPO: el perfil por tiempo · 5. Volumen relativo: compararlo con la misma hora · 6. Aceptación, rechazo y forma del perfil · 7. Seis siluetas del perfil: D, P, b, B, tendencia y neutral · 8. Esfuerzo y resultado: volumen contra rango · 9. VWAP, bandas y VWAP anclado · 10. Barras de rango: el gráfico sin reloj · 11. Velas por volumen, día interior y giro de doble distribución · 12. Extremos débiles y niveles de referencia · 13. Huecos de precio: FVG, hueco invertido y huecos de apertura · 14. Perfil compuesto, POC en desarrollo y POC desnudos · 15. Migración del valor, tres aperturas y tres capas · 16. Balance inicial y tipos de día · 17. El ciclo del día: acumulación, manipulación y distribución · 18. Configurar el perfil en tu plataforma
 
 ## 1. El mercado es una subasta
 
@@ -292,7 +292,34 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Leer las barras de rango como si fueran velas de tiempo: contar «tres barras» como si fueran tres minutos, o poner el stop según cuánto tardó.
 3. Ejercicio: Pon el mismo tramo de la apertura en velas de 1 minuto y en barras de rango de 40 ticks. Cuenta cuántas barras salen en los primeros cinco minutos y cuántas entre las 12:00 y las 13:00.
 
-## 11. Extremos débiles y niveles de referencia
+## 11. Velas por volumen, día interior y giro de doble distribución
+
+**En simple:** Una vela por volumen se cierra al negociarse una cantidad fija de contratos, no al pasar el tiempo. Así cada vela pesa lo mismo: si sale alta, el mercado estaba fino; si sale corta, alguien aguantó. Ayuda a ver aceptación y agotamiento sin el ruido de las horas muertas.
+
+### Puntos clave
+- Mismo volumen y mucho rango: poca liquidez en contra; el precio viaja.
+- Mismo volumen y poco rango: aceptación, o absorción si está en un extremo.
+- Varias velas seguidas cada vez más cortas en un extremo: el empuje se agota.
+- El tamaño se elige según el contrato y la hora: con 2,000 contratos por vela, una apertura forma muchas y la madrugada, casi ninguna.
+- No compares el MNQ con el NQ usando el mismo número.
+- Todo el rango queda dentro del rango del día anterior.
+- Varios seguidos con áreas de valor solapadas dejan un borde claro: interesa la ruptura con más volumen y sin respuesta inmediata del otro lado, no el primer toque.
+- Tras un movimiento brusco quedan dos campanas separadas por un valle, y lo normal es suponer continuación.
+
+### Reglas y patrones que enseña
+- Esta lección es de concepto: su regla práctica es evitar el error típico de abajo.
+- **Error típico:** Creer que cambiar de tipo de vela crea ventaja. Solo cambia cómo se agrupan las mismas operaciones; el nivel y la confirmación siguen haciendo falta.
+
+### Ejemplo con números
+- El tamaño se elige según el contrato y la hora: con 2,000 contratos por vela, una apertura forma muchas y la madrugada, casi ninguna.
+- Sin verificar: según los apuntes, un perfil en «b» que cierra por encima del POC se extiende el 78 % de las veces, y una «P» que cierra por debajo, el 80 %, con una muestra de 150.
+
+### Autoevaluación
+1. Explica con tus palabras: Velas por volumen, día interior y giro de doble distribución. — *Respuesta:* Una vela por volumen se cierra al negociarse una cantidad fija de contratos, no al pasar el tiempo. Así cada vela pesa lo mismo: si sale alta, el mercado estaba fino; si sale corta, alguien aguantó. Ayuda a ver aceptación y agotamiento sin el ruido de las horas muertas.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que cambiar de tipo de vela crea ventaja. Solo cambia cómo se agrupan las mismas operaciones; el nivel y la confirmación siguen haciendo falta.
+3. Ejercicio: Abre el mismo tramo en 1 minuto y en velas por volumen. Busca el extremo de la sesión y compara cuál de los dos enseña antes que el empuje se acortaba.
+
+## 12. Extremos débiles y niveles de referencia
 
 **En simple:** Cuando un máximo o un mínimo queda mal terminado, el mercado suele volver a terminarlo. Esos extremos son imanes. Y hay un puñado de precios que todo el mundo mira antes de abrir.
 
@@ -322,7 +349,34 @@ Cero en un lado: se agotó. Números en los dos: probable nuevo testeo.
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que donde hay muchos máximos iguales hay mucho volumen esperando. Medido con order flow, encima de un racimo de máximos suele haber muy poco. El volumen de verdad se negoció dentro del rango.
 3. Ejercicio: Marca los extremos débiles de ayer. Mañana anota cuáles fueron revisitados en las dos primeras horas.
 
-## 12. Perfil compuesto, POC en desarrollo y POC desnudos
+## 13. Huecos de precio: FVG, hueco invertido y huecos de apertura
+
+**En simple:** Un FVG (fair value gap) es la zona que una vela rápida deja entre la mecha de la vela anterior y la mecha de la siguiente. Ahí casi no hubo negociación en los dos sentidos. Muchos traders vigilan si el precio vuelve a esa zona, sobre todo a su mitad.
+
+### Puntos clave
+- FVG alcista: el mínimo de la tercera vela queda por encima del máximo de la primera. El hueco es lo que hay entre los dos.
+- FVG bajista: el máximo de la tercera queda por debajo del mínimo de la primera.
+- CE (mitad del hueco): el punto medio. Con bordes en 27,010 y 27,030, la CE es 27,020.
+- Relleno completo: el precio llega al borde más lejano: el de abajo si es alcista, el de arriba si es bajista.
+- Hueco invertido (IFVG): una vela cierra con el cuerpo al otro lado. La zona deja de servir en su sentido y se estudia en el contrario.
+- NDOG · de día nuevo — Cierre de las 17:00 y reapertura de las 18:00, hora de Nueva York
+- NWOG · de semana nueva — Cierre del viernes a las 17:00 y apertura del domingo a las 18:00
+- Los apuntes lo llaman «sesgo gratis», pero no lo es: el precio a veces tarda días en volver, o no vuelve.
+
+### Reglas y patrones que enseña
+- Relleno completo: el precio llega al borde más lejano: el de abajo si es alcista, el de arriba si es bajista.
+- **Error típico:** Creer que todo hueco se tiene que rellenar y ponerse en contra de un impulso solo porque dejó un FVG atrás.
+
+### Ejemplo con números
+- CE (mitad del hueco): el punto medio. Con bordes en 27,010 y 27,030, la CE es 27,020.
+- NDOG · de día nuevo — Cierre de las 17:00 y reapertura de las 18:00, hora de Nueva York
+
+### Autoevaluación
+1. Explica con tus palabras: Huecos de precio: FVG, hueco invertido y huecos de apertura. — *Respuesta:* Un FVG (fair value gap) es la zona que una vela rápida deja entre la mecha de la vela anterior y la mecha de la siguiente. Ahí casi no hubo negociación en los dos sentidos. Muchos traders vigilan si el precio vuelve a esa zona, sobre todo a su mitad.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Creer que todo hueco se tiene que rellenar y ponerse en contra de un impulso solo porque dejó un FVG atrás.
+3. Ejercicio: En 5 minutos marca diez FVG de una sesión pasada con su mitad. Apunta cuántos se tocaron el mismo día, cuántos aguantaron y cuántos se invirtieron. Esa es tu estadística, no la del curso.
+
+## 14. Perfil compuesto, POC en desarrollo y POC desnudos
 
 **En simple:** Un perfil de un día enseña el valor de hoy; uno compuesto de varios días enseña dónde está el valor de la semana. El POC en desarrollo es el de la sesión en curso: si migra arriba, el valor sube con el precio. Un POC desnudo es el de un día anterior que el precio no ha vuelto a tocar: funciona como imán.
 
@@ -349,7 +403,7 @@ Cero en un lado: se agotó. Números en los dos: probable nuevo testeo.
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Tratar un POC desnudo como un muro garantizado. Es un imán probable, no una orden en el libro: si el contexto del día empuja en contra, el precio lo ignora.
 3. Ejercicio: Construye el compuesto de diez días en tu plataforma. Antes de la apertura escribe tus cinco niveles (dos HVN, un LVN, POC de ayer y el POC desnudo más cercano) y, al cierre, marca cuáles tocó el precio y cómo reaccionó.
 
-## 13. Migración del valor, tres aperturas y tres capas
+## 15. Migración del valor, tres aperturas y tres capas
 
 **En simple:** Una tendencia no es una fila de máximos más altos: es el área de valor cambiando de sitio día tras día. Si el valor sube, mandan los compradores aunque haya retrocesos. Y cada mañana, lo primero es ver dónde abre el precio frente al valor de ayer, porque eso decide el guion del día.
 
@@ -377,7 +431,7 @@ Cero en un lado: se agotó. Números en los dos: probable nuevo testeo.
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Llamar tendencia a un precio que sube sin que el área de valor lo acompañe, o analizar el día sin mirar antes dónde abrió frente al valor de ayer.
 3. Ejercicio: Dibuja como cajas las áreas de valor de los últimos cinco días del NQ. ¿Suben, bajan o se solapan? Mañana, antes de las 8:30, anota en cuál de las tres aperturas estás.
 
-## 14. Balance inicial y tipos de día
+## 16. Balance inicial y tipos de día
 
 **En simple:** El balance inicial es el rango de la primera hora de la sesión regular. Comparar el resto del día con ese rango dice qué clase de subasta hubo: sin extensión, con variación, neutral o de tendencia. Y dónde abre el precio frente al área de valor de ayer dice desde qué contexto empieza.
 
@@ -406,7 +460,38 @@ Cero en un lado: se agotó. Números en los dos: probable nuevo testeo.
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Decidir el tipo de día a las 10:30 y operarlo como si ya estuviera escrito. El tipo de día solo se conoce al cierre; durante la sesión es una hipótesis que cada extensión confirma o desmiente.
 3. Ejercicio: Abre F4 · Sesión por dentro y recorre las sesiones guardadas. Anota de cada una el tipo de día y dónde abrió frente al valor previo. Busca si los días que abrieron fuera del valor se parecen entre sí.
 
-## 15. Configurar el perfil en tu plataforma
+## 17. El ciclo del día: acumulación, manipulación y distribución
+
+**En simple:** El modelo AMD cuenta el día en tres actos: el precio se queda en rango, sale por el lado equivocado y vuelve, y después recorre el camino de verdad. Sirve para ordenar lo que ya pasó en Asia, Londres y Nueva York; no avisa de antemano cuál es el acto actual.
+
+### Puntos clave
+- 18:00 apertura del día de futuros · 00:00 medianoche · 10:00 primera media hora ya digerida.
+- Secundarias: 08:30 si hay dato, 09:30 apertura de acciones y 13:00 tarde.
+- El precio de apertura de esas horas se usa como nivel: interesa si se cruza con fuerza y luego se retestea.
+- Máximo y mínimo del día anterior y huecos en diario y 4 horas.
+- Extremos iguales sin barrer.
+- Qué tomó Londres: si barrió un extremo y lo rechazó, el plan de los apuntes es mirar hacia el lado contrario.
+- Si la sesión anterior ya recorrió mucho, es más probable un rango.
+- Acumulación — Rango estrecho, a menudo en Asia — Balance
+
+### Reglas y patrones que enseña
+- Secundarias: 08:30 si hay dato, 09:30 apertura de acciones y 13:00 tarde.
+- Qué tomó Londres: si barrió un extremo y lo rechazó, el plan de los apuntes es mirar hacia el lado contrario.
+- Si la sesión anterior ya recorrió mucho, es más probable un rango.
+- Quedan como referencia porque ahí se acumulan stops de los dos lados.
+- Si se toma uno y el precio lo rechaza, el otro es un destino posible, no seguro.
+- **Error típico:** Ver «manipulación» en cualquier movimiento que va en tu contra y mantener la posición esperando la «distribución». Sin regreso al rango y aceptación, no hay segundo acto.
+
+### Ejemplo con números
+- 18:00 apertura del día de futuros · 00:00 medianoche · 10:00 primera media hora ya digerida.
+- Secundarias: 08:30 si hay dato, 09:30 apertura de acciones y 13:00 tarde.
+
+### Autoevaluación
+1. Explica con tus palabras: El ciclo del día: acumulación, manipulación y distribución. — *Respuesta:* El modelo AMD cuenta el día en tres actos: el precio se queda en rango, sale por el lado equivocado y vuelve, y después recorre el camino de verdad. Sirve para ordenar lo que ya pasó en Asia, Londres y Nueva York; no avisa de antemano cuál es el acto actual.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Ver «manipulación» en cualquier movimiento que va en tu contra y mantener la posición esperando la «distribución». Sin regreso al rango y aceptación, no hay segundo acto.
+3. Ejercicio: Con cinco sesiones guardadas, dibuja el rango de Asia y anota si Londres barrió un extremo, si volvió al rango y hacia dónde fue Nueva York. Cuenta también los días que no encajan.
+
+## 18. Configurar el perfil en tu plataforma
 
 **En simple:** Dos plataformas mal configuradas pueden dar un POC distinto para el mismo día. Antes de discutir niveles hay que saber con qué datos se construye el perfil. Son cuatro decisiones: qué tipo de perfil, cuántas filas, qué porcentaje de área de valor y qué horario de sesión.
 

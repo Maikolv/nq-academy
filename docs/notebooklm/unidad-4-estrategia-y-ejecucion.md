@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Convertir la lectura en decisiones repetibles, con el riesgo escrito antes de entrar.
 
-**Lecciones (11):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. Cinco planes clásicos con el perfil · 5. La regla del 80 %, paso a paso · 6. El proceso profesional con volumen: lista de 6 pasos · 7. Preparación de 15 minutos, siete errores y hoja de ruta · 8. Dónde poner el stop y el objetivo · 9. Riesgo y tamaño · 10. Cuándo no operar · 11. Plan, diario y progresión
+**Lecciones (12):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. Cinco planes clásicos con el perfil · 5. MMXM, Fibonacci y SMT: del dibujo a una lista comprobable · 6. La regla del 80 %, paso a paso · 7. El proceso profesional con volumen: lista de 6 pasos · 8. Preparación de 15 minutos, siete errores y hoja de ruta · 9. Dónde poner el stop y el objetivo · 10. Riesgo y tamaño · 11. Cuándo no operar · 12. Plan, diario y progresión
 
 ## 1. El proceso completo
 
@@ -131,7 +131,40 @@
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar a ciegas en un POC desnudo como si garantizara un giro, o poner el stop en medio de un nodo de alto volumen.
 3. Ejercicio: Elige el plan 1 o el 2 y síguelo en el simulador durante diez sesiones. Anota contexto, disparador, entrada, stop, objetivo y resultado. El fin no es ganar: es ejecutar el mismo plan diez veces sin improvisar.
 
-## 5. La regla del 80 %, paso a paso
+## 5. MMXM, Fibonacci y SMT: del dibujo a una lista comprobable
+
+**En simple:** Un modelo junta varias piezas: destino, barrido, zona, disparo y stop. MMXM describe un viaje de ida y vuelta desde un rango; Fibonacci mide el retroceso; SMT compara el NQ con el ES. Ninguna pieza vale sola: valen si puedes escribirlas antes y contar cuántas veces fallan.
+
+### Puntos clave
+- Destino (DOL): el extremo o hueco hacia el que apunta la idea. Sin destino no hay operación.
+- MMXM: rango original, bajada con dos pausas, zona mayor, y vuelta que rompe primero la pausa 2 y luego la 1. Entrar en la pausa 2 es antes y más arriesgado. Parejas de marcos: 15 min con 1 min, 1 h con 5 min, 4 h con 15 min.
+- SMT: un índice hace un extremo nuevo y el otro no. Avisa de que el movimiento no va acompañado; no dice cuándo gira.
+- ¿La mecha barrió liquidez y rechazó una zona?
+- ¿Había un extremo previo junto a la mitad de la mecha?
+- ¿Hay destino claro a favor?
+- ¿SMT entre NQ y ES? (deseable)
+- ¿Disparo en 1 o 3 minutos: rechazo, hueco invertido o CISD?
+
+### Reglas y patrones que enseña
+- Son proporciones, no imanes: con cuatro niveles en 100 puntos casi siempre habrá uno cerca.
+- Ojo con su stop de 5 a 10 puntos, que es muy corto: en NQ una sola vela de un minuto puede recorrer más que eso, así que el ruido puede sacarte aunque la idea sea buena.
+- El stop va donde la idea deja de valer; si no cabe en tu riesgo, no se opera.
+- **Error típico:** Sumar confluencias hasta que alguna dé permiso. Cinco conceptos sacados del mismo precio no son cinco pruebas independientes.
+
+### Ejemplo con números
+```
+0.5 → 27,050
+0.62 → 27,038
+0.705 → 27,029.5
+0.79 → 27,021
+```
+
+### Autoevaluación
+1. Explica con tus palabras: MMXM, Fibonacci y SMT: del dibujo a una lista comprobable. — *Respuesta:* Un modelo junta varias piezas: destino, barrido, zona, disparo y stop. MMXM describe un viaje de ida y vuelta desde un rango; Fibonacci mide el retroceso; SMT compara el NQ con el ES. Ninguna pieza vale sola: valen si puedes escribirlas antes y contar cuántas veces fallan.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Sumar confluencias hasta que alguna dé permiso. Cinco conceptos sacados del mismo precio no son cinco pruebas independientes.
+3. Ejercicio: Escribe el modelo en cinco casillas de sí o no. Revisa treinta casos pasados sin saltarte los malos y anota acierto, ganancia media y pérdida media en R. Con menos no saques conclusiones.
+
+## 6. La regla del 80 %, paso a paso
 
 **En simple:** Es la pauta más fácil de estudiar. Si el precio abre fuera del área de valor de ayer, vuelve a entrar y se mantiene dentro durante dos tramos de 30 minutos, tiende a recorrer el área entera hasta el otro extremo. Su nombre viene de la probabilidad con la que se popularizó; trátala como hipótesis a comprobar en tu registro, no como garantía.
 
@@ -164,7 +197,7 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar en cuanto el precio cruza el borde del valor, sin esperar los dos tramos dentro, o mantener la posición cuando el precio vuelve a aceptarse fuera.
 3. Ejercicio: Busca en el simulador tres días que abrieran fuera del área de valor del día anterior. En cada uno, anota si hubo dos tramos de 30 minutos dentro y hasta dónde llegó el precio.
 
-## 6. El proceso profesional con volumen: lista de 6 pasos
+## 7. El proceso profesional con volumen: lista de 6 pasos
 
 **En simple:** Un profesional no opera «porque hay volumen». Recorre siempre los mismos pasos: contexto, hora, ubicación, confirmación, gestión y revisión. El volumen aparece en cada uno con una pregunta concreta. Lo que mejora los resultados no es una señal nueva: es hacer siempre la misma lista y medir cuál paso falla.
 
@@ -194,7 +227,7 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Añadir indicadores de volumen hasta que alguno confirme la idea que ya tenías. Eso no es confirmación: es buscar permiso. La lista se recorre antes de querer entrar, no después.
 3. Ejercicio: Copia los seis pasos en el escáner de F10 como una lista con tus valores (por ejemplo «Volumen relativo > 1.2» y «Precio − VWAP > 0»). Durante una semana, opera en simulador solo cuando la lista esté completa y anota el resultado en el diario.
 
-## 7. Preparación de 15 minutos, siete errores y hoja de ruta
+## 8. Preparación de 15 minutos, siete errores y hoja de ruta
 
 **En simple:** El operador de subasta no improvisa: antes de la apertura responde por escrito seis preguntas y deja dos o tres escenarios con su plan. Así la sesión consiste en ejecutar un guion. Ese orden también ayuda a la cabeza: una pérdida pasa a ser el coste de comprobar una hipótesis, no un juicio sobre ti.
 
@@ -220,7 +253,7 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Abrir la plataforma sin escenarios escritos y decidir sobre la marcha, vela a vela.
 3. Ejercicio: Mañana, 15 minutos antes de la apertura, responde las seis preguntas por escrito en tu diario. Al cierre, marca cuál de tus escenarios ocurrió.
 
-## 8. Dónde poner el stop y el objetivo
+## 9. Dónde poner el stop y el objetivo
 
 **En simple:** El stop va donde tu idea deja de ser cierta, no donde te duele menos. El objetivo va en el siguiente nivel del mapa, no en un número redondo de dólares.
 
@@ -250,7 +283,7 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Elegir primero cuántos contratos quieres y luego poner el stop donde te alcance. Es al revés.
 3. Ejercicio: Abre F4 · TP/SL y calcula tres operaciones que viste hoy. ¿Cuántas llegaban a 1.5R?
 
-## 9. Riesgo y tamaño
+## 10. Riesgo y tamaño
 
 **En simple:** El tamaño sale de una cuenta: lo que aceptas perder dividido entre lo que cuesta el stop. Si da cero, no se opera.
 
@@ -281,7 +314,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Doblar el tamaño tras dos pérdidas para «recuperar». Y creer que reducir tamaño es ganar menos: es seguir en el juego.
 3. Ejercicio: Calcula tu riesgo en dólares por operación y tu límite diario. Escríbelos en un papel pegado a la pantalla.
 
-## 10. Cuándo no operar
+## 11. Cuándo no operar
 
 **En simple:** No operar es una decisión válida y frecuente. La mayoría de las pérdidas evitables vienen de operar cuando las condiciones no acompañan.
 
@@ -307,7 +340,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Pensar que esperar es no hacer nada.
 3. Ejercicio: Durante una semana, cuenta las veces que no operaste por una de estas razones. Ese número es parte de tu resultado.
 
-## 11. Plan, diario y progresión
+## 12. Plan, diario y progresión
 
 **En simple:** Estrategia, riesgo y cabeza son las tres patas. El order flow no sube tu porcentaje de aciertos: te dice rápido cuándo te equivocaste, y solo sirve si lo respetas.
 

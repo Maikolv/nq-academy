@@ -3,7 +3,7 @@
 import vm from 'node:vm'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), r = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 export function cargar() {
-  const src = 'var lecciones=function(){},MARKET={},HOLIDAYS={},LIVE={},CAL={},ACADEMY_NOTES=[],UPDATED="";\n' + ['content1', 'content2', 'quiz', 'extras', 'content3', 'extras2', 'content4', 'volumen', 'subasta', 'glosario'].map(f => r(`src/${f}.js`)).join('\n');
+  const src = 'var lecciones=function(){},MARKET={},HOLIDAYS={},LIVE={},CAL={},ACADEMY_NOTES=[],UPDATED="";\n' + ['content1', 'content2', 'quiz', 'extras', 'content3', 'extras2', 'content4', 'volumen', 'subasta', 'conceptos', 'glosario'].map(f => r(`src/${f}.js`)).join('\n');
   const ctx = { document: { addEventListener() {} }, localStorage: { getItem() { return null; } }, console, addEventListener() {}, Intl, Math, Date };
   vm.runInNewContext(src + '\n;globalThis.__o={LEVELS,FACTS,GLOSS}', ctx); return ctx.__o;
 }

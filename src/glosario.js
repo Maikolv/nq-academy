@@ -26,6 +26,7 @@ GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
 const GL_TIPOS = [
   ["Subasta y perfil (AMT)", ["AMT", "Aceptación", "Área de valor", "Balance", "Balance inicial", "Initial Balance", "Descubrimiento de precio", "HVN / LVN", "Iniciativa / respuesta", "Naked POC", "Perfil compuesto", "POC", "POC en desarrollo", "Poor high / low", "Subasta fallida", "TPO", "Reclaim", "Retesteo", "Flipping"]],
   ["Order flow y footprint", ["Absorción", "Agotamiento", "Ask / Bid", "CVD", "Delta (order flow)", "Delta estimado", "Esfuerzo y resultado", "Footprint", "Imbalance", "Stop run", "Sweep", "Barras de rango"]],
+  ["Conceptos de precio (ICT)", ["FVG", "CE", "IFVG", "NDOG / NWOG", "AMD", "SFP", "Delta unwind", "CISD", "Order block", "Bloque de rechazo", "SMT", "DOL", "MMXM", "Vela por volumen", "Día interior"]],
   ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
   ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
   ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Prima", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
