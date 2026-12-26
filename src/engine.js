@@ -5,7 +5,7 @@ const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)) 
 let done = store.get("nq.done", {}), scores = store.get("nq2.scores", {}), streak = store.get("nq2.streak", {}), miss = store.get("nq2.miss", {});
 let FEED = { videos: [] };
 const ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));
-// Guardado automático del avance: una lección cuenta al acertar su pregunta o al completar su lección del día o con «Completar lección».
+// Guardado automático del avance: una lección cuenta solo al aprobar su examen, en Lecciones o en HOY. Las ya marcadas se conservan.
 const markDone = id => { if (!id || done[id]) return; done[id] = true; store.set("nq.done", done); };
 const VIEWS = [["hoy", "F0", "HOY"], ["inicio", "F1", "RUTA"], ["lecciones", "F2", "LECCIONES"], ["examen", "F3", "EXÁMENES"], ["tpsl", "F4", "TP/SL"], ["directo", "F5", "DIRECTO"], ["biblioteca", "F6", "BIBLIOTECA"], ["glosario", "F7", "GLOSARIO"], ["panel", "F8", "PANEL"], ["diario", "F9", "DIARIO"], ["sim", "F10", "PRÁCTICA"]];
 let cur = { lesson: store.get("nq.last", ALL[0].id), quiz: null, check: null };
@@ -43,12 +43,12 @@ function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
   const st = l => (streak[l.id] || 0) >= 2 ? '<b class="up">DOMINADO</b>' : scores[l.id] != null ? `mejor nota ${scores[l.id]}% · ${streak[l.id] || 0}/2 aprobados seguidos` : "examen pendiente";
   $("#app").innerHTML = `${sinBanner()}<h1>De cero a leer el flujo del Nasdaq</h1>
-  <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y te pone una pregunta al instante. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
+  <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y termina con su examen: solo cuenta como completada cuando lo apruebas con 80% o más. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
   <p><a class="btn ghost" href="herramientas/riesgo.html">Escenarios y riesgo · solo lectura</a></p>
   <h2>Ruta de estudio</h2>
   ${LEVELS.map((l, i) => `<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}
     <small>${l.goal}</small><div class="bar" style="margin-top:6px"><i style="width:${pct(l)}%"></i></div>
-    <small>${pct(l)}% leído · ${st(l)}</small></div></button>`).join("")}
+    <small>${pct(l)}% completado · ${st(l)}</small></div></button>`).join("")}
   <h2>Noticias de alto impacto · esta semana</h2><div id="cal">${calHtml(6)}</div>
   <h2>Las tres preguntas de siempre</h2>
   <div class="grid"><div class="box"><h3>1 · ¿Quién ataca?</h3><span class="sans">¿De qué lado vienen las órdenes a mercado?</span></div>
@@ -58,26 +58,27 @@ function inicio() {
   <p class="dim" style="margin-top:18px">Contenido revisado el ${UPDATED}. Videos nuevos y datos de mercado se actualizan solos cada día hábil${MARKET.date ? " (último dato: " + MARKET.date + ")" : ""}.</p>`;
 }
 
-// «Compruébalo ahora»: solo preguntas de esa lección, sin repetir hasta agotarlas. Las variadas están en Exámenes.
-function otraPregunta(L) { const cola = cur.check && cur.check.lesson === L.id && cur.check.cola.length ? cur.check.cola : lessonQuiz(L); cur.check = { lesson: L.id, q: cola[0], cola: cola.slice(1), picked: null }; }
-// Botón de completar: la de hoy cierra además el día. Se repinta en su sitio para no perder lo escrito ni cortar la lectura.
-const lecBoton = id => dyEsHoy(id) ? "✓ Completar la lección de hoy" : done[id] ? "Lección completada ✓" : "✓ Completar lección";
+// Examen de la lección: solo preguntas de esa lección, mezcladas en cada intento. Aprobarlo es la única forma de completarla.
+function nuevoExamen(L) { cur.check = { lesson: L.id, qs: lessonExam(L), i: 0, ok: 0, picked: null }; }
+function examenHtml(c) {
+  const n = c.qs.length, meta = examMin(n);
+  if (c.i >= n) return c.ok >= meta ? `<div class="verdict go"><b>Aprobado: ${c.ok}/${n}. Lección completada ✓</b></div><div class="row"><button type="button" class="btn ghost" data-newcheck="1">Repetir con otras preguntas</button></div>`
+    : `<div class="verdict no"><b>Aún no: ${c.ok}/${n}.</b> Necesitas ${meta}. Repasa la lección y haz otro examen: trae las preguntas mezcladas y números nuevos.</div><div class="row"><button type="button" class="btn" data-newcheck="1">Hacer otro examen</button></div>`;
+  return `<p class="dim">Pregunta ${c.i + 1} de ${n} · ${c.ok} acierto${c.ok === 1 ? "" : "s"} · apruebas con ${meta}</p>${qHtml(c.qs[c.i], c.picked, "cpick")}${c.picked != null ? `<div class="row"><button type="button" class="btn" data-cnext="1">${c.i + 1 < n ? "Siguiente →" : "Ver resultado"}</button></div>` : ""}`;
+}
+const lecBoton = id => done[id] ? "Lección completada ✓ · ver examen" : dyEsHoy(id) ? "Hacer el examen de la lección de hoy ↓" : "Hacer el examen de la lección ↓";
 function lecPinta(id) {
   document.querySelectorAll("[data-done]").forEach(b => { b.textContent = lecBoton(b.dataset.done); });
   const m = document.querySelector(`.idx [data-lesson="${id}"] .ok`); if (m) m.textContent = done[id] ? "■" : "□";
   nav();
 }
-function completar(id) {
-  const eraHoy = dyCompletar(id);
-  if (!eraHoy && done[id]) { if ((dyState().completed || []).includes(id)) return; done[id] = false; store.set("nq.done", done); } // las lecciones del día ya cumplidas no se desmarcan
-  else markDone(id);
-  lecPinta(id); dyGuardar();
-}
+// Solo se llama con el examen aprobado. Si es la lección de hoy, cierra además el día y la racha.
+function completar(id) { dyCompletar(id); markDone(id); lecPinta(id); dyGuardar(); }
 
 function lecciones() {
   const L = ALL.find(x => x.id === cur.lesson) || ALL[0], i = ALL.indexOf(L);
   store.set("nq.last", L.id);
-  if (!cur.check || cur.check.lesson !== L.id) otraPregunta(L);
+  if (!cur.check || cur.check.lesson !== L.id) nuevoExamen(L);
   $("#app").innerHTML = `<div class="study"><div class="idx">${LEVELS.map(l => `<h4>${l.name.toUpperCase()}</h4>` + l.lessons.map(x => `<button data-lesson="${x.id}" aria-current="${x.id === L.id}"><span class="ok">${done[x.id] ? "■" : "□"}</span>${x.t}</button>`).join("")).join("")}</div>
   <article class="read"><span class="tag">${lvName(L.lv)}</span>
    <h1 style="margin-top:8px">${L.t}</h1>
@@ -85,9 +86,8 @@ function lecciones() {
    <div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
    ${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}
    <div class="simple do"><b>HAZLO TÚ</b><p>${L.haz}</p></div>
-   <div class="row"><button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button><span class="dim" data-dy-guardado role="status"></span></div>
-   <h2>Compruébalo ahora</h2><div id="check">${qHtml(cur.check.q, cur.check.picked, "cpick")}</div>
-   <div class="row"><button class="btn ghost" data-newcheck="1">Otra pregunta</button></div>
+   <div class="row"><button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button></div>
+   <h2 id="examen-leccion">Examen de la lección</h2><p class="dim">Es la única forma de completarla. Se guarda sola al aprobar.</p><div id="check">${examenHtml(cur.check)}</div><span class="dim" data-dy-guardado role="status"></span>
    ${vids(L.lv)}
    <div class="row">
     ${i > 0 ? `<button class="btn ghost" data-lesson="${ALL[i - 1].id}">← Anterior</button>` : ""}
@@ -373,9 +373,11 @@ function biblioteca() {
 
 // Glosario: términos agrupados por tipo de concepto en una sola rejilla que llena el ancho (móvil: una columna), con índice de tipos y buscador.
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
+  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término, sigla o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
   const orden = GL_TIPOS.map(x => x[0]).concat("Otros");
-  const draw = () => { const s = $("#cmd").value.toLowerCase(), hits = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)), by = {};
+  const plano = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Sin acentos; una sigla corta («SL», «OI») solo busca al principio de palabra, para no traer medio glosario.
+  const draw = () => { const s = plano($("#cmd").value.trim()), hits = GLOSS.filter(g => { const t = plano(" " + g[0] + " " + g[1]); return s.length > 3 ? t.includes(s) : t.split(/[^a-z0-9ñ$&]+/).some(w => w.startsWith(s)); }), by = {};
     for (const g of hits) (by[glTipo(g[0])] = by[glTipo(g[0])] || []).push(g);
     const ts = orden.filter(t => by[t]);
     $("#gl-n").textContent = hits.length + (hits.length === 1 ? " término" : " términos");
@@ -388,16 +390,17 @@ function glosario() {
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-cpick],[data-next],[data-stop],[data-newcheck]"); if (!t) return;
+  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-cpick],[data-next],[data-stop],[data-newcheck],[data-cnext]"); if (!t) return;
   const d = t.dataset, z = cur.quiz;
   if (d.go) { if (d.go !== "examen") cur.quiz = null; go(d.go); }
   else if (d.lesson) { cur.lesson = d.lesson; go("lecciones"); }
   else if (d.level) { const l = LEVELS.find(x => x.id === d.level); cur.lesson = (l.lessons.find(x => !done[x.id]) || l.lessons[0]).id; go("lecciones"); }
-  else if (d.done) completar(d.done);
+  else if (d.done) document.getElementById("examen-leccion")?.scrollIntoView({ behavior: "smooth", block: "start" });
   else if (d.quiz) startQuiz(d.quiz);
   else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
-  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); lecPinta(c.lesson); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
-  else if (d.newcheck) { otraPregunta(ALL.find(x => x.id === cur.lesson) || ALL[0]); $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null && cur.check.i < cur.check.qs.length) { const c = cur.check, q = c.qs[c.i], ok = !!q.o[+d.cpick].good; c.picked = +d.cpick; if (ok) c.ok++; record(q, ok); $("#check").innerHTML = examenHtml(c); if (c.i + 1 === c.qs.length && c.ok >= examMin(c.qs.length)) completar(c.lesson); }
+  else if (d.cnext && cur.check && cur.check.picked != null) { cur.check.i++; cur.check.picked = null; $("#check").innerHTML = examenHtml(cur.check); }
+  else if (d.newcheck) { nuevoExamen(ALL.find(x => x.id === cur.lesson) || ALL[0]); $("#check").innerHTML = examenHtml(cur.check); }
   else if (d.next && z) { if (z.practice) z.qs = buildExam(z.lv === "mix" ? LEVELS.map(l => l.id) : [z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
   else if (d.stop) { cur.quiz = null; render(); }
 });

@@ -2521,16 +2521,323 @@ GLOSS.push(
 GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
 
 const GL_TIPOS = [
-  ["Subasta y perfil (AMT)", ["AMT", "Aceptación", "Área de valor", "Balance", "Balance inicial", "Initial Balance", "Descubrimiento de precio", "HVN / LVN", "Iniciativa / respuesta", "Naked POC", "Perfil compuesto", "POC", "POC en desarrollo", "Poor high / low", "Subasta fallida", "TPO", "Reclaim", "Retesteo", "Flipping"]],
+  ["Subasta y perfil (AMT)", ["AMT", "Aceptación", "Área de valor", "Balance", "Balance inicial", "Initial Balance", "Descubrimiento de precio", "HVN / LVN", "Iniciativa / respuesta", "Naked POC", "Perfil compuesto", "POC", "POC en desarrollo", "Poor high / low", "Subasta fallida", "TPO", "Reclaim", "Retesteo", "Flipping", "Cola (tail)", "Extensión de rango", "Liquidación de largos", "Migración del valor", "Perfil en D, P, b y B", "Regla del 80 %", "Rotación", "Short covering", "Subasta doble", "Zona sin historia"]],
   ["Order flow y footprint", ["Absorción", "Agotamiento", "Ask / Bid", "CVD", "Delta (order flow)", "Delta estimado", "Esfuerzo y resultado", "Footprint", "Imbalance", "Stop run", "Sweep", "Barras de rango"]],
   ["Conceptos de precio (ICT)", ["FVG", "CE", "IFVG", "NDOG / NWOG", "AMD", "SFP", "Delta unwind", "CISD", "Order block", "Bloque de rechazo", "SMT", "DOL", "MMXM", "Vela por volumen", "Día interior"]],
-  ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
+  ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP", "VPVR"]],
   ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
   ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Call Wall", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Options Chain", "Options X-Ray", "Prima", "Put Wall", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
-  ["Mercado y riesgo", ["COT", "Dark pool", "Drawdown", "MNQ / NQ", "Payout", "Prop firm", "R", "RTH", "Tick", "VIX", "VXN"]],
-  ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)", "PDH / PDL"]]
+  ["Contratos, bolsas y sesiones", ["COT", "Dark pool", "MNQ / NQ", "RTH", "Tick"]],
+  ["Prop firm y cuentas", ["Drawdown", "Payout", "Prop firm"]],
+  ["Riesgo y resultados", ["R"]],
+  ["Amplitud y volatilidad", ["VIX", "VXN"]],
+  ["Niveles y horarios", ["PDH / PDL"]],
+  ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)"]]
 ];
 const glTipo = t => (GL_TIPOS.find(x => x[1].includes(t)) || ["Otros"])[0];
+
+const GL_JERGA = {
+  "Subasta y perfil (AMT)": [
+    ["VAH / VAL", "Value Area High y Value Area Low: borde alto y borde bajo del área de valor, donde se negoció cerca del 70 % del volumen."],
+    ["VA", "Lo mismo que «Área de valor» (Value Area)."],
+    ["VPOC", "Lo mismo que «POC», calculado con volumen (Volume Point of Control)."],
+    ["TPOC", "POC calculado con tiempo (letras TPO) en vez de volumen. Puede quedar en un precio distinto al del volumen."],
+    ["SVP", "Session Volume Profile: perfil de volumen de una sola sesión."],
+    ["IB / IBH / IBL", "Siglas del Initial Balance y de su máximo (High) y su mínimo (Low)."],
+    ["Single prints", "Precios por los que el mercado pasó una sola vez en el perfil TPO. Señalan un movimiento rápido y suelen revisitarse, sin garantía."],
+    ["Excess", "Rechazo claro en un extremo del perfil, con cola. Lo contrario de un «poor high / low»."],
+    ["Fair value", "Valor justo: zona donde comprador y vendedor aceptan negociar mucho volumen. En futuros también es el precio teórico frente al índice."],
+    ["Open drive", "Apertura que sale con fuerza en una dirección y no vuelve al precio de apertura."],
+    ["Trend day", "Día de tendencia: abre cerca de un extremo, extiende el rango y cierra cerca del otro."],
+    ["Range day", "Día de rango: el precio rota entre dos bordes y termina cerca del centro."]
+  ],
+  "Order flow y footprint": [
+    ["Agresor", "Quien cruza el spread con una orden a mercado. El delta cuenta agresores, no a todos los participantes."],
+    ["Orden pasiva", "Orden límite que espera en el libro. Aporta liquidez y puede absorber a los agresores."],
+    ["Time & Sales / T&S", "Cinta: lista de operaciones ya ejecutadas con hora, precio y tamaño. También se le llama «tape»."],
+    ["Tape reading", "Leer la cinta para juzgar ritmo, tamaño y lado agresor de las operaciones."],
+    ["Big trade / Print", "Operación grande que aparece en la cinta. Muestra tamaño ejecutado, no la intención de quien la hizo."],
+    ["Stacked imbalance", "Tres o más imbalances seguidos en el mismo lado de una vela del footprint."],
+    ["Unfinished auction", "Subasta sin terminar: en el extremo de la vela hubo compras y ventas en lugar de cero en un lado. Ese precio puede revisitarse."],
+    ["Divergencia de delta", "El precio marca un extremo nuevo y el delta o el CVD no lo acompañan. Es una advertencia, no una entrada."],
+    ["Trapped traders", "Traders atrapados: entraron en un extremo, el precio giró y sus stops pueden acelerar el movimiento contrario."],
+    ["Cluster", "Celda o grupo de celdas del footprint con mucho volumen en pocos precios."],
+    ["VSA", "Volume Spread Analysis: compara el volumen con el rango y el cierre de la vela."]
+  ],
+  "Conceptos de precio (ICT)": [
+    ["ICT", "Inner Circle Trader: método y vocabulario de Michael J. Huddleston sobre liquidez y precio."],
+    ["SMC", "Smart Money Concepts: versión popular de ideas parecidas a las de ICT. «Smart money» es una interpretación, no un dato que se pueda ver."],
+    ["BOS", "Break of Structure: el precio rompe un máximo o mínimo a favor de la tendencia que ya llevaba."],
+    ["CHoCH", "Change of Character: primera ruptura en contra de la tendencia. Avisa de un posible cambio, no lo confirma."],
+    ["MSS", "Market Structure Shift: cambio de estructura con desplazamiento fuerte, normalmente después de tomar liquidez."],
+    ["BSL / SSL", "Buy-Side Liquidity, stops de compra sobre los máximos; Sell-Side Liquidity, stops de venta bajo los mínimos."],
+    ["EQH / EQL", "Equal Highs y Equal Lows: máximos o mínimos casi iguales, donde suelen juntarse stops."],
+    ["OTE", "Optimal Trade Entry: zona de retroceso entre 62 % y 79 % que usa ICT."],
+    ["PD Array", "Lista de zonas de ICT (FVG, order block, breaker y otras) ordenadas en prima o descuento."],
+    ["Premium / Discount", "Prima y descuento: mitad superior e inferior de un rango. Su punto medio es el equilibrio."],
+    ["EQ (equilibrio)", "Punto medio, 50 %, de un rango de precio."],
+    ["Breaker block", "Order block que falló: el precio lo atravesó y se vigila por el lado contrario."],
+    ["BPR", "Balanced Price Range: zona donde se solapan un FVG alcista y otro bajista."],
+    ["Displacement", "Desplazamiento: velas grandes y seguidas en una dirección que suelen dejar un FVG."],
+    ["Inducement / IDM", "Movimiento menor que atrae entradas tempranas antes de buscar la liquidez más importante."],
+    ["Mitigation", "Mitigación: el precio vuelve a una zona anterior y la usa. Una zona ya mitigada se considera gastada."],
+    ["Killzone", "Franja horaria de más actividad, como las aperturas de Londres y Nueva York."],
+    ["Judas swing", "Movimiento falso al inicio de la sesión, contrario a la dirección que después domina."],
+    ["Silver Bullet", "Modelo de ICT que busca un FVG en ventanas de una hora; la más citada va de 10:00 a 11:00 de Nueva York."],
+    ["Turtle soup", "Entrada contra una ruptura falsa de un máximo o mínimo anterior."],
+    ["Fakeout", "Ruptura falsa: sale del nivel y vuelve dentro."],
+    ["Bull trap / Bear trap", "Trampa: ruptura que atrae compradores o vendedores y gira en su contra."],
+    ["Stop hunt", "Caza de stops: movimiento corto sobre un extremo con muchos stops. Se ve el resultado, no la intención."]
+  ],
+  "Volumen": [
+    ["AVWAP", "Anchored VWAP: VWAP que empieza en el punto que tú eliges, como una noticia o un máximo."],
+    ["TWAP", "Time-Weighted Average Price: precio promedio por tiempo, sin pesar el volumen."],
+    ["VWMA", "Volume-Weighted Moving Average: media móvil en la que pesan más las velas con más volumen."],
+    ["ADV", "Average Daily Volume: volumen promedio por día."]
+  ],
+  "Libro y heatmap": [
+    ["BBO / NBBO", "Best Bid and Offer: mejor compra y mejor venta. NBBO es la mejor de todas las bolsas de acciones de Estados Unidos."],
+    ["L1 / L2 / L3", "Niveles de datos: L1 da el mejor bid y ask, L2 varios precios del libro y L3 cada orden por separado."],
+    ["LOB / COB", "Limit Order Book o libro de órdenes límite. En Bookmap, COB es la columna con el libro actual."],
+    ["Spread", "Distancia entre el mejor bid y el mejor ask. En NQ suele ser de uno o pocos ticks y se abre en las noticias."],
+    ["Liquidez", "Cantidad disponible para negociar sin mover mucho el precio. También se llama así a las zonas con stops."],
+    ["Vacío de liquidez", "Zona con pocas órdenes en el libro: una orden mediana mueve mucho el precio."],
+    ["Muro (wall)", "Nivel con muchas más órdenes que sus vecinos. Puede retirarse antes de que llegue el precio."],
+    ["Queue", "Cola de órdenes en un mismo precio. Quien llegó antes se ejecuta antes si la regla es FIFO."],
+    ["Refill", "Recarga: el nivel vuelve a mostrar contratos después de ejecutarse. Es un indicio de iceberg."]
+  ],
+  "Opciones y gamma": [
+    ["Call / Put", "Call: derecho a comprar a un precio fijo. Put: derecho a vender a un precio fijo. Quien vende la opción asume la obligación."],
+    ["Strike", "Precio de ejercicio de una opción."],
+    ["ATM / ITM / OTM", "At, In y Out of The Money: strike junto al precio, con valor intrínseco y sin valor intrínseco."],
+    ["OI", "Lo mismo que «Interés abierto» (Open Interest)."],
+    ["Delta (opciones)", "Cuánto cambia la opción si el subyacente se mueve un punto. No es el delta del order flow."],
+    ["Gamma", "Cuánto cambia el delta de una opción cuando el subyacente se mueve un punto."],
+    ["Theta", "Valor que pierde una opción por el paso de un día, si lo demás no cambia."],
+    ["Vega", "Cuánto cambia la opción si la volatilidad implícita sube un punto porcentual."],
+    ["Rho", "Cuánto cambia la opción si la tasa de interés sube un punto porcentual."],
+    ["Griegas", "Medidas de sensibilidad de una opción: delta, gamma, theta, vega y rho. Vanna y charm son de segundo orden."],
+    ["Dealer / MM", "Creador de mercado (Market Maker): ofrece compra y venta, y suele cubrir su riesgo comprando o vendiendo futuros."],
+    ["Long gamma / Short gamma", "Con gamma positiva, la cobertura del dealer tiende a frenar el movimiento; con gamma negativa, tiende a ampliarlo."],
+    ["VEX / CEX", "Exposición estimada de los dealers a vanna y a charm. Depende del modelo y de sus supuestos."],
+    ["HV / RV", "Volatilidad histórica o realizada: lo que el precio se movió de verdad."],
+    ["IV Rank / IV Percentile", "Comparan la volatilidad implícita de hoy con la del último año: posición en su rango y porcentaje de días por debajo."],
+    ["IV crush", "Caída brusca de la volatilidad implícita cuando pasa el evento que se esperaba."],
+    ["VRP", "Volatility Risk Premium: diferencia entre la volatilidad implícita y la realizada."],
+    ["PCR", "Put/Call Ratio: volumen o interés abierto de puts dividido entre el de calls."],
+    ["Pinning", "Tendencia del precio a quedarse cerca de un strike con mucha gamma al acercarse el vencimiento."],
+    ["Gamma squeeze", "Subida acelerada porque los dealers, cortos de calls, compran para cubrirse conforme sube el precio."],
+    ["LEAPS", "Opciones de largo plazo, con más de un año hasta el vencimiento al emitirse."],
+    ["Spread de opciones", "Combinación de opciones compradas y vendidas, como vertical, butterfly o iron condor."],
+    ["OPEX", "Options Expiration: día de vencimiento de opciones. El mensual es normalmente el tercer viernes."],
+    ["Triple Witching", "Vencimiento el mismo día de futuros sobre índices, opciones sobre índices y opciones sobre acciones: marzo, junio, septiembre y diciembre."],
+    ["OPRA", "Options Price Reporting Authority: canal que reúne precios y operaciones de opciones de Estados Unidos."],
+    ["NOPE", "Net Options Pricing Effect: delta neto de las opciones negociadas frente al volumen de acciones."]
+  ],
+  "Contratos, bolsas y sesiones": [
+    ["CME / CBOT", "Chicago Mercantile Exchange y Chicago Board of Trade: bolsas del grupo CME. NQ y ES son del CME; YM, del CBOT."],
+    ["Globex", "Plataforma electrónica de CME, casi 24 horas de domingo a viernes. También se llama así a la sesión nocturna."],
+    ["ETH / RTH", "ETH: horario extendido, fuera de la sesión regular. RTH: sesión regular, de 9:30 a 16:00 de Nueva York."],
+    ["ES / MES", "Futuros del S&P 500: ES vale 50 USD por punto y MES, 5 USD."],
+    ["YM / MYM", "Futuros del Dow Jones: YM vale 5 USD por punto y MYM, 0.50 USD."],
+    ["RTY / M2K", "Futuros del Russell 2000: RTY vale 50 USD por punto y M2K, 5 USD."],
+    ["NDX / QQQ", "NDX es el índice Nasdaq-100; QQQ, el ETF que lo sigue."],
+    ["SPX / SPY", "SPX es el índice S&P 500; SPY, un ETF que lo sigue."],
+    ["ETF", "Exchange-Traded Fund: fondo que cotiza en bolsa como una acción."],
+    ["CFD", "Contrato por diferencia: acuerdo con un bróker sobre el cambio de precio. No es un futuro de bolsa y no se ofrece a minoristas en Estados Unidos."],
+    ["H / M / U / Z", "Letras de vencimiento trimestral: H marzo, M junio, U septiembre y Z diciembre. NQH7 es NQ de marzo de 2027."],
+    ["Front month", "Contrato con más volumen, normalmente el vencimiento más cercano."],
+    ["Rollover", "Cambio al siguiente vencimiento. Los niveles de un contrato no coinciden con los del otro."],
+    ["Punto y tick", "En NQ y MNQ un punto son 4 ticks de 0.25. Un tick vale 5 USD en NQ y 0.50 USD en MNQ."],
+    ["Nocional", "Valor total del contrato: precio × valor del punto. Es mucho mayor que el margen."],
+    ["Margen", "Garantía que se pide para mantener un contrato. No es el costo ni la pérdida máxima."],
+    ["Settlement", "Precio oficial de liquidación del día que fija la bolsa. Puede diferir del último negociado."],
+    ["Basis", "Diferencia entre el precio del futuro y el del índice."],
+    ["Limit up / Limit down", "Límites de precio de la bolsa. Al tocarlos, no se negocia más allá o se detiene el mercado."],
+    ["Circuit breaker", "Pausa del mercado cuando el S&P 500 cae 7 %, 13 % o 20 % frente al cierre anterior."],
+    ["Contango / Backwardation", "Contango: los vencimientos lejanos valen más que los cercanos. Backwardation: valen menos."],
+    ["Half day", "Día con cierre anticipado por festivo. Suele traer menos volumen."],
+    ["CFTC / NFA", "Regulador de futuros de Estados Unidos y su organismo autorregulador. La CFTC publica el informe COT."],
+    ["SEC / FINRA", "Regulador de valores de Estados Unidos y organismo autorregulador de sus intermediarios."],
+    ["FCM", "Futures Commission Merchant: firma que recibe órdenes de futuros y custodia el dinero del cliente."],
+    ["OTC / ATS", "OTC: negociación fuera de bolsa. ATS: sistema alternativo de negociación; muchos dark pools lo son."]
+  ],
+  "Órdenes y ejecución": [
+    ["Market order", "Orden a mercado: se ejecuta ya, al precio que haya. Asegura rapidez, no precio."],
+    ["Limit order", "Orden límite: se ejecuta a tu precio o mejor. Asegura precio, no ejecución."],
+    ["Stop order", "Orden que se activa al tocar un precio. El stop market sale a mercado; el stop limit puede quedarse sin ejecutar."],
+    ["SL", "Stop Loss: orden que cierra la posición cuando la idea queda invalidada. Puede ejecutarse peor en un salto de precio."],
+    ["TP", "Take Profit: orden que cierra con ganancia en el objetivo."],
+    ["BE", "Break Even: punto sin ganancia ni pérdida. Con comisiones, queda un poco más allá de tu entrada."],
+    ["Trailing stop", "Stop que sigue al precio a una distancia fijada y no retrocede."],
+    ["OCO", "One Cancels the Other: dos órdenes ligadas; al ejecutarse una se cancela la otra."],
+    ["Bracket", "Orden de entrada que coloca a la vez su stop y su objetivo."],
+    ["ATM (NinjaTrader)", "Advanced Trade Management: plantilla de NinjaTrader que coloca stop y objetivos. No confundir con ATM de opciones."],
+    ["GTC / DAY", "Vigencia de la orden: hasta cancelarla o solo durante la sesión."],
+    ["IOC / FOK", "IOC ejecuta lo que pueda ya y cancela el resto. FOK se ejecuta completa ya o se cancela."],
+    ["MOC / MOO", "Orden a mercado para el cierre o para la apertura. En acciones, los desequilibrios MOC se vigilan al final del día."],
+    ["Fill / Partial fill", "Ejecución completa o parcial de tu orden."],
+    ["Slippage", "Deslizamiento: diferencia entre el precio que esperabas y el que recibiste."],
+    ["Flatten", "Cerrar todas las posiciones y, según la plataforma, cancelar las órdenes pendientes."],
+    ["Reverse", "Cerrar la posición y abrir la contraria con una sola orden. Duplica la decisión y el costo."],
+    ["Scale in / Scale out", "Entrar o salir por partes. Entrar por partes aumenta el tamaño: decide el máximo antes."],
+    ["Runner", "Parte de la posición que se deja correr después de tomar una ganancia parcial."],
+    ["DCA / Promediar", "Añadir contratos a otro precio para mover la entrada media. Con pérdidas y apalancamiento puede agrandar el daño muy rápido."],
+    ["R/T (round turn)", "Compra y venta completas de un contrato. Muchas comisiones se dan por R/T."]
+  ],
+  "Prop firm y cuentas": [
+    ["Evaluación / Challenge", "Prueba que pide alcanzar una meta sin romper las reglas antes de dar una cuenta fondeada."],
+    ["Cuenta fondeada", "Cuenta que da la prop firm tras la evaluación. Puede seguir siendo simulada aunque pague retiros."],
+    ["DLL (Daily Loss Limit)", "Límite de pérdida diaria. Según la firma, bloquea el día o cierra la cuenta."],
+    ["MLL (Max Loss Limit)", "Pérdida máxima total permitida antes de perder la cuenta."],
+    ["Trailing drawdown", "Límite de pérdida que sube cuando la cuenta gana y no vuelve a bajar."],
+    ["EOD drawdown", "Drawdown que se calcula al cierre del día (End of Day) y no con cada tick."],
+    ["Buffer / Colchón", "Ganancia que dejas en la cuenta para alejarte del límite de pérdida."],
+    ["Regla de consistencia", "Tope al peso de tu mejor día dentro de la ganancia total. Cambia según la firma y el plan."],
+    ["Profit split", "Reparto de la ganancia entre tú y la firma, por ejemplo 90/10."],
+    ["Scaling plan", "Plan que permite más contratos conforme crece la cuenta."],
+    ["Reset", "Reinicio pagado de una evaluación fallida. Suma ese costo a tus resultados reales."],
+    ["Copy trading", "Copiar operaciones de una cuenta a otras. También copia los errores, y cada firma tiene sus reglas."],
+    ["KYC", "Know Your Customer: verificación de identidad antes de cobrar."]
+  ],
+  "Riesgo y resultados": [
+    ["P&L / PnL", "Profit and Loss: ganancia o pérdida. Puede ser realizada, ya cerrada, o flotante."],
+    ["RR / R:R", "Relación entre riesgo y beneficio. Un 1:2 busca ganar dos por cada uno arriesgado."],
+    ["Win rate", "Porcentaje de operaciones ganadoras. Solo dice algo junto al tamaño medio de ganancias y pérdidas."],
+    ["Expectancy", "Esperanza matemática: resultado promedio por operación después de costos."],
+    ["Profit factor", "Ganancia bruta dividida entre pérdida bruta. Por encima de 1 hay ganancia en esa muestra."],
+    ["MAE / MFE", "Máximo movimiento en contra y a favor durante una operación. Ayudan a revisar stop y objetivo."],
+    ["Edge", "Ventaja: resultado promedio positivo, después de costos, comprobado en una muestra suficiente."],
+    ["Backtest / Forward test", "Prueba con datos pasados y prueba con datos nuevos, sin cambiar las reglas."],
+    ["Overfitting", "Ajustar tanto las reglas al pasado que dejan de servir con datos nuevos."],
+    ["SIM / Paper trading", "Operar en simulación, sin dinero real. No reproduce del todo la ejecución ni las emociones."],
+    ["Sharpe", "Rendimiento por encima de la tasa libre de riesgo dividido entre su volatilidad."],
+    ["Riesgo de ruina", "Probabilidad de perder tanto que no puedas seguir operando."]
+  ],
+  "Economía y noticias": [
+    ["Fed / FOMC", "Reserva Federal y su comité, que decide la tasa de interés ocho veces al año en reuniones programadas."],
+    ["Dot plot / SEP", "Proyecciones de la Fed cuatro veces al año, con los puntos de tasa de cada miembro."],
+    ["CPI / IPC", "Índice de precios al consumidor: inflación que paga la gente."],
+    ["PPI / IPP", "Índice de precios al productor: inflación que reciben las empresas por lo que venden."],
+    ["PCE", "Gasto de consumo personal. Su índice de precios es la medida de inflación que prefiere la Fed."],
+    ["Core", "Dato subyacente: sin alimentos ni energía, que cambian mucho."],
+    ["NFP", "Nóminas no agrícolas de Estados Unidos. Suele salir el primer viernes del mes a las 8:30 de Nueva York."],
+    ["ADP / JOLTS", "Empleo privado estimado por ADP y vacantes laborales oficiales. Complementan al NFP."],
+    ["Jobless claims", "Solicitudes semanales de subsidio por desempleo; normalmente los jueves a las 8:30 de Nueva York."],
+    ["PMI / ISM", "Encuestas a empresas. Por encima de 50 indican expansión y por debajo, contracción."],
+    ["GDP / PIB", "Producto interno bruto: valor de lo que produce un país."],
+    ["BCE / BoJ / BoE", "Bancos centrales de la zona euro, Japón e Inglaterra."],
+    ["DXY", "Índice del dólar frente a seis monedas."],
+    ["US10Y", "Rendimiento del bono de Estados Unidos a 10 años. Sus subidas rápidas suelen pesar en las tecnológicas."],
+    ["bp / pb", "Punto básico: 0.01 %. Un recorte de 25 pb son 0.25 puntos porcentuales."],
+    ["QE / QT", "La Fed compra bonos y amplía su balance (QE) o lo reduce (QT)."],
+    ["Hawkish / Dovish", "Tono duro, a favor de tasas altas, o blando, a favor de tasas bajas."],
+    ["Consenso", "Promedio de lo que esperan los analistas. El precio suele reaccionar a la sorpresa frente a ese número."],
+    ["Earnings / EPS", "Resultados de una empresa y su ganancia por acción."],
+    ["Blackout", "Período antes de una reunión en el que los miembros de la Fed no hablan de política monetaria."]
+  ],
+  "Amplitud y volatilidad": [
+    ["$TICK", "Acciones de la NYSE cuyo último cambio fue al alza menos las que cambiaron a la baja. No es el tick de precio."],
+    ["$ADD", "Acciones que suben menos acciones que bajan en el día."],
+    ["$VOLD", "Volumen de acciones que suben menos volumen de las que bajan."],
+    ["$TRIN", "Índice Arms: compara acciones y volumen al alza y a la baja. Por debajo de 1 suele ser comprador; por encima, vendedor."],
+    ["VIX9D / VIX3M", "Volatilidad esperada del S&P 500 a 9 días y a 3 meses. Comparadas con el VIX muestran la curva de plazos."],
+    ["VVIX", "Volatilidad esperada del propio VIX."],
+    ["MOVE", "Índice de volatilidad esperada de los bonos de Estados Unidos."],
+    ["Mag 7", "Siete grandes tecnológicas: Apple, Microsoft, Alphabet, Amazon, Nvidia, Meta y Tesla. Pesan mucho en el Nasdaq-100."],
+    ["Risk-on / Risk-off", "Ambiente en que se busca riesgo o se huye de él."]
+  ],
+  "Niveles y horarios": [
+    ["HOD / LOD", "High of Day y Low of Day: máximo y mínimo del día."],
+    ["PDC", "Previous Day Close: cierre del día anterior."],
+    ["PWH / PWL", "Máximo y mínimo de la semana anterior."],
+    ["PMH / PML", "Máximo y mínimo del mes anterior. En acciones también se usa para el premarket: confirma el contexto."],
+    ["ONH / ONL", "Overnight High y Low: máximo y mínimo de la sesión nocturna."],
+    ["ORB", "Opening Range Breakout: ruptura del rango de los primeros minutos, por ejemplo 5, 15 o 30."],
+    ["ATH / ATL", "Máximo y mínimo histórico (All-Time High y Low)."],
+    ["S/R", "Soporte y resistencia: zonas donde el precio frenó antes."],
+    ["POI", "Point of Interest: zona donde quieres ver una reacción antes de decidir."],
+    ["HTF / LTF", "Marco temporal mayor, para contexto, y menor, para ejecutar."],
+    ["TF", "Timeframe: duración de cada vela, como 1, 5 o 15 minutos."],
+    ["Gap", "Hueco entre un cierre y la siguiente apertura. «Gap fill» es que el precio lo recorra después."],
+    ["ET / CT / UTC", "Hora de Nueva York, hora de Chicago y hora universal. CT va una hora detrás de ET."],
+    ["EOD", "End of Day: cierre del día."],
+    ["Premarket / After hours", "Negociación de acciones antes de las 9:30 y después de las 16:00 de Nueva York."],
+    ["Lunch / Midday chop", "Tramo de mediodía en Nueva York, a menudo con menos volumen y más ruido."],
+    ["Power hour", "Última hora de la sesión regular, de 15:00 a 16:00 de Nueva York."]
+  ],
+  "Indicadores técnicos": [
+    ["SMA / EMA", "Medias móviles: la simple pesa igual todas las velas; la exponencial da más peso a las recientes."],
+    ["RSI", "Relative Strength Index: mide de 0 a 100 la fuerza de subidas y bajadas recientes. Sobrecompra no significa giro."],
+    ["MACD", "Diferencia entre dos medias exponenciales y su línea de señal."],
+    ["ATR", "Average True Range: movimiento promedio por vela, con sus huecos. Mide tamaño, no dirección."],
+    ["ADR", "Average Daily Range: rango promedio de un día."],
+    ["ADX", "Average Directional Index: fuerza de la tendencia, sin decir hacia dónde."],
+    ["BB (Bollinger)", "Bandas a cierto número de desviaciones estándar de una media."],
+    ["SD / σ", "Desviación estándar: cuánto se separan los datos de su promedio. Las bandas de VWAP suelen usar 1, 2 y 3."],
+    ["OHLC", "Apertura, máximo, mínimo y cierre de una vela."],
+    ["HA (Heikin Ashi)", "Velas promediadas que suavizan el gráfico. Sus precios no son los negociados."],
+    ["Fibonacci", "Retrocesos en proporciones como 38.2 %, 50 % y 61.8 %. Son referencias que muchos miran, no una ley."],
+    ["Pivots (P, R1, S1)", "Niveles calculados con el máximo, el mínimo y el cierre anteriores."]
+  ],
+  "Jerga del trader": [
+    ["Long / Short", "Largo: comprado, gana si sube. Corto: vendido, gana si baja."],
+    ["Bullish / Bearish", "Alcista o bajista. «Toros» y «osos» son quienes esperan subida o bajada."],
+    ["Bias", "Sesgo: dirección que esperas antes de operar. Debe tener un punto que lo invalide."],
+    ["Confluencia", "Varias razones independientes en la misma zona. Dos indicadores hechos con el mismo dato cuentan como una."],
+    ["Setup", "Conjunto fijo de condiciones que buscas antes de entrar."],
+    ["Trigger", "Gatillo: el hecho exacto que te hace entrar cuando ya está el setup."],
+    ["Invalidación", "Precio o hecho que demuestra que la idea estaba mal."],
+    ["Breakout / Breakdown", "Ruptura de un nivel hacia arriba o hacia abajo."],
+    ["Pullback", "Retroceso temporal dentro de una tendencia."],
+    ["Fade", "Operar en contra del movimiento que acaba de ocurrir."],
+    ["Chop", "Mercado sin dirección, con idas y vueltas."],
+    ["Whipsaw", "Latigazo: movimiento rápido a un lado y luego al otro que saca a ambos."],
+    ["Squeeze", "Movimiento acelerado porque una parte del mercado se ve obligada a cerrar."],
+    ["Pump / Dump", "Subida o caída brusca. «Pump and dump» es además una manipulación ilegal."],
+    ["Dead cat bounce", "Rebote breve dentro de una caída fuerte."],
+    ["Falling knife", "Cuchillo cayendo: comprar en plena caída sin señal de freno."],
+    ["Buy the dip", "Comprar la caída dentro de una tendencia alcista."],
+    ["Mean reversion", "Regreso a la media: apostar a que el precio vuelve a su promedio."],
+    ["Momentum", "Impulso: fuerza y velocidad del movimiento."],
+    ["Scalping / Day trading / Swing", "Operar por minutos, cerrar dentro del día o mantener varios días."],
+    ["Smart money / Retail", "Institucionales y minoristas. Con los datos públicos no se sabe quién hizo cada operación."],
+    ["Ballena (whale)", "Participante con tamaño suficiente para notarse en el mercado."],
+    ["HFT / Algo", "Operativa automática; HFT es la de muy alta frecuencia."],
+    ["FOMO", "Fear Of Missing Out: miedo a quedarse fuera, que lleva a entrar tarde."],
+    ["FUD", "Fear, Uncertainty, Doubt: miedo y dudas que se difunden sobre un activo."],
+    ["Revenge trading", "Operar por venganza para recuperar una pérdida."],
+    ["Overtrading", "Operar de más, sin que se cumplan tus reglas."],
+    ["Tilt", "Perder el control emocional y dejar de seguir el plan."],
+    ["Blow up", "Quemar la cuenta: perderla entera o romper su límite."],
+    ["Bagholder", "Quien se queda con una posición perdedora esperando que vuelva."],
+    ["Diamond hands / Paper hands", "Quien aguanta pase lo que pase y quien cierra al primer susto. Ninguna de las dos es una regla de riesgo."]
+  ],
+  "Plataformas y datos": [
+    ["ATAS", "Plataforma de order flow con footprint, DOM, cinta y perfiles."],
+    ["DOM trader / Ladder", "Escalera de precios desde la que se ven y se envían órdenes."],
+    ["Data feed", "Canal por el que llegan precios y operaciones a la plataforma."],
+    ["Rithmic / CQG / dxFeed", "Proveedores que llevan datos de mercado a tu plataforma; Rithmic y CQG también llevan órdenes."],
+    ["Latencia", "Retraso entre el hecho y el momento en que lo ves. Se mide en milisegundos."],
+    ["Snapshot / Delayed", "Foto puntual del dato y dato con retraso. Ninguno sirve como precio en vivo."],
+    ["API", "Interfaz para que dos programas se comuniquen."],
+    ["CSV", "Archivo de texto con columnas, útil para exportar operaciones."],
+    ["VPS", "Servidor remoto encendido todo el tiempo."],
+    ["Replay", "Repetición de una sesión pasada para practicar."],
+    ["Tick chart / Range chart", "Gráfico cuyas velas cierran por número de operaciones o por rango, no por tiempo."]
+  ],
+  "Siglas de esta academia": [
+    ["CLC", "Contexto, Lugar y Confirmación: las tres cosas que hacen falta antes de operar, según la lección de la regla CLC."],
+    ["NQA", "Prefijo de los indicadores propios de NQ Academy en Quantower y ATAS."],
+    ["F0 a F10", "Teclas y pestañas de la academia, de HOY (F0) a PRÁCTICA (F10)."]
+  ]
+};
+for (const [tipo, terminos] of Object.entries(GL_JERGA)) {
+  GLOSS.push(...terminos);
+  const t = GL_TIPOS.find(x => x[0] === tipo), nombres = terminos.map(g => g[0]);
+  if (t) t[1].push(...nombres); else GL_TIPOS.push([tipo, nombres]);
+}
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
 
 const FG = { bg: "#0b0b09", grid: "#2c2a22", fg: "#e9e6da", dim: "#8d8a7a", am: "#ff9e1b", up: "#26a69a", dn: "#ef5350", az: "#42a5f5", mg: "#d500f9", va: "#4f6f8f", out: "#3b3a33" };
 const fT = (x, y, t, c = FG.fg, a = "start", s = 11, b = 0) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${s}"${b ? ' font-weight="700"' : ""}>${t}</text>`;
@@ -3933,7 +4240,7 @@ function lessonExtras() {
   const L = ALL.find(x => x.id === cur.lesson) || ALL[0], h1 = art.querySelector("h1");
   const text = `${L.t}. En simple: ${vozPlain(L.s)} ${vozPlain(L.h)} Error típico: ${vozPlain(L.err)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Hazlo tú: ${vozPlain(L.haz)}`;
   h1.insertAdjacentHTML("afterend", vozBar("lesson", text));
-  const h2 = [...art.querySelectorAll("h2")].find(h => /Compruébalo/.test(h.textContent)); if (!h2) return;
+  const h2 = [...art.querySelectorAll("h2")].find(h => /Examen de la lección/.test(h.textContent)); if (!h2) return;
   const aside = document.createElement("aside"); aside.className = "side";
   let n = h2; while (n) { const nx = n.nextSibling; aside.append(n); n = nx; }
   aside.insertAdjacentHTML("beforeend", hablaBox("lesson", `Sin mirar el texto: explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza.`, L.s));
@@ -4017,7 +4324,7 @@ function lessonQuiz(L, max = 8) {
   const body = " " + vozNorm(L.t + " " + L.s + " " + L.h + " " + L.err) + " ", inLead = " " + vozNorm(L.t + " " + L.s) + " ", terms = shuffle(GLOSS.filter(g => g[0].split(/\s*\/\s*/).some(w => vozNorm(w).trim().length >= 3 && body.includes(" " + vozNorm(w).trim() + " "))));
   const lead = terms.filter(g => g[0].split(/\s*\/\s*/).some(w => inLead.includes(" " + vozNorm(w).trim() + " "))), aside = terms.filter(g => !lead.includes(g));
   for (const g of [...lead.slice(0, 3), ...aside.slice(0, lead.length ? 0 : 1)]) add({ key: L.lv + ".leccion", lv: L.lv, q: `En <b>«${L.t}»</b> aparece el término <b>${g[0]}</b>. ¿Qué significa?`, e: `${g[0]}: ${g[1]}`,
-    o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => x[0] !== g[0]), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
+    o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => glTipo(x[0]) !== glTipo(g[0]) && !x[1].startsWith("Lo mismo que")), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
   for (const g of shuffle(gens)) add(fromGen(g, L.lv)); // segunda vuelta con otros números
   const GENERIC = new Set("merca preci orden nivel opera trade contr compr vende venta sesio leer todo cinco cuatr dato mapa regla setup clasi fondo minut punto donde poner cuand proce compl plan".split(" "));
   const tRoots = new Set(vozNorm(L.t).split(/\s+/).filter(w => w.length >= 3 && !VOZ_STOP.has(w)).map(w => w.slice(0, 5)).filter(r => !GENERIC.has(r)));
@@ -4030,6 +4337,8 @@ function lessonQuiz(L, max = 8) {
   }
   return out;
 }
+const lessonExam = L => shuffle(lessonQuiz(L, 20)).slice(0, 8), examMin = n => Math.ceil(0.8 * n);
+const dyAprobada = () => DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length >= examMin(DY.qs.length);
 function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findIndex(x => x == null); return i < 0 ? picked.length + 1 : i + 1; }
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
 function hoy() {
@@ -4039,7 +4348,7 @@ function hoy() {
   if (!L) return;
   if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
-    const qs = ok ? saved.qs : lessonQuiz(L);
+    const qs = ok ? saved.qs : lessonExam(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done, cumplida: done, repaso: done };
   }
   const answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
@@ -4053,7 +4362,7 @@ function hoy() {
   const paso = DY.cumplida ? `<div class="verdict go"><b>✓ Lección de hoy cumplida: «${esc(L.t)}».</b><br>Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.</div>
   <p class="dim">Ya cuenta en tu avance y en tu racha. Repasarla no cambia nada. Si adelantas lecciones no cuentan para el día siguiente: mañana te tocará la primera que no hayas hecho.</p>
   <div class="row"><button type="button" class="btn" data-go="diario">Ir a la checklist de la sesión</button>${sig ? `<button type="button" class="btn ghost" data-lesson="${sig.id}">Adelantar la siguiente lección</button>` : ""}<button type="button" class="btn ghost" data-dy="repaso">Repasar esta lección</button></div>` : `
-  <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
+  <p class="dim">Cinco minutos al día: un concepto, su examen (apruebas con 80%) y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
   ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(sig?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
   ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
@@ -4061,14 +4370,14 @@ function hoy() {
   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}<div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
-  ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl >= 1 && sl <= N ? `<h2>2 · Examen · pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
+  ${sl === N + 1 && !done && !dyAprobada() ? `<h2>Aún no: ${okQ}/${N}</h2><div class="verdict no">Para completar la lección necesitas ${examMin(N)} aciertos. Repasa el concepto y haz otro examen: las preguntas cambian.</div><div class="row"><button type="button" class="btn" data-dy="otro">Hacer otro examen</button><button type="button" class="btn ghost" data-dysl="0">Repasar el concepto</button></div>` : sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? '<p class="dim">Explicarla es lo que más ayuda a recordarla. Es opcional: tu avance y tu racha ya están guardados.</p>' : '<div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}`;
   $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
   ${paso}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Examen de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b style="font-size:14px">Opcional</b></div></div>
   ${(n => n ? `<h2>Repaso de hoy</h2><div class="verdict no" style="margin-top:0"><b>${n} tema${n === 1 ? "" : "s"} que fallaste toca${n === 1 ? "" : "n"} hoy.</b> Preguntas nuevas de cada uno; si aciertas, se alejan.</div><div class="row"><button class="btn" data-quiz="repaso">Repasar ahora</button></div>` : "")(srsDue(srs, day).length)}
   <h2>Lo que viene</h2><ol class="dynext">${cola.slice(0, 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
@@ -4079,12 +4388,14 @@ document.addEventListener("click", e => {
   if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); } }
   if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "fin") dyFin();
+  if (b && b.dataset.dy === "otro") { DY.qs = lessonExam(DY.L); DY.picked = DY.qs.map(() => null); DY.sl = 1; dySave(); hoy(); }
   if (b && b.dataset.dy === "repaso") { DY.cumplida = false; DY.sl = 0; hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
-  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
+  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); dyFin(); }
 });
 function dyFin() {
-  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y las preguntas
+  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y el examen
+  if (!dyAprobada()) return; // contestar no basta: hay que aprobar
   const d = dyState(), day = dyDay();
   if (DY.day !== day) { hoy(); return; }
   const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
@@ -5513,12 +5824,12 @@ function inicio() {
   const pct = l => Math.round(100 * l.lessons.filter(x => done[x.id]).length / l.lessons.length);
   const st = l => (streak[l.id] || 0) >= 2 ? '<b class="up">DOMINADO</b>' : scores[l.id] != null ? `mejor nota ${scores[l.id]}% · ${streak[l.id] || 0}/2 aprobados seguidos` : "examen pendiente";
   $("#app").innerHTML = `${sinBanner()}<h1>De cero a leer el flujo del Nasdaq</h1>
-  <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y te pone una pregunta al instante. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
+  <p class="dim">Cinco pisos, ${ALL.length} lecciones. Cada lección abre con la idea en una frase simple, señala el error típico y termina con su examen: solo cuenta como completada cuando lo apruebas con 80% o más. Un piso está dominado cuando apruebas su examen dos veces seguidas con 80% o más. Las preguntas se fabrican en cada intento: no hay dos exámenes iguales.</p>
   <p><a class="btn ghost" href="herramientas/riesgo.html">Escenarios y riesgo · solo lectura</a></p>
   <h2>Ruta de estudio</h2>
   ${LEVELS.map((l, i) => `<button class="floor" data-level="${l.id}"><span>PISO ${i}</span><div>${l.name.split("· ")[1]}
     <small>${l.goal}</small><div class="bar" style="margin-top:6px"><i style="width:${pct(l)}%"></i></div>
-    <small>${pct(l)}% leído · ${st(l)}</small></div></button>`).join("")}
+    <small>${pct(l)}% completado · ${st(l)}</small></div></button>`).join("")}
   <h2>Noticias de alto impacto · esta semana</h2><div id="cal">${calHtml(6)}</div>
   <h2>Las tres preguntas de siempre</h2>
   <div class="grid"><div class="box"><h3>1 · ¿Quién ataca?</h3><span class="sans">¿De qué lado vienen las órdenes a mercado?</span></div>
@@ -5528,24 +5839,25 @@ function inicio() {
   <p class="dim" style="margin-top:18px">Contenido revisado el ${UPDATED}. Videos nuevos y datos de mercado se actualizan solos cada día hábil${MARKET.date ? " (último dato: " + MARKET.date + ")" : ""}.</p>`;
 }
 
-function otraPregunta(L) { const cola = cur.check && cur.check.lesson === L.id && cur.check.cola.length ? cur.check.cola : lessonQuiz(L); cur.check = { lesson: L.id, q: cola[0], cola: cola.slice(1), picked: null }; }
-const lecBoton = id => dyEsHoy(id) ? "✓ Completar la lección de hoy" : done[id] ? "Lección completada ✓" : "✓ Completar lección";
+function nuevoExamen(L) { cur.check = { lesson: L.id, qs: lessonExam(L), i: 0, ok: 0, picked: null }; }
+function examenHtml(c) {
+  const n = c.qs.length, meta = examMin(n);
+  if (c.i >= n) return c.ok >= meta ? `<div class="verdict go"><b>Aprobado: ${c.ok}/${n}. Lección completada ✓</b></div><div class="row"><button type="button" class="btn ghost" data-newcheck="1">Repetir con otras preguntas</button></div>`
+    : `<div class="verdict no"><b>Aún no: ${c.ok}/${n}.</b> Necesitas ${meta}. Repasa la lección y haz otro examen: trae las preguntas mezcladas y números nuevos.</div><div class="row"><button type="button" class="btn" data-newcheck="1">Hacer otro examen</button></div>`;
+  return `<p class="dim">Pregunta ${c.i + 1} de ${n} · ${c.ok} acierto${c.ok === 1 ? "" : "s"} · apruebas con ${meta}</p>${qHtml(c.qs[c.i], c.picked, "cpick")}${c.picked != null ? `<div class="row"><button type="button" class="btn" data-cnext="1">${c.i + 1 < n ? "Siguiente →" : "Ver resultado"}</button></div>` : ""}`;
+}
+const lecBoton = id => done[id] ? "Lección completada ✓ · ver examen" : dyEsHoy(id) ? "Hacer el examen de la lección de hoy ↓" : "Hacer el examen de la lección ↓";
 function lecPinta(id) {
   document.querySelectorAll("[data-done]").forEach(b => { b.textContent = lecBoton(b.dataset.done); });
   const m = document.querySelector(`.idx [data-lesson="${id}"] .ok`); if (m) m.textContent = done[id] ? "■" : "□";
   nav();
 }
-function completar(id) {
-  const eraHoy = dyCompletar(id);
-  if (!eraHoy && done[id]) { if ((dyState().completed || []).includes(id)) return; done[id] = false; store.set("nq.done", done); } // las lecciones del día ya cumplidas no se desmarcan
-  else markDone(id);
-  lecPinta(id); dyGuardar();
-}
+function completar(id) { dyCompletar(id); markDone(id); lecPinta(id); dyGuardar(); }
 
 function lecciones() {
   const L = ALL.find(x => x.id === cur.lesson) || ALL[0], i = ALL.indexOf(L);
   store.set("nq.last", L.id);
-  if (!cur.check || cur.check.lesson !== L.id) otraPregunta(L);
+  if (!cur.check || cur.check.lesson !== L.id) nuevoExamen(L);
   $("#app").innerHTML = `<div class="study"><div class="idx">${LEVELS.map(l => `<h4>${l.name.toUpperCase()}</h4>` + l.lessons.map(x => `<button data-lesson="${x.id}" aria-current="${x.id === L.id}"><span class="ok">${done[x.id] ? "■" : "□"}</span>${x.t}</button>`).join("")).join("")}</div>
   <article class="read"><span class="tag">${lvName(L.lv)}</span>
    <h1 style="margin-top:8px">${L.t}</h1>
@@ -5553,9 +5865,8 @@ function lecciones() {
    <div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
    ${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}
    <div class="simple do"><b>HAZLO TÚ</b><p>${L.haz}</p></div>
-   <div class="row"><button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button><span class="dim" data-dy-guardado role="status"></span></div>
-   <h2>Compruébalo ahora</h2><div id="check">${qHtml(cur.check.q, cur.check.picked, "cpick")}</div>
-   <div class="row"><button class="btn ghost" data-newcheck="1">Otra pregunta</button></div>
+   <div class="row"><button type="button" class="btn" data-done="${L.id}">${lecBoton(L.id)}</button></div>
+   <h2 id="examen-leccion">Examen de la lección</h2><p class="dim">Es la única forma de completarla. Se guarda sola al aprobar.</p><div id="check">${examenHtml(cur.check)}</div><span class="dim" data-dy-guardado role="status"></span>
    ${vids(L.lv)}
    <div class="row">
     ${i > 0 ? `<button class="btn ghost" data-lesson="${ALL[i - 1].id}">← Anterior</button>` : ""}
@@ -5829,9 +6140,10 @@ function biblioteca() {
 }
 
 function glosario() {
-  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
+  $("#app").innerHTML = `<h1>Glosario</h1><div class="gl-top"><input id="cmd" placeholder="Buscar término, sigla o definición…" aria-label="Buscar término"><span class="dim" id="gl-n" role="status"></span></div><nav class="gl-idx" id="gl-idx" aria-label="Ir al tipo de concepto"></nav><div id="gl"></div>${mnemoHtml()}`;
   const orden = GL_TIPOS.map(x => x[0]).concat("Otros");
-  const draw = () => { const s = $("#cmd").value.toLowerCase(), hits = GLOSS.filter(g => (g[0] + g[1]).toLowerCase().includes(s)), by = {};
+  const plano = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const draw = () => { const s = plano($("#cmd").value.trim()), hits = GLOSS.filter(g => { const t = plano(" " + g[0] + " " + g[1]); return s.length > 3 ? t.includes(s) : t.split(/[^a-z0-9ñ$&]+/).some(w => w.startsWith(s)); }), by = {};
     for (const g of hits) (by[glTipo(g[0])] = by[glTipo(g[0])] || []).push(g);
     const ts = orden.filter(t => by[t]);
     $("#gl-n").textContent = hits.length + (hits.length === 1 ? " término" : " términos");
@@ -5843,16 +6155,17 @@ function glosario() {
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-cpick],[data-next],[data-stop],[data-newcheck]"); if (!t) return;
+  const t = e.target.closest("[data-go],[data-lesson],[data-level],[data-done],[data-quiz],[data-pick],[data-cpick],[data-next],[data-stop],[data-newcheck],[data-cnext]"); if (!t) return;
   const d = t.dataset, z = cur.quiz;
   if (d.go) { if (d.go !== "examen") cur.quiz = null; go(d.go); }
   else if (d.lesson) { cur.lesson = d.lesson; go("lecciones"); }
   else if (d.level) { const l = LEVELS.find(x => x.id === d.level); cur.lesson = (l.lessons.find(x => !done[x.id]) || l.lessons[0]).id; go("lecciones"); }
-  else if (d.done) completar(d.done);
+  else if (d.done) document.getElementById("examen-leccion")?.scrollIntoView({ behavior: "smooth", block: "start" });
   else if (d.quiz) startQuiz(d.quiz);
   else if (d.pick != null && z && z.picked == null) { z.picked = +d.pick; const ok = !!z.qs[z.i].o[z.picked].good; if (ok) z.ok++; z.n++; record(z.qs[z.i], ok); quizView(); }
-  else if (d.cpick != null && cur.check && cur.check.picked == null) { const c = cur.check; c.picked = +d.cpick; record(c.q, !!c.q.o[c.picked].good); if (c.q.o[c.picked].good) { markDone(c.lesson); lecPinta(c.lesson); } $("#check").innerHTML = qHtml(c.q, c.picked, "cpick"); }
-  else if (d.newcheck) { otraPregunta(ALL.find(x => x.id === cur.lesson) || ALL[0]); $("#check").innerHTML = qHtml(cur.check.q, null, "cpick"); }
+  else if (d.cpick != null && cur.check && cur.check.picked == null && cur.check.i < cur.check.qs.length) { const c = cur.check, q = c.qs[c.i], ok = !!q.o[+d.cpick].good; c.picked = +d.cpick; if (ok) c.ok++; record(q, ok); $("#check").innerHTML = examenHtml(c); if (c.i + 1 === c.qs.length && c.ok >= examMin(c.qs.length)) completar(c.lesson); }
+  else if (d.cnext && cur.check && cur.check.picked != null) { cur.check.i++; cur.check.picked = null; $("#check").innerHTML = examenHtml(cur.check); }
+  else if (d.newcheck) { nuevoExamen(ALL.find(x => x.id === cur.lesson) || ALL[0]); $("#check").innerHTML = examenHtml(cur.check); }
   else if (d.next && z) { if (z.practice) z.qs = buildExam(z.lv === "mix" ? LEVELS.map(l => l.id) : [z.lv], 1, miss); else z.i++; z.picked = null; quizView(); window.scrollTo(0, 0); }
   else if (d.stop) { cur.quiz = null; render(); }
 });

@@ -93,7 +93,7 @@ function lessonQuiz(L, max = 8) {
   // primero los términos que están en el título o en la idea; de los que solo se mencionan de pasada, uno como mucho
   const lead = terms.filter(g => g[0].split(/\s*\/\s*/).some(w => inLead.includes(" " + vozNorm(w).trim() + " "))), aside = terms.filter(g => !lead.includes(g));
   for (const g of [...lead.slice(0, 3), ...aside.slice(0, lead.length ? 0 : 1)]) add({ key: L.lv + ".leccion", lv: L.lv, q: `En <b>«${L.t}»</b> aparece el término <b>${g[0]}</b>. ¿Qué significa?`, e: `${g[0]}: ${g[1]}`,
-    o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => x[0] !== g[0]), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
+    o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => glTipo(x[0]) !== glTipo(g[0]) && !x[1].startsWith("Lo mismo que")), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
   // 2) Práctica numérica del tema: cada generador ligado a la lección, hasta dos veces con números distintos
   for (const g of shuffle(gens)) add(fromGen(g, L.lv)); // segunda vuelta con otros números
   // 3) Afirmaciones que hablan de lo mismo: comparten al menos dos raíces de palabra con la lección
@@ -108,6 +108,9 @@ function lessonQuiz(L, max = 8) {
   }
   return out;
 }
+// Examen de la lección (HOY y Lecciones): hasta 8 preguntas distintas en cada intento. Se aprueba con 80%, como los demás exámenes.
+const lessonExam = L => shuffle(lessonQuiz(L, 20)).slice(0, 8), examMin = n => Math.ceil(0.8 * n);
+const dyAprobada = () => DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length >= examMin(DY.qs.length);
 // Diapositivas de la lección: 0 = concepto, 1..N = preguntas, N+1 = dilo en voz alta. Devuelve hasta cuál se puede avanzar.
 function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findIndex(x => x == null); return i < 0 ? picked.length + 1 : i + 1; }
 let DY = null; // sesión en curso: { day, L, qs, picked[], heard, spoke }
@@ -118,7 +121,7 @@ function hoy() {
   if (!L) return;
   if (!DY || DY.day !== day || DY.n !== n || DY.L.id !== L.id) {
     const saved = store.get("nq2.dyprog", null), ok = saved && saved.day === day && saved.n === n && saved.id === L.id && saved.v === 2 && Array.isArray(saved.qs) && saved.qs.length >= 2 && Array.isArray(saved.picked) && saved.picked.length === saved.qs.length && !done;
-    const qs = ok ? saved.qs : lessonQuiz(L);
+    const qs = ok ? saved.qs : lessonExam(L);
     DY = { day, n, L, qs, picked: ok ? saved.picked : qs.map(() => null), heard: ok ? !!saved.heard : done, spoke: done, cumplida: done, repaso: done };
   }
   const answered = DY.picked.filter(x => x != null).length, okQ = DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length;
@@ -133,7 +136,7 @@ function hoy() {
   const paso = DY.cumplida ? `<div class="verdict go"><b>✓ Lección de hoy cumplida: «${esc(L.t)}».</b><br>Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.</div>
   <p class="dim">Ya cuenta en tu avance y en tu racha. Repasarla no cambia nada. Si adelantas lecciones no cuentan para el día siguiente: mañana te tocará la primera que no hayas hecho.</p>
   <div class="row"><button type="button" class="btn" data-go="diario">Ir a la checklist de la sesión</button>${sig ? `<button type="button" class="btn ghost" data-lesson="${sig.id}">Adelantar la siguiente lección</button>` : ""}<button type="button" class="btn ghost" data-dy="repaso">Repasar esta lección</button></div>` : `
-  <p class="dim">Cinco minutos al día: un concepto, las preguntas de ese concepto y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
+  <p class="dim">Cinco minutos al día: un concepto, su examen (apruebas con 80%) y explicarlo en voz alta. Es lo primero que se hace antes de abrir el gráfico.</p>
   ${done && step !== 4 ? `<div class="verdict go"><b>Lección de hoy completada.</b> Mañana toca: ${esc(sig?.t || "")}. Estas preguntas son repaso: no cambian tu racha.</div>` : ""}
   <div class="dydots" role="group" aria-label="Avance de la lección">${dots}</div>
   ${sl === 0 ? `<h2>1 · Escucha o lee el concepto</h2>
@@ -141,14 +144,14 @@ function hoy() {
   <div class="simple"><b>EN SIMPLE</b><p>${L.s}</p></div>${MNEMO[L.id] ? `<div class="simple mn"><b>PARA RECORDARLO</b><p>${MNEMO[L.id]}</p></div>` : ""}<div class="simple warn"><b>ERROR TÍPICO</b><p>${L.err}</p></div>
   ${vozBar("hoy", text)}
   <div class="row"><button class="btn ghost" data-dy="full">Ver la lección completa</button></div>` : ""}
-  ${sl >= 1 && sl <= N ? `<h2>2 · Pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
-  ${sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? "" : '<p class="dim">Explicarla es lo que más ayuda a recordarla; si no tienes micrófono, escríbela. Al terminar pulsa «Práctica completa» para guardar tu avance y tu racha. Si tu explicación pasa la comprobación, se guarda sola.</p><div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
+  ${sl >= 1 && sl <= N ? `<h2>2 · Examen · pregunta ${sl} de ${N} · ${esc(L.t)}</h2><div data-dyq="${qi}">${qHtml(DY.qs[qi], DY.picked[qi], "dyo")}</div>` : ""}
+  ${sl === N + 1 && !done && !dyAprobada() ? `<h2>Aún no: ${okQ}/${N}</h2><div class="verdict no">Para completar la lección necesitas ${examMin(N)} aciertos. Repasa el concepto y haz otro examen: las preguntas cambian.</div><div class="row"><button type="button" class="btn" data-dy="otro">Hacer otro examen</button><button type="button" class="btn ghost" data-dysl="0">Repasar el concepto</button></div>` : sl === N + 1 ? `<h2>3 · Dilo en voz alta</h2>${hablaBox("hoy", `Explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza. Sin leer.`, L.s)}${done ? '<p class="dim">Explicarla es lo que más ayuda a recordarla. Es opcional: tu avance y tu racha ya están guardados.</p>' : '<div class="row"><button type="button" class="btn" data-dy="fin">Práctica completa</button></div>'}${step === 4 ? `<div class="verdict go" style="margin-top:14px"><b>Lección de hoy completada.</b> ${okQ}/${N} en las preguntas. Racha: ${racha} día${racha === 1 ? "" : "s"}. Mañana toca: ${esc(sig?.t || "")}.<div data-dy-guardado role="status"></div></div><div class="row"><button class="btn" data-go="diario">Ir a la checklist de la sesión</button><button class="btn ghost" data-quiz="mix">Práctica extra · 5 preguntas</button></div>` : ""}` : ""}
   ${navRow}`;
   $("#app").innerHTML = `${sinBanner()}<div class="hoy"><section><h1>Lección de hoy</h1>
   ${paso}</section>
   <section><h2 style="margin-top:0">Tu racha</h2><div class="out" style="margin-top:0"><div><small>Racha</small><b class="${racha ? "am" : ""}">${racha} día${racha === 1 ? "" : "s"}</b></div><div><small>Mejor racha</small><b>${d.best || 0}</b></div><div><small>Lecciones diarias hechas</small><b>${d.n}</b></div><div><small>Hoy</small><b class="${done ? "up" : "down"}" style="font-size:14px">${done ? "Completada" : "Pendiente"}</b></div></div>
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px" aria-label="Últimos siete días">${week}</div>
-  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Preguntas de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b class="${DY.spoke ? "up" : ""}" style="font-size:14px">${DY.spoke ? "✓ Hecho" : "Pendiente"}</b></div></div>
+  <h2>La lección en ${N + 2} pasos</h2><div class="out" style="margin-top:0"><div><small>1 · Concepto</small><b class="${DY.heard ? "up" : ""}" style="font-size:14px">${DY.heard ? "✓ Hecho" : "Pendiente"}</b></div><div><small>2 · Examen de «${esc(L.t)}»</small><b class="${DY.cumplida ? "up" : ""}" style="font-size:14px">${DY.cumplida ? "✓ Hecho" : `${answered}/${N} · ${okQ} bien`}</b></div><div><small>3 · En voz alta</small><b style="font-size:14px">Opcional</b></div></div>
   ${(n => n ? `<h2>Repaso de hoy</h2><div class="verdict no" style="margin-top:0"><b>${n} tema${n === 1 ? "" : "s"} que fallaste toca${n === 1 ? "" : "n"} hoy.</b> Preguntas nuevas de cada uno; si aciertas, se alejan.</div><div class="row"><button class="btn" data-quiz="repaso">Repasar ahora</button></div>` : "")(srsDue(srs, day).length)}
   <h2>Lo que viene</h2><ol class="dynext">${cola.slice(0, 6).map((id, i) => { const x = ALL.find(y => y.id === id); return x ? `<li><small>${i ? "+" + (i + 1) + " días" : "Mañana"}</small><span>${esc(x.t)} <span class="tag">${lvName(x.lv).split(" ·")[0]}</span></span></li>` : ""; }).join("")}</ol>
   </section></div>`;
@@ -159,13 +162,15 @@ document.addEventListener("click", e => {
   if (s && !s.disabled) { DY.sl = Math.max(0, Math.min(+s.dataset.dysl, dyReach(DY.heard, DY.picked))); vozStop(); hoy(); const h = document.querySelector(".hoy h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); } }
   if (b && b.dataset.dy === "heard") { DY.heard = true; DY.sl = 1; dySave(); vozStop(); hoy(); }
   if (b && b.dataset.dy === "fin") dyFin();
+  if (b && b.dataset.dy === "otro") { DY.qs = lessonExam(DY.L); DY.picked = DY.qs.map(() => null); DY.sl = 1; dySave(); hoy(); }
   if (b && b.dataset.dy === "repaso") { DY.cumplida = false; DY.sl = 0; hoy(); }
   if (b && b.dataset.dy === "full") { cur.lesson = DY.L.id; go("lecciones"); }
-  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); }
+  if (o) { const i = +o.closest("[data-dyq]").dataset.dyq; if (DY.picked[i] != null) return; DY.picked[i] = +o.dataset.dyo; dySave(); record(DY.qs[i], DY.qs[i].o[DY.picked[i]].good); hoy(); dyFin(); }
 });
 // Cierra la lección del día: avance y racha quedan en este navegador y, con código, también en el perfil en ese momento.
 function dyFin() {
-  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y las preguntas
+  if (!DY || DY.spoke || dyReach(DY.heard, DY.picked) <= DY.qs.length) return; // antes hay que terminar el concepto y el examen
+  if (!dyAprobada()) return; // contestar no basta: hay que aprobar
   const d = dyState(), day = dyDay();
   if (DY.day !== day) { hoy(); return; }
   const completed = dyComplete(d, ALL.map(L => L.id), DY.L.id, day);
@@ -176,7 +181,7 @@ function dyFin() {
   hoy(); if (caja()) { caja().querySelector("[data-habla-text]").value = dicho; caja().querySelector("[data-habla-out]").innerHTML = out; }
   nav(); dyGuardar(); document.querySelector("[data-dy-guardado]")?.scrollIntoView({ block: "center" });
 }
-// Completar desde Lecciones: si es la de hoy, cierra también el día y la racha. Devuelve si lo cerró.
+// Examen aprobado en Lecciones: si es la de hoy, cierra también el día y la racha. Devuelve si lo cerró.
 const dyEsHoy = id => { const d = dyState(); return d.last !== dyDay() && d.hoy?.id === id; };
 function dyCompletar(id) {
   if (!dyEsHoy(id)) return false;

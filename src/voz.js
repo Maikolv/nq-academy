@@ -161,7 +161,7 @@ function lessonExtras() {
   const L = ALL.find(x => x.id === cur.lesson) || ALL[0], h1 = art.querySelector("h1");
   const text = `${L.t}. En simple: ${vozPlain(L.s)} ${vozPlain(L.h)} Error típico: ${vozPlain(L.err)} ${MNEMO[L.id] ? "Para recordarlo: " + vozPlain(MNEMO[L.id]) : ""} Hazlo tú: ${vozPlain(L.haz)}`;
   h1.insertAdjacentHTML("afterend", vozBar("lesson", text));
-  const h2 = [...art.querySelectorAll("h2")].find(h => /Compruébalo/.test(h.textContent)); if (!h2) return;
+  const h2 = [...art.querySelectorAll("h2")].find(h => /Examen de la lección/.test(h.textContent)); if (!h2) return;
   const aside = document.createElement("aside"); aside.className = "side";
   let n = h2; while (n) { const nx = n.nextSibling; aside.append(n); n = nx; }
   aside.insertAdjacentHTML("beforeend", hablaBox("lesson", `Sin mirar el texto: explica <b>${esc(L.t)}</b> como se lo contarías a alguien que empieza.`, L.s));

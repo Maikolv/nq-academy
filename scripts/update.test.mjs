@@ -724,7 +724,7 @@ test('Lección diaria: todas las preguntas tratan de la lección del día, en la
   const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
   const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
     '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
-    ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'conceptos.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
+    ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'conceptos.js', 'glosario.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
   const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
   assert.equal(ALL.length, 54);
   for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
@@ -1419,7 +1419,7 @@ test('Terminal: la calculadora se rellena con Mi estrategia y la página públic
   assert.match(eng, /id="c-rules"/); assert.match(eng, /no dice si entrar ni hacia dónde/);
   const build = fs.readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.ok(build.includes("'let REPLAY = /*REPLAY*/{};'")); assert.ok(page.includes('let REPLAY = /*REPLAY*/{};'), 'la página pública pide las velas al abrir'); assert.ok(sw.includes('data/replay.json'), 'y quedan guardadas sin conexión');
-  assert.ok(page.length < 900000, 'la página pública pesa menos de 900 KB');
+  assert.ok(page.length < 950000, 'la página pública pesa menos de 950 KB');
   const d = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8'); assert.match(d, /el resultado del día guardado manda sobre la suma de operaciones/);
 });
 
@@ -1474,13 +1474,17 @@ test('Glosario: cada término tiene tipo y cada tipo apunta a un término que ex
   const r = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   const c2 = r('content2.js'), i = c2.indexOf('const GLOSS = [');
   // Solo las sentencias del glosario: el resto de esos archivos necesita la página entera.
-  const pushes = ['content4.js', 'volumen.js', 'conceptos.js'].flatMap(f => r(f).match(/GLOSS\.push\([\s\S]*?\);/g));
+  const pushes = ['content4.js', 'volumen.js', 'subasta.js', 'conceptos.js'].flatMap(f => r(f).match(/GLOSS\.push\([\s\S]*?\);/g));
   const src = c2.slice(i, c2.indexOf('\n];', i) + 3) + '\n' + pushes.join('\n') + '\n' + r('glosario.js');
   const g = vm.runInNewContext(src + '\n({GLOSS,GL_TIPOS,glTipo})', {});
   const sinTipo = g.GLOSS.map(x => x[0]).filter(t => g.glTipo(t) === 'Otros');
   assert.equal(sinTipo.join(', '), '');
   const nombres = new Set(g.GLOSS.map(x => x[0]));
   assert.equal(g.GL_TIPOS.flatMap(x => x[1]).filter(t => !nombres.has(t)).join(', '), '');
+  assert.equal(nombres.size, g.GLOSS.length, 'sin términos repetidos'); assert.equal(new Set(g.GLOSS.map(x => x[0].toLowerCase())).size, g.GLOSS.length);
+  const enTipos = g.GL_TIPOS.flatMap(x => x[1]); assert.equal(new Set(enTipos).size, enTipos.length, 'cada término en un solo tipo');
+  for (const [t, d] of g.GLOSS) assert.ok(d.length >= 20 && d.length <= 260, t + ': ' + d.length);
+  for (const t of g.GLOSS.filter(x => x[1].startsWith('Lo mismo que'))) assert.ok(nombres.has(t[1].match(/«([^»]+)»/)[1]), t[0]);
   assert.ok(g.GL_TIPOS.some(x => x[0] === 'Indicadores' && x[1].length >= 10));
 });
 
@@ -2018,13 +2022,14 @@ test('HOY: «Práctica completa» guarda avance y racha una sola vez, con perfil
     const ctx = { GEN: { n4: [] }, ALL: [{ id: 'futuro' }, { id: 'contrato' }], store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = v; } }, nav() {}, saveStatus() {}, syncPerfil: () => '', syncState: () => ({ code }), syncPush: async () => { subidas++; if (falla) throw Error('sin red'); },
       document: { addEventListener() {}, querySelector: q => q === '[data-dy-guardado]' ? aviso : null } };
     vm.createContext(ctx);
-    const pon = (heard, picked) => vm.runInContext('hoy = () => {}; DY = { day: dyDay(), L: ALL[0], qs: [1, 2], picked: ' + JSON.stringify(picked) + ', heard: ' + heard + ', spoke: false }; dyFin();', ctx);
+    const pon = (heard, picked) => vm.runInContext('hoy = () => {}; DY = { day: dyDay(), L: ALL[0], qs: [1, 2].map(() => ({ o: [{ good: true }, {}] })), picked: ' + JSON.stringify(picked) + ', heard: ' + heard + ', spoke: false }; dyFin();', ctx);
     vm.runInContext(src, ctx);
     pon(true, [0, null]); assert.equal(datos['nq2.daily']?.n || 0, 0, 'sin terminar las preguntas no cuenta');
-    pon(true, [0, 1]); await new Promise(r => setImmediate(r));
+    pon(true, [0, 1]); assert.equal(datos['nq2.daily']?.n || 0, 0, 'contestar sin aprobar no cuenta');
+    pon(true, [0, 0]); await new Promise(r => setImmediate(r));
     assert.equal(datos['nq2.daily'].n, 1); assert.equal(datos['nq2.daily'].streak, 1); assert.equal(subidas, code ? 1 : 0);
     assert.match(aviso.textContent, code && !falla ? /en tu perfil ✓/ : /en este navegador ✓/);
-    pon(true, [0, 1]); assert.equal(datos['nq2.daily'].n, 1, 'no se cuenta dos veces el mismo día'); assert.equal(datos['nq2.daily'].streak, 1);
+    pon(true, [0, 0]); assert.equal(datos['nq2.daily'].n, 1, 'no se cuenta dos veces el mismo día'); assert.equal(datos['nq2.daily'].streak, 1);
   }
 });
 
@@ -2033,7 +2038,7 @@ test('HOY: la lección ya cumplida se abre como cumplida y repasarla no toca el 
   const L = id => ({ id, t: 'T-' + id, s: 's', err: 'e', lv: 'n0' }), datos = {};
   const ctx = { GEN: { n4: [] }, ALL: ['futuro', 'contrato', 'ordenes'].map(L), MNEMO: {}, srs: {}, srsDue: () => [], esc: String, lvName: () => 'Piso', sinBanner: () => '', vozPlain: String, vozBar: () => '', vozStop() {}, hablaBox: () => '', qHtml: () => 'PREGUNTA', record() {}, $: () => app,
     store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, document: { addEventListener: (k, f) => { if (k === 'click') clic.push(f); }, querySelector: q => q === '.hoy' ? {} : null } };
-  vm.createContext(ctx); vm.runInContext(src + ';lessonQuiz = () => [{ o: [{ good: true }] }, { o: [{ good: true }] }];globalThis.x={hoy,dyDay};', ctx);
+  vm.createContext(ctx); vm.runInContext(src + ';shuffle = a => a; lessonQuiz = () => [{ o: [{ good: true }] }, { o: [{ good: true }] }];globalThis.x={hoy,dyDay};', ctx);
   const day = ctx.x.dyDay(), pulsa = (sel, dataset) => clic.forEach(f => f({ target: { closest: s => s === sel ? { dataset, closest: () => ({ dataset: { dyq: '0' } }) } : null } }));
   datos['nq2.daily'] = { n: 2, streak: 1, best: 1, last: day, days: [day], v: 3, completed: ['futuro', 'contrato'], pending: ['ordenes'], lastLesson: 'contrato' };
   datos['nq2.dyprog'] = { v: 2, id: 'contrato', day, n: 1, qs: [1, 2], picked: [0, 0], heard: true };
@@ -2064,18 +2069,22 @@ test('HOY: adelantar lecciones no cuenta el día siguiente, pero sí cambia la q
   datos['nq2.dyprog'] = { day: '2026-12-29', id: 'ordenes' }; dia('2026-12-29'); assert.equal(dyState().hoy.id, 'ordenes', 'un borrador de hoy a medias se respeta');
 });
 
-test('Lecciones: completar suma avance, cierra el día si es la de hoy y las preguntas son de la lección', () => {
-  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), eng = rd('engine.js'), datos = {}; let guardados = 0;
-  const ctx = { GEN: { n4: [] }, ALL: ['negocio', 'futuro', 'contrato'].map(id => ({ id, lv: 'n0' })), store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, nav() {}, document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] } };
+test('Lecciones: solo aprobar su examen la completa; la de hoy cierra además el día', () => {
+  const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), eng = rd('engine.js'), datos = {}, clic = [], caja = {};
+  const ctx = { GEN: { n4: [] }, ALL: ['negocio', 'futuro', 'contrato'].map(id => ({ id, lv: 'n0' })), store: { get: (k, d) => datos[k] ?? d, set: (k, v) => { datos[k] = JSON.parse(JSON.stringify(v)); } }, nav() {}, record() {}, qHtml: () => 'PREGUNTA', shuffle: a => a, $: () => caja,
+    document: { addEventListener: (k, f) => { if (k === 'click') clic.push(f); }, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null } };
   vm.createContext(ctx);
-  vm.runInContext(rd('diaria.js') + ';let done = {}, cur = { check: null };' + eng.slice(eng.indexOf('const markDone'), eng.indexOf('const VIEWS')) + eng.slice(eng.indexOf('function otraPregunta'), eng.indexOf('function lecciones()')) + ';dyGuardar = () => { globalThis.g = (globalThis.g || 0) + 1; }; lessonQuiz = L => [1, 2, 3].map(n => L.id + n);globalThis.x={completar,lecBoton,dyState,otraPregunta,cur};', ctx);
-  const { completar, lecBoton, dyState, otraPregunta, cur } = ctx.x;
-  assert.equal(dyState().hoy.id, 'negocio'); assert.match(lecBoton('negocio'), /de hoy/); assert.equal(lecBoton('contrato'), '✓ Completar lección');
-  completar('contrato'); assert.equal(datos['nq.done'].contrato, true); assert.equal(dyState().n, 0, 'adelantar no cierra el día'); assert.match(lecBoton('contrato'), /completada/);
-  completar('negocio'); assert.equal(dyState().n, 1); assert.equal(dyState().streak, 1); assert.equal(datos['nq.done'].negocio, true);
-  completar('negocio'); assert.equal(datos['nq.done'].negocio, true, 'la del día cumplida no se desmarca'); assert.equal(dyState().n, 1);
-  completar('contrato'); assert.equal(datos['nq.done'].contrato, false, 'la adelantada sí'); assert.equal(ctx.g, 3, 'cada cambio se guarda');
-  const vistas = []; for (let i = 0; i < 4; i++) { otraPregunta({ id: 'futuro' }); vistas.push(cur.check.q); } assert.equal(vistas.join(), 'futuro1,futuro2,futuro3,futuro1');
+  const ini = eng.indexOf('document.addEventListener("click"'), fin = eng.indexOf('window.addEventListener("hashchange"');
+  vm.runInContext(rd('diaria.js') + ';let done = {}, cur = { check: null };' + eng.slice(eng.indexOf('const markDone'), eng.indexOf('const VIEWS')) + eng.slice(eng.indexOf('function nuevoExamen'), eng.indexOf('function lecciones()')) + eng.slice(ini, fin) + ';dyGuardar = () => { globalThis.g = (globalThis.g || 0) + 1; }; lessonQuiz = () => Array.from({ length: 10 }, () => ({ o: [{ good: true }, {}] }));globalThis.x={nuevoExamen,lecBoton,dyState,cur,examMin};', ctx);
+  const { nuevoExamen, lecBoton, dyState, cur, examMin } = ctx.x, pulsa = dataset => clic.forEach(f => f({ target: { closest: s => s.startsWith('[data-go]') ? { dataset } : null } }));
+  const hacer = (id, fallos) => { cur.lesson = id; nuevoExamen({ id }); const n = cur.check.qs.length; for (let k = 0; k < n; k++) { pulsa({ cpick: k < fallos ? '1' : '0' }); pulsa({ cpick: '0' }); pulsa({ cnext: '1' }); } return n; };
+  assert.equal([5, 6, 7, 8].map(examMin).join(), '4,5,6,7');
+  assert.equal(dyState().hoy.id, 'negocio'); assert.match(lecBoton('negocio'), /examen de la lección de hoy/);
+  pulsa({ done: 'contrato' }); assert.equal(datos['nq.done'], undefined, 'el botón solo lleva al examen');
+  assert.equal(hacer('contrato', 2), 8); assert.equal(datos['nq.done'], undefined, '6 de 8 no aprueba, y volver a pulsar no corrige'); assert.match(caja.innerHTML, /Aún no: 6\/8/);
+  hacer('contrato', 1); assert.equal(datos['nq.done'].contrato, true); assert.match(caja.innerHTML, /Aprobado: 7\/8/); assert.equal(dyState().n, 0, 'adelantar no cierra el día'); assert.match(lecBoton('contrato'), /completada/);
+  hacer('negocio', 0); assert.equal(dyState().n, 1); assert.equal(dyState().streak, 1); assert.equal(datos['nq.done'].negocio, true);
+  hacer('contrato', 8); assert.equal(datos['nq.done'].contrato, true, 'repetir y suspender no la desmarca'); assert.equal(dyState().n, 1); assert.equal(ctx.g, 2, 'cada aprobado se guarda');
 });
 
 test('Compilación: las líneas de comentario que se quitan de la página nunca son texto de una lección', () => {

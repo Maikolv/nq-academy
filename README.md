@@ -57,12 +57,12 @@ Para pasar de cero a leer una sesión del Nasdaq con método: teoría de subasta
 | :---: | --- | --- |
 | `F0` | **Hoy** | Lección diaria de cinco minutos: un concepto, sus preguntas (una por pantalla) y explicarlo en voz alta. Lleva racha y avisa del repaso que toca. |
 | `F1` | **Ruta** | Los cinco pisos del temario y tu avance en cada uno. |
-| `F2` | **Lecciones** | 67 lecciones con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
+| `F2` | **Lecciones** | 67 lecciones con la idea en simple, el error típico, una regla para recordarla y su examen: solo se completa al aprobarlo con 80 %. Se pueden escuchar y explicar por micrófono. |
 | `F3` | **Exámenes** | Preguntas con números y escenarios nuevos en cada intento; cada respuesta incorrecta explica la trampa. |
 | `F4` | **Terminal · TP/SL** | Stop, objetivos en R y contratos por riesgo. Escalera de niveles para la próxima sesión, perfil de volumen, lectura de subasta, delta y footprint estimados, y tus niveles de gamma. |
 | `F5` | **Directo** | Cómo leer un directo de Bookmap en 60 segundos, monitor de directos lado a lado y comprobador de reglas del playbook. |
 | `F6` | **Biblioteca** | Apuntes de 64 videos y de 30 clases, lección por lección. |
-| `F7` | **Glosario** | Los términos del temario, en una frase cada uno. |
+| `F7` | **Glosario** | 382 términos, siglas y jerga del trading, por tipo y con buscador que ignora acentos. |
 | `F8` | **Panel** | Reloj de sesión con festivos de CME, último cierre, pivotes, calendario, titulares de la Reserva Federal, directos, alertas y estado de cada fuente. |
 | `F9` | **Diario** | Checklist previa, registro de operaciones en R, resultado del día con capturas, calendario al payout y copia completa de tu avance. |
 | `F10` | **Práctica** | Paper trading sin dinero: en vivo o repitiendo sesiones reales minuto a minuto, con órdenes a mercado, límite y stop, costes y métricas en R. |
