@@ -1,0 +1,1 @@
+pdf-inspector==1.21.0

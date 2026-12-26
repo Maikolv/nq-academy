@@ -4,7 +4,7 @@ function nqDocValidate(x) {
   if (!x || x.app !== 'nq-academy-documento' || x.v !== 1 || !/^[a-f0-9]{64}$/.test(x.id)) throw Error('Documento o versión no compatible.');
   const field = (v, max, required = false) => { if (typeof v !== 'string' || v.length > max || (required && !v.trim())) throw Error('Texto vacío o demasiado largo.'); return v; };
   const title = field(x.title, 160, true), text = field(x.text, 50000, true), s = x.source;
-  if (!s || s.parser !== 'defuddle') throw Error('Extractor no compatible.');
+  if (!s || !['defuddle', 'pdf-inspector'].includes(s.parser)) throw Error('Extractor no compatible.');
   const filename = field(s.filename, 160, true), url = field(s.url, 2048), version = field(s.version, 40, true);
   if (/[\\/]/.test(filename)) throw Error('La referencia debe contener solo el nombre del archivo.');
   if (url) { const u = new URL(url); if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw Error('Enlace de fuente inválido.'); }

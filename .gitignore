@@ -10,3 +10,4 @@ data/replay.json
 # Dependencias del lector local: se regeneran con npm ci, no se publican.
 /herramientas/documentos/node_modules/
 /herramientas/documentos/salidas/
+/herramientas/documentos-pdf/.venv/

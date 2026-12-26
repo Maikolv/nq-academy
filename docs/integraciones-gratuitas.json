@@ -21,7 +21,7 @@
     {
       "Proyecto": "pdf-inspector",
       "Clasificacion": "A · Integración funcional condicionada",
-      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Estado_esta_tanda": "Lector PDF nativo implementado y probado; sin OCR, modelos ni servicios de pago",
       "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
       "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
     },
