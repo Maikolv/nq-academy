@@ -14,6 +14,7 @@ const D_CHECK = [
   ["sins", "Leí los 7 pecados capitales y hoy no los repito"],
   ["permite", "Si el mercado no lo permite, no opero: quedarme fuera también es cumplir el plan"],
   ["asia", "Sesión de Asia: solo la opero si el mercado lo permite (hay rango y dirección; si está parado o choppy, no)"],
+  ["senal", "No entro por una señal sola: hay un nivel marcado antes, el flujo lo confirma y el objetivo paga los costos"],
   ["pts", "Objetivo de 87.5 puntos por operación, sin importar el precio; más de 87.5 solo si las condiciones de mercado lo permiten"],
 ];
 const dToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -59,6 +60,13 @@ function journalStats(list) {
   const wins = rows.filter(t => t.r > 0), losses = rows.filter(t => t.r < 0);
   return { ...agg(rows), rows, exp: n ? sum(rows, x => x.r) / n : 0, avgWin: wins.length ? sum(wins, x => x.r) / wins.length : 0, avgLoss: losses.length ? sum(losses, x => x.r) / losses.length : 0,
     plan: rows.filter(t => t.plan).length, bySetup: [...by].map(([k, a]) => ({ setup: k, ...agg(a) })).sort((a, b) => b.n - a.n) };
+}
+
+// Esperanza después de costos, solo con las operaciones que los tienen anotados: los desconocidos no se inventan.
+function journalNet(rows) {
+  const con = rows.filter(t => Number.isFinite(t.costos_totales_usd) && t.costos_totales_usd >= 0), n = con.length; if (!n) return null;
+  const rs = con.map(t => (t.usd - t.costos_totales_usd) / t.riskUsd), exp = rs.reduce((a, b) => a + b, 0) / n;
+  return { n, rs, exp, cost: con.reduce((a, t) => a + t.costos_totales_usd / t.riskUsd, 0) / n };
 }
 
 // Hora local de entrada en Nueva York. Las copias anteriores pueden omitirla.
@@ -111,9 +119,13 @@ function dStats() {
         : "El intervalo incluye ese mínimo: el resultado aún no se distingue de la suerte.";
     verdict = `Acierto de equilibrio estimado: ${pc(edge.be)}. ${comparison}`;
   }
+  const net = journalNet(s.rows), ne = net && simEdge(net.rs);
+  const neto = !net ? "<b>Después de costos: sin datos.</b> Anota los costos totales de cada operación: una ventaja pequeña puede desaparecer al pagar comisiones."
+    : `<b>Después de costos: <span class="${sg(net.exp)}">${r2(net.exp)}</span> por operación</b>, con ${net.n} de ${s.n} operaciones con costos anotados. Esas mismas daban ${r2(net.exp + net.cost)} antes de pagar ${net.cost.toFixed(2)}R de costos. ${net.n < 30 ? "Con menos de 30 es pronto para sacar conclusiones." : !ne ? "Faltan ganancias o pérdidas para comparar con el equilibrio." : ne.state === "sobre" ? "El acierto queda por encima del equilibrio neto." : ne.state === "bajo" ? "El acierto queda por debajo del equilibrio neto." : "Todavía no se distingue de la suerte."}`;
   return `<div class="out" style="margin-top:0">${b("Operaciones", s.n)}${b("Aciertos", Math.round(100 * s.wins / s.n) + "%")}${b("Esperanza por operación", r2(s.exp), sg(s.exp))}${b("Total en R", r2(s.r), sg(s.r))}${b("Resultado", "$" + m2(s.usd), sg(s.usd))}${b("Ganadora media", r2(s.avgWin))}${b("Perdedora media", r2(s.avgLoss))}${b("Siguiendo el plan", Math.round(100 * s.plan / s.n) + "%")}</div>
   ${s.n < 30 ? `<p class="dim">Con ${s.n} operaciones la muestra es pequeña: la esperanza empieza a decir algo a partir de unas 30.</p>` : ""}
   <p class="dim">Aciertos registrados: ${pc(ci.p)}. Intervalo de Wilson al 95 %: ${pc(ci.lo)} a ${pc(ci.hi)}. ${verdict} Cálculo sobre los precios anotados, sin comisiones.</p>
+  <p id="d-neto">${neto}</p>
   <div class="tw" style="margin-top:8px"><table><tr><th>Setup</th><th>Operaciones</th><th>Aciertos</th><th>Total R</th><th>Resultado</th></tr>${s.bySetup.map(x => `<tr><td>${esc(x.setup)}</td><td>${x.n}</td><td>${Math.round(100 * x.wins / x.n)}%</td><td class="${sg(x.r)}">${r2(x.r)}</td><td class="${sg(x.usd)}">$${m2(x.usd)}</td></tr>`).join("")}</table></div>
   <div class="grid fill" style="margin-top:12px;align-items:start">${byHour.length ? groupTable("Por hora de entrada · Nueva York", "Hora", byHour) : ""}${groupTable("Por dirección", "Dirección", byDirection)}</div>`;
 }
@@ -292,7 +304,7 @@ function diario() {
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");
-    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, time: journalTime(t.time), c: ["NQ","MNQ","ES","MES"].includes(t.c) ? t.c : "MNQ", lado:["LONG","LARGO"].includes(t.lado)?"LONG":["SHORT","CORTO"].includes(t.lado)?"SHORT":null, dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
+    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, time: journalTime(t.time), c: ["NQ","MNQ","ES","MES"].includes(t.c) ? t.c : "MNQ", lado:["LONG","LARGO"].includes(t.lado)?"LONG":["SHORT","CORTO"].includes(t.lado)?"SHORT":null, dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300), ...(Number.isFinite(t.costos_totales_usd) && t.costos_totales_usd >= 0 ? { costos_totales_usd: t.costos_totales_usd, pnl_neto_usd: tradeCalc(t).usd - t.costos_totales_usd } : {}) }));
     const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)) && have.add(String(t.id))); // también descarta identificadores repetidos dentro del archivo
     store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaci${add.length === 1 ? "ón nueva" : "ones nuevas"}${inc.length - ok.length ? `, ${inc.length - ok.length} descartada${inc.length - ok.length === 1 ? "" : "s"} por datos inválidos` : ""}.</div>`; draw();
   }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario ni una copia completa.</div>'; }); e.target.value = ""; });

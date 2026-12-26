@@ -475,6 +475,18 @@ test('Diario: horas opcionales, grupos de dirección e intervalo de aciertos', (
   assert.match(dStats(), /hacen falta ganancias y pérdidas/);
 });
 
+test('Diario: la esperanza después de costos usa solo costos anotados y puede cambiar de signo', () => {
+  const src = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'), sim = src('sim.js');
+  let rows = []; const row = { c: 'MNQ', dir: 'long', entry: 100, stop: 90, exit: 110.5, qty: 1, setup: 'A' }, mala = { ...row, exit: 90 };
+  const { dStats, journalNet, journalStats } = vm.runInNewContext(sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N')) + src('diario.js') + '\n({ dStats, journalNet, journalStats })', { store: { get: () => rows }, m2: x => x.toFixed(2), esc: String });
+  rows = [row, mala]; assert.equal(journalNet(journalStats(rows).rows), null); assert.match(dStats(), /Después de costos: sin datos/);
+  rows = [{ ...row, costos_totales_usd: 2 }, { ...mala, costos_totales_usd: 2 }, row, { ...row, costos_totales_usd: null }];
+  const n = journalNet(journalStats(rows).rows); assert.equal(n.n, 2); assert.ok(Math.abs(n.cost - 0.1) < 1e-9); assert.ok(Math.abs(n.exp + 0.075) < 1e-9, 'bruto +0.025R, neto −0.075R');
+  assert.match(dStats(), /-0\.07R|-0\.08R/); assert.match(dStats(), /2 de 4 operaciones con costos/); assert.match(dStats(), /Con menos de 30/);
+  rows = Array.from({ length: 30 }, (_, i) => ({ ...(i < 28 ? { ...row, exit: 120 } : mala), costos_totales_usd: 0 })); assert.match(dStats(), /por encima del equilibrio neto/);
+  assert.match(src('diario.js'), /costos_totales_usd: t\.costos_totales_usd, pnl_neto_usd/, 'restaurar una copia conserva los costos');
+});
+
 test('Reloj: aviso de noticia solo entre 5 minutos después y 30 antes', () => {
   const source = fs.readFileSync(new URL('../src/panel.js', import.meta.url), 'utf8');
   const newsNear = vm.runInNewContext(source + '\n(newsNear)', { HOLIDAYS: holidays });
