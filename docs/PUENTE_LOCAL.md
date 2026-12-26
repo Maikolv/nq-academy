@@ -186,3 +186,16 @@ El 25-dic y el 1-ene no se esperan datos diurnos ni se generan informes de una s
 - La copia que sirve el puente guarda su progreso aparte del de la página publicada (son direcciones distintas para el navegador). Puedes pasar tu diario con exportar e importar en F9.
 - `http://127.0.0.1:8765/estado` muestra cuántos eventos ha recibido el puente.
 - Tu stop y tu objetivo se vigilan mientras la vista esté abierta y el puente envíe datos. Si el puente se cae, la página avisa y reintenta cada 3 segundos.
+
+## Apertura automática antes de cada sesión
+
+`bridge/abrir-sesion.mjs` abre la academia, Tradesea y ATAS (con su panel) unos 20 minutos antes de Asia (18:00 de Nueva York) y de Nueva York (09:30). Se instala con `bridge/instalar-abrir-sesion.ps1`, que crea la tarea «NQ Academy - Abrir sesion».
+
+- Sigue el calendario de CME y el cambio de hora de Estados Unidos: en festivos y fines de semana no abre nada.
+- Mira qué está abierto y no lo duplica. Tras una apertura correcta no vuelve a abrir lo que cierres en esa sesión.
+- Si algo falla (puente, conexión de ATAS o panel) suena tres veces, sin ventanas. El detalle queda en `C:\datos-locales\sesion.log`.
+- Las reglas del panel y la ruta de ATAS se leen de `C:\datos-locales\sesion.json` (`{"panel":{"Reglas":"…","Dias":"…"},"atas":"…"}`), fuera del repositorio.
+- No cierra programas, no toca el candado y no tiene funciones de órdenes.
+- Límites: el equipo debe estar encendido, con la sesión de Windows iniciada y sin suspender. Las pestañas solo se detectan en Chrome.
+
+Prueba manual: `node bridge/abrir-sesion.mjs --forzar`.
