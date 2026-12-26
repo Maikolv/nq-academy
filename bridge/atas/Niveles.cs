@@ -18,6 +18,9 @@ namespace NqAcademy
         static int Cierre(DateTime d) { int m; return Cierres.TryGetValue(d.ToString("yyyy-MM-dd"), out m) ? m : 960; }
         public static bool SinSesion(DateTime d) { return d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday || Cierre(d) == 0; }
         public static DateTime UtcNy(DateTime d, int min) { return TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(d.Date.AddMinutes(min), DateTimeKind.Unspecified), NY); }
+        public static DateTime CierreUtc(DateTime d) { return UtcNy(d, Cierre(d)); }
+        // Como Sesion, pero −1 en fin de semana, festivo o después de un cierre anticipado.
+        public static int SesionAbierta(DateTime utc, out DateTime dia) { int s = Sesion(utc, out dia); return s < 0 || SinSesion(dia) || utc >= CierreUtc(dia) ? -1 : s; }
         static DateTime Mx(DateTime d, int min) { return DateTime.SpecifyKind(d.Date.AddMinutes(min + 360), DateTimeKind.Utc); } // México: UTC−6 todo el año
 
         public static Contexto Crear(DateTime utc)
