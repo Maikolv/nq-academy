@@ -702,14 +702,14 @@ test('Práctica en vivo: cada precio actualiza la vela del minuto o abre una nue
   for (let i = 2; i < 700; i++) simLiveTick(bars, 27000, t0 + i * 60000, 600 + i); assert.equal(bars.length, 600, 'se conservan como mucho 600 velas');
 });
 
-test('Lección diaria: todas las preguntas tratan de la lección del día, en las 53 lecciones de estos archivos', () => {
+test('Lección diaria: todas las preguntas tratan de la lección del día, en las 54 lecciones de estos archivos', () => {
   const rd = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
   const stub = { addEventListener() {} }, notes = JSON.parse(fs.readFileSync(new URL('../data/notes.json', import.meta.url), 'utf8'));
   const src = 'var MARKET={};function lecciones(){};var $=()=>null;var cur={};var store={get:(k,d)=>d,set(){}};\n' + ['content1.js', 'content2.js', 'quiz.js'].map(rd).join('\n') +
     '\nfor (const x of ' + JSON.stringify(notes.facts) + ') { if (!FACTS[x.lv]) continue; if (x.v) FACTS[x.lv].V.push(x.v); else if (x.f && x.fix) FACTS[x.lv].F.push([x.f, x.fix]); }\n' +
     ['extras.js', 'content3.js', 'extras2.js', 'content4.js', 'conceptos.js', 'voz.js'].map(rd).join('\n') + '\nconst ALL = LEVELS.flatMap(l => l.lessons.map(x => ({ ...x, lv: l.id })));\n' + rd('diaria.js') + '\n({ ALL, lessonQuiz, DY_GEN, GEN, FACTS })';
   const { ALL, lessonQuiz, DY_GEN, GEN, FACTS } = vm.runInNewContext(src, { document: stub, window: stub, console });
-  assert.equal(ALL.length, 53);
+  assert.equal(ALL.length, 54);
   for (const [id, names] of Object.entries(DY_GEN)) { const L = ALL.find(x => x.id === id); assert.ok(L, 'lección ' + id); for (const n of names) assert.ok(GEN[L.lv].some(g => g.name === n), id + ' → ' + n); }
   const counts = [];
   for (const L of ALL) for (let rep = 0; rep < 5; rep++) {
@@ -1679,7 +1679,7 @@ test('NotebookLM: un resumen por unidad con todas las lecciones, sus cuatro apar
   for(const [termino,definicion]of GLOSS){assert.ok(extra.includes(termino),termino);assert.ok(extra.includes(definicion.replace(/<[^>]+>/g,'')),termino+' conserva la definición de la página');}
   for(const t of ['### Puntos clave','### Reglas y patrones que enseña','### Ejemplo con números','### Autoevaluación'])assert.equal(extra.split(t).length-1,4,t+' en los cuatro recursos');
   assert.match(extra,/Glosario completo/);assert.match(extra,/Dónde poner el TP y el SL/);assert.match(extra,/Biblioteca/);assert.match(extra,/Simulador/);assert.doesNotMatch(extra,/\$\{|<\/?[a-z]+>|cuaderno-[a-z0-9]/);
-  assert.match(rd('README.md'), /5 unidades y 66 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
+  assert.match(rd('README.md'), /5 unidades y 67 lecciones/); assert.doesNotMatch(archivos.map(rd).join(''), /datos-locales|eventos-20/);
 });
 
 test('NotebookLM: los chats pegados se guardan limpios y entran en el perfil', () => {

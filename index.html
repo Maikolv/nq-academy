@@ -1495,6 +1495,12 @@ function greeks(S, K, days, ivPct, type) {
     vega: S * _phi(d1) * Math.sqrt(T) / 100, vanna: -_phi(d1) * d2 / s / 100, charm: _phi(d1) * d2 / (2 * T) / 365 };
 }
 console.assert((g => Math.abs(g.delta - 0.5398) < 1e-3 && Math.abs(g.gamma - 0.019848) < 1e-4)(greeks(100, 100, 365, 20, "call")), "greeks self-check");
+function optPrice(S, K, days, ivPct, type) { const T = Math.max(days, 0.02) / 365, q = ivPct / 100 * Math.sqrt(T), d1 = (Math.log(S / K) + q * q / 2) / q, c = S * _N(d1) - K * _N(d1 - q); return type === "put" ? c - S + K : c; }
+function impliedVol(price, S, K, days, type) {
+  if (![price, S, K, days].every(x => Number.isFinite(x) && x > 0)) return null;
+  let lo = 0.5, hi = 500; if (price < optPrice(S, K, days, lo, type) || price > optPrice(S, K, days, hi, type)) return null;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (optPrice(S, K, days, m, type) < price) lo = m; else hi = m; } return (lo + hi) / 2;
+}
 
 addLesson("n3", "opciones", {id:"griegas", t:"Las griegas a fondo", s:"Las griegas son los mandos de una opción. Cada una dice cuánto cambia algo cuando se mueve una sola cosa: el precio, el tiempo o el miedo. Te importan porque cambian cuánto tiene que cubrirse el dealer, y esa cobertura se hace con futuros.",
 h:`<div class="tw"><table><tr><th>Griega</th><th>Mide</th><th>En simple</th><th>Por qué le importa a un operador de NQ</th></tr>
@@ -1527,6 +1533,9 @@ Pasa el día y el delta cae a 0.45 (charm)         → le sobran otras 500
  <label>Tipo<select id="g-T"><option value="call">Call</option><option value="put">Put</option></select></label>
  <label>Contratos que vendió el dealer<input id="g-N" type="number" step="1" value="100"></label>
 </form><div id="gkres"></div>
+<h3>Al revés: del precio de la opción a su volatilidad implícita</h3>
+<p class="dim">Escribe lo que cuesta la opción, en puntos. Usa el subyacente, el strike, los días y el tipo de arriba. Vale también para opciones sobre el futuro del NQ: ahí el subyacente es el precio del futuro.</p>
+<form class="calc" id="ivf"><label>Precio de la opción (puntos)<input id="g-P" type="number" min="0" step="0.05" value="1.80"></label></form><div id="ivres"></div>
 <h3>Ejercicios con la calculadora</h3>
 <ol><li>Deja todo igual y baja los días de 30 a 1. ¿Qué pasa con la gamma cuando strike y subyacente están cerca?</li>
 <li>Con 1 día, sube el subyacente de 650 a 656. ¿Cuánto cambia el delta? Compáralo con 30 días.</li>
@@ -1541,8 +1550,11 @@ const LWIRE = { griegas() {
      <div><small>Theta (por día)</small><b class="down">${f(g.theta, 3)}</b></div><div><small>Vega (por punto de vol.)</small><b>${g.vega.toFixed(3)}</b></div>
      <div><small>Vanna (delta por punto de vol.)</small><b>${f(g.vanna, 4)}</b></div><div><small>Charm (delta por día)</small><b>${f(g.charm, 4)}</b></div></div>
      <div class="verdict go">Si el dealer vendió ${n} ${ty === "put" ? "puts" : "calls"}, para quedar neutral ${sh >= 0 ? "compra" : "vende"} unas <b>${Math.abs(sh).toLocaleString("en-US")}</b> acciones equivalentes.
-     Si el subyacente sube 1 punto, el delta cambia en ${g.gamma.toFixed(4)} y tiene que ${ty === "put" ? "recomprar" : "comprar"} unas ${Math.round(Math.abs(n * 100 * g.gamma)).toLocaleString("en-US")} más.</div>`; };
-  $("#gk").addEventListener("input", upd); upd();
+     Si el subyacente sube 1 punto, el delta cambia en ${g.gamma.toFixed(4)} y tiene que ${ty === "put" ? "recomprar" : "comprar"} unas ${Math.round(Math.abs(n * 100 * g.gamma)).toLocaleString("en-US")} más.</div>`;
+    const p = parseFloat($("#g-P").value), iv = impliedVol(p, v("S"), v("K"), v("D"), ty);
+    $("#ivres").innerHTML = iv === null ? '<div class="verdict no">Con esos datos no hay una volatilidad posible. Revisa el precio: no puede ser menor que lo que la opción ya vale si vence ahora.</div>'
+      : `<div class="out"><div><small>Volatilidad implícita</small><b>${iv.toFixed(1)} %</b></div><div><small>Movimiento de 1 desviación hasta el vencimiento</small><b>±${(v("S") * iv / 100 * Math.sqrt(Math.max(v("D"), 0.02) / 365)).toFixed(2)} puntos</b></div></div>`; };
+  $("#gk").addEventListener("input", upd); $("#ivf").addEventListener("input", upd); $("#ivf").addEventListener("submit", e => e.preventDefault()); upd();
 } };
 const _lec0 = lecciones;
 lecciones = function () { _lec0(); if (LWIRE[cur.lesson] && $("#gk")) LWIRE[cur.lesson](); };
@@ -1950,6 +1962,37 @@ err:"Tomar el delta estimado por delta real y buscar en él absorciones o diverg
 haz:"Elige en F4 una sesión que también tengas en tu plataforma. Compara el POC y el área de valor estimados con los reales, y luego el delta de un tramo de 30 minutos. Anota en cuál de los dos se parece más y por qué."});
 MNEMO.estimado = "«<b>El perfil se estima bien; el lado, a medias; la absorción, nada</b>».";
 GLOSS.push(["Balance inicial", "Rango de la primera hora de la sesión regular (9:30 a 10:30 de Nueva York). Vara para medir el resto del día."], ["Delta estimado", "Reparto aproximado de compras y ventas de una vela según dónde cierra en su rango. No usa la cinta."]);
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+addLesson("n3", "estrellas", {id:"atas", t:"ATAS en tu estrategia: una herramienta por setup y el GEX", s:"ATAS trae más de 300 indicadores y la mayoría repite lo que el precio ya dice. La forma útil de elegir es al revés: primero tu setup, después la pregunta que te falta por contestar, y solo entonces el indicador que la contesta. El GEX no da entradas: dice si hoy la cobertura frena los movimientos o los acelera.",
+h:`<h3>Una pregunta, un indicador</h3>
+<div class="tw"><table><tr><th>Tu setup</th><th>La pregunta</th><th>En ATAS</th><th>Qué te haría descartarlo</th></tr>
+<tr><td>Absorción en un nivel</td><td>¿Alguien aguanta los golpes aquí?</td><td>Absorption y la huella (clusters) de 1 minuto</td><td>El precio acepta al otro lado del nivel</td></tr>
+<tr><td>Stop run y reclaim</td><td>¿Fue una carrera de stops y ya volvió?</td><td>NQA · Stop Runs y Speed of Tape</td><td>Sin vuelta al nivel no hay reclaim</td></tr>
+<tr><td>Ruptura y retesteo</td><td>¿La ruptura llevó volumen de verdad?</td><td>Relative Volume y Stacked Imbalance</td><td>Volumen normal para esa hora</td></tr>
+<tr><td>Vuelta al VWAP o al valor</td><td>¿Dónde está el valor ahora?</td><td>VWAP y el perfil de volumen</td><td>El valor migra a favor de la tendencia</td></tr>
+<tr><td>Rango de apertura</td><td>¿Qué rango dejó la primera hora?</td><td>Initial Balance</td><td>Extensión por los dos lados: día neutral</td></tr></table></div>
+<p>«Unfinished Auction» marca extremos donde se negoció por los dos lados: es un sitio al que el precio puede volver, no una señal.</p>
+<h3>Qué GEX se puede ver, y sobre qué</h3>
+<div class="tw"><table><tr><th>Familia</th><th>De dónde salen los datos</th><th>Dónde funciona</th><th>Plan de ATAS</th></tr>
+<tr><td><b>Options Chain</b></td><td>Opciones de tu propia conexión (Rithmic o Interactive Brokers); el interés abierto cambia una vez al día</td><td>NQ, ES y otros futuros, si tu conexión entrega opciones</td><td>Pro y Ultra</td></tr>
+<tr><td><b>Options X-Ray</b></td><td>Opciones del SPX, posición por tipo de participante cada minuto</td><td>Solo ES, MES, SPY y US 500. En NQ no dibuja nada</td><td>Ultra</td></tr></table></div>
+<p>Para el NQ mandan los niveles de <b>Options Chain</b>. El mapa de X-Ray sirve de contexto: dice en qué régimen está el S&P 500, pero sus precios son del ES y no se copian al NQ.</p>
+<h3>Cómo leerlo en 30 segundos</h3>
+<ol><li><b>Zero Gamma:</b> por encima, la cobertura suele ir contra el movimiento y lo frena; por debajo, suele ir a favor y lo acelera.</li>
+<li><b>Call Wall y Put Wall:</b> strikes con más gamma. Son candidatos a freno o a soporte, no paredes.</li>
+<li><b>Max Pain:</b> el precio donde vencería sin valor más prima. Solo pesa cerca del vencimiento.</li>
+<li><b>Movimiento esperado:</b> comprueba si tu objetivo cabe dentro de lo que descuentan las opciones.</li></ol>
+<p><b>Ejemplo.</b> Con el NQ en 28,246 y el Max Pain del lunes en 28,150, la distancia son 96 puntos: $192 por cada MNQ. Es un dato de contexto; la entrada sigue saliendo de tu nivel y de la reacción.</p>
+<h3>Lo que no entra, y por qué</h3>
+<ul><li><b>Más de cien indicadores clásicos</b> (RSI, MACD, Estocástico, Bollinger…): se calculan con el mismo precio que ya miras. Sumar tres no son tres confirmaciones, es una repetida.</li>
+<li><b>Icebergs, stops y barridas con datos MBO:</b> desde el 7 de diciembre de 2026 son un complemento aparte del plan Ultra. Tu Stop Runs lo estima con la cinta.</li>
+<li><b>Los de cripto</b> (liquidaciones, ratio largo/corto): no aplican al Nasdaq.</li></ul>
+<p class="dim">Fuente: centro de ayuda de ATAS (Options Chain vs Options X-Ray, Options GEX Profile, MBO Indicators), consultado el 26 de diciembre de 2026.</p>`,
+err:"Llenar el gráfico de indicadores y contar los que coinciden. Si todos salen del mismo precio, coinciden siempre. Y tratar el Zero Gamma como una señal de entrada: la propia guía de ATAS dice que es una referencia de régimen.",
+haz:"Durante cinco sesiones anota antes de abrir tres datos: si el precio está por encima o por debajo del Zero Gamma, el Call Wall y el Put Wall. Al cierre escribe si el día fue de rango o de tendencia. Con cinco notas aún no hay prueba, pero sí un registro propio."});
+MNEMO.atas = "«<b>Setup, pregunta, indicador</b>»: en ese orden. Y del GEX: «dice cómo se mueve, no hacia dónde».";
+GLOSS.push(["Call Wall", "Strike por encima del precio con más gamma de calls. Candidato a freno; no es una pared."], ["Put Wall", "Strike por debajo del precio con más gamma de puts. Candidato a soporte, o a acelerar la caída si se pierde."], ["Options Chain", "Indicadores de ATAS que calculan GEX e interés abierto con las opciones de tu propia conexión. Valen para el NQ."], ["Options X-Ray", "Indicadores de ATAS con la posición en opciones del SPX minuto a minuto. Solo dibujan en ES, MES, SPY y US 500."]);
 GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
 
 addLesson("n1", "vp", {id:"rvol", t:"Volumen relativo: compararlo con la misma hora", s:"Un número de contratos no dice nada solo. 3,000 contratos en un minuto son poco a las 9:31 y muchísimo a las 12:30. El volumen se compara con lo normal para esa hora: eso es el volumen relativo (RVOL). Por encima de 1.5 hay participación de verdad; por debajo de 0.7, el mercado está a medio gas.",
@@ -2467,7 +2510,7 @@ const GL_TIPOS = [
   ["Conceptos de precio (ICT)", ["FVG", "CE", "IFVG", "NDOG / NWOG", "AMD", "SFP", "Delta unwind", "CISD", "Order block", "Bloque de rechazo", "SMT", "DOL", "MMXM", "Vela por volumen", "Día interior"]],
   ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
   ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
-  ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Prima", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
+  ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Call Wall", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Options Chain", "Options X-Ray", "Prima", "Put Wall", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
   ["Mercado y riesgo", ["COT", "Dark pool", "Drawdown", "MNQ / NQ", "Payout", "Prop firm", "R", "RTH", "Tick", "VIX", "VXN"]],
   ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)", "PDH / PDL"]]
 ];
@@ -2576,6 +2619,7 @@ const fGex = (marca, pie) => { const st = [27600, 27700, 27800, 27900, 28000, 28
 figPon("gex", fGex(0, "GEX por strike: arriba del cambio de signo la cobertura frena el precio; abajo lo acelera."));
 figPon("state", fGex(1, "El mismo mapa leído durante la sesión: primero se ubica el precio respecto al cambio de signo, después los strikes más cargados."));
 figPon("leergex", figura(118, fCajas([["1", "signo"], ["2", "cambio", FG.am], ["3", "muros"], ["4", "0DTE"], ["5", "plan"]], { y: 16, h: 56, gap: 12, s: 14, s2: 9.5 }) + fT(210, 100, "Siempre en este orden: del contexto al detalle.", FG.dim, "middle", 10), "Los cinco pasos para leer el GEX sin saltarse ninguno."));
+figPon("atas", figura(150, fCajas([["1 · SETUP", "¿qué opero?"], ["2 · PREGUNTA", "¿qué me falta saber?"], ["3 · INDICADOR", "solo el que contesta", FG.up]], { y: 14, h: 50 }) + fL(20, 104, 400, 104, FG.am) + fT(210, 97, "Zero Gamma", FG.am, "middle", 10) + fT(210, 84, "encima: la cobertura suele frenar", FG.fg, "middle", 10) + fT(210, 124, "debajo: la cobertura suele acelerar", FG.fg, "middle", 10), "Primero el setup, después la pregunta, y al final el indicador. El GEX solo dice el régimen."));
 figPon("estrellas", (() => { const v = fVelas([52, 53.5, 55, 56.5, 57.6, 57.8, 57.5, 57.9, 56.5, 55, 53.8, 52.5], 10, 30, 290, 120, { seed: 27, lo: 49, hi: 61, extra: { 5: [1, 0], 7: [1.1, 0] } }); return figura(190, v.s + fNivel(v.y(58.6), 10, 300, "muro de calls", FG.am) + fT(310, 44, "★ nivel de gamma", FG.am, "start", 9.5) + fT(310, 66, "★ junto al VAH", FG.am, "start", 9.5) + fT(310, 88, "★ absorción", FG.am, "start", 9.5) + fT(310, 110, "☆ hora de volumen", FG.dim, "start", 9.5) + fT(310, 132, "☆ entorno a favor", FG.dim, "start", 9.5) + fT(310, 160, "3 de 5", FG.fg, "start", 12, 1) + fT(10, 182, "Cada estrella es una condición comprobable, no una opinión.", FG.dim, "start", 9.5), "Un nivel de gamma se califica por lo que coincide en él: más condiciones, mejor contexto."); })());
 figPon("vanna", figura(150, fCajas([["BAJA LA IV", "tras el evento"], ["CAE EL DELTA", "de las puts"], ["DEALERS", "recompran futuros", FG.up]], { y: 12, h: 50 }) + fCajas([["PASA EL TIEMPO", "charm"], ["CAE EL DELTA", "fuera del dinero"], ["COBERTURA", "se deshace sola", FG.up]], { y: 86, h: 50 }), "Vanna y charm: la cobertura de los dealers cambia aunque el precio no se mueva."));
 figPon("dexvc", figura(140, fCajas([["PRECIO", "gamma"], ["VOLATILIDAD", "vanna"], ["TIEMPO", "charm"]], { y: 10, h: 44, sinFlecha: 1 }) + fA(70, 56, 180, 90, FG.dim) + fA(210, 56, 210, 90, FG.dim) + fA(350, 56, 240, 90, FG.dim) + fR(110, 92, 200, 38, "#14130f", 1, FG.am) + fT(210, 108, "CAMBIA EL DELTA (DEX)", FG.am, "middle", 10.5, 1) + fT(210, 122, "→ compran o venden futuros", FG.fg, "middle", 9.5), "Tres motivos distintos que mueven el mismo número: el delta que los dealers tienen que cubrir."));

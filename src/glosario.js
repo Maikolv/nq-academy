@@ -29,7 +29,7 @@ const GL_TIPOS = [
   ["Conceptos de precio (ICT)", ["FVG", "CE", "IFVG", "NDOG / NWOG", "AMD", "SFP", "Delta unwind", "CISD", "Order block", "Bloque de rechazo", "SMT", "DOL", "MMXM", "Vela por volumen", "Día interior"]],
   ["Volumen", ["RVOL", "Curva de volumen", "Clímax de volumen", "VWAP"]],
   ["Libro y heatmap", ["DOM", "Heatmap", "Iceberg", "Layering", "MBO / MBP", "Pull / Stack", "Spoofing", "FIFO", "Breaking Ice", "Titanic", "Double Whammy", "Dumb & Dumber", "Stop & Hold"]],
-  ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Prima", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
+  ["Opciones y gamma", ["0DTE", "Aggregate DEX", "Call Wall", "Charm", "DEX order flow", "DTE", "Gamma flip", "GEX", "Interés abierto", "Major Call / Major Put", "Max Change GEX", "Movimiento esperado", "Options Chain", "Options X-Ray", "Prima", "Put Wall", "Skew", "State", "Straddle", "Vanna", "Volatilidad implícita / IV"]],
   ["Mercado y riesgo", ["COT", "Dark pool", "Drawdown", "MNQ / NQ", "Payout", "Prop firm", "R", "RTH", "Tick", "VIX", "VXN"]],
   ["Indicadores", ["Lvl2 (Quantower)", "NQA · Microprice L1", "NQA · Sesiones y niveles clave", "NQA · Stop Runs", "NQA · Delta de la vela", "NQA · CVD", "NQA · Delta Flow (QT01)", "NQA · Rotación y COT High/Low", "NQA · Big Trades Delta", "NQA · Velocidad de la cinta", "Volumen (barras)", "VPVR (Tradesea)", "VWAP de sesión (Tradesea)", "Trading Sessions (Tradesea)", "Stoch RSI (Tradesea)", "PDH / PDL"]]
 ];

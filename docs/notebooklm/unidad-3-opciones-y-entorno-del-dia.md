@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Saber qué tipo de día esperar y leer el flujo de opciones sin confundirlo con una señal.
 
-**Lecciones (14):** 1. Opciones en cinco minutos · 2. Las griegas a fondo · 3. GEX clásico: resorte o gasolina · 4. GEX intradía: el mapa del flujo de hoy · 5. Leer el GEX en orden: cinco pasos · 6. Operar un nivel de gamma: setups por estrellas · 7. Vanna y charm · 8. DEX, vanna y charm: tres motivos para recubrir · 9. El VIX y el S&P 500 · 10. Volatilidad implícita y movimiento esperado · 11. Sentimiento macro: el miedo que el VIX no enseña · 12. Flujo de opciones y COT · 13. Flujo de opciones filtrado: prima, volumen sobre interés abierto y 0–7 DTE · 14. Dark pools: las operaciones fuera de bolsa
+**Lecciones (15):** 1. Opciones en cinco minutos · 2. Las griegas a fondo · 3. GEX clásico: resorte o gasolina · 4. GEX intradía: el mapa del flujo de hoy · 5. Leer el GEX en orden: cinco pasos · 6. Operar un nivel de gamma: setups por estrellas · 7. ATAS en tu estrategia: una herramienta por setup y el GEX · 8. Vanna y charm · 9. DEX, vanna y charm: tres motivos para recubrir · 10. El VIX y el S&P 500 · 11. Volatilidad implícita y movimiento esperado · 12. Sentimiento macro: el miedo que el VIX no enseña · 13. Flujo de opciones y COT · 14. Flujo de opciones filtrado: prima, volumen sobre interés abierto y 0–7 DTE · 15. Dark pools: las operaciones fuera de bolsa
 
 ## 1. Opciones en cinco minutos
 
@@ -180,7 +180,36 @@ Pasa el día y el delta cae a 0.45 (charm) → le sobran otras 500
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Vender en cuanto el precio toca el nivel de gamma. Sin acumulación, sin el cambio de flujo y sin mirar qué hay más allá del nivel, es solo una línea en el gráfico.
 3. Ejercicio: Durante una semana anota cada vez que el NQ toque un pico de gamma: hora, si había acumulación, qué había más allá y qué hizo el precio. Sin operar.
 
-## 7. Vanna y charm
+## 7. ATAS en tu estrategia: una herramienta por setup y el GEX
+
+**En simple:** ATAS trae más de 300 indicadores y la mayoría repite lo que el precio ya dice. La forma útil de elegir es al revés: primero tu setup, después la pregunta que te falta por contestar, y solo entonces el indicador que la contesta. El GEX no da entradas: dice si hoy la cobertura frena los movimientos o los acelera.
+
+### Puntos clave
+- Zero Gamma: por encima, la cobertura suele ir contra el movimiento y lo frena; por debajo, suele ir a favor y lo acelera.
+- Call Wall y Put Wall: strikes con más gamma. Son candidatos a freno o a soporte, no paredes.
+- Max Pain: el precio donde vencería sin valor más prima. Solo pesa cerca del vencimiento.
+- Movimiento esperado: comprueba si tu objetivo cabe dentro de lo que descuentan las opciones.
+- Más de cien indicadores clásicos (RSI, MACD, Estocástico, Bollinger…): se calculan con el mismo precio que ya miras. Sumar tres no son tres confirmaciones, es una repetida.
+- Icebergs, stops y barridas con datos MBO: desde el 7 de diciembre de 2026 son un complemento aparte del plan Ultra. Tu Stop Runs lo estima con la cinta.
+- Los de cripto (liquidaciones, ratio largo/corto): no aplican al Nasdaq.
+- Absorción en un nivel — ¿Alguien aguanta los golpes aquí? — Absorption y la huella (clusters) de 1 minuto — El precio acepta al otro lado del nivel
+
+### Reglas y patrones que enseña
+- Movimiento esperado: comprueba si tu objetivo cabe dentro de lo que descuentan las opciones.
+- Icebergs, stops y barridas con datos MBO: desde el 7 de diciembre de 2026 son un complemento aparte del plan Ultra. Tu Stop Runs lo estima con la cinta.
+- Stop run y reclaim — ¿Fue una carrera de stops y ya volvió? — NQA · Stop Runs y Speed of Tape — Sin vuelta al nivel no hay reclaim
+- **Error típico:** Llenar el gráfico de indicadores y contar los que coinciden. Si todos salen del mismo precio, coinciden siempre. Y tratar el Zero Gamma como una señal de entrada: la propia guía de ATAS dice que es una referencia de régimen.
+
+### Ejemplo con números
+- Icebergs, stops y barridas con datos MBO: desde el 7 de diciembre de 2026 son un complemento aparte del plan Ultra. Tu Stop Runs lo estima con la cinta.
+- Absorción en un nivel — ¿Alguien aguanta los golpes aquí? — Absorption y la huella (clusters) de 1 minuto — El precio acepta al otro lado del nivel
+
+### Autoevaluación
+1. Explica con tus palabras: ATAS en tu estrategia: una herramienta por setup y el GEX. — *Respuesta:* ATAS trae más de 300 indicadores y la mayoría repite lo que el precio ya dice. La forma útil de elegir es al revés: primero tu setup, después la pregunta que te falta por contestar, y solo entonces el indicador que la contesta. El GEX no da entradas: dice si hoy la cobertura frena los movimientos o los acelera.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Llenar el gráfico de indicadores y contar los que coinciden. Si todos salen del mismo precio, coinciden siempre. Y tratar el Zero Gamma como una señal de entrada: la propia guía de ATAS dice que es una referencia de régimen.
+3. Ejercicio: Durante cinco sesiones anota antes de abrir tres datos: si el precio está por encima o por debajo del Zero Gamma, el Call Wall y el Put Wall. Al cierre escribe si el día fue de rango o de tendencia. Con cinco notas aún no hay prueba, pero sí un registro propio.
+
+## 8. Vanna y charm
 
 **En simple:** Vanna: cuando baja el miedo (la volatilidad implícita), los dealers recompran futuros y el mercado sube suave. Cuando el miedo sube de golpe, venden y la caída se acelera. Charm produce un efecto parecido, pero causado por el paso del tiempo.
 
@@ -207,7 +236,7 @@ Pasa el día y el delta cae a 0.45 (charm) → le sobran otras 500
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Confundir las tres: gamma responde al precio, vanna a la volatilidad, charm al tiempo.
 3. Ejercicio: Pon el VXN en una ventana. Durante una semana anota: ¿subió o bajó?, ¿cómo se comportaron las caídas intradía del NQ?
 
-## 8. DEX, vanna y charm: tres motivos para recubrir
+## 9. DEX, vanna y charm: tres motivos para recubrir
 
 **En simple:** El DEX es cuánto delta tienen los dealers ahora mismo, es decir, cuántos futuros necesitan para quedar neutrales. Ese delta cambia por tres motivos: porque se mueve el precio (gamma), porque cambia la volatilidad implícita (vanna) o porque pasa el tiempo (charm). Cada cambio obliga a comprar o vender futuros.
 
@@ -236,7 +265,7 @@ Pasa el día y el delta cae a 0.45 (charm) → le sobran otras 500
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Leer el DEX como una señal de dirección. El DEX dice cuánta cobertura hay; lo que mueve el precio es el cambio de esa cobertura, y hay que comprobarlo en el precio.
 3. Ejercicio: Abre las griegas a fondo y baja la volatilidad con el strike lejos del precio: mira cómo cambia el delta (vanna). Luego baja los días: eso es charm.
 
-## 9. El VIX y el S&P 500
+## 10. El VIX y el S&P 500
 
 **En simple:** El VIX es la volatilidad que el mercado espera para el S&P 500 en los próximos 30 días, sacada del precio de sus opciones. Normalmente se mueve al revés que el índice: cuando el S&P 500 cae, la gente paga más por protegerse y el VIX sube. Dividido entre 16 da una aproximación por sesión con 252 sesiones al año.
 
@@ -264,7 +293,7 @@ Pasa el día y el delta cae a 0.45 (charm) → le sobran otras 500
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Leer el VIX como un indicador de dirección o creer que «VIX bajo» quiere decir que no puede caer. El VIX mide cuánto se paga por movimiento, no hacia dónde.
 3. Ejercicio: Cada mañana anota VIX y VXN, divídelos entre 16 y compáralo al cierre con lo que se movieron de verdad el ES y el NQ. Hazlo diez sesiones.
 
-## 10. Volatilidad implícita y movimiento esperado
+## 11. Volatilidad implícita y movimiento esperado
 
 **En simple:** La volatilidad implícita (IV) es la volatilidad que hace falta para justificar el precio actual de una opción. Con ella se calcula el movimiento esperado: precio × IV × raíz de (días ÷ 365). Es el rango que el mercado está pagando por cubrirse hasta ese vencimiento.
 
@@ -299,7 +328,7 @@ Rango pagado: 675.02 a 684.98
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Tomar el movimiento esperado como un límite. Es una estimación de una desviación típica. La proporción de resultados dentro del rango depende de cómo se distribuya el precio.
 3. Ejercicio: Antes de la apertura calcula el movimiento esperado de SPY para hoy, pásalo a puntos de ES y marca los dos extremos en el gráfico. Al cierre, anota si el precio quedó dentro.
 
-## 11. Sentimiento macro: el miedo que el VIX no enseña
+## 12. Sentimiento macro: el miedo que el VIX no enseña
 
 **En simple:** El VIX es un promedio de 30 días y puede estar tranquilo mientras el miedo aparece en otro sitio: en el plazo corto, en las puts lejanas, en los bonos, en el crédito o en el dólar. El sentimiento macro se lee juntando varios termómetros, y las noticias mueven el precio por la sorpresa frente a lo esperado, no por el dato en sí.
 
@@ -326,7 +355,7 @@ Rango pagado: 675.02 a 684.98
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Mirar solo el VIX y concluir que no hay miedo. El VIX promedia 30 días: el miedo de esta semana se ve antes en VIX9D, en el skew y en los bonos.
 3. Ejercicio: Durante una semana anota cada mañana VIX, VIX9D, rendimiento a 10 años y dólar. Marca los días en que no cuentan la misma historia y mira qué hizo el NQ.
 
-## 12. Flujo de opciones y COT
+## 13. Flujo de opciones y COT
 
 **En simple:** El GEX es el mapa de lo que ya existe. El flujo es lo que se está negociando ahora. El COT es la foto semanal de quién tiene qué. Ninguno se lee solo.
 
@@ -352,7 +381,7 @@ Rango pagado: 675.02 a 684.98
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Seguir a ciegas un bloque enorme de puts. Muy a menudo es el seguro de una cartera comprada.
 3. Ejercicio: Elige un día con mucho flujo en un strike. ¿El precio llegó? ¿Qué hizo allí?
 
-## 13. Flujo de opciones filtrado: prima, volumen sobre interés abierto y 0–7 DTE
+## 14. Flujo de opciones filtrado: prima, volumen sobre interés abierto y 0–7 DTE
 
 **En simple:** Una tabla de flujo enseña cada operación de opciones. Para quedarse con lo relevante se filtra: prima alta, volumen mayor que el interés abierto previo (actividad elevada) y vencimiento cercano, de 0 a 7 días. Después se mira de qué lado se ejecutó: en el ask compró con prisa, en el bid vendió con prisa.
 
@@ -380,7 +409,7 @@ Rango pagado: 675.02 a 684.98
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Leer cada fila por separado. Una pata de un spread o la cobertura de una cartera llevan etiqueta «alcista» o «bajista» y no son una apuesta direccional.
 3. Ejercicio: Toma una tabla de flujo de hoy, aplica los tres filtros y agrupa las filas que comparten hora exacta y cantidad. ¿Cuántas parecen relacionadas y en cuántas puedes confirmar el vínculo?
 
-## 14. Dark pools: las operaciones fuera de bolsa
+## 15. Dark pools: las operaciones fuera de bolsa
 
 **En simple:** Un dark pool es un sistema alternativo de negociación (ATS) donde pueden cruzarse órdenes de acciones y ETF sin mostrarlas antes en el libro público. La operación se publica después de ejecutarse. En SPY y QQQ, los precios donde se acumulan muchas de esas operaciones se usan como niveles, convertidos a ES y NQ.
 

@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/Maikolv/nq-academy/actions/workflows/test.yml"><img src="https://github.com/Maikolv/nq-academy/actions/workflows/test.yml/badge.svg" alt="Pruebas"></a>
   <a href="https://github.com/Maikolv/nq-academy/actions/workflows/update.yml"><img src="https://github.com/Maikolv/nq-academy/actions/workflows/update.yml/badge.svg" alt="Actualizar datos"></a>
-  <img src="https://img.shields.io/badge/lecciones-66-ff9e1b?labelColor=000000" alt="66 lecciones">
+  <img src="https://img.shields.io/badge/lecciones-67-ff9e1b?labelColor=000000" alt="67 lecciones">
   <img src="https://img.shields.io/badge/instalable-tel%C3%A9fono%20y%20PC-35e06f?labelColor=000000" alt="Instalable en teléfono y PC">
   <img src="https://img.shields.io/badge/sin%20dependencias-Node%2020-ff9e1b?labelColor=000000" alt="Sin dependencias, Node 20">
   <img src="https://img.shields.io/badge/idioma-espa%C3%B1ol-ff9e1b?labelColor=000000" alt="Idioma: español">
@@ -45,7 +45,7 @@ Para pasar de cero a leer una sesión del Nasdaq con método: teoría de subasta
 
 <table>
 <tr>
-<td width="33%" valign="top"><h3>Aprender</h3>66 lecciones en cinco pisos, una lección diaria de cinco minutos con racha, y exámenes que se fabrican en cada intento. Lo que fallas vuelve a 1, 3 y 7 días.</td>
+<td width="33%" valign="top"><h3>Aprender</h3>67 lecciones en cinco pisos, una lección diaria de cinco minutos con racha, y exámenes que se fabrican en cada intento. Lo que fallas vuelve a 1, 3 y 7 días.</td>
 <td width="33%" valign="top"><h3>Preparar</h3>Niveles de la próxima sesión, perfil de volumen, tipo de día, calculadora de stop y objetivos en R, y un panel con reloj de sesión, festivos de CME y calendario de noticias.</td>
 <td width="33%" valign="top"><h3>Cumplir</h3>Práctica sin dinero, diario en R y un calendario al payout que se pinta de verde, amarillo o rojo y avisa cuando un día rompió una de tus reglas.</td>
 </tr>
@@ -57,7 +57,7 @@ Para pasar de cero a leer una sesión del Nasdaq con método: teoría de subasta
 | :---: | --- | --- |
 | `F0` | **Hoy** | Lección diaria de cinco minutos: un concepto, sus preguntas (una por pantalla) y explicarlo en voz alta. Lleva racha y avisa del repaso que toca. |
 | `F1` | **Ruta** | Los cinco pisos del temario y tu avance en cada uno. |
-| `F2` | **Lecciones** | 66 lecciones con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
+| `F2` | **Lecciones** | 67 lecciones con la idea en simple, el error típico, una regla para recordarla y una pregunta al instante. Se pueden escuchar y explicar por micrófono. |
 | `F3` | **Exámenes** | Preguntas con números y escenarios nuevos en cada intento; cada respuesta incorrecta explica la trampa. |
 | `F4` | **Terminal · TP/SL** | Stop, objetivos en R y contratos por riesgo. Escalera de niveles para la próxima sesión, perfil de volumen, lectura de subasta, delta y footprint estimados, y tus niveles de gamma. |
 | `F5` | **Directo** | Cómo leer un directo de Bookmap en 60 segundos, monitor de directos lado a lado y comprobador de reglas del playbook. |

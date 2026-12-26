@@ -9,6 +9,13 @@ function greeks(S, K, days, ivPct, type) {
     vega: S * _phi(d1) * Math.sqrt(T) / 100, vanna: -_phi(d1) * d2 / s / 100, charm: _phi(d1) * d2 / (2 * T) / 365 };
 }
 console.assert((g => Math.abs(g.delta - 0.5398) < 1e-3 && Math.abs(g.gamma - 0.019848) < 1e-4)(greeks(100, 100, 365, 20, "call")), "greeks self-check");
+// Prima con el mismo modelo, y volatilidad implícita por bisección: la prima siempre sube con la volatilidad. Sin solución devuelve null.
+function optPrice(S, K, days, ivPct, type) { const T = Math.max(days, 0.02) / 365, q = ivPct / 100 * Math.sqrt(T), d1 = (Math.log(S / K) + q * q / 2) / q, c = S * _N(d1) - K * _N(d1 - q); return type === "put" ? c - S + K : c; }
+function impliedVol(price, S, K, days, type) {
+  if (![price, S, K, days].every(x => Number.isFinite(x) && x > 0)) return null;
+  let lo = 0.5, hi = 500; if (price < optPrice(S, K, days, lo, type) || price > optPrice(S, K, days, hi, type)) return null;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (optPrice(S, K, days, m, type) < price) lo = m; else hi = m; } return (lo + hi) / 2;
+}
 
 addLesson("n3", "opciones", {id:"griegas", t:"Las griegas a fondo", s:"Las griegas son los mandos de una opción. Cada una dice cuánto cambia algo cuando se mueve una sola cosa: el precio, el tiempo o el miedo. Te importan porque cambian cuánto tiene que cubrirse el dealer, y esa cobertura se hace con futuros.",
 h:`<div class="tw"><table><tr><th>Griega</th><th>Mide</th><th>En simple</th><th>Por qué le importa a un operador de NQ</th></tr>
@@ -41,6 +48,9 @@ Pasa el día y el delta cae a 0.45 (charm)         → le sobran otras 500
  <label>Tipo<select id="g-T"><option value="call">Call</option><option value="put">Put</option></select></label>
  <label>Contratos que vendió el dealer<input id="g-N" type="number" step="1" value="100"></label>
 </form><div id="gkres"></div>
+<h3>Al revés: del precio de la opción a su volatilidad implícita</h3>
+<p class="dim">Escribe lo que cuesta la opción, en puntos. Usa el subyacente, el strike, los días y el tipo de arriba. Vale también para opciones sobre el futuro del NQ: ahí el subyacente es el precio del futuro.</p>
+<form class="calc" id="ivf"><label>Precio de la opción (puntos)<input id="g-P" type="number" min="0" step="0.05" value="1.80"></label></form><div id="ivres"></div>
 <h3>Ejercicios con la calculadora</h3>
 <ol><li>Deja todo igual y baja los días de 30 a 1. ¿Qué pasa con la gamma cuando strike y subyacente están cerca?</li>
 <li>Con 1 día, sube el subyacente de 650 a 656. ¿Cuánto cambia el delta? Compáralo con 30 días.</li>
@@ -55,8 +65,11 @@ const LWIRE = { griegas() {
      <div><small>Theta (por día)</small><b class="down">${f(g.theta, 3)}</b></div><div><small>Vega (por punto de vol.)</small><b>${g.vega.toFixed(3)}</b></div>
      <div><small>Vanna (delta por punto de vol.)</small><b>${f(g.vanna, 4)}</b></div><div><small>Charm (delta por día)</small><b>${f(g.charm, 4)}</b></div></div>
      <div class="verdict go">Si el dealer vendió ${n} ${ty === "put" ? "puts" : "calls"}, para quedar neutral ${sh >= 0 ? "compra" : "vende"} unas <b>${Math.abs(sh).toLocaleString("en-US")}</b> acciones equivalentes.
-     Si el subyacente sube 1 punto, el delta cambia en ${g.gamma.toFixed(4)} y tiene que ${ty === "put" ? "recomprar" : "comprar"} unas ${Math.round(Math.abs(n * 100 * g.gamma)).toLocaleString("en-US")} más.</div>`; };
-  $("#gk").addEventListener("input", upd); upd();
+     Si el subyacente sube 1 punto, el delta cambia en ${g.gamma.toFixed(4)} y tiene que ${ty === "put" ? "recomprar" : "comprar"} unas ${Math.round(Math.abs(n * 100 * g.gamma)).toLocaleString("en-US")} más.</div>`;
+    const p = parseFloat($("#g-P").value), iv = impliedVol(p, v("S"), v("K"), v("D"), ty);
+    $("#ivres").innerHTML = iv === null ? '<div class="verdict no">Con esos datos no hay una volatilidad posible. Revisa el precio: no puede ser menor que lo que la opción ya vale si vence ahora.</div>'
+      : `<div class="out"><div><small>Volatilidad implícita</small><b>${iv.toFixed(1)} %</b></div><div><small>Movimiento de 1 desviación hasta el vencimiento</small><b>±${(v("S") * iv / 100 * Math.sqrt(Math.max(v("D"), 0.02) / 365)).toFixed(2)} puntos</b></div></div>`; };
+  $("#gk").addEventListener("input", upd); $("#ivf").addEventListener("input", upd); $("#ivf").addEventListener("submit", e => e.preventDefault()); upd();
 } };
 const _lec0 = lecciones;
 lecciones = function () { _lec0(); if (LWIRE[cur.lesson] && $("#gk")) LWIRE[cur.lesson](); };

@@ -156,6 +156,9 @@ Mecha que barrió un extremo y rechazó un nivel; se vigila su mitad.
 ### Breaking Ice
 Setup: un iceberg defiende, falla, y sus salidas forzadas alimentan el movimiento contrario.
 
+### Call Wall
+Strike por encima del precio con más gamma de calls. Candidato a freno; no es una pared.
+
 ### CE
 Consequent encroachment: la mitad exacta de un hueco o de una mecha.
 
@@ -330,6 +333,12 @@ Quantower. Marca la vela que pasó un máximo o mínimo reciente por pocos ticks
 ### NQA · Velocidad de la cinta
 Quantower. Operaciones por vela y tamaño medio por operación: muchas pequeñas es actividad minorista; pocas y grandes, participantes grandes.
 
+### Options Chain
+Indicadores de ATAS que calculan GEX e interés abierto con las opciones de tu propia conexión. Valen para el NQ.
+
+### Options X-Ray
+Indicadores de ATAS con la posición en opciones del SPX minuto a minuto. Solo dibujan en ES, MES, SPY y US 500.
+
 ### Order block
 Zona de la última vela contraria antes de un impulso, a la que el precio vuelve después de alejarse.
 
@@ -362,6 +371,9 @@ Empresa que evalúa a traders a cambio de una cuota y reparte ganancias con quie
 
 ### Pull / Stack
 Retirar / añadir liquidez a un nivel.
+
+### Put Wall
+Strike por debajo del precio con más gamma de puts. Candidato a soporte, o a acelerar la caída si se pierde.
 
 ### R
 Unidad de riesgo. 2R = ganar el doble de lo arriesgado.

@@ -319,3 +319,35 @@ haz:"Elige en F4 una sesión que también tengas en tu plataforma. Compara el PO
 MNEMO.estimado = "«<b>El perfil se estima bien; el lado, a medias; la absorción, nada</b>».";
 GLOSS.push(["Balance inicial", "Rango de la primera hora de la sesión regular (9:30 a 10:30 de Nueva York). Vara para medir el resto del día."], ["Delta estimado", "Reparto aproximado de compras y ventas de una vela según dónde cierra en su rango. No usa la cinta."]);
 GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+/* ---- ATAS: herramienta por setup y lectura del GEX (guías oficiales de ATAS, 26-dic-2026) ---- */
+addLesson("n3", "estrellas", {id:"atas", t:"ATAS en tu estrategia: una herramienta por setup y el GEX", s:"ATAS trae más de 300 indicadores y la mayoría repite lo que el precio ya dice. La forma útil de elegir es al revés: primero tu setup, después la pregunta que te falta por contestar, y solo entonces el indicador que la contesta. El GEX no da entradas: dice si hoy la cobertura frena los movimientos o los acelera.",
+h:`<h3>Una pregunta, un indicador</h3>
+<div class="tw"><table><tr><th>Tu setup</th><th>La pregunta</th><th>En ATAS</th><th>Qué te haría descartarlo</th></tr>
+<tr><td>Absorción en un nivel</td><td>¿Alguien aguanta los golpes aquí?</td><td>Absorption y la huella (clusters) de 1 minuto</td><td>El precio acepta al otro lado del nivel</td></tr>
+<tr><td>Stop run y reclaim</td><td>¿Fue una carrera de stops y ya volvió?</td><td>NQA · Stop Runs y Speed of Tape</td><td>Sin vuelta al nivel no hay reclaim</td></tr>
+<tr><td>Ruptura y retesteo</td><td>¿La ruptura llevó volumen de verdad?</td><td>Relative Volume y Stacked Imbalance</td><td>Volumen normal para esa hora</td></tr>
+<tr><td>Vuelta al VWAP o al valor</td><td>¿Dónde está el valor ahora?</td><td>VWAP y el perfil de volumen</td><td>El valor migra a favor de la tendencia</td></tr>
+<tr><td>Rango de apertura</td><td>¿Qué rango dejó la primera hora?</td><td>Initial Balance</td><td>Extensión por los dos lados: día neutral</td></tr></table></div>
+<p>«Unfinished Auction» marca extremos donde se negoció por los dos lados: es un sitio al que el precio puede volver, no una señal.</p>
+<h3>Qué GEX se puede ver, y sobre qué</h3>
+<div class="tw"><table><tr><th>Familia</th><th>De dónde salen los datos</th><th>Dónde funciona</th><th>Plan de ATAS</th></tr>
+<tr><td><b>Options Chain</b></td><td>Opciones de tu propia conexión (Rithmic o Interactive Brokers); el interés abierto cambia una vez al día</td><td>NQ, ES y otros futuros, si tu conexión entrega opciones</td><td>Pro y Ultra</td></tr>
+<tr><td><b>Options X-Ray</b></td><td>Opciones del SPX, posición por tipo de participante cada minuto</td><td>Solo ES, MES, SPY y US 500. En NQ no dibuja nada</td><td>Ultra</td></tr></table></div>
+<p>Para el NQ mandan los niveles de <b>Options Chain</b>. El mapa de X-Ray sirve de contexto: dice en qué régimen está el S&P 500, pero sus precios son del ES y no se copian al NQ.</p>
+<h3>Cómo leerlo en 30 segundos</h3>
+<ol><li><b>Zero Gamma:</b> por encima, la cobertura suele ir contra el movimiento y lo frena; por debajo, suele ir a favor y lo acelera.</li>
+<li><b>Call Wall y Put Wall:</b> strikes con más gamma. Son candidatos a freno o a soporte, no paredes.</li>
+<li><b>Max Pain:</b> el precio donde vencería sin valor más prima. Solo pesa cerca del vencimiento.</li>
+<li><b>Movimiento esperado:</b> comprueba si tu objetivo cabe dentro de lo que descuentan las opciones.</li></ol>
+<p><b>Ejemplo.</b> Con el NQ en 28,246 y el Max Pain del lunes en 28,150, la distancia son 96 puntos: $192 por cada MNQ. Es un dato de contexto; la entrada sigue saliendo de tu nivel y de la reacción.</p>
+<h3>Lo que no entra, y por qué</h3>
+<ul><li><b>Más de cien indicadores clásicos</b> (RSI, MACD, Estocástico, Bollinger…): se calculan con el mismo precio que ya miras. Sumar tres no son tres confirmaciones, es una repetida.</li>
+<li><b>Icebergs, stops y barridas con datos MBO:</b> desde el 7 de diciembre de 2026 son un complemento aparte del plan Ultra. Tu Stop Runs lo estima con la cinta.</li>
+<li><b>Los de cripto</b> (liquidaciones, ratio largo/corto): no aplican al Nasdaq.</li></ul>
+<p class="dim">Fuente: centro de ayuda de ATAS (Options Chain vs Options X-Ray, Options GEX Profile, MBO Indicators), consultado el 26 de diciembre de 2026.</p>`,
+err:"Llenar el gráfico de indicadores y contar los que coinciden. Si todos salen del mismo precio, coinciden siempre. Y tratar el Zero Gamma como una señal de entrada: la propia guía de ATAS dice que es una referencia de régimen.",
+haz:"Durante cinco sesiones anota antes de abrir tres datos: si el precio está por encima o por debajo del Zero Gamma, el Call Wall y el Put Wall. Al cierre escribe si el día fue de rango o de tendencia. Con cinco notas aún no hay prueba, pero sí un registro propio."});
+MNEMO.atas = "«<b>Setup, pregunta, indicador</b>»: en ese orden. Y del GEX: «dice cómo se mueve, no hacia dónde».";
+GLOSS.push(["Call Wall", "Strike por encima del precio con más gamma de calls. Candidato a freno; no es una pared."], ["Put Wall", "Strike por debajo del precio con más gamma de puts. Candidato a soporte, o a acelerar la caída si se pierde."], ["Options Chain", "Indicadores de ATAS que calculan GEX e interés abierto con las opciones de tu propia conexión. Valen para el NQ."], ["Options X-Ray", "Indicadores de ATAS con la posición en opciones del SPX minuto a minuto. Solo dibujan en ES, MES, SPY y US 500."]);
+GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));

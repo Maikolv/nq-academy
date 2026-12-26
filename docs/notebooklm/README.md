@@ -1,6 +1,6 @@
 # Fuentes para NotebookLM · NQ Academy
 
-Resúmenes de estudio para generar un podcast de repaso. Hay 6 fuentes: 5 unidades y 66 lecciones, más la guía de recursos (glosario, TP/SL, Biblioteca y simulador). Cada lección y recurso trae: la idea en simple, puntos clave, reglas y patrones, un ejemplo con números y tres preguntas de autoevaluación.
+Resúmenes de estudio para generar un podcast de repaso. Hay 6 fuentes: 5 unidades y 67 lecciones, más la guía de recursos (glosario, TP/SL, Biblioteca y simulador). Cada lección y recurso trae: la idea en simple, puntos clave, reglas y patrones, un ejemplo con números y tres preguntas de autoevaluación.
 
 No contienen datos de mercado en vivo ni grabaciones: solo lo que ya enseña la página. Se regeneran con `node scripts/notebooklm.mjs`.
 
@@ -8,7 +8,7 @@ No contienen datos de mercado en vivo ni grabaciones: solo lo que ya enseña la 
 1. [Piso 0 · Fundamentos](unidad-0-fundamentos.md) — 7 lecciones. Saber qué es un futuro, cuánto vale cada movimiento y cómo se encuentra una orden con otra.
 2. [Piso 1 · Subasta y valor](unidad-1-subasta-y-valor.md) — 18 lecciones. Leer el mercado como una subasta y marcar los precios que importan antes de que abra.
 3. [Piso 2 · Order flow](unidad-2-order-flow.md) — 15 lecciones. Ver quién ataca, quién defiende y, sobre todo, qué pasa después.
-4. [Piso 3 · Opciones y entorno del día](unidad-3-opciones-y-entorno-del-dia.md) — 14 lecciones. Saber qué tipo de día esperar y leer el flujo de opciones sin confundirlo con una señal.
+4. [Piso 3 · Opciones y entorno del día](unidad-3-opciones-y-entorno-del-dia.md) — 15 lecciones. Saber qué tipo de día esperar y leer el flujo de opciones sin confundirlo con una señal.
 5. [Piso 4 · Estrategia y ejecución](unidad-4-estrategia-y-ejecucion.md) — 12 lecciones. Convertir la lectura en decisiones repetibles, con el riesgo escrito antes de entrar.
 6. [Recursos · Glosario, TP/SL, Biblioteca y simulador](unidad-5-recursos.md) — 4 recursos. Textos de las herramientas públicas.
 
