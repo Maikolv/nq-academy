@@ -294,11 +294,14 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 - Límite diario: tres pérdidas y se apaga la pantalla.
 - Si el stop necesario es más amplio, baja el tamaño (pasa a micros). No estreches el stop.
 - Gamma negativa o noticia fuerte: mitad de tamaño.
-- Necesitas acertar más del — 50% — 33% — 25% — 20%
-- Esperanza por operación = acierto × pago − (1 − acierto) × 1R.
+- El costo se mide en R. Ejemplo: $2 de costos en un MNQ son 0.05R con un stop de 20 puntos y 0.10R con uno de 10. Cuanto más corto el stop, más pesa.
+- Probar muchas versiones engaña. De 240 combinaciones, la mejor llegó al 57.8%; alguna siempre sale bien por azar.
 
 ### Reglas y patrones que enseña
 - Si el stop necesario es más amplio, baja el tamaño (pasa a micros). No estreches el stop.
+- El costo se mide en R. Ejemplo: $2 de costos en un MNQ son 0.05R con un stop de 20 puntos y 0.10R con uno de 10. Cuanto más corto el stop, más pesa.
+- Probar muchas versiones engaña. De 240 combinaciones, la mejor llegó al 57.8%; alguna siempre sale bien por azar.
+- Límites del estudio: es Bitcoin, no NQ; sale a las dos horas, sin stop ni objetivo, y no mira el order flow. Es un dato de su autor, sin comprobar aquí. No dice cuánto acierta tu setup: eso solo lo dice tu diario.
 - **Error típico:** Doblar el tamaño tras dos pérdidas para «recuperar». Y creer que reducir tamaño es ganar menos: es seguir en el juego.
 
 ### Ejemplo con números
@@ -375,11 +378,11 @@ Entrada · stop · objetivo · resultado en R
 3. Ejercicio: Escribe hoy tu plan en una página: horario, rutina previa, un setup, riesgo por operación y límite diario.
 
 ## Repaso de la unidad: ¿verdadero o falso?
+- Una señal que acierta el 56% de las veces puede perder dinero si sus fallos son más grandes y además paga comisión. — **Verdadero.**
 - Si la cuenta de contratos da cero, no se opera; no se estrecha el stop para que quepa. — **Verdadero.**
 - El objetivo se coloca un poco antes del nivel, porque muchos quieren salir exactamente ahí. — **Verdadero.**
 - Una buena señal en una mala ubicación sigue siendo una mala operación. — **Verdadero.**
-- Si la razón de la entrada desaparece, se sale aunque el precio no haya tocado el stop. — **Verdadero.**
 - El stop se pone a la distancia que te deje operar el número de contratos que quieres. — **Falso.** Al revés: el stop lo define la estructura y el tamaño sale de la cuenta.
+- Si pruebas 240 versiones de una señal, la que mejor salió ya demuestra que tiene ventaja. — **Falso.** Entre tantas pruebas alguna sale bien por azar: hay que comprobarla con datos nuevos.
 - Un setup con 40% de aciertos no puede ser rentable. — **Falso.** Con 2R por acierto: 0.4 × 2 − 0.6 = +0.2R por operación.
 - Si el objetivo queda a menos de 1.5R, se acerca el stop hasta que cuadre. — **Falso.** Eso mete el stop dentro del ruido. Si no cuadra, no hay operación.
-- El order flow sirve sobre todo para subir el porcentaje de aciertos. — **Falso.** Su ventaja es dar invalidaciones precisas: saber rápido cuándo estás equivocado.

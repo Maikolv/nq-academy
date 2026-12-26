@@ -20,12 +20,15 @@ namespace NqAcademy
         static readonly string[] Nombres = { "Asia", "Londres", "NY" };
         readonly RenderFont letra = new RenderFont("Arial", 9);
         volatile List<Nivel> niveles = new List<Nivel>(); volatile List<Zona> zonas = new List<Zona>(); volatile string aviso = "";
-        int ultima = -1; DateTime revisado = DateTime.MinValue;
+        int ultima = -1; DateTime revisado = DateTime.MinValue; readonly Avisos avisos = new Avisos(); bool alarmas; decimal cerca = 5;
         bool verZonas = true, verNiveles = true; int dias = 3;
 
         [DisplayName("Ver zonas de sesión")] public bool VerZonas { get { return verZonas; } set { verZonas = value; RedrawChart(null); } }
         [DisplayName("Ver niveles")] public bool VerNiveles { get { return verNiveles; } set { verNiveles = value; RedrawChart(null); } }
         [DisplayName("Días de zonas")] public int Dias { get { return dias; } set { dias = Math.Max(1, Math.Min(20, value)); ultima = -1; RecalculateValues(); } }
+
+        [DisplayName("Alarmas en niveles y sesiones")] public bool Alarmas { get { return alarmas; } set { alarmas = value; } }
+        [DisplayName("Avisar a esta distancia (puntos)")] public decimal Cerca { get { return cerca; } set { cerca = Math.Max(0.25m, Math.Min(100, value)); } }
 
         public NqaZonas() : base(true)
         {
@@ -34,6 +37,17 @@ namespace NqAcademy
         }
         protected override void OnRecalculate() { ultima = -1; }
         protected override void OnCalculate(int bar, decimal value) { if (bar == CurrentBar - 1 && (bar != ultima || DateTime.UtcNow - revisado > TimeSpan.FromSeconds(15))) Preparar(bar); }
+
+        protected override void OnNewTrade(MarketDataArg t)
+        {
+            DateTime ahora = DateTime.UtcNow; if (!alarmas || Math.Abs((ahora - DateTime.SpecifyKind(t.Time, DateTimeKind.Utc)).TotalSeconds) > 60) return; // el historial no suena
+            Sonar(avisos.Nivel(ahora, t.Price, niveles, cerca), "alert1");
+        }
+        // Reloj del equipo: antes de abrir Asia no entran operaciones y el reloj de ATAS va con la hora del mercado.
+        System.Threading.Timer reloj;
+        protected override void OnInitialize() { base.OnInitialize(); reloj = new System.Threading.Timer(x => { try { if (alarmas) Sonar(avisos.Hora(DateTime.UtcNow), "alert3"); } catch (Exception e) { Compartido.UltimoAviso = "error: " + e.Message; } }, null, 20000, 20000); }
+        protected override void OnDispose() { if (reloj != null) reloj.Dispose(); base.OnDispose(); }
+        void Sonar(string texto, string sonido) { if (texto == null) return; Compartido.UltimoAviso = DateTime.UtcNow.AddHours(-6).ToString("HH:mm") + " " + texto; AddAlert(sonido, "NQA · " + texto); }
 
         void Preparar(int bar)
         {
@@ -55,7 +69,7 @@ namespace NqAcademy
                 if (k.Time >= ini) { var v = new VelaN { T = k.Time, H = k.High, L = k.Low, C = k.Close }; foreach (PriceVolumeInfo p in k.GetAllPriceLevels()) v.Perfil.Add(new KeyValuePair<decimal, decimal>(p.Price, p.Volume)); velas.Add(v); }
                 else if (vistos.Count >= dias && !vistos.Contains(dia)) break;
             }
-            velas.Reverse(); niveles = Niveles.Calcular(velas, c, TimeSpan.FromMinutes(tf)); zonas = z;
+            velas.Reverse(); niveles = Niveles.Calcular(velas, c, TimeSpan.FromMinutes(tf)); zonas = z; if (InstrumentInfo != null) Compartido.Poner(Envio.Simbolo(InstrumentInfo.Instrument), niveles);
             aviso = c == null ? "NQA: fuera del calendario comprobado" : "";
         }
         static RenderPen Estilo(string n)

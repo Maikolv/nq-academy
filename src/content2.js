@@ -164,7 +164,19 @@ Stop de 12 puntos en MNQ = $24 por contrato  →  8 MNQ
 <h3>Acierto mínimo para no perder</h3>
 <div class="tw"><table><tr><th>Cada acierto paga</th><th>1R</th><th>2R</th><th>3R</th><th>4R</th></tr>
 <tr><td>Necesitas acertar más del</td><td>50%</td><td>33%</td><td>25%</td><td>20%</td></tr></table></div>
-<p>Esperanza por operación = acierto × pago − (1 − acierto) × 1R. Con 40% de aciertos y 2R: 0.4 × 2 − 0.6 = +0.2R.</p>`,
+<p>Esperanza por operación = acierto × pago − (1 − acierto) × 1R. Con 40% de aciertos y 2R: 0.4 × 2 − 0.6 = +0.2R.</p>
+<h3>Una señal famosa no es una ventaja</h3>
+<p>@williamgiskegjerde0 (TikTok) contó cuántas veces acertaban diez señales dos horas después, en Bitcoin y velas de 15 minutos, desde 2020:</p>
+<div class="tw"><table><tr><th>Señal</th><th>Acierto</th><th>Señal</th><th>Acierto</th></tr>
+<tr><td>Hombro-cabeza-hombro</td><td>41.9%</td><td>Hueco de precio (FVG)</td><td>51.9%</td></tr>
+<tr><td>Cruce dorado 50/200</td><td>44.8%</td><td>Barrido de liquidez</td><td>53.2%</td></tr>
+<tr><td>Doble techo o suelo</td><td>47.0%</td><td>Soporte y resistencia</td><td>54.7%</td></tr>
+<tr><td>MACD</td><td>49.2%</td><td>RSI</td><td>55.3%</td></tr>
+<tr><td>Fibonacci</td><td>50.9%</td><td>Bandas de Bollinger</td><td>56.2%</td></tr></table></div>
+<p>La mejor ganaba 0.58% al acertar y perdía 0.71% al fallar. Quedaba 0.015% por operación y la comisión era 0.1%: <b>acertaba más de la mitad y aun así perdía dinero.</b></p>
+<ul><li><b>El costo se mide en R.</b> Ejemplo: $2 de costos en un MNQ son 0.05R con un stop de 20 puntos y 0.10R con uno de 10. Cuanto más corto el stop, más pesa.</li>
+<li><b>Probar muchas versiones engaña.</b> De 240 combinaciones, la mejor llegó al 57.8%; alguna siempre sale bien por azar.</li>
+<li><b>Límites del estudio:</b> es Bitcoin, no NQ; sale a las dos horas, sin stop ni objetivo, y no mira el order flow. Es un dato de su autor, sin comprobar aquí. No dice cuánto acierta tu setup: eso solo lo dice tu diario.</li></ul>`,
 err:"Doblar el tamaño tras dos pérdidas para «recuperar». Y creer que reducir tamaño es ganar menos: es seguir en el juego.",
 haz:"Calcula tu riesgo en dólares por operación y tu límite diario. Escríbelos en un papel pegado a la pantalla."},
 {id:"condiciones", t:"Cuándo no operar", s:"No operar es una decisión válida y frecuente. La mayoría de las pérdidas evitables vienen de operar cuando las condiciones no acompañan.",

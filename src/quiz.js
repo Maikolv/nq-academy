@@ -456,6 +456,7 @@ n3: { V: [
   ["Si el precio toca el Major Call, se vende: es la regla.", "El nodo dice dónde mirar. La dirección la confirman el flujo y la respuesta del precio."],
   ["Con Net GEX positivo en un modelo de flujo intradía, los dealers están largos de gamma.", "No necesariamente: ese dato es desequilibrio de flujo clasificado, no el inventario de los dealers."]] },
 n4: { V: [
+  "Una señal que acierta el 56% de las veces puede perder dinero si sus fallos son más grandes y además paga comisión.",
   "Si la cuenta de contratos da cero, no se opera; no se estrecha el stop para que quepa.",
   "El objetivo se coloca un poco antes del nivel, porque muchos quieren salir exactamente ahí.",
   "Una buena señal en una mala ubicación sigue siendo una mala operación.",
@@ -468,6 +469,7 @@ n4: { V: [
   "Pasar a dinero real depende de cumplir criterios medibles en simulador, no de una fecha."],
  F: [
   ["El stop se pone a la distancia que te deje operar el número de contratos que quieres.", "Al revés: el stop lo define la estructura y el tamaño sale de la cuenta."],
+  ["Si pruebas 240 versiones de una señal, la que mejor salió ya demuestra que tiene ventaja.", "Entre tantas pruebas alguna sale bien por azar: hay que comprobarla con datos nuevos."],
   ["Un setup con 40% de aciertos no puede ser rentable.", "Con 2R por acierto: 0.4 × 2 − 0.6 = +0.2R por operación."],
   ["Si el objetivo queda a menos de 1.5R, se acerca el stop hasta que cuadre.", "Eso mete el stop dentro del ruido. Si no cuadra, no hay operación."],
   ["El order flow sirve sobre todo para subir el porcentaje de aciertos.", "Su ventaja es dar invalidaciones precisas: saber rápido cuándo estás equivocado."],

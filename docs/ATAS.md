@@ -35,6 +35,12 @@ Revisado el 26 de diciembre de 2026 sobre ATAS X 8.0.16.707, plan Ultra, conexi�
 
 En `bridge/atas/`: zonas y niveles automáticos (mismas horas y cierres que la extensión de Chrome), Delta Flow, rotación y COT High/Low, Stop Runs, microprice y el puente de lectura a la terminal. Se compilan con `bridge/atas/instalar.ps1`.
 
+## Alarmas, panel y atajos
+
+- **Alarmas:** en «NQA · Zonas», opción «Alarmas en niveles y sesiones». Actívala en un solo gráfico para no oírlas dos veces. Reglas en `bridge/atas/Avisos.cs`; prueba en `scripts/atas-avisos-prueba.cs`.
+- **Panel:** módulo `NqaPanel` (botón + de las pestañas, módulos personalizados). Las reglas y los días de precaución se escriben en sus ajustes y no salen del equipo.
+- **Atajos:** ATAS trae teclas de una letra que envían órdenes (W compra y S vende a mercado; Espacio activa operar desde el gráfico). Bórralas en Menú → Configuración → Teclas de acceso rápido → Trading y Charting.
+
 ## Límites conocidos
 
 - El puente necesita el contrato con vencimiento explícito (hoy MNQH7, NQH7, ESH7, MESH7): hay que cambiarlo en el cambio de contrato de marzo.

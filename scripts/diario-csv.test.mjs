@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../src/diario-import.js', import.meta.url), 'utf8');
-function api(extra = {}) { return vm.runInNewContext(source + ';({journalCsvRestoreFields,journalCsvRead,journalCsvPreview,journalCsvPlan,journalCsvMerge,journalCsvExport,journalCsvWire})', { TextEncoder, ...extra }); }
+function api(extra = {}) { return vm.runInNewContext(source + ';({journalNet,journalStats,journalCsvRestoreFields,journalCsvRead,journalCsvPreview,journalCsvPlan,journalCsvMerge,journalCsvExport,journalCsvWire})', { TextEncoder, ...extra }); }
 const a = api();
 const head = 'fecha,contrato,direccion,setup,entrada,stop,salida,contratos,plan,nota,hora_ny,id,costos_totales_usd,contrato_vencimiento';
 const line = '2026-12-21,MNQ,long,Otro,100,90,110,1,si,nota,10:00,A,4,MNQH7';
@@ -115,4 +115,13 @@ test('CSV: copia JSON conserva identidad/costos/vencimiento y rechaza metadatos 
   assert.equal(a.journalCsvMerge(a.journalCsvPreview(csv()), [restored]).added, 0);
   for (const bad of [{...source, csv_source_id: 42}, {...source, costos_totales_usd: -1}, {...source, contrato_vencimiento: 'NQH7'}]) assert.throws(() => a.journalCsvRestoreFields(bad, source));
   assert.deepEqual(plain(a.journalCsvRestoreFields({note:'no copiar', otro:'no copiar'}, source)), {});
+});
+
+
+test('CSV y diario neto: conserva la mejora reciente de costos conocidos', () => {
+  const first=a.journalCsvMerge(a.journalCsvPreview(csv()),[],10);
+  const net=a.journalNet(a.journalStats(first.list).rows);
+  assert.equal(net.n,1);assert.equal(net.exp,0.8);
+  const unknown=a.journalCsvMerge(a.journalCsvPreview(csv(line.replace(',4,MNQH7',',,MNQH7'))),[],10);
+  assert.equal(a.journalNet(a.journalStats(unknown.list).rows),null);
 });
