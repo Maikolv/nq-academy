@@ -6,3 +6,7 @@ data/replay.json
 *.key
 *.jsonl
 *.dbn*
+
+# Dependencias del lector local: se regeneran con npm ci, no se publican.
+/herramientas/documentos/node_modules/
+/herramientas/documentos/salidas/

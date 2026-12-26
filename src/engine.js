@@ -339,6 +339,7 @@ function biblioteca() {
   const lv = id => lvName(id).split(" ·")[0], known = new Set(VIDEOS.map(v => v[0]));
   const news = FEED.videos.filter(v => /^[\w-]{11}$/.test(v.id) && !known.has(v.id)).slice(0, 30);
   bibliotecaPintar(`<h1>Biblioteca</h1>
+  <section class="box" id="documentos-locales"><p class="dim">El lector de documentos locales no está disponible. Recarga la página para recuperar este módulo.</p></section>
   ${nblmHtml(store.get("nq2.nblm", []))}
   <section class="box"><h2>Fuentes de las lecciones nuevas</h2><ul>
   <li>VIX, VXN y plazos: <a href="https://cdn.cboe.com/resources/vix/VIX_Methodology.pdf" target="_blank" rel="noopener">metodología del VIX</a>, <a href="https://www.cboe.com/insights/posts/embracing-and-harnessing-volatility-feeling-confident-in-your-strategy" target="_blank" rel="noopener">media histórica publicada en 2022</a> y <a href="https://www.cboe.com/insights/posts/inside-volatility-trading-breaking-down-the-vix-index-and-its-correlation-to-the-s-p-500-index/" target="_blank" rel="noopener">correlación y escala diaria</a> (Cboe).</li>
@@ -360,6 +361,7 @@ function biblioteca() {
   <h2>Chart Academy · lo esencial de cada clase</h2><div aria-live="polite">${ACADEMY_NOTES.length ? "" : academyLoadState === "error" ? '<p class="dim">No se pudieron cargar los apuntes. Comprueba tu conexión.</p><button class="btn ghost" type="button" id="academy-retry">Reintentar</button>' : '<p class="dim">Cargando los apuntes…</p>'}</div><p class="dim">Resumen propio de las ${ACADEMY_NOTES.length || 30} clases con acceso, hecho a partir de la transcripción de cada lección. Abre cada una para ver el método y los puntos por lección. Dos clases de order flow siguen bloqueadas por la plataforma y no están aquí.</p>${academyHtml()}
   <h2>Tu Telegram</h2>
   <ul><li><b>NQBMbot:</b> alertas HIDDEN ORDER y V-DELTA sobre NQ. Cómo leerlas: lecciones «Icebergs y las alertas de tu bot» y «Delta y CVD». Hay un generador de preguntas con alertas al azar en el examen del piso 2.</li></ul>`);
+  const localDocs = $("#documentos-locales"); if (localDocs && typeof nqDocWire === "function") nqDocWire(localDocs);
   const drawN = () => { const s = $("#nf").value.toLowerCase(); $("#notes").innerHTML = NOTES.filter(n => (n.t + n.src + n.p.join(" ")).toLowerCase().includes(s)).map(n => `<div class="box" style="margin-bottom:6px"><a href="${yt(n.id)}" target="_blank" rel="noopener">${esc(n.t)}</a> <span class="tag">${esc(n.src)}</span><ul style="margin:6px 0 0">${n.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") || `<p class="dim">Sin resultados.</p>`; };
   $("#nf").value = filter;
   $("#nf").addEventListener("input", drawN); drawN();

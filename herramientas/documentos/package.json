@@ -1,0 +1,11 @@
+{
+  "name": "nq-documentos-locales",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Extracción local de HTML autorizado para NQ Academy; sin proveedores de pago",
+  "dependencies": {
+    "defuddle": "0.19.6",
+    "linkedom": "0.18.12"
+  }
+}

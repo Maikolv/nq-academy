@@ -1,0 +1,1058 @@
+{
+  "version": 1,
+  "regla_coste": {
+    "compras": false,
+    "suscripciones": false,
+    "tarjetas": false,
+    "pruebas_facturables": false,
+    "apis_pago": false,
+    "altas_nube": false
+  },
+  "alcance": "Estado y decisiones; no es un instalador ni activa servicios",
+  "base_commit": "289dce8",
+  "proyectos": [
+    {
+      "Proyecto": "defuddle",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Lector HTML local y biblioteca F6 implementados; pruebas aisladas aprobadas",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pdf-inspector",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "trade-journal",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Importación CSV original implementada y probada; sin aplicación duplicada",
+      "Uso_sin_pago": "Ideas funcionales; sin copiar código del repositorio ni instalar otra aplicación",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "changedetection.io",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ib_async",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Bloqueado hasta confirmar que cuenta, datos y conexión no requieren ninguna compra",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "lse-data",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Bloqueado hasta confirmar que cuenta, datos y conexión no requieren ninguna compra",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "OpenBB",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; elegir una fuente gratuita autorizada y documentar retraso/cobertura; no feed LIVE por defecto"
+    },
+    {
+      "Proyecto": "PaddleOCR",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "whisper",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "yfinance",
+      "Clasificacion": "A · Integración funcional condicionada",
+      "Estado_esta_tanda": "Pendiente de evaluación gratuita y necesidad concreta",
+      "Uso_sin_pago": "Adaptador o importador; no incrustar el repositorio completo",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; elegir una fuente gratuita autorizada y documentar retraso/cobertura; no feed LIVE por defecto"
+    },
+    {
+      "Proyecto": "backtesting.py",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "smart-money-concepts",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ta",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "backtrader",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "finBERT",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "FinGPT",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "FinRL",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Heston-Calibration",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "hftbacktest",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Kronos",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "Lean",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "lumibot",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "nautilus_trader",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "orderbook",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pynecore",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "qlib",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "quant-models",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "QuantLib",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "RD-Agent",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "skfolio",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "trading-backtest",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Pospuesto: laboratorio histórico local sin órdenes ni APIs de pago",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "vectorbt",
+      "Clasificacion": "B · Laboratorio histórico separado",
+      "Estado_esta_tanda": "Bloqueado para reutilización hasta revisar Commons Clause y forma de distribución",
+      "Uso_sin_pago": "Proceso de investigación separado, histórico y sin órdenes",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "codebase-memory-mcp",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Herramienta existente utilizada para explorar NQ Academy",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "playwright",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "spec-kit",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Criterios de aceptación documentados; paquete no instalado",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "addyosmani-agent-skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Agent-Reach",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "agents",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "aider",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "andrej-karpathy-skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Anthropic-Cybersecurity-Skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "api-anything",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ast-grep",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "awesome-harness-engineering",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "BMAD-METHOD",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "browser-use",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "camofox-browser",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "chrome-devtools-mcp",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "claude-code-config",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "claude-mem",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "cline",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "context-mode",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "context7",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "crewAI",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "cua",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ECC",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "figranium",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "firecrawl",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "floorplan",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "get-shit-done",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "graphify",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "gstack",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "hallmark",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "headroom",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "humanizer",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "impeccable",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "marketingskills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "mattpocock-skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "maxun",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pinchtab",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "playwright-mcp",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ponytail",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "rea",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "replica-skill",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "repomix",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ruflo",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "scientific-agent-skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "scrapecraft",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Scrapling",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "serena",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "strix",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "superpowers",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "taste-skill",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "taste-skill-Leonxlnx",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "tdd-guard",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "testing-handbook",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "tradingviewmcp",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "trailofbits-skills",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ui-ux-pro-max-skill",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Understand-Anything",
+      "Clasificacion": "C · Desarrollo y calidad; fuera del producto",
+      "Estado_esta_tanda": "Referencia/herramienta de desarrollo; no instalar una segunda herramienta sin necesidad",
+      "Uso_sin_pago": "Herramienta del desarrollador; no dependencia de la página",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "supabase",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "No ampliar nube; primer importador bloquea guardado con sincronización conectada",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "dify",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "LibreChat",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "mem0",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "ollama",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar; inferencia local con pesos autorizados y equipo suficiente, sin proveedor LLM de pago"
+    },
+    {
+      "Proyecto": "paperless-ngx",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pocketbase",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "syncthing",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "TradingView-Webhook-Bot",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "tradingview-webhooks-bot-robswc",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "trigger.dev",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "vaultwarden",
+      "Clasificacion": "D · Infraestructura opcional",
+      "Estado_esta_tanda": "Pospuesto: solo servicio local gratuito con recursos comprobados",
+      "Uso_sin_pago": "Servicio separado, solo tras una necesidad validada",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "AdGuardHome",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "AdGuardHome-local",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ai-hedge-fund",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "alpaca-py",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "astra-quant-agent",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "AutoHedge",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "career-ops",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ccxt",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "company-pixel-office",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "day-trader-skill",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "FinceptTerminal",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "fomo-robinhood-radar",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "freqtrade",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "hummingbot",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "OpenStock",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "OpenTerminal",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pixel-hedge-fund",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "PixelFund-AI",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "pmxt",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "polymarket-bot",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "polymarket-microstructure",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "prediction-market-analysis",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "prediction-market-backtesting",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Superalgos",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "TradingAgents",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "TradingAgents_TauricResearch",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "tradingview-mcp-reel",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "tvdatafeed",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "Vibe-Trading",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "worldmonitor",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "yt-dlp",
+      "Clasificacion": "E · Fuera del núcleo NQ actual",
+      "Estado_esta_tanda": "Fuera del alcance actual",
+      "Uso_sin_pago": "No integrar en la tanda actual",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "archify",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "awesome-public-datasets",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "awesome-quant",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "awesome-systematic-trading",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "claude-obsidian",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "diagram-design",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "financial-services",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "hyperframes",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "i-have-adhd",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "last30days-skill",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Solo metodología documental; no ejecutar conectores de pago",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "OpenMontage",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "paperswithbacktest-awesome-systematic-trading",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "ppt-master",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "python-training",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    },
+    {
+      "Proyecto": "rederive",
+      "Clasificacion": "F · Referencia y contenido educativo",
+      "Estado_esta_tanda": "Referencia educativa; contenido propio o autorizado",
+      "Uso_sin_pago": "Referencia o asset didáctico revisado",
+      "Condicion": "Sin suscripción, tarjeta, prueba facturable ni API de pago; versión y licencia verificadas antes de adoptar"
+    }
+  ]
+}

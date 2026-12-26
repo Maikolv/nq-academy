@@ -456,7 +456,7 @@ test('Diario: puntos, dólares y R en largos y cortos; validaciones y estadísti
 });
 
 test('Diario: horas opcionales, grupos de dirección e intervalo de aciertos', () => {
-  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
+  const diary = fs.readFileSync(new URL('../src/diario-import.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
   const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
   const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
   const row = { c: 'MNQ', dir: 'long', entry: 100, stop: 90, exit: 110, qty: 1, setup: 'A' };
@@ -1068,7 +1068,7 @@ test('Copia completa: guarda solo las claves de la página y al leerla descarta 
 });
 
 test('Diario: exportar la copia completa, cancelarla y restaurarla en un almacenamiento aislado', async () => {
-  const diary = fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
+  const diary = fs.readFileSync(new URL('../src/diario-import.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/diario.js', import.meta.url), 'utf8') + ';' + fs.readFileSync(new URL('../src/dia.js', import.meta.url), 'utf8');
   const sim = fs.readFileSync(new URL('../src/sim.js', import.meta.url), 'utf8');
   const helpers = sim.slice(sim.indexOf('function simWinCI'), sim.indexOf('const SIM_MIN_N'));
   function profile(initial) {

@@ -251,7 +251,7 @@ function diario() {
   <h2>Resultado del día · capturas y plan</h2><div id="d-day"></div>
   <h2>Trades malos · los 7 pecados capitales</h2><div id="d-sins"></div>
   <h2>Calendario al payout</h2><div id="d-pay"></div>
-  <h2>Operaciones</h2><div id="d-table"></div>
+  <h2>Operaciones</h2><div id="d-table"></div>${journalCsvHtml()}
   <h2>Tu avance en cualquier equipo</h2><div id="d-sync"></div>
   <h2>Agenda · taller de apps con IA</h2><div id="d-agenda"></div>
   <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="j-json" ${btn}>Guardar copia del diario (JSON)</button><button type="button" id="j-all" ${btn}>Copia completa · todo tu avance</button><button type="button" id="j-csv" ${btn}>Exportar a Excel (CSV)</button><label ${btn}>Restaurar copia<input type="file" id="j-imp" accept="application/json,.json" style="display:none"></label></p>`;
@@ -277,10 +277,10 @@ function diario() {
     $("#j-msg").innerHTML = `<div class="verdict go">Guardada: ${m2(r.pts)} puntos, ${r.r.toFixed(2)}R, $${m2(r.usd)}.</div>`; draw(); });
   $("#d-table").addEventListener("click", e => { const id = e.target.dataset && e.target.dataset.del; if (id && confirm("¿Borrar esta operación del diario?")) { store.set("nq2.journal", list().filter(t => String(t.id) !== id)); draw(); } });
   const down = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  journalCsvWire({ list, draw, down });
   $("#j-json").addEventListener("click", () => down(`diario-nq-${dToday()}.json`, JSON.stringify(list(), null, 1), "application/json"));
   $("#j-all").addEventListener("click", () => down(`nq-academy-copia-${dToday()}.json`, JSON.stringify(backupMake(localStorage, new Date().toISOString())), "application/json"));
-  $("#j-csv").addEventListener("click", () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"'; // la comilla evita que Excel ejecute una nota como fórmula
-    down(`diario-nq-${dToday()}.csv`, "﻿" + [["fecha", "contrato", "direccion", "setup", "entrada", "stop", "salida", "contratos", "puntos", "R", "usd", "plan", "nota", "hora_ny"], ...journalStats(list()).rows.map(t => [t.day, t.c, t.dir, t.setup, t.entry, t.stop, t.exit, t.qty, t.pts, t.r.toFixed(2), t.usd, t.plan ? "si" : "no", t.note || "", journalTime(t.time)])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); });
+  $("#j-csv").addEventListener("click", () => down(`diario-nq-${dToday()}.csv`, journalCsvExport(list()), "text/csv"));
   $("#j-imp").addEventListener("change", e => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => {
     const inc = JSON.parse(txt);
     if (inc && bkIs(inc.app)) { // copia completa: sustituye todo lo guardado, previa confirmación
@@ -292,7 +292,7 @@ function diario() {
       return location.reload();
     }
     if (!Array.isArray(inc)) throw new Error("formato");
-    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => ({ id: +t.id || Date.now() + Math.random(), day: t.day, time: journalTime(t.time), c: ["NQ","MNQ","ES","MES"].includes(t.c) ? t.c : "MNQ", lado:["LONG","LARGO"].includes(t.lado)?"LONG":["SHORT","CORTO"].includes(t.lado)?"SHORT":null, dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }));
+    const ok = inc.filter(t => t && !tradeCalc(t).err && /^\d{4}-\d\d-\d\d$/.test(t.day) && !isNaN(Date.parse(t.day))).map(t => { const restored = { id: +t.id || Date.now() + Math.random(), day: t.day, time: journalTime(t.time), c: ["NQ","MNQ","ES","MES"].includes(t.c) ? t.c : "MNQ", lado:["LONG","LARGO"].includes(t.lado)?"LONG":["SHORT","CORTO"].includes(t.lado)?"SHORT":null, dir: t.dir === "short" ? "short" : "long", setup: String(t.setup || "Otro").slice(0, 60), entry: +t.entry, stop: +t.stop, exit: +t.exit, qty: +t.qty, plan: !!t.plan, note: String(t.note || "").slice(0, 300) }; return { ...restored, ...journalCsvRestoreFields(t, restored) }; });
     const have = new Set(list().map(t => String(t.id))), add = ok.filter(t => !have.has(String(t.id)) && have.add(String(t.id))); // también descarta identificadores repetidos dentro del archivo
     store.set("nq2.journal", [...list(), ...add]); $("#j-msg").innerHTML = `<div class="verdict go">Copia restaurada: ${add.length} operaci${add.length === 1 ? "ón nueva" : "ones nuevas"}${inc.length - ok.length ? `, ${inc.length - ok.length} descartada${inc.length - ok.length === 1 ? "" : "s"} por datos inválidos` : ""}.</div>`; draw();
   }).catch(() => { $("#j-msg").innerHTML = '<div class="verdict no">Ese archivo no es una copia válida del diario ni una copia completa.</div>'; }); e.target.value = ""; });
