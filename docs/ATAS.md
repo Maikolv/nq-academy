@@ -41,6 +41,8 @@ En `bridge/atas/`: zonas y niveles automáticos (mismas horas y cierres que la e
 - **Panel:** módulo `NqaPanel` (botón + de las pestañas, módulos personalizados). Las reglas y los días de precaución se escriben en sus ajustes y no salen del equipo.
 - **Atajos:** ATAS trae teclas de una letra que envían órdenes (W compra y S vende a mercado; Espacio activa operar desde el gráfico). Bórralas en Menú → Configuración → Teclas de acceso rápido → Trading y Charting.
 
+- **Orden preparada:** el panel calcula, para el nivel de abajo (largo) y el de arriba (corto), entrada, stop, objetivo, contratos y lo que se pierde o gana con costos. Solo NQ y MNQ, solo con precio en vivo. Valores de partida: stop 20 puntos, objetivo 2R, 100 USD por operación, 3 contratos como máximo y 200 USD al día; se cambian en los ajustes del panel. La pérdida del día se escribe a mano en «Lo que ya perdí hoy». No envía nada: la persona la copia. Cálculo en `bridge/atas/Orden.cs`.
+
 ## Límites conocidos
 
 - El puente necesita el contrato con vencimiento explícito (hoy MNQH7, NQH7, ESH7, MESH7): hay que cambiarlo en el cambio de contrato de marzo.

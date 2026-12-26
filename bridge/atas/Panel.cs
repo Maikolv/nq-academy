@@ -28,10 +28,17 @@ namespace NqAcademy
         static readonly CultureInfo Es = new CultureInfo("es-MX");
         readonly RenderFont grande = new RenderFont("IBM Plex Mono", 15), normal = new RenderFont("IBM Plex Mono", 11);
         decimal precio; DateTime dato = DateTime.MinValue, pintado = DateTime.MinValue;
-        string reglas = "Cada orden la confirmas tú", dias = "";
+        string reglas = "Cada orden la confirmas tú", dias = ""; readonly ReglasOrden orden = new ReglasOrden();
 
         [Display(Name = "Mis reglas (separadas por |)", Order = 10)] public string Reglas { get { return reglas; } set { reglas = value ?? ""; } }
         [Display(Name = "Días de precaución (p. ej. lunes, viernes)", Order = 20)] public string Dias { get { return dias; } set { dias = value ?? ""; } }
+        [Display(Name = "Stop (puntos)", GroupName = "Orden preparada", Order = 30)] public decimal StopPts { get { return orden.StopPts; } set { orden.StopPts = value; } }
+        [Display(Name = "Objetivo (veces el stop)", GroupName = "Orden preparada", Order = 31)] public decimal R { get { return orden.R; } set { orden.R = value; } }
+        [Display(Name = "Riesgo por operación (USD)", GroupName = "Orden preparada", Order = 32)] public decimal Riesgo { get { return orden.Riesgo; } set { orden.Riesgo = value; } }
+        [Display(Name = "Costo por contrato, ida y vuelta (USD)", GroupName = "Orden preparada", Order = 33)] public decimal Costo { get { return orden.Costo; } set { orden.Costo = value; } }
+        [Display(Name = "Máximo de contratos", GroupName = "Orden preparada", Order = 34)] public int Max { get { return orden.Max; } set { orden.Max = value; } }
+        [Display(Name = "Límite de pérdida del día (USD)", GroupName = "Orden preparada", Order = 35)] public decimal LimiteDia { get { return orden.LimiteDia; } set { orden.LimiteDia = value; } }
+        [Display(Name = "Lo que ya perdí hoy (USD)", GroupName = "Orden preparada", Order = 36)] public decimal PerdidaHoy { get { return orden.PerdidaHoy; } set { orden.PerdidaHoy = value; } }
 
         protected override void OnInstrumentChanged() { precio = 0; dato = DateTime.MinValue; Redraw(); }
         protected override void OnSettingsChanged() { Redraw(); }
@@ -58,6 +65,19 @@ namespace NqAcademy
                 Nivel a = n.Where(v => v.Precio > precio).OrderBy(v => v.Precio).FirstOrDefault(), b = n.Where(v => v.Precio <= precio).OrderByDescending(v => v.Precio).FirstOrDefault();
                 if (a != null) fila("Arriba  " + a.Nombre + " " + Num(a.Precio) + "  a " + Num(a.Precio - precio) + " pts", normal, Context.TextColor);
                 if (b != null) fila("Abajo   " + b.Nombre + " " + Num(b.Precio) + "  a " + Num(precio - b.Precio) + " pts", normal, Context.TextColor);
+            }
+            if (s < 0 || !vivo) fila("Orden: espera precio en vivo", normal, Gris);
+            else if (n.Count > 0)
+            {
+                y += 6; fila("ORDEN PREPARADA · la envías tú", normal, Ambar);
+                foreach (bool largo in new[] { true, false })
+                {
+                    Orden o = Ordenes.Preparar(largo, raiz, precio, n, orden); string lado = largo ? "LARGO" : "CORTO"; Color c = largo ? Verde : Rojo;
+                    if (o.Motivo != null) { fila(lado + ": no hay orden, " + o.Motivo, normal, Gris); continue; }
+                    fila(lado + " " + o.Contratos + " " + raiz + " · solo si " + (largo ? "aguanta " : "frena en ") + o.Nivel, normal, c);
+                    fila("  Límite " + Num(o.Entrada) + "  SL " + Num(o.SL) + "  TP " + Num(o.TP), normal, Context.TextColor);
+                    fila("  Pierdes $" + o.Pierde.ToString("0") + " · ganas $" + o.Gana.ToString("0") + (o.Estorbo == null ? "" : " · antes está " + o.Estorbo), normal, Gris);
+                }
             }
             string u = Compartido.UltimoAviso; if (u.Length > 0) fila("Última alarma: " + u, normal, Ambar);
             y += 6; foreach (string t in reglas.Split('|')) if (t.Trim().Length > 0) fila(t.Trim(), normal, Gris);

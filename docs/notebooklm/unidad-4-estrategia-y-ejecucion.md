@@ -4,7 +4,7 @@
 
 **Meta de la unidad:** Convertir la lectura en decisiones repetibles, con el riesgo escrito antes de entrar.
 
-**Lecciones (12):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. Cinco planes clásicos con el perfil · 5. MMXM, Fibonacci y SMT: del dibujo a una lista comprobable · 6. La regla del 80 %, paso a paso · 7. El proceso profesional con volumen: lista de 6 pasos · 8. Preparación de 15 minutos, siete errores y hoja de ruta · 9. Dónde poner el stop y el objetivo · 10. Riesgo y tamaño · 11. Cuándo no operar · 12. Plan, diario y progresión
+**Lecciones (13):** 1. El proceso completo · 2. La regla CLC y el retesteo de ruptura · 3. El playbook · 4. Cinco planes clásicos con el perfil · 5. MMXM, Fibonacci y SMT: del dibujo a una lista comprobable · 6. La regla del 80 %, paso a paso · 7. El proceso profesional con volumen: lista de 6 pasos · 8. Preparación de 15 minutos, siete errores y hoja de ruta · 9. Cinco estrategias: order flow más opciones · 10. Dónde poner el stop y el objetivo · 11. Riesgo y tamaño · 12. Cuándo no operar · 13. Plan, diario y progresión
 
 ## 1. El proceso completo
 
@@ -253,7 +253,38 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Abrir la plataforma sin escenarios escritos y decidir sobre la marcha, vela a vela.
 3. Ejercicio: Mañana, 15 minutos antes de la apertura, responde las seis preguntas por escrito en tu diario. Al cierre, marca cuál de tus escenarios ocurrió.
 
-## 9. Dónde poner el stop y el objetivo
+## 9. Cinco estrategias: order flow más opciones
+
+**En simple:** Las opciones dicen dónde mirar y qué tipo de día puede ser. El order flow dice si alguien defiende ese precio ahora. Se entra solo cuando las dos cosas y tu nivel coinciden; si falta una, se espera.
+
+### Puntos clave
+- Precio por encima del Zero Gamma: la cobertura suele frenar. Encajan mejor las estrategias 1, 4 y 5.
+- Precio por debajo: la cobertura suele acelerar. Encajan mejor la 2 y la 3, con la mitad de tamaño.
+- Sin dato de opciones: no lo supongas. Usa solo el nivel y el order flow, y anótalo.
+- Opciones — Encima del Zero Gamma, con un Call Wall o Put Wall cerca de tu nivel
+- Lugar — PDH, PDL, VAH, VAL o extremo de Asia o Londres
+- Order flow — Mucho volumen agresivo contra el nivel y el precio no avanza; después aparece agresión del lado contrario
+- Entrada — Retesteo con poco volumen
+- Stop y objetivo — Más allá de la absorción; siguiente nivel o POC
+
+### Reglas y patrones que enseña
+- Stop y objetivo — Más allá de la absorción; siguiente nivel o POC
+- Opciones — Mejor si debajo (o encima, en cortos) no hay otro strike mayor que siga atrayendo el precio
+- Stop y objetivo — Más allá del extremo de la barrida; VWAP o el nivel contrario
+- No operar si — No vuelve: entonces no hay reclaim, hay ruptura
+- Entrada — En la vuelta al nivel roto, si lo defienden. Nunca en la ruptura
+- **Error típico:** Entrar porque el precio tocó un Call Wall o un Put Wall. El nivel de opciones solo dice dónde mirar; sin la reacción del order flow no hay entrada. El segundo error es mezclar dos estrategias en una misma operación para justificarla.
+
+### Ejemplo con números
+- Order flow — Barrida rápida, delta de más del 25 % del volumen hacia un lado, y vuelta dentro del nivel
+- Gamma del S&P 500 — Opciones del SPX que publica ATAS — Options X-Ray, en ES y MES — No se copia al NQ
+
+### Autoevaluación
+1. Explica con tus palabras: Cinco estrategias: order flow más opciones. — *Respuesta:* Las opciones dicen dónde mirar y qué tipo de día puede ser. El order flow dice si alguien defiende ese precio ahora. Se entra solo cuando las dos cosas y tu nivel coinciden; si falta una, se espera.
+2. ¿Cuál es el error típico en este tema? — *Respuesta:* Entrar porque el precio tocó un Call Wall o un Put Wall. El nivel de opciones solo dice dónde mirar; sin la reacción del order flow no hay entrada. El segundo error es mezclar dos estrategias en una misma operación para justificarla.
+3. Ejercicio: Elige una sola de las cinco durante 20 operaciones. Antes de cada una escribe las tres piezas: opciones, lugar y order flow. Guárdala en el diario con el mismo nombre de setup y su costo. A las 20 mira el resultado promedio después de costos, no los aciertos.
+
+## 10. Dónde poner el stop y el objetivo
 
 **En simple:** El stop va donde tu idea deja de ser cierta, no donde te duele menos. El objetivo va en el siguiente nivel del mapa, no en un número redondo de dólares.
 
@@ -283,7 +314,7 @@ Con 1 MNQ ($2 por punto): riesgo $30, POC $90, VAH $190
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Elegir primero cuántos contratos quieres y luego poner el stop donde te alcance. Es al revés.
 3. Ejercicio: Abre F4 · TP/SL y calcula tres operaciones que viste hoy. ¿Cuántas llegaban a 1.5R?
 
-## 10. Riesgo y tamaño
+## 11. Riesgo y tamaño
 
 **En simple:** El tamaño sale de una cuenta: lo que aceptas perder dividido entre lo que cuesta el stop. Si da cero, no se opera.
 
@@ -317,7 +348,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Doblar el tamaño tras dos pérdidas para «recuperar». Y creer que reducir tamaño es ganar menos: es seguir en el juego.
 3. Ejercicio: Calcula tu riesgo en dólares por operación y tu límite diario. Escríbelos en un papel pegado a la pantalla.
 
-## 11. Cuándo no operar
+## 12. Cuándo no operar
 
 **En simple:** No operar es una decisión válida y frecuente. La mayoría de las pérdidas evitables vienen de operar cuando las condiciones no acompañan.
 
@@ -343,7 +374,7 @@ Stop de 12 puntos en MNQ = $24 por contrato → 8 MNQ
 2. ¿Cuál es el error típico en este tema? — *Respuesta:* Pensar que esperar es no hacer nada.
 3. Ejercicio: Durante una semana, cuenta las veces que no operaste por una de estas razones. Ese número es parte de tu resultado.
 
-## 12. Plan, diario y progresión
+## 13. Plan, diario y progresión
 
 **En simple:** Estrategia, riesgo y cabeza son las tres patas. El order flow no sube tu porcentaje de aciertos: te dice rápido cuándo te equivocaste, y solo sirve si lo respetas.
 

@@ -351,3 +351,64 @@ haz:"Durante cinco sesiones anota antes de abrir tres datos: si el precio está 
 MNEMO.atas = "«<b>Setup, pregunta, indicador</b>»: en ese orden. Y del GEX: «dice cómo se mueve, no hacia dónde».";
 GLOSS.push(["Call Wall", "Strike por encima del precio con más gamma de calls. Candidato a freno; no es una pared."], ["Put Wall", "Strike por debajo del precio con más gamma de puts. Candidato a soporte, o a acelerar la caída si se pierde."], ["Options Chain", "Indicadores de ATAS que calculan GEX e interés abierto con las opciones de tu propia conexión. Valen para el NQ."], ["Options X-Ray", "Indicadores de ATAS con la posición en opciones del SPX minuto a minuto. Solo dibujan en ES, MES, SPY y US 500."]);
 GLOSS.sort((a, b) => a[0].localeCompare(b[0], "es"));
+
+/* ---- Cinco estrategias que cruzan order flow y opciones, con el origen de cada dato (26-dic-2026) ---- */
+addLesson("n4", "playbook", {id:"cincoplanes", t:"Cinco estrategias: order flow más opciones", s:"Las opciones dicen dónde mirar y qué tipo de día puede ser. El order flow dice si alguien defiende ese precio ahora. Se entra solo cuando las dos cosas y tu nivel coinciden; si falta una, se espera.",
+h:`<p>Son hipótesis para probar, no entradas ganadoras. Salen de las clases y guías que ya están en esta página y ninguna tiene todavía un resultado comprobado con tus operaciones. Cada una usa el mismo nombre que el setup de tu diario, para que puedas medirla.</p>
+<h3>Primero, el tipo de día</h3>
+<ul><li><b>Precio por encima del Zero Gamma:</b> la cobertura suele frenar. Encajan mejor las estrategias 1, 4 y 5.</li>
+<li><b>Precio por debajo:</b> la cobertura suele acelerar. Encajan mejor la 2 y la 3, con la mitad de tamaño.</li>
+<li><b>Sin dato de opciones:</b> no lo supongas. Usa solo el nivel y el order flow, y anótalo.</li></ul>
+<h3>1 · Absorción en un nivel</h3>
+<div class="tw"><table><tr><th>Paso</th><th>Qué tiene que pasar</th></tr>
+<tr><td>Opciones</td><td>Encima del Zero Gamma, con un Call Wall o Put Wall cerca de tu nivel</td></tr>
+<tr><td>Lugar</td><td>PDH, PDL, VAH, VAL o extremo de Asia o Londres</td></tr>
+<tr><td>Order flow</td><td>Mucho volumen agresivo contra el nivel y el precio no avanza; después aparece agresión del lado contrario</td></tr>
+<tr><td>Entrada</td><td>Retesteo con poco volumen</td></tr>
+<tr><td>Stop y objetivo</td><td>Más allá de la absorción; siguiente nivel o POC</td></tr>
+<tr><td>No operar si</td><td>El precio acepta al otro lado del nivel</td></tr></table></div>
+<h3>2 · Stop run y reclaim</h3>
+<div class="tw"><table><tr><th>Paso</th><th>Qué tiene que pasar</th></tr>
+<tr><td>Opciones</td><td>Mejor si debajo (o encima, en cortos) no hay otro strike mayor que siga atrayendo el precio</td></tr>
+<tr><td>Lugar</td><td>Máximo o mínimo visible: día anterior, Asia o Londres</td></tr>
+<tr><td>Order flow</td><td>Barrida rápida, delta de más del 25 % del volumen hacia un lado, y vuelta dentro del nivel</td></tr>
+<tr><td>Entrada</td><td>Al recuperar el nivel o en su retesteo</td></tr>
+<tr><td>Stop y objetivo</td><td>Más allá del extremo de la barrida; VWAP o el nivel contrario</td></tr>
+<tr><td>No operar si</td><td>No vuelve: entonces no hay reclaim, hay ruptura</td></tr></table></div>
+<h3>3 · Ruptura y retesteo</h3>
+<div class="tw"><table><tr><th>Paso</th><th>Qué tiene que pasar</th></tr>
+<tr><td>Opciones</td><td>Debajo del Zero Gamma, o poca gamma en el camino hasta el siguiente nivel</td></tr>
+<tr><td>Lugar</td><td>Borde del balance o de la primera hora</td></tr>
+<tr><td>Order flow</td><td>Volumen relativo alto, imbalances apilados a favor y CVD que acompaña</td></tr>
+<tr><td>Entrada</td><td>En la vuelta al nivel roto, si lo defienden. Nunca en la ruptura</td></tr>
+<tr><td>Stop y objetivo</td><td>Detrás del extremo del retesteo; siguiente nodo o nivel</td></tr>
+<tr><td>No operar si</td><td>El volumen es el normal de esa hora o el precio regresa al rango</td></tr></table></div>
+<h3>4 · Rebote en nodo de gamma</h3>
+<div class="tw"><table><tr><th>Paso</th><th>Qué tiene que pasar</th></tr>
+<tr><td>Opciones</td><td>El precio llega al strike con más gamma del NQ y no hay otro mayor justo detrás</td></tr>
+<tr><td>Lugar</td><td>Ese strike coincide con un nivel tuyo</td></tr>
+<tr><td>Order flow</td><td>Absorción o agotamiento en el toque; si llega con fuerza, espera a que lo cruce y regrese</td></tr>
+<tr><td>Entrada</td><td>Tras el rechazo, no en el primer toque</td></tr>
+<tr><td>Stop y objetivo</td><td>Al otro lado del extremo; siguiente strike o POC</td></tr>
+<tr><td>No operar si</td><td>Hay noticia de alto impacto cerca o la gamma de ese strike se está deshaciendo</td></tr></table></div>
+<h3>5 · Vuelta al VWAP o al valor</h3>
+<div class="tw"><table><tr><th>Paso</th><th>Qué tiene que pasar</th></tr>
+<tr><td>Opciones</td><td>Encima del Zero Gamma y dentro del movimiento esperado del día</td></tr>
+<tr><td>Lugar</td><td>Banda ±2 del VWAP, VAH o VAL, en día de balance</td></tr>
+<tr><td>Order flow</td><td>El precio marca un extremo nuevo y el CVD no lo acompaña</td></tr>
+<tr><td>Entrada</td><td>Cuando vuelve dentro de la banda o del área de valor</td></tr>
+<tr><td>Stop y objetivo</td><td>Más allá del extremo; VWAP o POC</td></tr>
+<tr><td>No operar si</td><td>El valor migra a favor del movimiento: es tendencia</td></tr></table></div>
+<h3>De dónde sale cada lectura</h3>
+<div class="tw"><table><tr><th>Dato</th><th>De dónde viene</th><th>Dónde lo ves</th><th>Límite</th></tr>
+<tr><td>Precio, volumen, delta, CVD, huella</td><td>Operaciones de CME que llegan por tu conexión Rithmic</td><td>ATAS y, por el puente local, la terminal</td><td>Solo con ATAS conectado</td></tr>
+<tr><td>Libro y heatmap</td><td>Profundidad de CME por la misma conexión</td><td>ATAS</td><td>Las órdenes se retiran. Sin MBO, un iceberg es una estimación</td></tr>
+<tr><td>PDH, PDL, POC, VWAP, sesiones</td><td>Cálculo propio sobre esas velas</td><td>NQA · Zonas</td><td>Si faltan velas, el nivel sale «parcial»</td></tr>
+<tr><td>GEX, walls y movimiento esperado del NQ</td><td>Opciones del NQ que entrega tu conexión, con el modelo de ATAS</td><td>Options Chain</td><td>El interés abierto cambia una vez al día. Es un modelo, no el libro real del creador de mercado</td></tr>
+<tr><td>Gamma del S&P 500</td><td>Opciones del SPX que publica ATAS</td><td>Options X-Ray, en ES y MES</td><td>No se copia al NQ</td></tr>
+<tr><td>Operaciones de opciones una por una (sweeps, prima, lado)</td><td>Hace falta un proveedor de OPRA</td><td>No disponible aquí</td><td>Ninguna estrategia de esta lección lo exige</td></tr>
+<tr><td>Noticias y COT</td><td>Calendario de la página e informe de la CFTC</td><td>F8</td><td>El COT es semanal: contexto, no entrada</td></tr></table></div>
+<p class="dim">Origen de las reglas: absorción, barridas, playbook y condiciones, de las lecciones de los pisos 1 a 4; ruptura y retesteo, de «Order Flow Strategy» (Carmine Rosato); nodo de gamma, de «Mastering GEX Levels» (Fredy Sarmiento); Zero Gamma, walls y familias de opciones, del centro de ayuda de ATAS. La combinación de las piezas es de esta página y está sin validar.</p>`,
+err:"Entrar porque el precio tocó un Call Wall o un Put Wall. El nivel de opciones solo dice dónde mirar; sin la reacción del order flow no hay entrada. El segundo error es mezclar dos estrategias en una misma operación para justificarla.",
+haz:"Elige una sola de las cinco durante 20 operaciones. Antes de cada una escribe las tres piezas: opciones, lugar y order flow. Guárdala en el diario con el mismo nombre de setup y su costo. A las 20 mira el resultado promedio después de costos, no los aciertos."});
+MNEMO.cincoplanes = "«<b>Opciones, lugar, reacción</b>»: dónde mirar, qué nivel y quién lo defiende. Si falta una, se espera.";
