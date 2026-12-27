@@ -92,8 +92,12 @@ function lessonQuiz(L, max = 8) {
   const body = " " + vozNorm(L.t + " " + L.s + " " + L.h + " " + L.err) + " ", inLead = " " + vozNorm(L.t + " " + L.s) + " ", terms = shuffle(GLOSS.filter(g => g[0].split(/\s*\/\s*/).some(w => vozNorm(w).trim().length >= 3 && body.includes(" " + vozNorm(w).trim() + " "))));
   // primero los términos que están en el título o en la idea; de los que solo se mencionan de pasada, uno como mucho
   const lead = terms.filter(g => g[0].split(/\s*\/\s*/).some(w => inLead.includes(" " + vozNorm(w).trim() + " "))), aside = terms.filter(g => !lead.includes(g));
-  for (const g of [...lead.slice(0, 3), ...aside.slice(0, lead.length ? 0 : 1)]) add({ key: L.lv + ".leccion", lv: L.lv, q: `En <b>«${L.t}»</b> aparece el término <b>${g[0]}</b>. ¿Qué significa?`, e: `${g[0]}: ${g[1]}`,
+  const usados = max > 8 ? [...lead.slice(0, 6), ...aside.slice(0, 4)] : [...lead.slice(0, 3), ...aside.slice(0, lead.length ? 0 : 1)];
+  for (const g of usados) add({ key: L.lv + ".leccion", lv: L.lv, q: `En <b>«${L.t}»</b> aparece el término <b>${g[0]}</b>. ¿Qué significa?`, e: `${g[0]}: ${g[1]}`,
     o: shuffle([{ t: g[1], good: true }, ...sample(GLOSS.filter(x => glTipo(x[0]) !== glTipo(g[0]) && !x[1].startsWith("Lo mismo que")), 3).map(x => ({ t: x[1], why: `Esa es la definición de «${x[0]}».` }))]) });
+  // En el examen, también al revés: de la definición al término (si la definición no lo delata)
+  if (max > 8) for (const g of usados) if (!g[0].split(/\s*\/\s*/).some(w => vozNorm(g[1]).includes(vozNorm(w).trim())) && !g[1].startsWith("Lo mismo que")) add({ key: L.lv + ".leccion", lv: L.lv, q: `¿Qué término de <b>«${L.t}»</b> significa esto? «${g[1]}»`, e: `${g[0]}: ${g[1]}`,
+    o: shuffle([{ t: g[0], good: true }, ...sample(GLOSS.filter(x => glTipo(x[0]) !== glTipo(g[0]) && !x[1].startsWith("Lo mismo que")), 3).map(x => ({ t: x[0], why: `${x[0]} significa: ${x[1]}` }))]) });
   // 2) Práctica numérica del tema: cada generador ligado a la lección, hasta dos veces con números distintos
   for (const g of shuffle(gens)) add(fromGen(g, L.lv)); // segunda vuelta con otros números
   // 3) Afirmaciones que hablan de lo mismo: comparten al menos dos raíces de palabra con la lección
@@ -109,7 +113,7 @@ function lessonQuiz(L, max = 8) {
   return out;
 }
 // Examen de la lección (HOY y Lecciones): hasta 8 preguntas distintas en cada intento. Se aprueba con 80%, como los demás exámenes.
-const lessonExam = L => shuffle(lessonQuiz(L, 20)).slice(0, 8), examMin = n => Math.ceil(0.8 * n);
+const lessonExam = L => shuffle(lessonQuiz(L, 30)).slice(0, 8), examMin = n => Math.ceil(0.8 * n);
 const dyAprobada = () => DY.qs.filter((q, i) => DY.picked[i] != null && q.o[DY.picked[i]].good).length >= examMin(DY.qs.length);
 // Diapositivas de la lección: 0 = concepto, 1..N = preguntas, N+1 = dilo en voz alta. Devuelve hasta cuál se puede avanzar.
 function dyReach(heard, picked) { if (!heard) return 0; const i = picked.findIndex(x => x == null); return i < 0 ? picked.length + 1 : i + 1; }

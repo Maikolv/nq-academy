@@ -199,3 +199,12 @@ El 25-dic y el 1-ene no se esperan datos diurnos ni se generan informes de una s
 - Límites: el equipo debe estar encendido, con la sesión de Windows iniciada y sin suspender. Las pestañas solo se detectan en Chrome.
 
 Prueba manual: `node bridge/abrir-sesion.mjs --forzar`.
+
+## Avisos por Telegram
+
+`bridge/avisos-telegram.mjs` escucha el puente y escribe a tu bot durante Nueva York (09:00 a cierre) y Asia (17:50 a 24:00), hora de Nueva York. Se instala con `bridge/instalar-avisos-telegram.ps1` (tarea «NQ Academy - Avisos Telegram»). Necesita las variables de usuario `FUTUROSLAB_TELEGRAM_TOKEN` y `FUTUROSLAB_TELEGRAM_CHAT`; nunca las muestra ni las guarda.
+
+- **Posible entrada del MNQ:** stop run y reclaim, absorción en un nivel, o ruptura y retesteo. Usa velas de un minuto, delta y los niveles locales. Máximo 8 por sesión y ninguna cerca de una noticia.
+- **Otros avisos:** apertura con niveles, noticia en 10 minutos, tres minutos sin datos, apertura automática incompleta y disco casi lleno.
+- **Límites:** los umbrales son de partida y no están validados. No mira el gamma ni el libro. Solo avisa: no tiene ninguna función de órdenes.
+- **Comprobar:** `node bridge/avisos-telegram.mjs --prueba`. Registro en `C:\datos-locales\telegram.log`.

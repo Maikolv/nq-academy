@@ -1,6 +1,7 @@
 // Abre lo necesario 20 minutos antes de Asia (18:00 NY) y de Nueva York (09:30 NY): academia, Tradesea y ATAS con su panel.
 // Solo abre y comprueba: no cierra programas, no toca el candado y no tiene ninguna función de órdenes. Los fallos avisan con sonido, sin ventanas.
 import fs from 'node:fs'; import path from 'node:path'; import rl from 'node:readline'; import { spawn, execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { enviarTelegram } from './avisos-telegram.mjs';
 import { sesionDia, instanteNY, partesZona, ZONA_NY } from './calendario.mjs';
 const DATOS = process.env.NQA_DATOS || 'C:\\datos-locales', ESTADO = path.join(DATOS, 'sesion-estado.json'), CONFIG = path.join(DATOS, 'sesion.json'), REGISTRO = path.join(DATOS, 'sesion.log');
 const PAGINAS = [['Academia', 'http://127.0.0.1:8765/', 'NQ Academy'], ['Tradesea', 'https://app.tradesea.ai/trade', 'tradesea']];
@@ -66,6 +67,7 @@ export async function principal({ ahora = Date.now(), forzar = false } = {}) {
     abrirAtas: () => lanzar(cfg.atas || 'C:\\Program Files\\ATAS X\\OFT.PlatformX.exe') });
   fs.writeFileSync(ESTADO, JSON.stringify({ ...r, hora: new Date().toISOString() }, null, 1));
   fs.appendFileSync(REGISTRO, r.pasos.map(x => `${new Date().toISOString()} ${r.clave} ${x.ok ? 'OK' : 'FALLO'} ${x.paso}: ${x.detalle}\n`).join(''));
+  if (!r.ok) await enviarTelegram('⚠️ La apertura automática no quedó completa:\n' + r.pasos.filter(x => !x.ok).map(x => `· ${x.paso}: ${x.detalle}`).join('\n'));
   if (!r.ok) await ps("1..3 | ForEach-Object { [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 900 }");
   return r;
 }
