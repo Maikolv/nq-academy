@@ -206,5 +206,6 @@ Prueba manual: `node bridge/abrir-sesion.mjs --forzar`.
 
 - **Posible entrada del MNQ:** stop run y reclaim, absorción en un nivel, o ruptura y retesteo. Usa velas de un minuto, delta y los niveles locales. Máximo 8 por sesión y ninguna cerca de una noticia.
 - **Otros avisos:** apertura con niveles, noticia en 10 minutos, tres minutos sin datos, apertura automática incompleta y disco casi lleno.
+- **Voz:** con `"voz": true` en `C:\\datos-locales\\sesion.json`, cada aviso se lee por la salida de audio de Windows. Para usar un Echo, emparéjalo por Bluetooth. Probar: `node bridge/avisos-telegram.mjs --voz`.
 - **Límites:** los umbrales son de partida y no están validados. No mira el gamma ni el libro. Solo avisa: no tiene ninguna función de órdenes.
 - **Comprobar:** `node bridge/avisos-telegram.mjs --prueba`. Registro en `C:\datos-locales\telegram.log`.

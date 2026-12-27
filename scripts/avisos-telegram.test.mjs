@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles } from '../bridge/avisos-telegram.mjs';
+import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles, textoVoz, hablar } from '../bridge/avisos-telegram.mjs';
 const T0 = Date.parse('2026-12-28T14:40:00Z');
 // Cada vela: apertura, extremo, cierre, volumen y delta.
 const pasar = (velas, nivel = { nombre: 'PDL', precio: 27000 }) => { const d = crearDetector(), sal = []; d.niveles([nivel]); let t = T0;
@@ -32,4 +32,10 @@ test('Telegram: sin claves o sin red devuelve falso y nunca deja ver el token', 
 });
 test('Telegram: la apertura lista los niveles de mayor a menor y marca los parciales', () => {
   assert.equal(textoNiveles([]), ''); assert.equal(textoNiveles([{ nombre: 'PDL', precio: 1 }, { nombre: 'R3', precio: 9 }, { nombre: 'PDH', precio: 2, parcial: true }]), '\n\nNiveles del MNQ:\nPDH 2.00 (parcial)\nPDL 1.00');
+});
+test('Voz: lee lo esencial sin símbolos ni niveles y no mete el texto en la orden', async () => {
+  const v = textoVoz('🔎 POSIBLE LARGO · MNQ · 08:34\nPrecio 27006.00 · SL 26986.00 · TP 27046.00\n2 MNQ: pierdes $84 o ganas $156\nSin validar y sin mirar el gamma. Revísala tú: no se envió ninguna orden.');
+  assert.match(v, /estop 26986/); assert.match(v, /84 dólares/); assert.match(v, /Revísala tú\.$/); assert.doesNotMatch(v, /🔎|\$|validar/); assert.doesNotMatch(textoVoz('Abre\n\nNiveles del MNQ:\nPDH 2.00'), /PDH/);
+  let args, env; const lanzar = (e, a, o) => { args = a.join(' '); env = o.env; return { on: (n, f) => n === 'exit' && f(0) }; };
+  assert.equal(await hablar('hola; Remove-Item x', { lanzar }), true); assert.doesNotMatch(args, /Remove-Item/); assert.match(env.NQA_VOZ, /hola/);
 });

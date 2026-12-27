@@ -1,6 +1,6 @@
 // Vigila el puente local y avisa por Telegram de posibles entradas y de fallos. Solo lee y avisa: no conoce cuentas ni órdenes.
 // El token y el chat se leen de las variables de entorno del usuario; nunca se escriben ni se muestran.
-import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { partesZona, sesionDia } from './calendario.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', NIVELES = /^(PDH|PDL|PDC|POC|VWAP|Pivote|Asia (High|Low)|Londres (High|Low))$/;
 const espera = ms => new Promise(r => setTimeout(r, ms)), tick = v => Math.round(v * 4) / 4, n2 = v => v.toFixed(2);
@@ -9,6 +9,13 @@ export async function enviarTelegram(texto, { env = process.env, pedir = fetch }
   const token = env.FUTUROSLAB_TELEGRAM_TOKEN, chat = env.FUTUROSLAB_TELEGRAM_CHAT; if (!token || !chat) return false;
   try { const r = await pedir(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: texto }), signal: AbortSignal.timeout(10000) }); return r.ok; }
   catch { return false; } // el error de red incluye la dirección con el token: no se registra
+}
+
+// Lee el aviso por la salida de audio predeterminada de Windows (el Echo, si está emparejado por Bluetooth). El texto viaja en una variable, nunca dentro de la orden.
+export function textoVoz(t) { return t.replace(/\n\nNiveles del MNQ:[\s\S]*$/, '').replace(/Sin validar[\s\S]*$/, 'Revísala tú.').replace(/[^\p{L}\p{N}\s.,:;$%()¿?¡!/-]/gu, '').replace(/·/g, ',').replace(/\bSL\b/g, 'estop').replace(/\bTP\b/g, 'objetivo').replace(/\$(\d+)/g, '$1 dólares').replace(/\.00\b/g, '').replace(/\s+/g, ' ').trim(); }
+export function hablar(t, { lanzar = spawn } = {}) {
+  const orden = "Add-Type -AssemblyName System.Speech;$v=New-Object System.Speech.Synthesis.SpeechSynthesizer;$e=$v.GetInstalledVoices()|Where-Object{$_.Enabled -and $_.VoiceInfo.Culture.Name -like 'es-*'}|Sort-Object{$_.VoiceInfo.Culture.Name -ne 'es-MX'}|Select-Object -First 1;if($e){$v.SelectVoice($e.VoiceInfo.Name)};$p=New-Object System.Speech.Synthesis.PromptBuilder;$p.AppendBreak([TimeSpan]::FromSeconds(1.5));$p.AppendText($env:NQA_VOZ);$v.Speak($p)";
+  return new Promise(ok => { const p = lanzar('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', orden], { windowsHide: true, stdio: 'ignore', timeout: 60000, env: { ...process.env, NQA_VOZ: textoVoz(t) } }); p.on('error', () => ok(false)); p.on('exit', c => ok(c === 0)); });
 }
 
 // Nueva York 09:00–16:00 y Asia 17:50–24:00, hora de Nueva York, en días con sesión.
@@ -64,11 +71,11 @@ function discoBajo(raiz = 'C:/') { try { const d = fs.statfsSync(raiz), gb = d.b
 
 export function noticiaCerca(eventos, t, antes = 10, despues = 5) { return (eventos || []).find(e => { const d = Date.parse(e.d) - t; return d <= antes * MIN && d >= -despues * MIN; }) || null; }
 
-export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, max = 8, puente = PUENTE, datos = DATOS, paso = 15000 } = {}) {
+export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz = hablar, max = 8, puente = PUENTE, datos = DATOS, paso = 15000 } = {}) {
   for (let i = 0; !enVentana(ahora()); i++) { if (i >= 70) return 'fuera de horario'; await espera(MIN); }
   const inicio = ahora(), sesion = enVentana(inicio), det = crearDetector(), dichos = new Set(), json = async (r, h) => (await fetch(`http://${puente}${r}`, { headers: h, signal: AbortSignal.timeout(10000) })).json();
-  const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async t => { const ok = await enviar(t); log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
-  let ajustes = {}, eventos = [], lista = [], ultimo = 0, cortado = false, ws = null, avisoMax = false; try { ajustes = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8')).panel || {}; } catch { /* valores de partida */ }
+  const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async t => { if (conVoz) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const ok = await enviar(t); log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
+  let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = [], lista = [], ultimo = 0, cortado = false, ws = null, avisoMax = false; try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = c.panel || {}; conVoz = c.voz === true; } catch { /* valores de partida */ }
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
     ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; ultimo = ahora();
       for (const a of det.operacion(e)) { if (noticiaCerca(eventos, a.t)) { log('CALLADO por noticia: ' + a.setup); continue; } if (det.total() > max) { if (!avisoMax) { avisoMax = true; await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); } continue; } await decir(textoEntrada(a, ajustes)); } }; };
@@ -86,5 +93,6 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, max =
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv[2] === '--prueba') console.log(await enviarTelegram('✅ NQ Academy conectada. Por aquí te avisaré de posibles entradas del MNQ, noticias y fallos de datos. Nunca envío órdenes: cada una la confirmas tú.') ? 'enviado' : 'no enviado');
+  else if (process.argv[2] === '--voz') console.log(await hablar('Prueba de voz de la academia. Por aquí oirás tus avisos.') ? 'leído' : 'no se pudo leer');
   else { console.log(await vigilar()); process.exit(0); }
 }
