@@ -17,6 +17,6 @@ test('Apertura de sesión: abre lo que falta, no duplica y declara los fallos', 
 });
 test('Apertura de sesión: sin herramientas de órdenes ni de cierre', () => {
   const s = fs.readFileSync(new URL('../bridge/abrir-sesion.mjs', import.meta.url), 'utf8');
-  assert.deepEqual([...new Set([...s.matchAll(/usar\('(\w+)'/g)].map(x => x[1]))].sort(), ['connectors_get_info', 'instruments_search', 'modules_open', 'modules_set_always_on_top', 'settings_patch', 'workspace_get_overview']);
+  assert.deepEqual([...new Set([...s.matchAll(/usar\('(\w+)'/g)].map(x => x[1]))].sort(), ['connectors_get_info', 'instruments_search', 'module_get_details', 'modules_open', 'modules_set_always_on_top', 'settings_patch', 'workspace_get_overview']);
   assert.doesNotMatch(s, /taskkill|Stop-Process|MessageBox|set_lock|order_/i);
 });

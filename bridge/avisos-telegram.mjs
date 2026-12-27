@@ -5,10 +5,11 @@ import { partesZona, sesionDia } from './calendario.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', NIVELES = /^(PDH|PDL|PDC|POC|VWAP|Pivote|Asia (High|Low)|Londres (High|Low))$/;
 const espera = ms => new Promise(r => setTimeout(r, ms)), tick = v => Math.round(v * 4) / 4, n2 = v => v.toFixed(2);
 
-export async function enviarTelegram(texto, { env = process.env, pedir = fetch } = {}) {
+export async function enviarTelegram(texto, { env = process.env, pedir = fetch, intentos = 3, pausa = espera } = {}) {
   const token = env.FUTUROSLAB_TELEGRAM_TOKEN, chat = env.FUTUROSLAB_TELEGRAM_CHAT; if (!token || !chat) return false;
-  try { const r = await pedir(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: texto }), signal: AbortSignal.timeout(10000) }); return r.ok; }
-  catch { return false; } // el error de red incluye la dirección con el token: no se registra
+  for (let i = 1; i <= intentos; i++) { if (i > 1) await pausa(2000 * i);
+  try { const r = await pedir(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: texto }), signal: AbortSignal.timeout(10000) }); if (r.ok) return true; if (r.status >= 400 && r.status < 500 && r.status !== 429) return false; }
+  catch { /* se reintenta */ } } return false; // el error de red incluye la dirección con el token: no se registra
 }
 
 // Lee el aviso por la salida de audio predeterminada de Windows (el Echo, si está emparejado por Bluetooth). El texto viaja en una variable, nunca dentro de la orden.
@@ -27,7 +28,7 @@ export function enVentana(t) {
 
 // Velas de un minuto con delta y tres lecturas de las lecciones. shortcut: umbrales de partida sin calibrar; revisarlos con la fase 8.
 export function crearDetector() {
-  let velas = [], niveles = [], act = null; const roturas = new Map(), dados = new Map(); let total = 0;
+  let velas = [], niveles = [], act = null, pv = 0, vol = 0; const roturas = new Map(), dados = new Map();
   const evaluar = () => {
     const sal = [], b = velas.at(-1), p = velas.at(-2), prev = velas.slice(-23, -3); if (prev.length < 10) return sal;
     const media = prev.reduce((s, v) => s + v.v, 0) / prev.length, w = velas.slice(-3), antes = velas.at(-4);
@@ -45,25 +46,52 @@ export function crearDetector() {
       if (!s || b.t - (dados.get(k) ?? -Infinity) < 30 * MIN) continue; dados.set(k, b.t);
       sal.push({ setup: s, dir: d, nivel: N.nombre, parcial: N.parcial, precioNivel: L, precio: b.c, extremo, t: b.t + MIN });
     }
-    return sal.length ? (total++, sal.slice(0, 1)) : sal; // niveles juntos dan la misma lectura: un solo aviso
+    const regimen = sal.length ? clasificar(velas, niveles) : null; return sal.slice(0, 1).map(a => ({ ...a, regimen })); // niveles juntos dan la misma lectura: un solo aviso
   };
   return {
-    niveles(l) { niveles = l.filter(n => NIVELES.test(n.nombre)); }, total: () => total,
+    niveles(l) { niveles = l.filter(n => NIVELES.test(n.nombre)); },
     operacion(e) {
       const t = Math.floor((e.time ?? e.recv) / MIN) * MIN; let sal = []; if (!(e.price > 0 && e.size > 0) || act && t < act.t) return sal;
-      if (act && t > act.t) { velas.push(act); if (t - act.t > 10 * MIN) velas = []; velas = velas.slice(-30); sal = evaluar(); act = null; }
+      pv += e.price * e.size; vol += e.size;
+      if (act && t > act.t) { velas.push({ ...act, vwap: pv / vol }); if (t - act.t > 10 * MIN) { velas = []; pv = vol = 0; } velas = velas.slice(-150); sal = evaluar(); act = null; }
       act ??= { t, h: e.price, l: e.price, v: 0, delta: 0 }; act.h = Math.max(act.h, e.price); act.l = Math.min(act.l, e.price); act.c = e.price; act.v += e.size; act.delta += e.side === 'B' ? e.size : e.side === 'A' ? -e.size : 0; return sal;
     },
   };
 }
 
-// Mismos números que el panel de ATAS (bridge/atas/Orden.cs), con la entrada en el precio actual.
-export function textoEntrada(a, { StopPts = 20, R = 2, Riesgo = 100, Costo = 2, Max = 3, LimiteDia = 200 } = {}) {
-  const uno = StopPts * 2 + Costo, n = Math.min(Max, Math.floor(Math.min(Riesgo, LimiteDia) / uno)), sl = tick(a.precio - a.dir * StopPts), tp = tick(a.precio + a.dir * StopPts * R), dist = Math.abs(a.precio - a.extremo);
+// Régimen con velas de un minuto. Gana la primera condición que se cumple. Sin validar: los umbrales se revisan con la fase 8.
+export function clasificar(velas, niveles, { Volatil = 2, Cruces = 3 } = {}) {
+  const c5 = []; for (const v of velas) { const t = Math.floor(v.t / (5 * MIN)), u = c5.at(-1); if (u?.t === t) { u.h = Math.max(u.h, v.h); u.l = Math.min(u.l, v.l); u.c = v.c; u.vwap = v.vwap; u.n++; } else c5.push({ t, h: v.h, l: v.l, c: v.c, vwap: v.vwap, n: 1 }); }
+  const u5 = velas.slice(-5), previas = c5.slice(0, -1).filter(v => v.n >= 4).slice(-12); if (previas.length < 4 || u5.length < 5) return 'SIN CLASIFICAR';
+  const rangos = previas.map(v => v.h - v.l).sort((a, b) => a - b), mediana = rangos[rangos.length >> 1], ahora5 = Math.max(...u5.map(v => v.h)) - Math.min(...u5.map(v => v.l));
+  if (ahora5 > Volatil * mediana) return 'NO OPERAR';
+  const n = k => niveles.find(x => x.nombre === k)?.precio, [a, b] = c5.filter(v => v.n >= 4).slice(-2), delta = velas.slice(-10).reduce((s, v) => s + v.delta, 0);
+  for (const [alto, bajo] of [['PDH', 'PDL'], ['Asia High', 'Asia Low'], ['Londres High', 'Londres Low']]) { const H = n(alto), L = n(bajo);
+    if (H && a.c > H && b.c > H && b.c > b.vwap && delta > 0) return 'TENDENCIA ALCISTA';
+    if (L && a.c < L && b.c < L && b.c < b.vwap && delta < 0) return 'TENDENCIA BAJISTA'; }
+  const hora = velas.slice(-60); let cruces = 0; for (let i = 1; i < hora.length; i++) if ((hora[i].c > hora[i].vwap) !== (hora[i - 1].c > hora[i - 1].vwap)) cruces++;
+  const c = velas.at(-1).c; return n('PDH') && n('PDL') && c < n('PDH') && c > n('PDL') && cruces >= Cruces ? 'RANGO' : 'SIN CLASIFICAR';
+}
+
+// Motivo por el que una lectura NO se avisa, o null si pasa todos los filtros.
+export function motivoDescarte(a, { edad = 0, sinCorte = Infinity, eventos = [], niveles = [], reglas = {} } = {}) {
+  const { StopPts = 20, MinR = 1.5 } = reglas;
+  if (edad > 5000) return 'dato atrasado'; if (sinCorte < 5 * MIN) return 'corte de datos reciente';
+  if (!eventos) return 'calendario sin cargar'; if (noticiaCerca(eventos, a.t)) return 'noticia cerca';
+  if (a.parcial) return 'nivel parcial'; if (a.regimen === 'NO OPERAR') return 'volatilidad fuera de lo normal';
+  const permitido = a.setup === 'Ruptura y retesteo' ? a.regimen === (a.dir === 1 ? 'TENDENCIA ALCISTA' : 'TENDENCIA BAJISTA') : a.regimen === 'RANGO'; if (!permitido) return 'régimen no adecuado: ' + (a.regimen || 'SIN CLASIFICAR').toLowerCase();
+  if (Math.abs(a.precio - a.extremo) >= StopPts) return 'el extremo no cabe en el stop';
+  const estorbo = niveles.find(n => NIVELES.test(n.nombre) && a.dir * (n.precio - a.precio) > 1 && a.dir * (n.precio - a.precio) < StopPts * MinR); if (estorbo) return `${estorbo.nombre} estorba antes de ${MinR}R`;
+  return textoEntrada(a, reglas).includes('no cabe ni un contrato') ? 'no cabe en tu riesgo' : null;
+}
+
+// Mismos números que el panel de ATAS (bridge/atas/Orden.cs), con la entrada en el precio actual y además el deslizamiento.
+export function textoEntrada(a, { StopPts = 20, R = 2, Riesgo = 100, Costo: comision = 2, Max = 3, LimiteDia = 200, DeslizTicks = 1 } = {}) {
+  const Costo = comision + DeslizTicks * 2 * 0.5, uno = StopPts * 2 + Costo, n = Math.min(Max, Math.floor(Math.min(Riesgo, LimiteDia) / uno)), sl = tick(a.precio - a.dir * StopPts), tp = tick(a.precio + a.dir * StopPts * R);
   const hora = new Date(a.t).toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hour12: false });
-  return [`🔎 POSIBLE ${a.dir === 1 ? 'LARGO' : 'CORTO'} · MNQ · ${hora}`, `${a.setup} en ${a.nivel} ${n2(a.precioNivel)}${a.parcial ? ' (nivel parcial)' : ''}`,
-    n > 0 ? `Precio ${n2(a.precio)} · SL ${n2(sl)} · TP ${n2(tp)}\n${n} MNQ: pierdes $${Math.round(n * uno)} o ganas $${Math.round(n * (StopPts * R * 2 - Costo))}` : `Precio ${n2(a.precio)} · no cabe ni un contrato en tu riesgo`,
-    ...(dist >= StopPts ? [`⚠️ El extremo está a ${n2(dist)} puntos: tu stop queda corto`] : []), 'Sin validar y sin mirar el gamma. Revísala tú: no se envió ninguna orden.'].join('\n');
+  return [`🔎 POSIBLE ${a.dir === 1 ? 'LARGO' : 'CORTO'} · MNQ · ${hora}`, `${a.setup} en ${a.nivel} ${n2(a.precioNivel)}${a.regimen ? ' · ' + a.regimen.toLowerCase() : ''}`,
+    n > 0 ? `Precio ${n2(a.precio)} · SL ${n2(sl)} · TP ${n2(tp)}\n${n} MNQ: pierdes $${Math.round(n * uno)} o ganas $${Math.round(n * (StopPts * R * 2 - Costo))}, con costo y deslizamiento` : `Precio ${n2(a.precio)} · no cabe ni un contrato en tu riesgo`,
+    'Sin validar y sin mirar el gamma. Revísala tú: no se envió ninguna orden.'].join('\n');
 }
 
 export function textoNiveles(lista) { const v = lista.filter(n => NIVELES.test(n.nombre)).sort((a, b) => b.precio - a.precio); return v.length ? '\n\nNiveles del MNQ:\n' + v.map(n => `${n.nombre} ${n2(n.precio)}${n.parcial ? ' (parcial)' : ''}`).join('\n') : ''; }
@@ -75,20 +103,23 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   for (let i = 0; !enVentana(ahora()); i++) { if (i >= 70) return 'fuera de horario'; await espera(MIN); }
   const inicio = ahora(), sesion = enVentana(inicio), det = crearDetector(), dichos = new Set(), json = async (r, h) => (await fetch(`http://${puente}${r}`, { headers: h, signal: AbortSignal.timeout(10000) })).json();
   const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async t => { if (conVoz) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const ok = await enviar(t); log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
-  let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = [], lista = [], ultimo = 0, cortado = false, ws = null, avisoMax = false; try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = c.panel || {}; conVoz = c.voz === true; } catch { /* valores de partida */ }
+  let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = null, lista = [], ultimo = 0, hueco = -Infinity, cortado = false, ws = null, enviados = 0; const descartes = {}, mudos = new Set(); try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = { ...c.panel, ...c.avisos }; conVoz = c.voz === true; } catch { /* valores de partida */ }
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
-    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; ultimo = ahora();
-      for (const a of det.operacion(e)) { if (noticiaCerca(eventos, a.t)) { log('CALLADO por noticia: ' + a.setup); continue; } if (det.total() > max) { if (!avisoMax) { avisoMax = true; await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); } continue; } await decir(textoEntrada(a, ajustes)); } }; };
+    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya;
+      for (const a of det.operacion(e)) { const no = motivoDescarte(a, { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos, niveles: lista, reglas: ajustes }); if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); continue; } if (++enviados > max) { if (enviados === max + 1) await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); continue; } await decir(textoEntrada(a, ajustes)); } }; };
   for (let i = 0; enVentana(ahora()); i++) {
     if (!ws) conectar(); const t = ahora(), falta = sesion.apertura - t;
     if (i % 4 === 0) { try { const v = await json('/niveles-sesion'), c = Object.values(v.contratos || {}).find(x => x.simbolo === 'MNQ'); if (c) { lista = c.niveles.map(n => ({ ...n, nombre: n.sesion === 'Londres' ? 'Londres ' + n.nombre : n.nombre })); det.niveles(lista); } } catch { /* el corte lo avisa la falta de datos */ } }
-    if (i % 60 === 0) { try { eventos = (await json('/data/calendar.json')).events || []; } catch { /* sin calendario no se calla nada */ } }
-    if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${textoNiveles(lista)}${discoBajo()}`); }
+    if (i % 60 === 0) { try { eventos = (await json('/data/calendar.json')).events || []; } catch { /* sin calendario no se avisan entradas */ } }
+    if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${lista.length && lista.every(n => n.parcial) ? '\n⚠️ Todos los niveles son parciales: hoy no habrá avisos de entrada.' : ''}${textoNiveles(lista)}${discoBajo()}`); }
     const nota = noticiaCerca(eventos, t, 10, 0); if (nota && !dichos.has(nota.d + nota.t)) { dichos.add(nota.d + nota.t); await decir(`📰 Noticia en ${Math.max(1, Math.ceil((Date.parse(nota.d) - t) / MIN))} min: ${nota.t}. Mejor no entrar pegado a ella.`); }
     const quieto = t - Math.max(ultimo, sesion.apertura, inicio); if (!cortado && quieto > 3 * MIN) { cortado = true; await decir('⛔ Llevo 3 minutos sin operaciones del MNQ. Revisa ATAS y la conexión de Lucid.'); } else if (cortado && ultimo && t - ultimo < MIN) { cortado = false; await decir('✅ Volvieron los datos del MNQ.'); }
+    // Los otros tres contratos: ES y MES respiran más de noche, por eso cinco minutos.
+    if (i % 4 === 0 && !cortado && t - Math.max(sesion.apertura, inicio) > 5 * MIN) { try { const f = (await json('/estado', { accept: 'application/json' })).feed || {}, faltan = ['NQ', 'ES', 'MES'].filter(s => t - (f[s]?.ultimo_tick_ms || 0) > 5 * MIN && !mudos.has(s)); for (const s of [...mudos]) if (t - (f[s]?.ultimo_tick_ms || 0) < MIN) mudos.delete(s); if (faltan.length) { faltan.forEach(s => mudos.add(s)); await decir(`⚠️ No llegan operaciones de ${faltan.join(', ')}. Revisa que ATAS esté en el perfil NQA 1.`); } } catch { /* puente apagado: lo cubre el aviso del MNQ */ } }
     await espera(paso);
   }
-  ws?.close(); return 'fin de sesión';
+  const total = Object.values(descartes).reduce((s, v) => s + v, 0); await decir(`🏁 Terminó la sesión: ${Math.min(enviados, max)} avisos y ${total} lecturas descartadas.${total ? '\n' + Object.entries(descartes).map(([k, v]) => `${v} · ${k}`).join('\n') : ''}`);
+  ws?.close(); await cola; return 'fin de sesión';
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

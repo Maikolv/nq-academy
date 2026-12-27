@@ -29,6 +29,8 @@ export async function abrirSesion({ sesion, paginas = PAGINAS, panel = {}, puent
   let r = null; for (let i = 0; i < intentos; i++) { r = await atas(panel); if (r?.conectado && r.panel) break; await pausa(15000); }
   anotar('ATAS', !!r, r ? `${estaba ? 'ya estaba abierto' : 'abierto'} · ${r.perfil || 'sin perfil'}` : 'no responde');
   anotar('Conexión de ATAS', !!r?.conectado, r?.conectado ? 'conectada' : 'sin conexión: Menú → Conexiones');
+  if (r && r.puente != null) anotar('Datos para grabar', r.puente >= 4, r.puente >= 4 ? 'cuatro gráficos del puente' : `faltan gráficos del puente (${r.puente} de 4): abre el perfil NQA 1`);
+  if (r?.dobleFuente) anotar('Una sola fuente', false, 'Quantower también está abierto: puede duplicar la grabación');
   anotar('Panel', !!r?.panel, r?.panel ? 'visible' : 'no se pudo abrir');
   return { clave: sesion.clave, ok: pasos.every(x => x.ok), pasos };
 }
@@ -53,7 +55,8 @@ async function atasReal(panel) {
       if (Object.keys(panel).length) await usar('settings_patch', { scope: 'module', moduleId: m.id, changes: panel });
       await usar('modules_set_always_on_top', { moduleId: m.id, enabled: true });
     }
-    return { conectado, panel: !!m, perfil: v.workspace?.name || v.workspace || v.name || '' };
+    let puente = 0; for (const g of v.modules.filter(x => /^M?(NQ|ES)/.test(x.instrument?.code || ''))) try { if (JSON.stringify(await usar('module_get_details', { moduleId: g.moduleId || g.id })).includes('NQA · Puente')) puente++; } catch { /* módulo sin detalle */ }
+    return { conectado, puente, dobleFuente: /quantower|starter/i.test(await ps("Get-Process | Where-Object { $_.Path -like '*\\Quantower\\*' } | ForEach-Object ProcessName")), panel: !!m, perfil: v.workspace?.name || v.workspace || v.name || '' };
   } catch { return null; } finally { p.stdin.end(); p.kill(); }
 }
 const leer = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { return d; } };

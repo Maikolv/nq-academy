@@ -21,7 +21,11 @@ async function cerrarProcesosPerfil(dir) {
  const script="$nqaPerfil='"+dir.replace(/'/g,"''")+"';$nqaPids=@(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='crashpad_handler.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($nqaPerfil) } | Select-Object -ExpandProperty ProcessId);foreach($nqaPid in $nqaPids){Stop-Process -Id $nqaPid -Force -ErrorAction SilentlyContinue};if($nqaPids.Count){Wait-Process -Id $nqaPids -Timeout 5 -ErrorAction SilentlyContinue}";
  await new Promise(resolve=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{windowsHide:true,timeout:8000},()=>resolve()));
 }
+// Un solo reintento, y únicamente si Chrome no llegó a abrir: un fallo de la prueba nunca se repite.
 export async function conNavegador(prueba, opciones={}) {
+ try{return await abrirNavegador(prueba,opciones);}catch(e){if(!/^No se abrió CDP/.test(e.message)||opciones.signal?.aborted)throw e;return abrirNavegador(prueba,opciones);}
+}
+async function abrirNavegador(prueba, opciones={}) {
  const root=fileURLToPath(new URL('../../',import.meta.url)),dir=fs.mkdtempSync(path.join(os.tmpdir(),'nqa-browser-'));
  const tipos={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon','.m4a':'audio/mp4'};
  const servidor=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),ruta=u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname),f=path.resolve(root,'.'+ruta);

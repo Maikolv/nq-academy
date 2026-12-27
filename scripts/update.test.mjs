@@ -2103,12 +2103,12 @@ test('Voz: siempre cuatro, dos hombres y dos mujeres, y se conserva la que ya us
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src + ';globalThis.x={vozCuatro,vozElegida,vozOpciones};', ctx);
   const { vozCuatro, vozElegida, vozOpciones } = ctx.x, pon = (...n) => { voces = n.map(([name, lang, localService = true]) => ({ name, lang, localService })); }, ids = () => vozCuatro().map(o => o.id).join(), nombres = () => vozCuatro().map(o => o.n).join(' | ');
   pon(['Microsoft Helena - Spanish (Spain)', 'es-ES'], ['Microsoft Laura - Spanish (Spain)', 'es-ES'], ['Microsoft Pablo - Spanish (Spain)', 'es-ES'], ['Microsoft Raul - Spanish (Mexico)', 'es-MX'], ['Microsoft Sabina - Spanish (Mexico)', 'es-MX'], ['Google español', 'es-ES', false], ['Google español de Estados Unidos', 'es-US', false], ['Microsoft Zira', 'en-US']);
-  assert.equal(nombres(), 'Hombre 1 · Raul | Hombre 2 · Pablo | Mujer 1 · Sabina | Mujer 2 · Google'); assert.ok(vozCuatro().every(o => o.pitch === 1));
+  assert.equal(nombres(), 'Voz masculina 1 | Voz masculina 2 | Voz femenina 1 | Voz femenina 2'); assert.equal(vozCuatro().map(o => o.v.name.replace('Microsoft ', '').split(' ')[0]).join(), 'Raul,Pablo,Sabina,Google'); assert.ok(vozCuatro().every(o => o.pitch === 1));
   voz = { voice: 'Microsoft Sabina - Spanish (Mexico)', rate: 0.85 }; assert.equal(vozElegida().id, 'm1', 'la que ya usaba'); voz = { voice: 'Microsoft Helena - Spanish (Spain)' }; assert.equal(vozElegida().id, 'm1'); voz = { voice: 'h2' }; assert.equal(vozElegida().v.name, 'Microsoft Pablo - Spanish (Spain)');
   assert.equal((vozOpciones().match(/<option/g) || []).length, 4); assert.match(vozOpciones(), /value="h2" selected/);
   pon(['Paulina', 'es-MX'], ['Mónica', 'es-ES'], ['Mónica (mejorada)', 'es-ES'], ['Eddy (Español (México))', 'es-MX'], ['Reed (Español (México))', 'es-MX']);
-  assert.equal(nombres(), 'Hombre 1 · Eddy | Hombre 2 · Reed | Mujer 1 · Monica | Mujer 2 · Paulina', 'iPhone');
-  pon(['Paulina', 'es-MX']); assert.equal(ids(), 'h1,h2,m1,m2'); assert.equal(new Set(vozCuatro().map(o => o.pitch)).size, 4, 'con una sola voz, cuatro tonos distintos'); assert.match(nombres(), /Hombre 1 \(más grave\).*Mujer 1 · Paulina \| Mujer 2 · Paulina \(más aguda\)/);
+  assert.equal(vozCuatro().map(o => o.v.name.split(' ')[0]).join(), 'Eddy,Reed,Mónica,Paulina', 'iPhone');
+  pon(['Paulina', 'es-MX']); assert.equal(ids(), 'h1,h2,m1,m2'); assert.equal(new Set(vozCuatro().map(o => o.pitch)).size, 4, 'con una sola voz, cuatro tonos distintos'); assert.equal(nombres(), 'Voz masculina 1 | Voz masculina 2 | Voz femenina 1 | Voz femenina 2');
   pon(); assert.equal(ids(), ''); assert.match(vozOpciones(), /Voz del sistema/); assert.equal(vozElegida(), undefined);
 });
 

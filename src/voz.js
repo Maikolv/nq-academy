@@ -33,15 +33,15 @@ function vozVoices() {
   const score = v => (/natural|neural|online|premium|enhanced|mejorada/i.test(v.name) ? 4 : 0) + (/es[-_](mx|us|419)/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0) - (VOZ_ROBOT.test(v.name) ? 9 : 0);
   return speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)).sort((a, b) => score(b) - score(a));
 }
-// Siempre cuatro: dos hombres y dos mujeres. Si el equipo no trae suficientes, se completan cambiando el tono de una que sí tenga, y el nombre lo dice.
+// Siempre cuatro: dos hombres y dos mujeres. Si el equipo no trae suficientes, se completan cambiando el tono de una que sí tenga.
 function vozCuatro(vs = vozVoices()) {
   if (!vs.length) return [];
   const quien = (v, L) => vozNorm(v.name).split(/\s+/).find(w => L.includes(w)), out = [];
-  for (const [id, L, tonos, tono] of [["h", VOZ_H, [0.75, 0.6], "más grave"], ["m", VOZ_M, [1.25, 1.45], "más aguda"]]) {
+  for (const [id, L, tonos] of [["h", VOZ_H, [0.75, 0.6]], ["m", VOZ_M, [1.25, 1.45]]]) {
     const vistas = new Set(), mias = vs.filter(v => { const q = quien(v, L), k = q === "google" ? v.name : q; return q && !vistas.has(k) && vistas.add(k); }).slice(0, 2);
     for (let n = 0; n < 2; n++) {
-      const v = mias[n] || mias[0] || vs[0], corto = quien(v, L), nombre = corto ? corto[0].toUpperCase() + corto.slice(1) : "";
-      out.push({ id: id + (n + 1), v, pitch: mias[n] ? 1 : tonos[mias.length ? 0 : n], n: `${id === "h" ? "Hombre" : "Mujer"} ${n + 1}${nombre ? " · " + nombre : ""}${mias[n] ? "" : " (" + tono + ")"}` });
+      const v = mias[n] || mias[0] || vs[0];
+      out.push({ id: id + (n + 1), v, pitch: mias[n] ? 1 : tonos[mias.length ? 0 : n], n: `Voz ${id === "h" ? "masculina" : "femenina"} ${n + 1}` });
     }
   }
   return out;

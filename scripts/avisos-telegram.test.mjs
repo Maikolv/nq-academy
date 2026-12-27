@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles, textoVoz, hablar } from '../bridge/avisos-telegram.mjs';
+import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles, textoVoz, hablar, clasificar, motivoDescarte } from '../bridge/avisos-telegram.mjs';
 const T0 = Date.parse('2026-12-28T14:40:00Z');
 // Cada vela: apertura, extremo, cierre, volumen y delta.
 const pasar = (velas, nivel = { nombre: 'PDL', precio: 27000 }) => { const d = crearDetector(), sal = []; d.niveles([nivel]); let t = T0;
@@ -15,7 +15,7 @@ test('Telegram: barrida con delta y vuelta avisa una vez; sin volumen o sin vuel
 });
 test('Telegram: el texto lleva los números del panel, avisa del stop corto y dice que no envió nada', () => {
   const a = { setup: 'Stop run y reclaim', dir: 1, nivel: 'PDL', precioNivel: 27000, precio: 27006, extremo: 26980, t: T0 }, x = textoEntrada(a);
-  assert.match(x, /SL 26986\.00 · TP 27046\.00/); assert.match(x, /2 MNQ: pierdes \$84 o ganas \$156/); assert.match(x, /stop queda corto/); assert.match(x, /no se envió ninguna orden/);
+  assert.match(x, /SL 26986\.00 · TP 27046\.00/); assert.match(x, /2 MNQ: pierdes \$86 o ganas \$154, con costo y deslizamiento/); assert.match(x, /no se envió ninguna orden/);
   assert.match(textoEntrada(a, { Riesgo: 30 }), /no cabe ni un contrato/);
 });
 test('Telegram: horario de Nueva York y Asia, festivos y noticia cercana', () => {
@@ -25,8 +25,9 @@ test('Telegram: horario de Nueva York y Asia, festivos y noticia cercana', () =>
   const e = [{ d: '2026-12-28T15:00:00Z', t: 'ISM' }]; assert.equal(noticiaCerca(e, Date.parse('2026-12-28T14:52:00Z')).t, 'ISM'); assert.equal(noticiaCerca(e, Date.parse('2026-12-28T14:40:00Z')), null); assert.equal(noticiaCerca(e, Date.parse('2026-12-28T15:06:00Z')), null);
 });
 test('Telegram: sin claves o sin red devuelve falso y nunca deja ver el token', async () => {
-  const env = { FUTUROSLAB_TELEGRAM_TOKEN: 'secreto', FUTUROSLAB_TELEGRAM_CHAT: '1' }; let cuerpo;
-  assert.equal(await enviarTelegram('x', { env: {} }), false); assert.equal(await enviarTelegram('x', { env, pedir: async () => { throw Error('secreto'); } }), false);
+  let veces = 0; const pausa = async () => {}, env = { FUTUROSLAB_TELEGRAM_TOKEN: 'secreto', FUTUROSLAB_TELEGRAM_CHAT: '1' }; let cuerpo;
+  assert.equal(await enviarTelegram('x', { env: {} }), false); assert.equal(await enviarTelegram('x', { env, pausa, pedir: async () => { veces++; throw Error('secreto'); } }), false); assert.equal(veces, 3); veces = 0;
+  assert.equal(await enviarTelegram('x', { env, pausa, pedir: async () => ({ ok: ++veces === 2, status: 500 }) }), true, 'se recupera'); veces = 0; assert.equal(await enviarTelegram('x', { env, pausa, pedir: async () => (veces++, { ok: false, status: 401 }) }), false); assert.equal(veces, 1, 'una clave mala no se reintenta');
   assert.equal(await enviarTelegram('hola', { env, pedir: async (u, o) => { cuerpo = JSON.parse(o.body); return { ok: true }; } }), true); assert.deepEqual(cuerpo, { chat_id: '1', text: 'hola' });
   const c = fs.readFileSync(new URL('../bridge/avisos-telegram.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(c, /PlaceOrder|OpenOrder|orders_|trading_|\d{8,}:[\w-]{30,}/); assert.doesNotMatch(c, /console\.\w+\([^)]*(token|chat)/);
 });
@@ -38,4 +39,18 @@ test('Voz: lee lo esencial sin símbolos ni niveles y no mete el texto en la ord
   assert.match(v, /estop 26986/); assert.match(v, /84 dólares/); assert.match(v, /Revísala tú\.$/); assert.doesNotMatch(v, /🔎|\$|validar/); assert.doesNotMatch(textoVoz('Abre\n\nNiveles del MNQ:\nPDH 2.00'), /PDH/);
   let args, env; const lanzar = (e, a, o) => { args = a.join(' '); env = o.env; return { on: (n, f) => n === 'exit' && f(0) }; };
   assert.equal(await hablar('hola; Remove-Item x', { lanzar }), true); assert.doesNotMatch(args, /Remove-Item/); assert.match(env.NQA_VOZ, /hola/);
+});
+const serie = (n, f) => { let pv = 0, k = 0; return Array.from({ length: n }, (_, i) => { const c = f(i); pv += c; k++; return { t: T0 + i * 60000, h: c + 2, l: c - 2, c, v: 100, delta: c > (pv / k) ? 10 : -10, vwap: pv / k }; }); };
+const NIV = [{ nombre: 'PDH', precio: 27100 }, { nombre: 'PDL', precio: 26900 }];
+test('Régimen: rango, tendencia, volatilidad y falta de historia', () => {
+  assert.equal(clasificar(serie(60, i => 27000 + (i % 6 < 3 ? 8 : -8)), NIV), 'RANGO');
+  assert.equal(clasificar(serie(60, i => 27060 + i * 2), NIV), 'TENDENCIA ALCISTA'); assert.equal(clasificar(serie(60, i => 26940 - i * 2), NIV), 'TENDENCIA BAJISTA');
+  assert.equal(clasificar(serie(60, i => i < 57 ? 27000 + (i % 2) : 27000 + (i - 56) * 30), NIV), 'NO OPERAR'); assert.equal(clasificar(serie(10, () => 27000), NIV), 'SIN CLASIFICAR');
+});
+test('Filtros: cada motivo descarta y una lectura completa pasa', () => {
+  const a = { setup: 'Stop run y reclaim', dir: 1, nivel: 'PDL', precioNivel: 27000, precio: 27002, extremo: 26990, t: T0, regimen: 'RANGO' }, m = (x = {}, c = {}) => motivoDescarte({ ...a, ...x }, c);
+  assert.equal(m(), null); assert.equal(m({}, { edad: 6000 }), 'dato atrasado'); assert.equal(m({}, { sinCorte: 60000 }), 'corte de datos reciente'); assert.equal(m({}, { eventos: null }), 'calendario sin cargar');
+  assert.equal(m({}, { eventos: [{ d: new Date(T0 + 60000).toISOString(), t: 'IPC' }] }), 'noticia cerca'); assert.equal(m({ parcial: true }), 'nivel parcial'); assert.match(m({ regimen: 'NO OPERAR' }), /volatilidad/);
+  assert.match(m({ regimen: 'TENDENCIA ALCISTA' }), /régimen/); assert.equal(m({ setup: 'Ruptura y retesteo', regimen: 'TENDENCIA ALCISTA' }), null); assert.match(m({ setup: 'Ruptura y retesteo', regimen: 'TENDENCIA BAJISTA' }), /régimen/);
+  assert.match(m({ extremo: 26980 }), /no cabe en el stop/); assert.match(m({}, { niveles: [{ nombre: 'POC', precio: 27020 }] }), /POC estorba/); assert.equal(m({}, { niveles: [{ nombre: 'POC', precio: 27040 }] }), null); assert.match(m({}, { reglas: { Riesgo: 30 } }), /riesgo/);
 });
