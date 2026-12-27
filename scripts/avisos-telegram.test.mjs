@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles, textoVoz, hablar, clasificar, motivoDescarte } from '../bridge/avisos-telegram.mjs';
+import { crearDetector, enVentana, enviarTelegram, noticiaCerca, textoEntrada, textoNiveles, textoVoz, hablar, clasificar, motivoDescarte, dosPerdidas, leerDiario } from '../bridge/avisos-telegram.mjs';
 const T0 = Date.parse('2026-12-28T14:40:00Z');
 // Cada vela: apertura, extremo, cierre, volumen y delta.
 const pasar = (velas, nivel = { nombre: 'PDL', precio: 27000 }) => { const d = crearDetector(), sal = []; d.niveles([nivel]); let t = T0;
@@ -52,5 +52,13 @@ test('Filtros: cada motivo descarta y una lectura completa pasa', () => {
   assert.equal(m(), null); assert.equal(m({}, { edad: 6000 }), 'dato atrasado'); assert.equal(m({}, { sinCorte: 60000 }), 'corte de datos reciente'); assert.equal(m({}, { eventos: null }), 'calendario sin cargar');
   assert.equal(m({}, { eventos: [{ d: new Date(T0 + 60000).toISOString(), t: 'IPC' }] }), 'noticia cerca'); assert.equal(m({ parcial: true }), 'nivel parcial'); assert.match(m({ regimen: 'NO OPERAR' }), /volatilidad/);
   assert.match(m({ regimen: 'TENDENCIA ALCISTA' }), /régimen/); assert.equal(m({ setup: 'Ruptura y retesteo', regimen: 'TENDENCIA ALCISTA' }), null); assert.match(m({ setup: 'Ruptura y retesteo', regimen: 'TENDENCIA BAJISTA' }), /régimen/);
-  assert.match(m({ extremo: 26980 }), /no cabe en el stop/); assert.match(m({}, { niveles: [{ nombre: 'POC', precio: 27020 }] }), /POC estorba/); assert.equal(m({}, { niveles: [{ nombre: 'POC', precio: 27040 }] }), null); assert.match(m({}, { reglas: { Riesgo: 30 } }), /riesgo/);
+  assert.equal(m({ extremo: 26970 }), null, 'stop, ratio y riesgo son referencia, no bloquean');
+  assert.match(textoEntrada({ ...a, extremo: 26970 }, {}, [{ nombre: 'POC', precio: 27020 }]), /Ojo: el extremo está a 32\.00[\s\S]*Ojo: POC 27020\.00 queda antes de 1\.5R/); assert.doesNotMatch(textoEntrada(a, {}, [{ nombre: 'POC', precio: 27040 }]), /Ojo/);
+});
+test('Dos pérdidas seguidas: por cuenta, en orden, y sin contar doble la misma operación en dos cuentas', () => {
+  const o = (cuenta, cierre, neto) => ({ cuenta, cierre, neto });
+  assert.equal(dosPerdidas([]), false); assert.equal(dosPerdidas([o('A', 1, -5), o('B', 1, -5)]), false, 'copiada en dos cuentas'); assert.equal(dosPerdidas([o('A', 3, -5), o('A', 1, -5), o('A', 2, 9)]), false, 'una ganadora en medio');
+  assert.equal(dosPerdidas([o('A', 2, -5), o('A', 1, -5)]), true); assert.equal(dosPerdidas([o('A', 1, -5), o('A', 2, -5), o('A', 3, 50)]), true, 'la pausa dura todo el día');
+  assert.deepEqual(leerDiario({ items: [{ accountId: 'A', closeTime: '2026-12-28T15:00:00Z', pnL: -42 }] }), [{ cuenta: 'A', neto: -42, cierre: Date.parse('2026-12-28T15:00:00Z') }]); assert.equal(leerDiario({ items: [{ account: { id: 'B' }, CloseTime: '2026-12-28T15:00:00Z', pnl: { money: 7, ticks: 3 } }] })[0].neto, 7);
+  assert.throws(() => leerDiario({ items: [{ accountId: 'A', resultado: 3 }] }), /otra forma/); assert.throws(() => leerDiario({}), /sin lista/);
 });

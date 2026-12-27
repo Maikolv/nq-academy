@@ -207,8 +207,9 @@ Prueba manual: `node bridge/abrir-sesion.mjs --forzar`.
 - **Posible entrada del MNQ:** stop run y reclaim, absorción en un nivel, o ruptura y retesteo. Usa velas de un minuto, delta y los niveles locales. Máximo 8 por sesión y ninguna cerca de una noticia.
 - **Otros avisos:** apertura con niveles, noticia en 10 minutos, tres minutos sin datos, apertura automática incompleta y disco casi lleno.
 - **Voz:** con `"voz": true` en `C:\\datos-locales\\sesion.json`, cada aviso se lee por la salida de audio de Windows. Para usar un Echo, emparéjalo por Bluetooth. Probar: `node bridge/avisos-telegram.mjs --voz`.
-- **Solo avisa de una entrada si pasa todo esto:** dato de menos de 5 s, sin cortes en 5 min, calendario cargado y sin noticia cerca, nivel completo, régimen adecuado, extremo dentro del stop y ningún nivel antes de 1.5R. Lo descartado queda en el registro y se resume al terminar la sesión.
+- **Solo avisa de una entrada si pasa todo esto:** dato de menos de 5 s, sin cortes en 5 min, calendario cargado y sin noticia cerca, nivel completo y régimen adecuado. Stop, objetivo, ratio y riesgo son referencia: aparecen en el texto y no bloquean. Lo descartado queda en el registro y se resume al terminar la sesión.
 - **Régimen:** NO OPERAR (rango de 5 min mayor que 2 veces su mediana), TENDENCIA (dos cierres de 5 min fuera del rango, del mismo lado del VWAP y con delta a favor; solo ruptura y retesteo), RANGO (tres cruces del VWAP en una hora dentro de PDH/PDL; solo absorción o barrida) o SIN CLASIFICAR (nada).
+- **Pausa:** tras dos pérdidas seguidas en una cuenta, según el diario de ATAS (solo lectura), no hay más avisos de entrada hasta las 18:00 de Nueva York. Si no puede leer el diario, lo dice al abrir.
 - **Ajustes:** en `C:\datos-locales\sesion.json`, bloque `avisos`: `MinR` (1.5) y `DeslizTicks` (1 por lado).
 - **Límites:** los umbrales son de partida y no están validados. No mira el gamma ni el libro. Solo avisa: no tiene ninguna función de órdenes.
 - **Comprobar:** `node bridge/avisos-telegram.mjs --prueba`. Registro en `C:\datos-locales\telegram.log`.

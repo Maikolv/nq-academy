@@ -74,23 +74,28 @@ export function clasificar(velas, niveles, { Volatil = 2, Cruces = 3 } = {}) {
 }
 
 // Motivo por el que una lectura NO se avisa, o null si pasa todos los filtros.
-export function motivoDescarte(a, { edad = 0, sinCorte = Infinity, eventos = [], niveles = [], reglas = {} } = {}) {
-  const { StopPts = 20, MinR = 1.5 } = reglas;
+export function motivoDescarte(a, { edad = 0, sinCorte = Infinity, eventos = [] } = {}) {
   if (edad > 5000) return 'dato atrasado'; if (sinCorte < 5 * MIN) return 'corte de datos reciente';
   if (!eventos) return 'calendario sin cargar'; if (noticiaCerca(eventos, a.t)) return 'noticia cerca';
   if (a.parcial) return 'nivel parcial'; if (a.regimen === 'NO OPERAR') return 'volatilidad fuera de lo normal';
   const permitido = a.setup === 'Ruptura y retesteo' ? a.regimen === (a.dir === 1 ? 'TENDENCIA ALCISTA' : 'TENDENCIA BAJISTA') : a.regimen === 'RANGO'; if (!permitido) return 'régimen no adecuado: ' + (a.regimen || 'SIN CLASIFICAR').toLowerCase();
-  if (Math.abs(a.precio - a.extremo) >= StopPts) return 'el extremo no cabe en el stop';
-  const estorbo = niveles.find(n => NIVELES.test(n.nombre) && a.dir * (n.precio - a.precio) > 1 && a.dir * (n.precio - a.precio) < StopPts * MinR); if (estorbo) return `${estorbo.nombre} estorba antes de ${MinR}R`;
-  return textoEntrada(a, reglas).includes('no cabe ni un contrato') ? 'no cabe en tu riesgo' : null;
+  return null;
+}
+
+// Dos pérdidas seguidas en una misma cuenta, en orden de cierre. Con dos cuentas a la vez, la misma operación no cuenta doble.
+export function dosPerdidas(ops) {
+  const cuentas = new Map(); for (const o of ops) { if (!Number.isFinite(o.neto)) continue; const l = cuentas.get(o.cuenta) || []; l.push(o); cuentas.set(o.cuenta, l); }
+  return [...cuentas.values()].some(l => l.sort((a, b) => a.cierre - b.cierre).some((o, i) => i && o.neto < 0 && l[i - 1].neto < 0));
 }
 
 // Mismos números que el panel de ATAS (bridge/atas/Orden.cs), con la entrada en el precio actual y además el deslizamiento.
-export function textoEntrada(a, { StopPts = 20, R = 2, Riesgo = 100, Costo: comision = 2, Max = 3, LimiteDia = 200, DeslizTicks = 1 } = {}) {
+export function textoEntrada(a, { StopPts = 20, R = 2, Riesgo = 100, Costo: comision = 2, Max = 3, LimiteDia = 200, DeslizTicks = 1, MinR = 1.5 } = {}, niveles = []) {
   const Costo = comision + DeslizTicks * 2 * 0.5, uno = StopPts * 2 + Costo, n = Math.min(Max, Math.floor(Math.min(Riesgo, LimiteDia) / uno)), sl = tick(a.precio - a.dir * StopPts), tp = tick(a.precio + a.dir * StopPts * R);
   const hora = new Date(a.t).toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hour12: false });
+  const estorbo = niveles.filter(v => NIVELES.test(v.nombre) && a.dir * (v.precio - a.precio) > 1 && a.dir * (v.precio - a.precio) < StopPts * MinR).sort((x, y) => a.dir * (x.precio - y.precio))[0];
   return [`🔎 POSIBLE ${a.dir === 1 ? 'LARGO' : 'CORTO'} · MNQ · ${hora}`, `${a.setup} en ${a.nivel} ${n2(a.precioNivel)}${a.regimen ? ' · ' + a.regimen.toLowerCase() : ''}`,
-    n > 0 ? `Precio ${n2(a.precio)} · SL ${n2(sl)} · TP ${n2(tp)}\n${n} MNQ: pierdes $${Math.round(n * uno)} o ganas $${Math.round(n * (StopPts * R * 2 - Costo))}, con costo y deslizamiento` : `Precio ${n2(a.precio)} · no cabe ni un contrato en tu riesgo`,
+    n > 0 ? `Precio ${n2(a.precio)}\nReferencia: SL ${n2(sl)} · TP ${n2(tp)}\n${n} MNQ: pierdes $${Math.round(n * uno)} o ganas $${Math.round(n * (StopPts * R * 2 - Costo))}, con costo y deslizamiento` : `Precio ${n2(a.precio)} · no cabe ni un contrato en tu riesgo`,
+    ...(Math.abs(a.precio - a.extremo) >= StopPts ? [`Ojo: el extremo está a ${n2(Math.abs(a.precio - a.extremo))} puntos, más que tu stop`] : []), ...(estorbo ? [`Ojo: ${estorbo.nombre} ${n2(estorbo.precio)} queda antes de ${MinR}R`] : []),
     'Sin validar y sin mirar el gamma. Revísala tú: no se envió ninguna orden.'].join('\n');
 }
 
@@ -99,19 +104,35 @@ function discoBajo(raiz = 'C:/') { try { const d = fs.statfsSync(raiz), gb = d.b
 
 export function noticiaCerca(eventos, t, antes = 10, despues = 5) { return (eventos || []).find(e => { const d = Date.parse(e.d) - t; return d <= antes * MIN && d >= -despues * MIN; }) || null; }
 
-export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz = hablar, max = 8, puente = PUENTE, datos = DATOS, paso = 15000 } = {}) {
+// shortcut: el diario estaba vacío al escribir esto; si ATAS nombra los campos de otra forma se avisa, no se adivina.
+export function leerDiario(r) {
+  if (!Array.isArray(r?.items)) throw Error('Diario sin lista');
+  return r.items.map(o => { const k = Object.fromEntries(Object.entries(o).map(([n, v]) => [n.toLowerCase(), v])), bruto = [k.netpnl, k.pnl, k.pnlmoney, k.moneypnl, k.profit].find(v => v != null), neto = Number(typeof bruto === 'object' ? bruto.money ?? bruto.value ?? bruto.amount : bruto), cierre = Date.parse(k.closetime ?? k.closetimeutc);
+    if (!Number.isFinite(neto) || bruto === '' || !Number.isFinite(cierre)) throw Error('Diario con otra forma'); return { cuenta: String(k.accountid ?? k.account?.id ?? ''), neto, cierre }; });
+}
+// Operaciones cerradas del diario de ATAS. Solo lectura.
+async function operacionesAtas(desde) {
+  const { conAtas } = await import('./abrir-sesion.mjs'); const r = await conAtas(usar => usar('journal_get_trades', { from: new Date(desde).toISOString(), limit: 200 }));
+  return leerDiario(r);
+}
+
+export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz = hablar, operaciones = operacionesAtas, max = 8, puente = PUENTE, datos = DATOS, paso = 15000 } = {}) {
   for (let i = 0; !enVentana(ahora()); i++) { if (i >= 70) return 'fuera de horario'; await espera(MIN); }
   const inicio = ahora(), sesion = enVentana(inicio), det = crearDetector(), dichos = new Set(), json = async (r, h) => (await fetch(`http://${puente}${r}`, { headers: h, signal: AbortSignal.timeout(10000) })).json();
   const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async t => { if (conVoz) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const ok = await enviar(t); log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
   let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = null, lista = [], ultimo = 0, hueco = -Infinity, cortado = false, ws = null, enviados = 0; const descartes = {}, mudos = new Set(); try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = { ...c.panel, ...c.avisos }; conVoz = c.voz === true; } catch { /* valores de partida */ }
+  // El día de operar empieza a las 18:00 de Nueva York. La pausa dura hasta el siguiente.
+  const desde = sesion.apertura - (sesion.nombre === 'Asia' ? 0 : 15.5 * 60 * MIN); let pausa = false, leido = null;
+  const revisarPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await operaciones(desde)); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
     ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya;
-      for (const a of det.operacion(e)) { const no = motivoDescarte(a, { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos, niveles: lista, reglas: ajustes }); if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); continue; } if (++enviados > max) { if (enviados === max + 1) await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); continue; } await decir(textoEntrada(a, ajustes)); } }; };
+      for (const a of det.operacion(e)) { const no = motivoDescarte(a, { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos }); if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); continue; } if (await revisarPerdidas()) { descartes['pausa por 2 pérdidas seguidas'] = (descartes['pausa por 2 pérdidas seguidas'] || 0) + 1; continue; } if (++enviados > max) { if (enviados === max + 1) await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); continue; } await decir(textoEntrada(a, ajustes, lista)); } }; };
   for (let i = 0; enVentana(ahora()); i++) {
     if (!ws) conectar(); const t = ahora(), falta = sesion.apertura - t;
     if (i % 4 === 0) { try { const v = await json('/niveles-sesion'), c = Object.values(v.contratos || {}).find(x => x.simbolo === 'MNQ'); if (c) { lista = c.niveles.map(n => ({ ...n, nombre: n.sesion === 'Londres' ? 'Londres ' + n.nombre : n.nombre })); det.niveles(lista); } } catch { /* el corte lo avisa la falta de datos */ } }
+    if (i % 20 === 0 && !pausa) await revisarPerdidas();
     if (i % 60 === 0) { try { eventos = (await json('/data/calendar.json')).events || []; } catch { /* sin calendario no se avisan entradas */ } }
-    if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${lista.length && lista.every(n => n.parcial) ? '\n⚠️ Todos los niveles son parciales: hoy no habrá avisos de entrada.' : ''}${textoNiveles(lista)}${discoBajo()}`); }
+    if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${pausa ? '\n🛑 Ya van dos pérdidas seguidas hoy: no avisaré de entradas.' : leido === false ? '\n⚠️ No puedo leer tus resultados en ATAS: las dos pérdidas seguidas las vigilas tú.' : ''}${lista.length && lista.every(n => n.parcial) ? '\n⚠️ Todos los niveles son parciales: hoy no habrá avisos de entrada.' : ''}${textoNiveles(lista)}${discoBajo()}`); }
     const nota = noticiaCerca(eventos, t, 10, 0); if (nota && !dichos.has(nota.d + nota.t)) { dichos.add(nota.d + nota.t); await decir(`📰 Noticia en ${Math.max(1, Math.ceil((Date.parse(nota.d) - t) / MIN))} min: ${nota.t}. Mejor no entrar pegado a ella.`); }
     const quieto = t - Math.max(ultimo, sesion.apertura, inicio); if (!cortado && quieto > 3 * MIN) { cortado = true; await decir('⛔ Llevo 3 minutos sin operaciones del MNQ. Revisa ATAS y la conexión de Lucid.'); } else if (cortado && ultimo && t - ultimo < MIN) { cortado = false; await decir('✅ Volvieron los datos del MNQ.'); }
     // Los otros tres contratos: ES y MES respiran más de noche, por eso cinco minutos.

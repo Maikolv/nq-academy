@@ -39,7 +39,8 @@ export async function abrirSesion({ sesion, paginas = PAGINAS, panel = {}, puent
 const ps = orden => new Promise(ok => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + orden], { windowsHide: true, timeout: 40000, encoding: 'utf8' }, (e, out) => ok(e ? '' : out)));
 const lanzar = destino => new Promise(ok => { const p = spawn('explorer.exe', [destino], { detached: true, stdio: 'ignore' }); p.on('error', () => ok()); p.unref(); setTimeout(ok, 3000); });
 const pestanas = async () => (await ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;$A=[Windows.Automation.AutomationElement];$C='Windows.Automation.PropertyCondition';foreach($v in $A::RootElement.FindAll('Children',(New-Object $C($A::ClassNameProperty,'Chrome_WidgetWin_1')))){if($v.Current.Name -notmatch 'Google Chrome'){continue};foreach($t in $v.FindAll('Descendants',(New-Object $C($A::ControlTypeProperty,[Windows.Automation.ControlType]::TabItem)))){$t.Current.Name}}`)).split(/\r?\n/).filter(Boolean);
-async function atasReal(panel) {
+// Una conversación corta con ATAS por su conector de IA; siempre se cierra al terminar.
+export async function conAtas(hacer) {
   const p = spawn(process.execPath, [path.join(process.env.USERPROFILE, '.claude', 'atas-ia.mjs')], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }), pend = new Map(); let id = 0;
   rl.createInterface({ input: p.stdout }).on('line', l => { try { const m = JSON.parse(l); pend.get(m.id)?.(m); } catch { /* línea ajena al protocolo */ } });
   p.stdin.on('error', () => {}); p.on('error', () => {});
@@ -47,6 +48,11 @@ async function atasReal(panel) {
   const usar = async (name, args = {}) => { const r = await pedir('tools/call', { name, arguments: args }); const x = (r.content || []).map(c => c.text || '').join(''); if (r.isError) throw Error(x.slice(0, 200)); return JSON.parse(x); };
   try {
     await pedir('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'claude-code', version: '1' } }); p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
+    return await hacer(usar);
+  } finally { p.stdin.end(); p.kill(); }
+}
+async function atasReal(panel) {
+  try { return await conAtas(async usar => {
     const v = await usar('workspace_get_overview'), conectado = !!(await usar('connectors_get_info')).connected?.some(c => c.connectionState === 'Connected');
     let m = v.modules.find(x => x.typeKey === 'custom:nqacademy.panel');
     if (!m && v.modules.length && conectado) { // antes de conectar, el perfil aún se está cargando
@@ -57,7 +63,7 @@ async function atasReal(panel) {
     }
     let puente = 0; for (const g of v.modules.filter(x => /^M?(NQ|ES)/.test(x.instrument?.code || ''))) try { if (JSON.stringify(await usar('module_get_details', { moduleId: g.moduleId || g.id })).includes('NQA · Puente')) puente++; } catch { /* módulo sin detalle */ }
     return { conectado, puente, dobleFuente: /quantower|starter/i.test(await ps("Get-Process | Where-Object { $_.Path -like '*\\Quantower\\*' } | ForEach-Object ProcessName")), panel: !!m, perfil: v.workspace?.name || v.workspace || v.name || '' };
-  } catch { return null; } finally { p.stdin.end(); p.kill(); }
+  }); } catch { return null; }
 }
 const leer = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { return d; } };
 export async function principal({ ahora = Date.now(), forzar = false } = {}) {
