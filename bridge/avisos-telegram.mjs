@@ -1,7 +1,7 @@
 // Vigila el puente local y avisa por Telegram de posibles entradas y de fallos. Solo lee y avisa: no conoce cuentas ni órdenes.
 // El token y el chat se leen de las variables de entorno del usuario; nunca se escriben ni se muestran.
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
-import { partesZona, sesionDia } from './calendario.mjs';
+import { partesZona, sesionDia } from './calendario.mjs'; import { crearPaper, estadistica } from './paper.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', NIVELES = /^(PDH|PDL|PDC|POC|VWAP|Pivote|Asia (High|Low)|Londres (High|Low))$/;
 const espera = ms => new Promise(r => setTimeout(r, ms)), tick = v => Math.round(v * 4) / 4, n2 = v => v.toFixed(2);
 
@@ -121,12 +121,13 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   const inicio = ahora(), sesion = enVentana(inicio), det = crearDetector(), dichos = new Set(), json = async (r, h) => (await fetch(`http://${puente}${r}`, { headers: h, signal: AbortSignal.timeout(10000) })).json();
   const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async t => { if (conVoz) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const ok = await enviar(t); log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
   let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = null, lista = [], ultimo = 0, hueco = -Infinity, cortado = false, ws = null, enviados = 0; const descartes = {}, mudos = new Set(); try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = { ...c.panel, ...c.avisos }; conVoz = c.voz === true; } catch { /* valores de partida */ }
+  const paper = crearPaper({ reglas: ajustes, guardar: o => { try { fs.appendFileSync(path.join(datos, 'paper.jsonl'), JSON.stringify(o) + '\n'); } catch { log('PAPER no guardado'); } } });
   // El día de operar empieza a las 18:00 de Nueva York. La pausa dura hasta el siguiente.
   const desde = sesion.apertura - (sesion.nombre === 'Asia' ? 0 : 15.5 * 60 * MIN); let pausa = false, leido = null;
   const revisarPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await operaciones(desde)); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
-    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya;
-      for (const a of det.operacion(e)) { const no = motivoDescarte(a, { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos }); if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); continue; } if (await revisarPerdidas()) { descartes['pausa por 2 pérdidas seguidas'] = (descartes['pausa por 2 pérdidas seguidas'] || 0) + 1; continue; } if (++enviados > max) { if (enviados === max + 1) await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); continue; } await decir(textoEntrada(a, ajustes, lista)); } }; };
+    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya; paper.precio(e.price, e.time ?? e.recv);
+      for (const a of det.operacion(e)) { const no = motivoDescarte(a, { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos }) || (pausa ? 'pausa por 2 pérdidas seguidas' : null); paper.abrir(a, e.price, e.time ?? e.recv, no); if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); continue; } if (await revisarPerdidas()) { descartes['pausa por 2 pérdidas seguidas'] = (descartes['pausa por 2 pérdidas seguidas'] || 0) + 1; continue; } if (++enviados > max) { if (enviados === max + 1) await decir(`Ya van ${max} avisos en esta sesión. No envío más: demasiadas señales es ruido.`); continue; } await decir(textoEntrada(a, ajustes, lista)); } }; };
   for (let i = 0; enVentana(ahora()); i++) {
     if (!ws) conectar(); const t = ahora(), falta = sesion.apertura - t;
     if (i % 4 === 0) { try { const v = await json('/niveles-sesion'), c = Object.values(v.contratos || {}).find(x => x.simbolo === 'MNQ'); if (c) { lista = c.niveles.map(n => ({ ...n, nombre: n.sesion === 'Londres' ? 'Londres ' + n.nombre : n.nombre })); det.niveles(lista); } } catch { /* el corte lo avisa la falta de datos */ } }
@@ -139,7 +140,8 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
     if (i % 4 === 0 && !cortado && t - Math.max(sesion.apertura, inicio) > 5 * MIN) { try { const f = (await json('/estado', { accept: 'application/json' })).feed || {}, faltan = ['NQ', 'ES', 'MES'].filter(s => t - (f[s]?.ultimo_tick_ms || 0) > 5 * MIN && !mudos.has(s)); for (const s of [...mudos]) if (t - (f[s]?.ultimo_tick_ms || 0) < MIN) mudos.delete(s); if (faltan.length) { faltan.forEach(s => mudos.add(s)); await decir(`⚠️ No llegan operaciones de ${faltan.join(', ')}. Revisa que ATAS esté en el perfil NQA 1.`); } } catch { /* puente apagado: lo cubre el aviso del MNQ */ } }
     await espera(paso);
   }
-  const total = Object.values(descartes).reduce((s, v) => s + v, 0); await decir(`🏁 Terminó la sesión: ${Math.min(enviados, max)} avisos y ${total} lecturas descartadas.${total ? '\n' + Object.entries(descartes).map(([k, v]) => `${v} · ${k}`).join('\n') : ''}`);
+  paper.terminar(ahora()); const sim = estadistica(paper.cerradas.filter(o => !o.motivo)), otras = estadistica(paper.cerradas.filter(o => o.motivo));
+  const total = Object.values(descartes).reduce((s, v) => s + v, 0); await decir(`🏁 Terminó la sesión: ${Math.min(enviados, max)} avisos y ${total} lecturas descartadas.${total ? '\n' + Object.entries(descartes).map(([k, v]) => `${v} · ${k}`).join('\n') : ''}\nPaper, 1 MNQ simulado: avisadas ${sim.n} ($${sim.neto.toFixed(2)}); descartadas ${otras.n} ($${otras.neto.toFixed(2)}).`);
   ws?.close(); await cola; return 'fin de sesión';
 }
 

@@ -11,3 +11,5 @@ data/replay.json
 /herramientas/documentos/node_modules/
 /herramientas/documentos/salidas/
 /herramientas/documentos-pdf/.venv/
+/herramientas/documentos-voz/.venv/
+/herramientas/documentos-voz/modelo-local.json

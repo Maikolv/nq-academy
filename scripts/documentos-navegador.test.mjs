@@ -11,7 +11,7 @@ test('Documentos Chrome: F6 importa texto sin ejecutar HTML, persiste y omite du
     await enviar('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: backups });
     await evaluar('localStorage.clear(); window.confirm=()=>true; biblioteca(); document.querySelector("#documentos-locales details").open=true;');
     t.diagnostic('F6 preparado');
-    const doc = { app: 'nq-academy-documento', v: 1, id: 'a'.repeat(64), title: 'Mi documento', text: '<img src=x onerror="window.noEjecutar=1">Contenido propio', source: { filename: 'apunte.html', url: 'https://fuente.invalid/original', parser: 'defuddle', version: '0.19.6' }, createdAt: '2026-12-26T12:00:00Z' };
+    const doc = { app: 'nq-academy-documento', v: 1, id: 'a'.repeat(64), title: 'Mi documento', text: '<img src=x onerror="window.noEjecutar=1">Contenido propio', source: { filename: 'apunte.wav', url: 'https://fuente.invalid/original', parser: 'faster-whisper', version: '1.2.1-base-int8-es' }, createdAt: '2026-12-26T12:00:00Z' };
     const load = async () => {
       await evaluar(`(()=>{const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(JSON.stringify(doc))}],'documento.json',{type:'application/json'}));const input=document.querySelector('[data-doc-file]');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
       for (let i = 0; i < 100; i++) { if (await evaluar('document.querySelector("[data-doc-status]").textContent.includes("documentos nuevos")')) return; await pausa(30); }
