@@ -8,7 +8,7 @@ $node=(Get-Command node.exe -ErrorAction Stop).Source
 $yo=[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $accion=New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\conhost.exe') -Argument ('--headless "'+$node+'" "'+$guion+'"') -WorkingDirectory (Split-Path $PSScriptRoot)
 $horas=@('00:45','01:45','06:55','07:55','15:45','16:45' | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ })+(New-ScheduledTaskTrigger -AtLogOn -User $yo)
-$ajustes=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 23) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+$ajustes=New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -Priority 4 -ExecutionTimeLimit (New-TimeSpan -Hours 23) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 $ajustes.Priority=7
 $principal=New-ScheduledTaskPrincipal -UserId $yo -LogonType Interactive -RunLevel Limited
 if($PSCmdlet.ShouldProcess('NQ Academy - Avisos Telegram','Registrar los avisos por Telegram')){

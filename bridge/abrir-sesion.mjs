@@ -54,10 +54,10 @@ export async function conAtas(hacer) {
 async function atasReal(panel) {
   try { return await conAtas(async usar => {
     const v = await usar('workspace_get_overview'), conectado = !!(await usar('connectors_get_info')).connected?.some(c => c.connectionState === 'Connected');
-    const VENTANAS = ['custom:nqacademy.panel', 'custom:nqacademy.lectura', 'custom:nqacademy.contexto'], faltan = VENTANAS.filter(k => !v.modules.some(x => x.typeKey === k)); let abiertas = VENTANAS.length - faltan.length;
+    const VENTANAS = ['custom:nqacademy.panel', 'custom:nqacademy.lectura', 'custom:nqacademy.contexto', 'custom:nqacademy.grandes', 'custom:nqacademy.velocidad'], faltan = VENTANAS.filter(k => !v.modules.some(x => x.typeKey === k)); let abiertas = VENTANAS.length - faltan.length;
     if (faltan.length && v.modules.length && conectado) { // antes de conectar, el perfil aún se está cargando
       const c = ((await usar('instruments_search', { query: 'MNQ' })).items || []).filter(x => /^MNQ[HMUZ]\d$/.test(x.code)), usado = v.modules.map(x => x.instrument?.code).find(x => /^MNQ[HMUZ]\d$/.test(x || '')), it = c.find(x => x.code === usado) || c[0];
-      for (const k of faltan) { const m = (await usar('modules_open', { typeKey: k, instrument: { code: it.code, exchange: it.exchange }, placement: 'window' })).module;
+      for (const k of faltan) { const m = (await usar('modules_open', { typeKey: k, instrument: { code: /grandes|velocidad/.test(k) ? it.code.slice(1) : it.code, exchange: it.exchange }, placement: 'window' })).module;
       if (k === VENTANAS[0] && Object.keys(panel).length) await usar('settings_patch', { scope: 'module', moduleId: m.id, changes: panel });
       await usar('modules_set_always_on_top', { moduleId: m.id, enabled: true }); abiertas++; }
     }

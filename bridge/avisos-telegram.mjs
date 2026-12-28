@@ -130,7 +130,7 @@ export function textoEntrada(a, ajustes = {}, niveles = []) {
   return [`${largo ? '🟢 POSIBLE COMPRA (largo)' : '🔴 POSIBLE VENTA (corto)'} · MNQ · ${hora}`, `Qué pasó: ${paso}`, ...(a.compra == null ? [] : [`Ahora ${quien(a.compra)} (${a.compra}% compras)`]),
     ...(n > 0 ? [`Precio: ${n2(a.precio)}`, `Stop: ${n2(sl)} · pierdes $${Math.round(n * uno)}`, `Objetivo: ${n2(tp)} · ganas $${Math.round(n * (StopPts * R * 2 - Costo))}`, `Contratos: ${n} MNQ, con costos incluidos`] : [`Precio ${n2(a.precio)} · no cabe ni un contrato en tu riesgo`]),
     ...(Math.abs(a.precio - a.extremo) >= StopPts ? [`Ojo: el extremo está a ${n2(Math.abs(a.precio - a.extremo))} puntos, más que tu stop`] : []), ...(estorbo ? [`Ojo: ${claro(estorbo.nombre)} ${n2(estorbo.precio)} queda antes de ${MinR} veces tu riesgo`] : []),
-    'Sin validar. Revísala tú: no se envió ninguna orden.'].join('\n');
+    `Estrategia: ${claro(a.setup)}${a.regimen ? `, porque el mercado está ${a.regimen === 'RANGO' ? 'de lado' : 'en tendencia'}` : ''}`, 'Datos: ATAS con Lucid (Rithmic), en vivo', 'Sin validar. Revísala tú: no se envió ninguna orden.'].join('\n');
 }
 
 export function textoNiveles(lista) { const v = lista.filter(n => NIVELES.test(n.nombre)).sort((a, b) => b.precio - a.precio); return v.length ? '\n\nNiveles del MNQ:\n' + v.map(n => `${claro(n.nombre)} ${n2(n.precio)}${n.parcial ? ' (parcial)' : ''}`).join('\n') : ''; }
@@ -168,9 +168,9 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   const recordar = () => { try { fs.writeFileSync(archivoTablero, JSON.stringify({ clave, id: tablero ?? viejo, fijados })); } catch { /* al reiniciar habrá otro */ } }, siguiente = siguienteSesion(sesion), rango = crearSesion(sesion.apertura), cruza = crearCruces();
   const soltar = async (t, todo) => { for (const f of fijados.filter(x => todo || t > x.hasta)) await tg('unpinChatMessage', { message_id: f.id }, { intentos: 1 }); const n = fijados.length; fijados = todo ? [] : fijados.filter(x => t <= x.hasta); if (n !== fijados.length) recordar(); };
   const estado = t => { let opciones = null; try { opciones = JSON.parse(fs.readFileSync(path.join(datos, 'opciones.json'), 'utf8')); } catch { /* sin opciones */ }
-    return { t, precio, niveles: lista, pulso, rango: rango.leer(), regimen: det.regimen(), opciones, eventos, pausa, macro: ctx ? filasMacro(ctx.m, t, precio, ctx.cot, ctx.fed) : [] }; };
+    return { t, precio, niveles: lista, pulso, rango: rango.leer(), regimen: det.regimen(), entrada, opciones, eventos, pausa, macro: ctx ? filasMacro(ctx.m, t, precio, ctx.cot, ctx.fed) : [] }; };
   const pintar = async t => {
-    const text = textoTablero({ ...estado(t), sesion: sesion.nombre, apertura: sesion.apertura, siguiente, entrada, cruce, giro, ajustes, vivo: ultimo && t - ultimo < 2 * MIN }); if (text === ultimoTexto) return;
+    const text = textoTablero({ ...estado(t), sesion: sesion.nombre, apertura: sesion.apertura, siguiente, cruce, giro, ajustes, vivo: ultimo && t - ultimo < 2 * MIN }); if (text === ultimoTexto) return;
     if (tablero) { const r = await tg('editMessageText', { message_id: tablero, text }, { intentos: 1 }); if (r) ultimoTexto = text; if (r !== false) return; viejo = tablero; } // sin red se reintenta al minuto; solo un rechazo pide otro mensaje
     const nuevo = await tg('sendMessage', { text, disable_notification: true }, { intentos: 1 }); if (!nuevo?.message_id) return; tablero = nuevo.message_id; ultimoTexto = text; if (viejo) { await tg('unpinChatMessage', { message_id: viejo }, { intentos: 1 }); viejo = null; } recordar(); await tg('pinChatMessage', { message_id: tablero, disable_notification: true }, { intentos: 1 }); };
   const acompanar = s => { if (extras.get(s)) return; const w = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); extras.set(s, w); w.onopen = () => w.send(JSON.stringify({ type: 'subscribe', symbol: s })); w.onerror = () => {}; w.onclose = () => extras.delete(s); w.onmessage = m => { try { const e = JSON.parse(m.data); if (e.type === 'trade' && e.symbol === s) pulso.operacion(e); } catch { /* mensaje ajeno */ } }; };
@@ -186,7 +186,7 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
         paper.abrir(a, e.price, e.time ?? e.recv, no);
         if (no && /^(volatilidad|régimen)/.test(no) && observadas < max && !pausa && !(await revisarPerdidas())) { observadas++; const x = textoObservacion(a, no); log(`${await enviar(x) ? 'ENVIADO' : 'NO ENVIADO'} ${x}`); }
         if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); if (no === 'límite de avisos' && !limiteAnunciado) { limiteAnunciado = true; await decir(`Ya van ${max} avisos intentados en esta sesión. No envío más: demasiadas señales es ruido.`); } continue; }
-        entrada = { t: ya, dir: a.dir }; await decir(textoEntrada({ ...a, compra: pulso.presion('MNQ', 5, e.time ?? e.recv)?.compra }, ajustes, lista), 15 * MIN); await pintar(ahora());
+        entrada = { ...a, t: ya }; await decir(textoEntrada({ ...a, compra: pulso.presion('MNQ', 5, e.time ?? e.recv)?.compra }, ajustes, lista), 15 * MIN); await pintar(ahora());
       } }; };
   for (let i = 0; enVentana(ahora())?.nombre === sesion.nombre; i++) {
     if (!ws) conectar(); acompanar('NQ'); acompanar('ES'); const t = ahora(), falta = sesion.apertura - t;

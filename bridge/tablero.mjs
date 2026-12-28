@@ -88,10 +88,20 @@ export function lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, ev
   return { votos: v, suben, bajan, lado: freno || Math.abs(dif) < 4 ? 0 : Math.sign(dif), texto: freno ? `ESPERAR: ${freno}` : dif >= 4 ? `Más señales de SUBIDA (${suben} de ${v.length})` : dif <= -4 ? `Más señales de BAJADA (${bajan} de ${v.length})` : `SEÑALES MEZCLADAS: mejor esperar (${suben} suben, ${bajan} bajan)` };
 }
 
+// Qué estrategia encaja con el mercado de ahora, por qué y de dónde salen los datos. Son las tres del detector; mismas condiciones que motivoDescarte.
+export function textoEstrategia({ t, regimen, entrada, precio, niveles = [] }) {
+  const reciente = entrada && t - entrada.t < 15 * MIN ? entrada : null, cerca = [...niveles].filter(n => NIVELES.test(n.nombre) && !n.parcial).sort((a, b) => Math.abs(a.precio - precio) - Math.abs(b.precio - precio))[0], N = cerca ? `${claro(cerca.nombre)} ${n2(cerca.precio)}` : 'un nivel';
+  const [que, por] = reciente ? [`${claro(reciente.setup)} · ${reciente.dir === 1 ? 'compra' : 'venta'} en ${claro(reciente.nivel)}`, PORQUE[reciente.setup] || 'se cumplió la lectura en el nivel']
+    : regimen === 'TENDENCIA ALCISTA' || regimen === 'TENDENCIA BAJISTA' ? [`Ruptura y retesteo, solo ${regimen === 'TENDENCIA ALCISTA' ? 'compra' : 'venta'}`, `hay tendencia: esperar que rompa ${N} y regrese a probarlo`]
+    : regimen === 'RANGO' ? ['Barrida de stops o absorción', `va de lado: esperar que falle al salir de ${N}`] : regimen === 'NO OPERAR' ? ['Ninguna: esperar', 'se mueve más del doble de lo normal'] : ['Ninguna: esperar', 'el mercado no tiene dirección clara'];
+  return [`Estrategia: ${que}`, `Por qué: ${por}`, 'Datos: ATAS con Lucid (Rithmic), en vivo. VIX, dólar y bono: Yahoo, con retraso'];
+}
+const PORQUE = { 'Stop run y reclaim': 'barrió los stops con volumen y recuperó el nivel', 'Absorción en un nivel': 'mucho volumen en contra y el precio no pasó', 'Ruptura y retesteo': 'rompió con volumen, regresó y aguantó' };
+
 // Las mismas cifras para las ventanas de ATAS (bridge/atas/Widgets.cs). Cada fila: sección|color|porcentaje de compras|texto.
 export function filasWidgets(d) {
   const { t, pulso, opciones, eventos, macro = [] } = d, s = [], f = (k, c, txt, p = '') => s.push([k, c, p, String(txt).replace(/[|\r\n]/g, ' ')].join('|')), L = lecturaConjunta(d), color = x => x > 0 ? 'v' : x < 0 ? 'r' : 'g';
-  f('LECTURA', L.lado ? color(L.lado) : 'a', L.texto); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
+  f('LECTURA', L.lado ? color(L.lado) : 'a', L.texto); textoEstrategia(d).forEach((x, i) => f('LECTURA', i ? 'b' : 'a', x)); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
   for (const [n, sim, m, min] of [['MNQ · 5 min', 'MNQ', 5, 4], ['MNQ · 15 min', 'MNQ', 15, 12], ['MNQ · 1 hora', 'MNQ', 60, 20], ['S&P · 5 min', 'ES', 5, 4]]) { const p = pulso.presion(sim, m, t); if (p?.minutos >= min) f('PRESION', color(p.compra >= 60 ? 1 : p.compra <= 40 ? -1 : 0), `${n}: ${quien(p.compra)}`, p.compra); else f('PRESION', 'g', `${n}: juntando datos`); }
   const r = pulso.ritmo(t); if (r) f('PRESION', r >= 1.5 || r <= .6 ? 'a' : 'g', `Movimiento: ${r >= 1.5 ? 'más de lo normal' : r <= .6 ? 'muy poco, cuidado' : 'normal'}`);
   const prox = (eventos || []).filter(e => Date.parse(e.d) > t - 5 * MIN && Date.parse(e.d) - t < 5 * 864e5).sort((a, b) => Date.parse(a.d) - Date.parse(b.d)).slice(0, 4);
@@ -103,8 +113,8 @@ export function textoCierre({ sesion, rango, avisos, siguiente }) { return [`✅
 
 export function textoTablero({ t, sesion, apertura = t, siguiente, rango, entrada, cruce, giro, precio, niveles = [], pulso, regimen, ajustes, opciones, eventos, pausa, macro = [], vivo = true }) {
   const s = [`📋 ${sesion.toUpperCase()} · MNQ · ${hora(t)}`, `${t < apertura ? `Abre en ${lapso(apertura - t)}` : `Lleva ${lapso(t - apertura)}`}${siguiente ? ` · sigue ${siguiente.nombre} a las ${hora(siguiente.t)}` : ''}`]; if (!vivo || !(precio > 0)) return s.concat('⛔ Sin precio en vivo. No uses este tablero hasta que vuelva.').join('\n');
-  const L = lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, eventos, pausa }), p5 = pulso.presion('MNQ', 5, t), p60 = pulso.presion('MNQ', 60, t), es = pulso.presion('ES', 5, t), g = pulso.grandes(t), r = pulso.ritmo(t), v = niveles;
-  s.push('', '⭐ LO IMPORTANTE AHORA', ...importante({ t, apertura, precio, niveles, regimen, eventos, pausa, entrada, cruce, giro }), '', `🧭 TODO JUNTO: ${L.texto}`, ...L.votos.map(x => `${x.lado > 0 ? '🟢' : x.lado < 0 ? '🔴' : '⚪'} ${x.que}`), '', `Precio: ${n2(precio)}${rango ? ` · ${precio >= rango.abrio ? 'sube' : 'baja'} ${n2(Math.abs(precio - rango.abrio))} pts en la sesión` : ''}`, ...(rango ? [`Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)}`] : []), `Mercado: ${REGIMEN[regimen] || REGIMEN['SIN CLASIFICAR']}`, '', '⚖️ QUIÉN EMPUJA');
+  const L = lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, eventos, pausa }), plan = textoEstrategia({ t, regimen, entrada, precio, niveles }), p5 = pulso.presion('MNQ', 5, t), p60 = pulso.presion('MNQ', 60, t), es = pulso.presion('ES', 5, t), g = pulso.grandes(t), r = pulso.ritmo(t), v = niveles;
+  s.push('', '⭐ LO IMPORTANTE AHORA', ...importante({ t, apertura, precio, niveles, regimen, eventos, pausa, entrada, cruce, giro }), '', `🧭 TODO JUNTO: ${L.texto}`, ...plan, ...L.votos.map(x => `${x.lado > 0 ? '🟢' : x.lado < 0 ? '🔴' : '⚪'} ${x.que}`), '', `Precio: ${n2(precio)}${rango ? ` · ${precio >= rango.abrio ? 'sube' : 'baja'} ${n2(Math.abs(precio - rango.abrio))} pts en la sesión` : ''}`, ...(rango ? [`Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)}`] : []), `Mercado: ${REGIMEN[regimen] || REGIMEN['SIN CLASIFICAR']}`, '', '⚖️ QUIÉN EMPUJA');
   if (p5?.minutos >= 4) s.push(`${barra(p5.compra)}`, `Últimos 5 min: ${quien(p5.compra)} (${p5.compra}% compras, ${100 - p5.compra}% ventas)`); else s.push('Juntando datos: faltan unos minutos');
   if (p60?.minutos >= 20) s.push(`Última hora: ${quien(p60.compra)} (${p60.compra}% compras)`);
   if (p5?.minutos >= 4 && es) s.push(`S&P (ES): ${quien(es.compra)}${(p5.compra - 50) * (es.compra - 50) < 0 && Math.abs(p5.compra - 50) >= 10 && Math.abs(es.compra - 50) >= 10 ? ' · va al revés, cuidado' : ''}`);

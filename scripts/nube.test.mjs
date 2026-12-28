@@ -26,3 +26,8 @@ test('Lectura conjunta: cuenta señales, frena por noticia y llega a las ventana
   const w = filasWidgets({ ...d, macro: ['VIX | 14'] }).split('\n'); assert.equal(+w[0], T); assert.ok(w.slice(1).every(x => x.split('|').length === 4)); assert.ok(w.some(x => /^PRESION\|v\|90\|/.test(x)));
 });
 test('Observación: se distingue de una entrada y no trae stop ni contratos', () => { const x = textoObservacion({ dir: 1, setup: 'Ruptura y retesteo', nivel: 'PDC', precio: 100, precioNivel: 99 }, 'régimen no adecuado: rango'); assert.match(x, /no es entrada/); assert.doesNotMatch(x, /[Ss]top|[Cc]ontratos|🟢|🔴/); });
+test('Estrategia: dice cuál, por qué y de dónde salen los datos; sin dirección no propone ninguna', async () => {
+  const { textoEstrategia } = await import('../bridge/tablero.mjs'), b = { t: T, precio: 100, niveles: [{ nombre: 'PDH', precio: 110 }, { nombre: 'PDL', precio: 99, parcial: true }] };
+  assert.match(textoEstrategia({ ...b, regimen: 'TENDENCIA ALCISTA' }).join('\n'), /Ruptura y retesteo, solo compra[\s\S]*Máximo previo \(PDH\) 110\.00[\s\S]*Lucid/); assert.match(textoEstrategia({ ...b, regimen: 'RANGO' })[0], /absorción/); for (const r of ['SIN CLASIFICAR', 'NO OPERAR', undefined]) assert.match(textoEstrategia({ ...b, regimen: r })[0], /Ninguna: esperar/);
+  assert.match(textoEstrategia({ ...b, regimen: 'RANGO', entrada: { t: T - M, setup: 'Absorción en un nivel', dir: -1, nivel: 'PDH' } }).join('\n'), /venta en Máximo previo[\s\S]*el precio no pasó/); assert.match(textoEstrategia({ ...b, entrada: { t: T - 20 * M, setup: 'x', dir: 1, nivel: 'PDH' } })[0], /Ninguna/);
+});
