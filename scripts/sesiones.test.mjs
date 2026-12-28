@@ -42,3 +42,12 @@ test('Dos pérdidas: por cuenta, parciales juntos hasta quedar en cero y una com
   e = r(e, c(928.5), [], 3, 0); assert.equal(d(e.ops, 2), true); assert.equal(d([{ cuenta: 'A', neto: -50, cierre: 1 }, { cuenta: 'A', neto: -1.5, cierre: 2 }, { cuenta: 'A', neto: -50, cierre: 3 }], 2), true, 'la comisión no rompe la racha');
   let v = r(null, [...c(1000), { accountId: 'Y', balance: 500, closedPnL: 0 }], [], 1, 0); v = r(v, [...c(950), { accountId: 'Y', balance: 450, closedPnL: 0 }], [], 2, 0); assert.equal(d(v.ops, 2), false, 'una pérdida en cada cuenta'); assert.doesNotMatch(JSON.stringify(v), /"[XY]"/);
 });
+
+test('Resultados: una sola conexión para muchas lecturas; si se corta, la siguiente la rehace', async t => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { lineaAtas, conAtas } = await import('../bridge/abrir-sesion.mjs');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-linea-')), antes = process.env.USERPROFILE; fs.mkdirSync(path.join(d, '.claude')); process.env.USERPROFILE = d;
+  fs.writeFileSync(path.join(d, '.claude', 'atas-ia.mjs'), "import rl from 'node:readline'; rl.createInterface({ input: process.stdin }).on('line', l => { const m = JSON.parse(l); if (!m.id) return; if (m.params?.name === 'corta') process.exit(1); const result = m.method === 'initialize' ? {} : m.params.name === 'mal' ? { isError: true, content: [{ text: 'ATAS ocupado' }] } : { content: [{ text: JSON.stringify({ pid: process.pid }) }] }; console.log(JSON.stringify({ jsonrpc: '2.0', id: m.id, result })); });");
+  const l = lineaAtas(), pid = async () => (await l.leer(usar => usar('positions_list'))).pid; t.after(() => { l.cerrar(); if (antes === undefined) delete process.env.USERPROFILE; else process.env.USERPROFILE = antes; fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
+  const a = await pid(); assert.equal(await pid(), a, 'se reutiliza'); await assert.rejects(l.leer(usar => usar('corta')), /cortada/); const b = await pid(); assert.notEqual(b, a, 'se rehace');
+  await assert.rejects(l.leer(usar => usar('mal')), /ocupado/); assert.notEqual(await pid(), b); const c = await conAtas(usar => usar('positions_list')); assert.ok(c.pid, 'la lectura suelta sigue igual');
+});

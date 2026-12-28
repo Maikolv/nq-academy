@@ -40,16 +40,23 @@ const ps = orden => new Promise(ok => execFile('powershell.exe', ['-NoProfile', 
 const lanzar = destino => new Promise(ok => { const p = spawn('explorer.exe', [destino], { detached: true, stdio: 'ignore' }); p.on('error', () => ok()); p.unref(); setTimeout(ok, 3000); });
 const pestanas = async () => (await ps(`Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes;$A=[Windows.Automation.AutomationElement];$C='Windows.Automation.PropertyCondition';foreach($v in $A::RootElement.FindAll('Children',(New-Object $C($A::ClassNameProperty,'Chrome_WidgetWin_1')))){if($v.Current.Name -notmatch 'Google Chrome'){continue};foreach($t in $v.FindAll('Descendants',(New-Object $C($A::ControlTypeProperty,[Windows.Automation.ControlType]::TabItem)))){$t.Current.Name}}`)).split(/\r?\n/).filter(Boolean);
 // Una conversación corta con ATAS por su conector de IA; siempre se cierra al terminar.
-export async function conAtas(hacer) {
-  const p = spawn(process.execPath, [path.join(process.env.USERPROFILE, '.claude', 'atas-ia.mjs')], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }), pend = new Map(); let id = 0;
+async function abrirLinea() {
+  const p = spawn(process.execPath, [path.join(process.env.USERPROFILE, '.claude', 'atas-ia.mjs')], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }), pend = new Map(); let id = 0, cortada = false;
+  p.on('close', () => { cortada = true; for (const f of pend.values()) f({ error: { message: 'conexión cortada' } }); });
   rl.createInterface({ input: p.stdout }).on('line', l => { try { const m = JSON.parse(l); pend.get(m.id)?.(m); } catch { /* línea ajena al protocolo */ } });
   p.stdin.on('error', () => {}); p.on('error', () => {});
-  const pedir = (method, params) => new Promise((ok, no) => { const n = ++id, reloj = setTimeout(() => no(Error('sin respuesta')), 25000); pend.set(n, m => { clearTimeout(reloj); m.error ? no(Error(m.error.message)) : ok(m.result); }); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
-  const usar = async (name, args = {}) => { const r = await pedir('tools/call', { name, arguments: args }); const x = (r.content || []).map(c => c.text || '').join(''); if (r.isError) throw Error(x.slice(0, 200)); return JSON.parse(x); };
+  const pedir = (method, params) => new Promise((ok, no) => { if (cortada) return no(Error('conexión cortada')); const n = ++id, reloj = setTimeout(() => no(Error('sin respuesta')), 25000); pend.set(n, m => { clearTimeout(reloj); pend.delete(n); m.error ? no(Error(m.error.message)) : ok(m.result); }); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
+  const usar = async (name, args = {}) => { const r = await pedir('tools/call', { name, arguments: args }); const x = (r.content || []).map(c => c.text || '').join(''); if (r.isError) throw Error(x.slice(0, 200)); return JSON.parse(x); }, cerrar = () => { p.stdin.end(); p.kill(); };
   try {
     await pedir('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'claude-code', version: '1' } }); p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-    return await hacer(usar);
-  } finally { p.stdin.end(); p.kill(); }
+    return { usar, cerrar };
+  } catch (e) { cerrar(); throw e; }
+}
+export async function conAtas(hacer) { const l = await abrirLinea(); try { return await hacer(l.usar); } finally { l.cerrar(); } }
+// Para lecturas repetidas: conectar tarda de 1 a 10 s y leer, milésimas. Se mantiene una conexión y solo se rehace cuando falla.
+export function lineaAtas(abrir = abrirLinea) {
+  let l = null; const soltar = x => { if (l === x) l = null; x?.then(y => y.cerrar(), () => {}); };
+  return { async leer(hacer) { const esta = l ??= abrir(); try { return await hacer((await esta).usar); } catch (e) { soltar(esta); throw e; } }, cerrar: () => soltar(l) };
 }
 async function atasReal(panel) {
   try { return await conAtas(async usar => {
