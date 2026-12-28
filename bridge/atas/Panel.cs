@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using ATAS.Indicators;
 using ATAS.Indicators.Modules;
@@ -18,6 +19,12 @@ namespace NqAcademy
         static readonly object candado = new object(); static readonly Dictionary<string, List<Nivel>> niveles = new Dictionary<string, List<Nivel>>();
         public static volatile string UltimoAviso = "";
         public static void Poner(string raiz, List<Nivel> n) { if (raiz != null) lock (candado) niveles[raiz] = n; }
+        // Los niveles salen del historial de ATAS: completos aunque el equipo estuviera apagado. Los leen el tablero y los análisis.
+        public static string Json(DateTime utc)
+        {
+            var s = new List<string>(); lock (candado) foreach (var r in niveles) s.Add("\"" + r.Key + "\":[" + string.Join(",", r.Value.Select(n => "{\"nombre\":\"" + n.Nombre + "\",\"precio\":" + n.Precio.ToString(CultureInfo.InvariantCulture) + ",\"parcial\":" + (n.Parcial ? "true" : "false") + "}")) + "]");
+            return "{\"t\":" + (long)(utc - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds + ",\"niveles\":{" + string.Join(",", s) + "}}";
+        }
         public static List<Nivel> Leer(string raiz) { List<Nivel> n = null; if (raiz != null) lock (candado) niveles.TryGetValue(raiz, out n); return n ?? new List<Nivel>(); }
     }
 
@@ -26,8 +33,8 @@ namespace NqAcademy
     {
         static readonly Color Ambar = Color.FromArgb(255, 158, 27), Verde = Color.FromArgb(38, 166, 154), Rojo = Color.FromArgb(239, 83, 80), Gris = Color.FromArgb(150, 150, 150);
         static readonly CultureInfo Es = new CultureInfo("es-MX");
-        readonly RenderFont grande = new RenderFont("IBM Plex Mono", 15), normal = new RenderFont("IBM Plex Mono", 11);
-        decimal precio; DateTime dato = DateTime.MinValue, pintado = DateTime.MinValue;
+        readonly RenderFont grande = new RenderFont("IBM Plex Mono", 13), normal = new RenderFont("IBM Plex Mono", 9);
+        decimal precio; DateTime dato = DateTime.MinValue, pintado = DateTime.MinValue, guardado = DateTime.MinValue;
         string reglas = "Cada orden la confirmas tú", dias = ""; readonly ReglasOrden orden = new ReglasOrden();
 
         [Display(Name = "Mis reglas (separadas por |)", Order = 10)] public string Reglas { get { return reglas; } set { reglas = value ?? ""; } }
@@ -42,8 +49,8 @@ namespace NqAcademy
 
         protected override void OnInstrumentChanged() { precio = 0; dato = DateTime.MinValue; Redraw(); }
         protected override void OnSettingsChanged() { Redraw(); }
-        protected override void OnNewTrades(IReadOnlyList<MarketDataArg> t) { if (t.Count > 0) { precio = t[t.Count - 1].Price; dato = DateTime.UtcNow; } }
-        protected override void OnTimer() { if (DateTime.UtcNow - pintado > TimeSpan.FromSeconds(1)) { pintado = DateTime.UtcNow; Redraw(); } }
+        protected override void OnNewTrades(IReadOnlyList<MarketDataArg> t) { if (t.Count == 0) return; precio = t[t.Count - 1].Price; dato = DateTime.UtcNow; }
+        protected override void OnTimer() { if (DateTime.UtcNow - pintado > TimeSpan.FromSeconds(1)) { pintado = DateTime.UtcNow; Redraw(); } if (DateTime.UtcNow - guardado > TimeSpan.FromSeconds(20) && DateTime.UtcNow - dato < TimeSpan.FromMinutes(1)) { guardado = DateTime.UtcNow; try { if (Directory.Exists(@"C:\datos-locales")) File.WriteAllText(@"C:\datos-locales\panel.json", Compartido.Json(guardado)); } catch (IOException) { } catch (UnauthorizedAccessException) { } } }
 
         static string Falta(TimeSpan t) { return t.TotalHours >= 24 ? (int)t.TotalDays + " d " + t.Hours + " h" : t.TotalHours >= 1 ? (int)t.TotalHours + " h " + t.Minutes + " min" : t.Minutes + " min " + t.Seconds + " s"; }
         static string Num(decimal d) { return d.ToString("0.00", CultureInfo.InvariantCulture); }
@@ -51,7 +58,7 @@ namespace NqAcademy
         protected override void OnRender(RenderContext g, Rectangle r)
         {
             g.FillRectangle(Color.Black, r); DateTime utc = DateTime.UtcNow; int x = 12, y = 10; string raiz = Context.Instrument == null ? null : Envio.Simbolo(Context.Instrument.Instrument);
-            Action<string, RenderFont, Color> fila = (t, f, c) => { g.DrawString(t, f, c, x, y); y += g.MeasureString("Ág", f).Height + 5; };
+            Action<string, RenderFont, Color> fila = (t, f, c) => { g.DrawString(t, f, c, x, y); y += g.MeasureString("Ág", f).Height + 3; };
             DateTime dia; int s = Niveles.SesionAbierta(utc, out dia); var prox = Avisos.Momentos(utc).FirstOrDefault();
             fila(s < 0 ? "Mercado sin sesión" : new[] { "Asia", "Londres", "Nueva York" }[s] + " en curso", grande, Ambar);
             if (prox != null) fila(prox.Item1 + " en " + Falta(prox.Item2 - utc), normal, Context.TextColor);
@@ -75,7 +82,7 @@ namespace NqAcademy
                     Orden o = Ordenes.Preparar(largo, raiz, precio, n, orden); string lado = largo ? "LARGO" : "CORTO"; Color c = largo ? Verde : Rojo;
                     if (o.Motivo != null) { fila(lado + ": no hay orden, " + o.Motivo, normal, Gris); continue; }
                     fila(lado + " " + o.Contratos + " " + raiz + " · solo si " + (largo ? "aguanta " : "frena en ") + o.Nivel, normal, c);
-                    fila("  Límite " + Num(o.Entrada) + "  SL " + Num(o.SL) + "  TP " + Num(o.TP), normal, Context.TextColor);
+                    fila("  Entrada " + Num(o.Entrada) + "  Stop " + Num(o.SL) + "  Objetivo " + Num(o.TP), normal, Context.TextColor);
                     fila("  Pierdes $" + o.Pierde.ToString("0") + " · ganas $" + o.Gana.ToString("0") + (o.Estorbo == null ? "" : " · antes está " + o.Estorbo), normal, Gris);
                 }
             }

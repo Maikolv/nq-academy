@@ -1,0 +1,29 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { vigilar } from '../bridge/avisos-telegram.mjs'; import { crearCruces, crearSesion, importante, textoCierre } from '../bridge/tablero.mjs';
+const M = 60000;
+test('Sesiones: al pasar de Asia a Londres se cierra un tablero, se fija el otro y se suelta el viejo', async () => {
+  const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-sesiones-')), llamadas = []; let T = Date.parse('2026-12-28T07:26:00Z'), paso = 3000, id = 100; // 02:26 en Nueva York
+  fs.writeFileSync(path.join(datos, 'tablero.json'), JSON.stringify({ clave: 'de ayer', id: 7, fijados: [{ id: 8, hasta: 0 }] }));
+  const op = { ahora: () => (T += paso), enviar: async () => true, voz: async () => true, operaciones: async () => [], calendario: async () => ({ events: [] }), puente: '127.0.0.1:9', datos, paso: 1, tg: async (m, c) => { llamadas.push([m, c.message_id, c.text]); return m === 'sendMessage' ? { message_id: ++id } : true; } };
+  try {
+    assert.equal(await vigilar(op), 'fin de sesión'); const asia = llamadas.splice(0); assert.match(asia.find(x => x[0] === 'sendMessage')[2], /^📋 ASIA/); assert.deepEqual(asia.filter(x => x[0] === 'pinChatMessage').map(x => x[1]), [101]); assert.ok(asia.some(x => x[0] === 'unpinChatMessage' && x[1] === 7), 'suelta el de ayer'); assert.ok(asia.some(x => x[0] === 'unpinChatMessage' && x[1] === 8), 'suelta el aviso caducado');
+    assert.match(asia.at(-1)[2], /ASIA TERMINÓ[\s\S]*Sigue Londres/); paso = 60000; assert.equal(await vigilar(op), 'fin de sesión'); assert.match(llamadas.find(x => x[0] === 'sendMessage')[2], /^📋 LONDRES[\s\S]*sigue Nueva York a las 08:30/); assert.deepEqual(llamadas.filter(x => x[0] === 'pinChatMessage').map(x => x[1]), [102]); assert.deepEqual(llamadas.filter(x => x[0] === 'unpinChatMessage').map(x => x[1]), [101]); assert.match(llamadas.at(-1)[2], /LONDRES TERMINÓ/);
+  } finally { fs.rmSync(datos, { recursive: true, force: true }); }
+});
+test('Sesiones: máximo, mínimo y cruces de niveles', () => {
+  const s = crearSesion(1000 * M); assert.equal(s.leer(), null); s.velas([{ t: 999 * M, o: 1, h: 999, l: 1 }, { t: 1000 * M, o: 50, h: 60, l: 45, c: 57, v: 10 }]); s.precio(70, 1001 * M, 10); s.precio(5, 999 * M); assert.deepEqual(s.leer(), { abrio: 50, max: 70, min: 45, vwap: 62 });
+  const c = crearCruces(), n = [{ nombre: 'Asia High', precio: 100 }, { nombre: 'PDL', precio: 50, parcial: true }]; assert.equal(c(90, n), null); assert.equal(c(101, n), null, 'dentro del margen'); assert.deepEqual(c(103, n), { nivel: 'Asia High', precioNivel: 100, sube: true }); assert.equal(c(90, n), null, 'una vez por nivel'); assert.equal(c(40, n), null, 'un nivel parcial no avisa');
+  assert.match(textoCierre({ sesion: 'Asia', rango: { max: 10, min: 4 }, avisos: 2 }), /se movió 6\.00 pts/);
+});
+test('Sesiones: lo importante va por orden y en tres líneas', () => {
+  const b = { t: 100 * M, apertura: 0, precio: 100, niveles: [{ nombre: 'PDL', precio: 95 }], eventos: [{ d: new Date(110 * M).toISOString(), t: 'CPI m/m' }] }; const x = importante({ ...b, pausa: true, cruce: { t: 98 * M, nivel: 'PDH', precioNivel: 90, sube: true }, regimen: 'NO OPERAR' });
+  assert.equal(x.length, 3); assert.match(x[0], /parar/); assert.match(x[1], /Inflación.*10 min/); assert.match(x[2], /por encima del Máximo previo/); assert.deepEqual(importante({ ...b, niveles: [], eventos: [] }), ['Nada urgente: paciencia']); assert.match(importante({ ...b, eventos: [], entrada: { t: 95 * M, dir: -1 } })[0], /Posible venta hace 5 min/);
+});
+test('Sesiones: una petición que nunca responde no detiene al vigilante', async () => {
+  const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'nqa-colgado-')); let T = Date.parse('2026-12-28T07:28:00Z'); const nunca = () => new Promise(() => {}); // 02:28 en Nueva York
+  const guardia = setTimeout(() => {}, 9000); try { const r = await Promise.race([vigilar({ ahora: () => (T += 5000), enviar: nunca, voz: nunca, operaciones: nunca, calendario: nunca, contexto: nunca, tg: nunca, puente: '127.0.0.1:9', datos, paso: 1, espera: 5 }), new Promise(r => setTimeout(r, 8000, 'atascado'))]); assert.equal(r, 'fin de sesión'); } finally { clearTimeout(guardia); fs.rmSync(datos, { recursive: true, force: true }); }
+});
+test('Telegram: un intento colgado se suelta y el siguiente entrega el aviso', async () => {
+  const { telegram } = await import('../bridge/avisos-telegram.mjs'); let n = 0; const pedir = () => ++n === 1 ? new Promise(() => {}) : Promise.resolve({ ok: true, json: async () => ({ result: { message_id: 3 } }) });
+  assert.deepEqual(await telegram('sendMessage', { text: 'x' }, { env: { FUTUROSLAB_TELEGRAM_TOKEN: 'a', FUTUROSLAB_TELEGRAM_CHAT: 'b' }, pedir, pausa: async () => {}, tope: 20 }), { message_id: 3 }); assert.equal(n, 2);
+});

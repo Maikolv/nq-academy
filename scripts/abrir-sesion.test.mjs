@@ -20,3 +20,4 @@ test('Apertura de sesión: sin herramientas de órdenes ni de cierre', () => {
   assert.deepEqual([...new Set([...s.matchAll(/usar\('(\w+)'/g)].map(x => x[1]))].sort(), ['connectors_get_info', 'instruments_search', 'module_get_details', 'modules_open', 'modules_set_always_on_top', 'settings_patch', 'workspace_get_overview']);
   assert.doesNotMatch(s, /taskkill|Stop-Process|MessageBox|set_lock|order_/i);
 });
+test('Apertura: Londres también cuenta, y no los festivos', () => { assert.equal(c('2026-12-28T01:40:00-06:00'), 'londres-2026-12-28'); assert.equal(c('2027-01-01T01:40:00-06:00'), null); assert.equal(c('2026-12-28T05:00:00-06:00'), null); });

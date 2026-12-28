@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 const lee=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 test('ATAS: los indicadores no tocan cuentas ni órdenes y solo envían a este equipo',()=>{
- const c=(lee('bridge/atas/Indicadores.cs')+lee('bridge/atas/Niveles.cs')+lee('bridge/atas/Avisos.cs')+lee('bridge/atas/Panel.cs')+lee('bridge/atas/Orden.cs')).replace(/\/\/.*$/gm,'');
+ const c=(lee('bridge/atas/Indicadores.cs')+lee('bridge/atas/Niveles.cs')+lee('bridge/atas/Avisos.cs')+lee('bridge/atas/Panel.cs')+lee('bridge/atas/Orden.cs')+lee('bridge/atas/Widgets.cs')+lee('bridge/atas/Opciones.cs')).replace(/\/\/.*$/gm,'');
  assert.doesNotMatch(c,/TradingManager|OpenOrder|CancelOrder|ModifyOrder|ClosePosition|Portfolio|ATAS\.Strategies|ChartStrategy|DataFeedsCore|https?:\/\//);
  assert.match(lee('bridge/quantower/Envio.cs'),/"http:\/\/127\.0\.0\.1:"/);
 });

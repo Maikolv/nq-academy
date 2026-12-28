@@ -1,0 +1,22 @@
+name: Avisos con el equipo apagado
+on:
+  schedule:
+    - cron: "17 */2 * * *" # GitHub no garantiza la hora: cada arranque se queda 5 h 30 min y el siguiente espera en cola
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avisos-nube
+  cancel-in-progress: false
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node scripts/avisos-nube.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ALLOWED_CHAT_IDS: ${{ secrets.TELEGRAM_ALLOWED_CHAT_IDS }}

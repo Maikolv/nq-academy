@@ -10,7 +10,7 @@ const MIN = 60000, espera = ms => new Promise(r => setTimeout(r, ms));
 // Sesión que abre en 25 minutos o menos, o que abrió hace menos de una hora (equipo encendido tarde). Asia pertenece al día hábil siguiente.
 export function sesionCercana(t) {
   const p = partesZona(t, ZONA_NY), dia = `${p.year}-${p.month}-${p.day}`, manana = new Date(Date.parse(dia + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
-  const lista = [['ny', instanteNY(dia, 570), sesionDia(dia)], ['asia', instanteNY(dia, 1080), sesionDia(manana)]];
+  const lista = [['ny', instanteNY(dia, 570), sesionDia(dia)], ['londres', instanteNY(dia, 180), sesionDia(dia)], ['asia', instanteNY(dia, 1080), sesionDia(manana)]];
   const s = lista.find(([, inicio, d]) => !d.sin_sesion && inicio - t <= 25 * MIN && t - inicio < 60 * MIN);
   return s ? { clave: `${s[0]}-${dia}`, nombre: s[0], inicio: s[1] } : null;
 }
@@ -54,15 +54,15 @@ export async function conAtas(hacer) {
 async function atasReal(panel) {
   try { return await conAtas(async usar => {
     const v = await usar('workspace_get_overview'), conectado = !!(await usar('connectors_get_info')).connected?.some(c => c.connectionState === 'Connected');
-    let m = v.modules.find(x => x.typeKey === 'custom:nqacademy.panel');
-    if (!m && v.modules.length && conectado) { // antes de conectar, el perfil aún se está cargando
+    const VENTANAS = ['custom:nqacademy.panel', 'custom:nqacademy.lectura', 'custom:nqacademy.contexto'], faltan = VENTANAS.filter(k => !v.modules.some(x => x.typeKey === k)); let abiertas = VENTANAS.length - faltan.length;
+    if (faltan.length && v.modules.length && conectado) { // antes de conectar, el perfil aún se está cargando
       const c = ((await usar('instruments_search', { query: 'MNQ' })).items || []).filter(x => /^MNQ[HMUZ]\d$/.test(x.code)), usado = v.modules.map(x => x.instrument?.code).find(x => /^MNQ[HMUZ]\d$/.test(x || '')), it = c.find(x => x.code === usado) || c[0];
-      m = (await usar('modules_open', { typeKey: 'custom:nqacademy.panel', instrument: { code: it.code, exchange: it.exchange }, placement: 'window' })).module;
-      if (Object.keys(panel).length) await usar('settings_patch', { scope: 'module', moduleId: m.id, changes: panel });
-      await usar('modules_set_always_on_top', { moduleId: m.id, enabled: true });
+      for (const k of faltan) { const m = (await usar('modules_open', { typeKey: k, instrument: { code: it.code, exchange: it.exchange }, placement: 'window' })).module;
+      if (k === VENTANAS[0] && Object.keys(panel).length) await usar('settings_patch', { scope: 'module', moduleId: m.id, changes: panel });
+      await usar('modules_set_always_on_top', { moduleId: m.id, enabled: true }); abiertas++; }
     }
     let puente = 0; for (const g of v.modules.filter(x => /^M?(NQ|ES)/.test(x.instrument?.code || ''))) try { if (JSON.stringify(await usar('module_get_details', { moduleId: g.moduleId || g.id })).includes('NQA · Puente')) puente++; } catch { /* módulo sin detalle */ }
-    return { conectado, puente, dobleFuente: /quantower|starter/i.test(await ps("Get-Process | Where-Object { $_.Path -like '*\\Quantower\\*' } | ForEach-Object ProcessName")), panel: !!m, perfil: v.workspace?.name || v.workspace || v.name || '' };
+    return { conectado, puente, dobleFuente: /quantower|starter/i.test(await ps("Get-Process | Where-Object { $_.Path -like '*\\Quantower\\*' } | ForEach-Object ProcessName")), panel: abiertas === VENTANAS.length, perfil: v.workspace?.name || v.workspace || v.name || '' };
   }); } catch { return null; }
 }
 const leer = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { return d; } };
@@ -77,7 +77,7 @@ export async function principal({ ahora = Date.now(), forzar = false } = {}) {
   fs.writeFileSync(ESTADO, JSON.stringify({ ...r, hora: new Date().toISOString() }, null, 1));
   fs.appendFileSync(REGISTRO, r.pasos.map(x => `${new Date().toISOString()} ${r.clave} ${x.ok ? 'OK' : 'FALLO'} ${x.paso}: ${x.detalle}\n`).join(''));
   if (!r.ok) await enviarTelegram('⚠️ La apertura automática no quedó completa:\n' + r.pasos.filter(x => !x.ok).map(x => `· ${x.paso}: ${x.detalle}`).join('\n'));
-  if (!r.ok) await ps("1..3 | ForEach-Object { [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 900 }");
+  if (!r.ok && sesion.nombre !== 'londres') await ps("1..3 | ForEach-Object { [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 900 }");
   return r;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
