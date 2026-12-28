@@ -37,7 +37,7 @@ En `bridge/atas/`: zonas y niveles automáticos (mismas horas y cierres que la e
 
 ## Alarmas, panel y atajos
 
-- **Alarmas:** en «NQA · Zonas», opción «Alarmas en niveles y sesiones». Actívala en un solo gráfico para no oírlas dos veces. Reglas en `bridge/atas/Avisos.cs`; prueba en `scripts/atas-avisos-prueba.cs`.
+- **Alarmas:** en «NQA · Zonas», opción «Alarmas en niveles y sesiones». Actívala en un solo gráfico para no oírlas dos veces. Suenan en Asia, Londres y Nueva York (16:55 a 15:00, hora de México) y avisan 5 minutos antes de cada apertura; `Ctrl+M` las silencia. Reglas en `bridge/atas/Avisos.cs`; prueba en `scripts/atas-avisos-prueba.cs`.
 - **Panel:** módulo `NqaPanel` (botón + de las pestañas, módulos personalizados). Las reglas y los días de precaución se escriben en sus ajustes y no salen del equipo.
 - **Atajos:** ATAS trae teclas de una letra que envían órdenes (W compra y S vende a mercado; Espacio activa operar desde el gráfico). Bórralas en Menú → Configuración → Teclas de acceso rápido → Trading y Charting.
 

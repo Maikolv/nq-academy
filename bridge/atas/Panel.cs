@@ -16,9 +16,9 @@ namespace NqAcademy
     // Lo que «NQA · Zonas» ya calculó, para no calcularlo dos veces.
     public static class Compartido
     {
-        static readonly object candado = new object(); static readonly Dictionary<string, List<Nivel>> niveles = new Dictionary<string, List<Nivel>>();
+        static readonly object candado = new object(); static readonly Dictionary<string, List<Nivel>> niveles = new Dictionary<string, List<Nivel>>(); static readonly Dictionary<string, DateTime> puestos = new Dictionary<string, DateTime>();
         public static volatile string UltimoAviso = "";
-        public static void Poner(string raiz, List<Nivel> n) { if (raiz != null) lock (candado) niveles[raiz] = n; }
+        public static void Poner(string raiz, List<Nivel> n) { if (raiz != null) lock (candado) { List<Nivel> a; DateTime p, ya = DateTime.UtcNow; niveles.TryGetValue(raiz, out a); puestos.TryGetValue(raiz, out p); if (Niveles.Reemplaza(a, p, n, ya)) { niveles[raiz] = n; puestos[raiz] = ya; } } }
         // Los niveles salen del historial de ATAS: completos aunque el equipo estuviera apagado. Los leen el tablero y los análisis.
         public static string Json(DateTime utc)
         {

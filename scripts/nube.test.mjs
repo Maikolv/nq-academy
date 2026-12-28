@@ -31,3 +31,12 @@ test('Estrategia: dice cuál, por qué y de dónde salen los datos; sin direcci�
   assert.match(textoEstrategia({ ...b, regimen: 'TENDENCIA ALCISTA' }).join('\n'), /Ruptura y retesteo, solo compra[\s\S]*Máximo previo \(PDH\) 110\.00[\s\S]*Lucid/); assert.match(textoEstrategia({ ...b, regimen: 'RANGO' })[0], /absorción/); for (const r of ['SIN CLASIFICAR', 'NO OPERAR', undefined]) assert.match(textoEstrategia({ ...b, regimen: r })[0], /Ninguna: esperar/);
   assert.match(textoEstrategia({ ...b, regimen: 'RANGO', entrada: { t: T - M, setup: 'Absorción en un nivel', dir: -1, nivel: 'PDH' } }).join('\n'), /venta en Máximo previo[\s\S]*el precio no pasó/); assert.match(textoEstrategia({ ...b, entrada: { t: T - 20 * M, setup: 'x', dir: 1, nivel: 'PDH' } })[0], /Ninguna/);
 });
+test('la estrategia no contradice a la lectura: con señales mezcladas, en contra o con freno dice esperar', async () => {
+  const { textoEstrategia } = await import('../bridge/tablero.mjs'), b = { t: T, precio: 100, niveles: [{ nombre: 'PDH', precio: 110 }], regimen: 'TENDENCIA BAJISTA' }, e = { t: T - M, setup: 'Absorción en un nivel', dir: -1, nivel: 'PDH' };
+  assert.match(textoEstrategia({ ...b, lectura: { lado: -1 } })[0], /solo venta/);
+  assert.match(textoEstrategia({ ...b, lectura: { lado: 0 } }).join('\n'), /Ninguna: esperar[\s\S]*mezcladas/); assert.match(textoEstrategia({ ...b, lectura: { lado: 1 } }).join('\n'), /Ninguna: esperar[\s\S]*otro lado/);
+  assert.match(textoEstrategia({ ...b, entrada: e, lectura: { lado: 0, freno: 'noticia fuerte cerca' } }).join('\n'), /Ninguna: esperar[\s\S]*noticia/); assert.match(textoEstrategia({ ...b, entrada: e, lectura: { lado: 0 } }).join('\n'), /venta en[\s\S]*mezcladas/);
+  assert.match(textoEstrategia({ ...b, regimen: 'RANGO', lectura: { lado: 0 } })[0], /absorción/);
+  const p = crearPulso(); for (const [s, side] of [['MNQ', 'B'], ['ES', 'A']]) for (let i = 30; i >= 0; i--) p.operacion({ symbol: s, side, size: 50, time: T - i * M });
+  const f = filasWidgets({ t: T, precio: 100, niveles: b.niveles, regimen: 'TENDENCIA BAJISTA', pulso: p, eventos: [], rango: { abrio: 101, vwap: 99, max: 102, min: 98 } }); assert.match(f, /MEZCLADAS/); assert.match(f, /Estrategia: Ninguna: esperar/);
+});

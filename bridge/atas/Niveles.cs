@@ -66,6 +66,10 @@ namespace NqAcademy
             return sal;
         }
 
+        // Varios gráficos del mismo símbolo comparten niveles: el que tiene poco historial no borra los del completo, salvo que estos lleven 2 minutos sin renovarse.
+        static int Valor(List<Nivel> l) { int v = 0; foreach (Nivel n in l) v += n.Parcial ? 1 : 100; return v; }
+        public static bool Reemplaza(List<Nivel> antes, DateTime puesto, List<Nivel> nuevo, DateTime utc) { return antes == null || Valor(nuevo) >= Valor(antes) || utc - puesto > TimeSpan.FromMinutes(2); }
+
         // Sesión que contiene el instante: 0 Asia 18:00–03:00, 1 Londres 03:00–09:30, 2 Nueva York 09:30–16:00 (hora de Nueva York); −1 fuera.
         public static int Sesion(DateTime utc, out DateTime dia)
         {

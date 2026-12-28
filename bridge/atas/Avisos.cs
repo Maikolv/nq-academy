@@ -10,8 +10,8 @@ namespace NqAcademy
         static readonly HashSet<string> Suenan = new HashSet<string> { "PDH", "PDL", "PDC", "Pivote", "VWAP", "Asia High", "Asia Low", "Londres High", "Londres Low" };
         readonly Dictionary<string, DateTime> dados = new Dictionary<string, DateTime>(); readonly HashSet<string> lejos = new HashSet<string>(); readonly HashSet<string> horas = new HashSet<string>();
 
-        // Hora de México. De noche (23:00 a 08:15) no suena nada.
-        public static bool EnHorario(DateTime utc) { double m = utc.AddHours(-6).TimeOfDay.TotalMinutes; return m >= 495 && m < 900 || m >= 1015 && m < 1380; }
+        // Hora de México: suena en las tres sesiones, de cinco minutos antes de Asia al cierre de Nueva York.
+        public static bool EnHorario(DateTime utc) { double m = utc.AddHours(-6).TimeOfDay.TotalMinutes; return m < 900 || m >= 1015; }
 
         // Un aviso por nivel; vuelve a armarse cuando el precio se aleja cuatro veces la distancia y pasan 15 minutos.
         public string Nivel(DateTime utc, decimal precio, IEnumerable<Nivel> niveles, decimal cerca)
@@ -27,7 +27,7 @@ namespace NqAcademy
             return toca.Count == 0 ? null : "Cerca de " + string.Join(" y ", toca);
         }
 
-        // Cinco minutos antes de Asia y de Nueva York, y diez antes del cierre.
+        // Cinco minutos antes de Asia, de Londres y de Nueva York, y diez antes del cierre.
         public string Hora(DateTime utc)
         {
             foreach (var h in Momentos(utc))
@@ -44,7 +44,7 @@ namespace NqAcademy
             for (int i = 0; i < 6; i++)
             {
                 DateTime d = utc.AddHours(-6).Date.AddDays(i); if (Niveles.SinSesion(d)) continue;
-                s.Add(Tuple.Create("Abre Asia", Niveles.UtcNy(d.AddDays(-1), 1080), 5)); s.Add(Tuple.Create("Abre Nueva York", Niveles.UtcNy(d, 570), 5)); s.Add(Tuple.Create("Cierra Nueva York", Niveles.CierreUtc(d), 10));
+                s.Add(Tuple.Create("Abre Asia", Niveles.UtcNy(d.AddDays(-1), 1080), 5)); s.Add(Tuple.Create("Abre Londres", Niveles.UtcNy(d, 180), 5)); s.Add(Tuple.Create("Abre Nueva York", Niveles.UtcNy(d, 570), 5)); s.Add(Tuple.Create("Cierra Nueva York", Niveles.CierreUtc(d), 10));
             }
             return s.Where(x => x.Item2 > utc).OrderBy(x => x.Item2).ToList();
         }
