@@ -1,8 +1,38 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-27T13:53:21.250Z",
- "date": "2026-12-27 13:53 UTC",
+ "updatedAt": "2026-12-28T07:19:08.021Z",
+ "date": "2026-12-28 07:19 UTC",
  "videos": [
+  {
+   "id": "PucVcx90GNY",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-27T22:59:13Z",
+   "publishedAt": "2026-12-27T22:59:28Z"
+  },
+  {
+   "id": "_MIPWUdjSLQ",
+   "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-27T22:51:17Z",
+   "publishedAt": "2026-12-27T22:51:23Z"
+  },
+  {
+   "id": "-Jz4n7IM7C0",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-27T22:49:55Z",
+   "publishedAt": "2026-12-27T22:50:01Z"
+  },
   {
    "id": "aokvhMDcC-I",
    "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
@@ -32,16 +62,6 @@
    "status": "live",
    "scheduledStartTime": "2026-12-20T22:42:49Z",
    "publishedAt": "2026-12-20T22:42:49Z"
-  },
-  {
-   "id": "6u0XNxjPSKY",
-   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-20T22:34:12Z",
-   "publishedAt": "2026-12-20T22:34:21Z"
   },
   {
    "id": "bLrsrnvgB6o",
@@ -82,6 +102,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-20T22:34:42Z",
    "publishedAt": "2026-12-20T22:34:50Z"
+  },
+  {
+   "id": "6u0XNxjPSKY",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-20T22:34:12Z",
+   "publishedAt": "2026-12-20T22:34:21Z"
   },
   {
    "id": "W56S3Ry7Wd0",
