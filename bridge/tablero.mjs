@@ -44,7 +44,7 @@ const REGIMEN = { 'TENDENCIA ALCISTA': 'subiendo con fuerza', 'TENDENCIA BAJISTA
 const miles = v => Math.round(v).toLocaleString('en-US');
 
 // Niveles que calculó el panel de ATAS. shortcut: por símbolo, sin vencimiento; revisar en el cambio de contrato de marzo.
-export function nivelesPanel(p, simbolo, t) { const l = p?.niveles?.[simbolo]; return p?.t > t - 2 * MIN && Array.isArray(l) && l.length >= 5 && l.every(n => typeof n?.nombre === 'string' && n.precio > 0) ? l : null; }
+export function nivelesPanel(p, simbolo, t) { const l = p?.niveles?.[simbolo]; if (!(p?.t > t - 2 * MIN && Array.isArray(l) && l.length >= 5 && l.every(n => typeof n?.nombre === 'string' && n.precio > 0))) return null; const viejo = Math.floor((t - p.renovado?.[simbolo]) / MIN); return viejo > 2 ? l.map(n => ({ ...n, viejo })) : l; }
 
 export function textoOpciones(o, t) {
   if (!o || !(o.t > 0) || t - o.t > 30 * MIN || !(o.callVol + o.putVol > 0 || o.callOI + o.putOI > 0)) return 'Sin datos de opciones ahora.';
@@ -86,19 +86,20 @@ export function lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, ev
   const tv = opciones && t - opciones.t < 30 * MIN ? opciones.callVol + opciones.putVol : 0; if (tv > 0) { const c = Math.round(opciones.callVol / tv * 100); pon(`Opciones: ${c}% calls`, c >= 60 ? 1 : c <= 40 ? -1 : 0); }
   const suben = v.filter(x => x.lado > 0).length, bajan = v.filter(x => x.lado < 0).length, nota = (eventos || []).find(e => { const d = Date.parse(e.d) - t; return d <= 10 * MIN && d >= -5 * MIN; });
   const freno = pausa ? 'dos pérdidas seguidas' : !eventos ? 'no pude leer las noticias' : nota ? 'noticia fuerte cerca' : regimen === 'NO OPERAR' ? 'se mueve demasiado' : v.length < 5 ? 'faltan datos' : null, dif = suben - bajan;
-  return { votos: v, suben, bajan, freno, lado: freno || Math.abs(dif) < 4 ? 0 : Math.sign(dif), texto: freno ? `ESPERAR: ${freno}` : dif >= 4 ? `Más señales de SUBIDA (${suben} de ${v.length})` : dif <= -4 ? `Más señales de BAJADA (${bajan} de ${v.length})` : `SEÑALES MEZCLADAS: mejor esperar (${suben} suben, ${bajan} bajan)` };
+  return { votos: v, suben, bajan, freno, lado: freno || Math.abs(dif) < 4 ? 0 : Math.sign(dif), texto: freno ? `ESPERAR: ${freno}` : dif >= 4 ? `Más señales de SUBIDA (${suben} de ${v.length})` : dif <= -4 ? `Más señales de BAJADA (${bajan} de ${v.length})` : `${suben && bajan ? 'SEÑALES MEZCLADAS' : 'FALTAN SEÑALES'}: mejor esperar (${suben} suben, ${bajan} bajan)` };
 }
 
 // Qué estrategia encaja con el mercado de ahora, por qué y de dónde salen los datos. Son las tres del detector; mismas condiciones que motivoDescarte.
 // «lectura» es la de lecturaConjunta: la estrategia no puede decir lo contrario que ella.
 export function textoEstrategia({ t, regimen, entrada, precio, niveles = [], lectura }) {
-  const reciente = entrada && t - entrada.t < 15 * MIN ? entrada : null, cerca = [...niveles].filter(n => NIVELES.test(n.nombre) && !n.parcial).sort((a, b) => Math.abs(a.precio - precio) - Math.abs(b.precio - precio))[0], N = cerca ? `${claro(cerca.nombre)} ${n2(cerca.precio)}` : 'un nivel';
-  const sube = regimen === 'TENDENCIA ALCISTA', tendencia = sube || regimen === 'TENDENCIA BAJISTA', dir = reciente ? reciente.dir : tendencia ? (sube ? 1 : -1) : 0, choca = lectura && dir && lectura.lado !== dir ? lectura.lado ? 'las demás señales apuntan al otro lado' : 'las demás señales están mezcladas' : null;
-  const [que, por] = lectura?.freno ? ['Ninguna: esperar', lectura.freno] : reciente ? [`${claro(reciente.setup)} · ${reciente.dir === 1 ? 'compra' : 'venta'} en ${claro(reciente.nivel)}`, (PORQUE[reciente.setup] || 'se cumplió la lectura en el nivel') + (choca ? `. Cuidado: ${choca}` : '')]
-    : tendencia && choca ? ['Ninguna: esperar', `la tendencia ${sube ? 'sube' : 'baja'}, pero ${choca}`]
+  const cerca = [...niveles].filter(n => NIVELES.test(n.nombre) && !n.parcial).sort((a, b) => Math.abs(a.precio - precio) - Math.abs(b.precio - precio))[0], N = cerca ? `${claro(cerca.nombre)} ${n2(cerca.precio)}` : 'un nivel';
+  const sube = regimen === 'TENDENCIA ALCISTA', tendencia = sube || regimen === 'TENDENCIA BAJISTA', choca = lectura && tendencia && lectura.lado !== (sube ? 1 : -1) ? lectura.lado ? 'las demás señales apuntan al otro lado' : lectura.suben === 0 || lectura.bajan === 0 ? 'faltan señales que la acompañen' : 'las señales están mezcladas' : null;
+  const [que, por] = lectura?.freno ? ['ESPERAR', lectura.freno] : choca ? ['ESPERAR', `la tendencia ${sube ? 'sube' : 'baja'}, pero ${choca}`]
     : tendencia ? [`Ruptura y retesteo, solo ${sube ? 'compra' : 'venta'}`, `hay tendencia: esperar que rompa ${N} y regrese a probarlo`]
-    : regimen === 'RANGO' ? ['Barrida de stops o absorción', `va de lado: esperar que falle al salir de ${N}`] : regimen === 'NO OPERAR' ? ['Ninguna: esperar', 'se mueve más del doble de lo normal'] : ['Ninguna: esperar', 'el mercado no tiene dirección clara'];
-  return [`Estrategia: ${que}`, `Por qué: ${por}`, 'Datos: ATAS con Lucid (Rithmic), en vivo. VIX, dólar y bono: Yahoo, con retraso'];
+    : regimen === 'RANGO' ? ['Barrida de stops o absorción', `va de lado: esperar que falle al salir de ${N}`] : regimen === 'NO OPERAR' ? ['ESPERAR', 'se mueve más del doble de lo normal'] : ['ESPERAR', lectura?.lado ? `hay más señales de ${lectura.lado > 0 ? 'subida' : 'bajada'}, pero falta una tendencia clara` : 'el mercado no tiene dirección clara'];
+  // El aviso ya enviado va aparte y con su edad: es historia, no el veredicto.
+  const edad = entrada ? t - entrada.t : 0, aviso = entrada ? [`ÚLTIMO AVISO (${edad >= 15 * MIN ? 'VENCIDO · ' : ''}hace ${lapso(edad)}): ${entrada.dir === 1 ? 'compra' : 'venta'} en ${claro(entrada.nivel)} · ${PORQUE[entrada.setup] || claro(entrada.setup)}`] : [], cuenta = lectura?.votos ? ` · ${lectura.suben} suben, ${lectura.bajan} bajan` : '';
+  return [`VEREDICTO ACTUAL: ${que}${cuenta}`, `Por qué: ${por}`, ...aviso, 'Datos: ATAS con Lucid (Rithmic), en vivo. VIX, dólar y bono: Yahoo, con retraso'];
 }
 const PORQUE = { 'Stop run y reclaim': 'barrió los stops con volumen y recuperó el nivel', 'Absorción en un nivel': 'mucho volumen en contra y el precio no pasó', 'Ruptura y retesteo': 'rompió con volumen, regresó y aguantó' };
 
@@ -112,19 +113,19 @@ export function recorrido(d) {
   if (!lado) falta.push('señales claras hacia un lado'); if (regimen !== 'TENDENCIA ALCISTA' && regimen !== 'TENDENCIA BAJISTA') falta.push('tendencia'); else if (lado && (regimen === 'TENDENCIA ALCISTA') !== (lado > 0)) falta.push('que la tendencia vaya con las señales');
   if (!dia) falta.push('el dato del rango diario'); else if ((lado > 0 ? arriba : lado < 0 ? abajo : Math.max(arriba, abajo)) < g.pts) falta.push('espacio en el día'); if (r == null) falta.push('más minutos de datos'); else if (r <= .6) falta.push('movimiento');
   const frenos = lado ? niveles.filter(x => lado * (x.precio - precio) > 1 && lado * (x.precio - precio) < g.pts).sort((a, b) => lado * (a.precio - b.precio)).slice(0, 3) : [];
-  return { si: !falta.length, lado, n, metas, grande: g, arriba, abajo, normal: dia?.normal ?? null, falta, frenos, veces: g.pts / StopPts };
+  return { si: !falta.length, lado, n, metas, grande: g, arriba, abajo, normal: dia?.normal ?? null, lleva: Math.round(max - min), falta, frenos, veces: g.pts / StopPts };
 }
 const usd = v => '$' + miles(v);
 export function filasRecorrido(x) {
   if (!x) return []; return [`Día grande (${usd(x.grande.usd)}): ${x.si ? `HAY CONDICIONES para ${x.lado > 0 ? 'SUBIR' : 'BAJAR'}` : `NO, falta ${x.falta.join(', ')}`}`, `Con ${x.n} MNQ: ${x.metas.map(m => `${usd(m.usd)} = ${m.pts} pts`).join(' · ')}`,
-    x.normal == null ? 'Rango del día: sin dato' : `Un día normal mueve ${Math.round(x.normal)} pts: quedan ${x.arriba} arriba y ${x.abajo} abajo`, ...(x.frenos.length ? [`En el camino: ${x.frenos.map(f => `${claro(f.nombre)} ${n2(f.precio)}`).join(', ')}`] : [])];
+    x.normal == null ? 'Rango del día: sin dato' : `Hoy lleva ${x.lleva} de ${Math.round(x.normal)} pts (mediana de 20 días): quedan ${x.arriba} arriba y ${x.abajo} abajo`, ...(x.frenos.length ? [`En el camino: ${x.frenos.map(f => `${claro(f.nombre)} ${n2(f.precio)}`).join(', ')}`] : [])];
 }
-export const textoRecorrido = (x, precio) => [`💰 POSIBLE DÍA GRANDE · hay condiciones para ${x.lado > 0 ? 'SUBIR' : 'BAJAR'} · MNQ ${n2(precio)}`, ...filasRecorrido(x).slice(1), `${usd(x.grande.usd)} pide ${Math.round(x.veces)} veces tu stop: es raro que llegue. Tu riesgo no cambia.`, 'Repaso de los días grabados (21 al 27 dic): de 4 avisos así, ninguno recorrió 500 pts y los 4 tocaron un stop de 20.', 'No es una entrada: espera el aviso o tu lectura en un nivel. Sin validar; tú decides y tú la envías.'].join('\n');
+export const textoRecorrido = (x, precio) => [`💰 POSIBLE DÍA GRANDE · hay condiciones para ${x.lado > 0 ? 'SUBIR' : 'BAJAR'} · MNQ ${n2(precio)}`, ...filasRecorrido(x).slice(1), `${usd(x.grande.usd)} pide ${Math.round(x.veces)} veces tu stop: es raro que llegue. Tu riesgo no cambia.`, 'SIN VALIDAR · Repaso de los días grabados (21 al 27 dic): de 4 avisos así, ninguno recorrió 500 pts y los 4 tocaron un stop de 20.', 'No es una entrada: espera el aviso o tu lectura en un nivel. Sin validar; tú decides y tú la envías.'].join('\n');
 
 // Las mismas cifras para las ventanas de ATAS (bridge/atas/Widgets.cs). Cada fila: sección|color|porcentaje de compras|texto.
 export function filasWidgets(d) {
   const { t, pulso, opciones, eventos, macro = [] } = d, s = [], f = (k, c, txt, p = '') => s.push([k, c, p, String(txt).replace(/[|\r\n]/g, ' ')].join('|')), L = lecturaConjunta(d), color = x => x > 0 ? 'v' : x < 0 ? 'r' : 'g';
-  f('LECTURA', L.lado ? color(L.lado) : 'a', L.texto); textoEstrategia({ ...d, lectura: L }).forEach((x, i) => f('LECTURA', i ? 'b' : 'a', x)); const R = recorrido(d), G = filasRecorrido(R); if (R) f('LECTURA', R.si ? color(R.lado) : 'b', G[0]); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
+  textoEstrategia({ ...d, lectura: L }).forEach((x, i) => f('LECTURA', i ? x.startsWith('ÚLTIMO') ? 'g' : 'b' : /: ESPERAR/.test(x) || !L.lado ? 'a' : color(L.lado), x)); const R = recorrido(d), G = filasRecorrido(R); if (R) f('LECTURA', R.si ? color(R.lado) : 'b', G[0]); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
   for (const [n, sim, m, min] of [['MNQ · 5 min', 'MNQ', 5, 4], ['MNQ · 15 min', 'MNQ', 15, 12], ['MNQ · 1 hora', 'MNQ', 60, 20], ['S&P · 5 min', 'ES', 5, 4]]) { const p = pulso.presion(sim, m, t); if (p?.minutos >= min) f('PRESION', color(p.compra >= 60 ? 1 : p.compra <= 40 ? -1 : 0), `${n}: ${quien(p.compra)}`, p.compra); else f('PRESION', 'g', `${n}: juntando datos`); }
   const r = pulso.ritmo(t); if (r) f('PRESION', r >= 1.5 || r <= .6 ? 'a' : 'g', `Movimiento: ${r >= 1.5 ? 'más de lo normal' : r <= .6 ? 'muy poco, cuidado' : 'normal'}`);
   const prox = (eventos || []).filter(e => Date.parse(e.d) > t - 5 * MIN && Date.parse(e.d) - t < 5 * 864e5).sort((a, b) => Date.parse(a.d) - Date.parse(b.d)).slice(0, 4);
@@ -137,14 +138,14 @@ export function textoCierre({ sesion, rango, avisos, siguiente }) { return [`✅
 export function textoTablero({ t, sesion, apertura = t, siguiente, rango, entrada, cruce, giro, precio, niveles = [], pulso, regimen, ajustes, opciones, eventos, pausa, dia, macro = [], vivo = true }) {
   const s = [`📋 ${sesion.toUpperCase()} · MNQ · ${hora(t)}`, `${t < apertura ? `Abre en ${lapso(apertura - t)}` : `Lleva ${lapso(t - apertura)}`}${siguiente ? ` · sigue ${siguiente.nombre} a las ${hora(siguiente.t)}` : ''}`]; if (!vivo || !(precio > 0)) return s.concat('⛔ Sin precio en vivo. No uses este tablero hasta que vuelva.').join('\n');
   const L = lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, eventos, pausa }), plan = textoEstrategia({ t, regimen, entrada, precio, niveles, lectura: L }), p5 = pulso.presion('MNQ', 5, t), p60 = pulso.presion('MNQ', 60, t), es = pulso.presion('ES', 5, t), g = pulso.grandes(t), r = pulso.ritmo(t), v = niveles;
-  s.push('', '⭐ LO IMPORTANTE AHORA', ...importante({ t, apertura, precio, niveles, regimen, eventos, pausa, entrada, cruce, giro }), '', `🧭 TODO JUNTO: ${L.texto}`, ...plan, ...L.votos.map(x => `${x.lado > 0 ? '🟢' : x.lado < 0 ? '🔴' : '⚪'} ${x.que}`), '', `Precio: ${n2(precio)}${rango ? ` · ${precio >= rango.abrio ? 'sube' : 'baja'} ${n2(Math.abs(precio - rango.abrio))} pts en la sesión` : ''}`, ...(rango ? [`Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)}`] : []), `Mercado: ${REGIMEN[regimen] || REGIMEN['SIN CLASIFICAR']}`, '', '⚖️ QUIÉN EMPUJA');
+  s.push('', '⭐ LO IMPORTANTE AHORA', ...importante({ t, apertura, precio, niveles, regimen, eventos, pausa, entrada, cruce, giro }), '', `🧭 ${plan[0]}`, ...plan.slice(1), ...L.votos.map(x => `${x.lado > 0 ? '🟢' : x.lado < 0 ? '🔴' : '⚪'} ${x.que}`), '', `Precio: ${n2(precio)}${rango ? ` · ${precio >= rango.abrio ? 'sube' : 'baja'} ${n2(Math.abs(precio - rango.abrio))} pts en la sesión` : ''}`, ...(rango ? [`Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)}`] : []), `Mercado: ${REGIMEN[regimen] || REGIMEN['SIN CLASIFICAR']}`, '', '⚖️ QUIÉN EMPUJA');
   if (p5?.minutos >= 4) s.push(`${barra(p5.compra)}`, `Últimos 5 min: ${quien(p5.compra)} (${p5.compra}% compras, ${100 - p5.compra}% ventas)`); else s.push('Juntando datos: faltan unos minutos');
   if (p60?.minutos >= 20) s.push(`Última hora: ${quien(p60.compra)} (${p60.compra}% compras)`);
   if (p5?.minutos >= 4 && es) s.push(`S&P (ES): ${quien(es.compra)}${(p5.compra - 50) * (es.compra - 50) < 0 && Math.abs(p5.compra - 50) >= 10 && Math.abs(es.compra - 50) >= 10 ? ' · va al revés, cuidado' : ''}`);
   if (g && g.compras + g.ventas) s.push(`Operaciones grandes (15 min): ${g.compras} de compra, ${g.ventas} de venta`);
   if (r) s.push(`Movimiento: ${r >= 1.5 ? 'más de lo normal' : r <= .6 ? 'muy poco, cuidado' : 'normal'}`);
   const arriba = v.filter(n => n.precio > precio).sort((a, b) => a.precio - b.precio)[0], abajo = v.filter(n => n.precio <= precio).sort((a, b) => b.precio - a.precio)[0], q = n => `${claro(n.nombre)} ${n2(n.precio)} · a ${n2(Math.abs(n.precio - precio))} pts${n.parcial ? ' (dato incompleto)' : ''}`;
-  s.push('', '📍 NIVELES CERCANOS', `⬆️ ${arriba ? q(arriba) : 'ninguno'}`, `⬇️ ${abajo ? q(abajo) : 'ninguno'}`, '', '📝 ORDEN PREPARADA (tú decides y tú la envías)');
+  s.push('', '📍 NIVELES CERCANOS', ...(v[0]?.viejo ? [`⚠️ DESACTUALIZADO (hace ${v[0].viejo} min): compruébalos en ATAS`] : []), `⬆️ ${arriba ? q(arriba) : 'ninguno'}`, `⬇️ ${abajo ? q(abajo) : 'ninguno'}`, '', '📝 ORDEN PREPARADA (tú decides y tú la envías)');
   if (pausa) s.push('🛑 Dos pérdidas seguidas: hoy toca parar.'); else for (const largo of [true, false]) {
     const o = ordenPreparada(largo, precio, v, ajustes), n = largo ? '🟢 COMPRA' : '🔴 VENTA'; if (o.motivo) { s.push(`${n}: ${o.motivo}`); continue; }
     s.push(`${n} · solo si ${largo ? 'aguanta' : 'frena en'} ${claro(o.nivel)}${o.parcial ? ' ⚠️ dato incompleto' : ''}`, `   ${o.contratos} MNQ · entrada ${n2(o.entrada)} · stop ${n2(o.sl)} · objetivo ${n2(o.tp)}`, `   Pierdes $${Math.round(o.pierde)} o ganas $${Math.round(o.gana)}`);

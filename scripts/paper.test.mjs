@@ -18,3 +18,13 @@ test('Paper: el archivo se lee aunque se corte, y separa avisadas de descartadas
   const e = estadistica([{ ev: 'cierra', cierre: 1, neto: 80 }, { ev: 'cierra', cierre: 2, neto: -40 }, { ev: 'cierra', cierre: 3, neto: -40 }]); assert.equal(e.pf, 1); assert.equal(e.esperanza, 0); assert.equal(e.caida, 80);
 });
 test('Paper: ni red, ni plataformas, ni órdenes', () => { assert.doesNotMatch(fs.readFileSync(new URL('../bridge/paper.mjs', import.meta.url), 'utf8'), /fetch|WebSocket|http|spawn|child_process|PlaceOrder|orders_|trading_|atas-ia/i); });
+
+test('Sombra: guarda avisadas y descartadas con su motivo y su día; mide solo lo posterior y hasta el plazo', async () => {
+  const { lecturaSombra, crearMedidor, resumenSombra } = await import('../bridge/paper.mjs'), M = 60000, t = Date.parse('2026-12-28T15:00:00Z'), a = { setup: 'Stop run y reclaim', dir: -1, nivel: 'PDH', precioNivel: 101, regimen: 'RANGO' };
+  const l = lecturaSombra(a, { precio: 100, t, contrato: 'MNQH7', motivo: 'noticia cerca' }); assert.deepEqual([l.dia, l.precaucion, l.motivo, l.setup, l.regimen, l.nivel], ['lunes', true, 'noticia cerca', a.setup, 'RANGO', 'PDH']);
+  assert.equal(lecturaSombra(a, { precio: 1, t: Date.parse('2026-12-27T23:05:00Z') }).dia, 'lunes', 'el domingo por la tarde ya es la sesión del lunes'); assert.deepEqual((x => [x.dia, x.precaucion])(lecturaSombra(a, { precio: 1, t: t + 864e5 })), ['martes', false]);
+  const op = (min, price, contract = 'MNQH7') => ({ type: 'trade', symbol: 'MNQ', contract, price, time: t + min * M }), serie = (extra = []) => { const m = crearMedidor([l]); for (const e of [op(-1, 50), op(0, 60), ...Array.from({ length: 62 }, (_, i) => op(i + 1, i === 4 ? 90 : i === 9 ? 107 : i === 29 ? 80 : 100)), op(6, 1, 'MNQM7'), ...extra]) m.evento(e); return m.resultado()[0].medida; };
+  const m = serie(); assert.deepEqual([m[15].mfe, m[15].mae, m[15].completa], [10, -7, true], 'corto: baja a favor; ni antes, ni el mismo instante, ni otro contrato'); assert.equal(m[60].mfe, 20); assert.deepEqual(serie([op(63, 1), op(64, 900)]), m, 'lo que pasa después del plazo no cambia la medida');
+  const h = crearMedidor([l]); h.evento(op(1, 100)); h.evento(op(4, 10)); assert.equal(h.resultado()[0].medida[15].completa, false, 'con un corte no se mide'); assert.equal(crearMedidor([l]).resultado()[0].medida[60].completa, false);
+  assert.match(resumenSombra([{ ...l, medida: m }]), /Descartada: noticia cerca: 1 lecturas · 1 medidas · mediana a favor 20\.00[^]*lunes \(precaución\)[^]*menos de 30/);
+});

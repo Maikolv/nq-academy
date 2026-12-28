@@ -16,14 +16,16 @@ namespace NqAcademy
     // Lo que «NQA · Zonas» ya calculó, para no calcularlo dos veces.
     public static class Compartido
     {
-        static readonly object candado = new object(); static readonly Dictionary<string, List<Nivel>> niveles = new Dictionary<string, List<Nivel>>(); static readonly Dictionary<string, DateTime> puestos = new Dictionary<string, DateTime>();
+        static readonly object candado = new object(); static readonly Dictionary<string, List<Nivel>> niveles = new Dictionary<string, List<Nivel>>(); static readonly Dictionary<string, DateTime> puestos = new Dictionary<string, DateTime>(); static readonly Dictionary<string, string> claves = new Dictionary<string, string>();
         public static volatile string UltimoAviso = "";
-        public static void Poner(string raiz, List<Nivel> n) { if (raiz != null) lock (candado) { List<Nivel> a; DateTime p, ya = DateTime.UtcNow; niveles.TryGetValue(raiz, out a); puestos.TryGetValue(raiz, out p); if (Niveles.Reemplaza(a, p, n, ya)) { niveles[raiz] = n; puestos[raiz] = ya; } } }
+        public static void Poner(string raiz, List<Nivel> n) { if (raiz != null) lock (candado) { List<Nivel> a; string k; DateTime ya = DateTime.UtcNow; string clave = Niveles.Clave(ya); niveles.TryGetValue(raiz, out a); claves.TryGetValue(raiz, out k); if (Niveles.Reemplaza(a, k, n, clave)) { niveles[raiz] = n; puestos[raiz] = ya; claves[raiz] = clave; } } }
+        public static int Viejo(string raiz, DateTime utc) { DateTime p; if (raiz == null) return 0; lock (candado) return puestos.TryGetValue(raiz, out p) ? Niveles.Viejo(p, utc) : 0; }
+        static long Ms(DateTime t) { return (long)(t - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
         // Los niveles salen del historial de ATAS: completos aunque el equipo estuviera apagado. Los leen el tablero y los análisis.
         public static string Json(DateTime utc)
         {
-            var s = new List<string>(); lock (candado) foreach (var r in niveles) s.Add("\"" + r.Key + "\":[" + string.Join(",", r.Value.Select(n => "{\"nombre\":\"" + n.Nombre + "\",\"precio\":" + n.Precio.ToString(CultureInfo.InvariantCulture) + ",\"parcial\":" + (n.Parcial ? "true" : "false") + "}")) + "]");
-            return "{\"t\":" + (long)(utc - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds + ",\"niveles\":{" + string.Join(",", s) + "}}";
+            var s = new List<string>(); var p = new List<string>(); lock (candado) { foreach (var r in puestos) p.Add("\"" + r.Key + "\":" + Ms(r.Value)); foreach (var r in niveles) s.Add("\"" + r.Key + "\":[" + string.Join(",", r.Value.Select(n => "{\"nombre\":\"" + n.Nombre + "\",\"precio\":" + n.Precio.ToString(CultureInfo.InvariantCulture) + ",\"parcial\":" + (n.Parcial ? "true" : "false") + "}")) + "]"); }
+            return "{\"t\":" + Ms(utc) + ",\"renovado\":{" + string.Join(",", p) + "},\"niveles\":{" + string.Join(",", s) + "}}";
         }
         public static List<Nivel> Leer(string raiz) { List<Nivel> n = null; if (raiz != null) lock (candado) niveles.TryGetValue(raiz, out n); return n ?? new List<Nivel>(); }
     }
@@ -69,6 +71,7 @@ namespace NqAcademy
             if (n.Count == 0) fila("Niveles: abre un gráfico con NQA Zonas", normal, Gris);
             else if (dato != DateTime.MinValue)
             {
+                int viejo = Compartido.Viejo(raiz, utc); if (viejo > 0) fila("Niveles DESACTUALIZADO (hace " + viejo + " min)", normal, Rojo);
                 Nivel a = n.Where(v => v.Precio > precio).OrderBy(v => v.Precio).FirstOrDefault(), b = n.Where(v => v.Precio <= precio).OrderByDescending(v => v.Precio).FirstOrDefault();
                 if (a != null) fila("Arriba  " + a.Nombre + " " + Num(a.Precio) + "  a " + Num(a.Precio - precio) + " pts", normal, Context.TextColor);
                 if (b != null) fila("Abajo   " + b.Nombre + " " + Num(b.Precio) + "  a " + Num(precio - b.Precio) + " pts", normal, Context.TextColor);

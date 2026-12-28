@@ -6,7 +6,8 @@ export function planLaboratorio(grabar,ahora=Date.now(),simbolo='MNQ') {
  const raiz=path.dirname(path.resolve(grabar)),espera=motivo=>({estado:'EN_ESPERA',motivo,simbolo,raiz});
  const relativo=path.relative(repo,raiz);if(!relativo.startsWith('..'+path.sep)&&!path.isAbsolute(relativo))throw new Error('Laboratorio real fuera del repositorio');
  const hoy=sesionDia(fechaMexico(ahora)),p=partesZona(ahora),minuto=+p.hour*60+ +p.minute;
- if(!hoy.sin_sesion&&minuto>=495&&minuto<=901)return espera('Diferido durante la ventana protegida 08:15–15:01 México');
+ // Desde las 08:15, o 15 min antes de abrir Nueva York en su horario de verano.
+ if(!hoy.sin_sesion&&minuto>=Math.min(495,hoy.inicio_minutos-15)&&minuto<=901)return espera('Diferido durante la ventana protegida 08:15–15:01 México');
  const dias=fs.readdirSync(raiz).map(f=>/^fase5-(\d{4}-\d{2}-\d{2})\.txt$/.exec(f)?.[1]).filter(Boolean).filter(dia=>{
   const c=sesionDia(dia),archivo=path.join(grabar,`eventos-${dia}.jsonl`);
   return c&&!c.sin_sesion&&!c.anticipada&&c.calendario_validado&&c.revision_ms<=ahora&&fs.existsSync(archivo)&&/^\uFEFF?COMPLETA:/.test(fs.readFileSync(path.join(raiz,`fase5-${dia}.txt`),'utf8'));

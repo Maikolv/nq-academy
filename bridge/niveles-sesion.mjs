@@ -1,15 +1,16 @@
 // Cálculos locales sobre operaciones grabadas; no conoce plataformas ni órdenes.
 import fs from 'node:fs';import path from 'node:path';import readline from 'node:readline';
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
-import {fechaMexico,diaAnterior,partesZona,sesionDia} from './calendario.mjs';
+import {fechaMexico,diaAnterior,partesZona,sesionDia,instanteNY,ZONA_NY} from './calendario.mjs';
 import {crearRevision} from './revisar-dia.mjs';
-const instante=(d,h)=>Date.parse(d+'T'+h+':00-06:00'),siguiente=d=>new Date(Date.parse(d+'T12:00Z')+86400000).toISOString().slice(0,10);
+// Hora de Nueva York: Asia 18:00–03:00, Londres 03:00–09:15, sesión completa 18:00–17:00. En México cambia sola con su horario de verano.
+const siguiente=d=>new Date(Date.parse(d+'T12:00Z')+86400000).toISOString().slice(0,10);
 export function contextoNiveles(ahora){
- const p=partesZona(ahora),min=+p.hour*60+ +p.minute,dia=fechaMexico(ahora),asia=min>=1020||min<120,operativo=min>=1020?siguiente(dia):dia;
+ const p=partesZona(ahora,ZONA_NY),min=+p.hour*60+ +p.minute,dia=p.year+'-'+p.month+'-'+p.day,asia=min>=1080||min<180,operativo=min>=1080?siguiente(dia):dia;
  let previo=diaAnterior(operativo);for(let n=0;sesionDia(previo)?.sin_sesion&&n<14;n++)previo=diaAnterior(previo);
  const ny=sesionDia(previo),valido=sesionDia(operativo)?.calendario_validado&&!sesionDia(operativo).sin_sesion;
- const ventanas={NY:[ny.inicio_ms,ny.cierre_ms],completa:[instante(diaAnterior(previo),'17:00'),instante(previo,'16:00')]};
- if(!asia){ventanas.Asia=[instante(diaAnterior(operativo),'17:00'),instante(operativo,'02:00')];if(min>=495)ventanas.Londres=[instante(operativo,'02:00'),instante(operativo,'08:15')];}
+ const ventanas={NY:[ny.inicio_ms,ny.cierre_ms],completa:[instanteNY(diaAnterior(previo),1080),instanteNY(previo,1020)]};
+ if(!asia){ventanas.Asia=[instanteNY(diaAnterior(operativo),1080),instanteNY(operativo,180)];if(min>=555)ventanas.Londres=[instanteNY(operativo,180),instanteNY(operativo,555)];}
  return {dia:operativo,previo,fase:asia?'Asia':'NY',valido,ventanas,clave:operativo+':'+(asia?'Asia':'NY')+':'+Boolean(ventanas.Londres)};
 }
 function agregado(v,s){return {revision:crearRevision(v[0],v[1],s),max:-Infinity,min:Infinity,cierre:null,ultimo:-Infinity,pv:0,volumen:0,perfil:new Map(),operaciones:0};}

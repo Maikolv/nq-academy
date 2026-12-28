@@ -21,20 +21,20 @@ namespace NqAcademy
         public static DateTime CierreUtc(DateTime d) { return UtcNy(d, Cierre(d)); }
         // Como Sesion, pero −1 en fin de semana, festivo o después de un cierre anticipado.
         public static int SesionAbierta(DateTime utc, out DateTime dia) { int s = Sesion(utc, out dia); return s < 0 || SinSesion(dia) || utc >= CierreUtc(dia) ? -1 : s; }
-        static DateTime Mx(DateTime d, int min) { return DateTime.SpecifyKind(d.Date.AddMinutes(min + 360), DateTimeKind.Utc); } // México: UTC−6 todo el año
+        public static DateTime HoraNy(DateTime utc) { return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), NY); }
 
         public static Contexto Crear(DateTime utc)
         {
-            DateTime mx = utc.AddHours(-6), dia = mx.Date; int min = mx.Hour * 60 + mx.Minute; bool asia = min >= 1020 || min < 120;
-            if (min >= 1020) dia = dia.AddDays(1);
+            DateTime ny = HoraNy(utc), dia = ny.Date; int min = ny.Hour * 60 + ny.Minute; bool asia = min >= 1080 || min < 180;
+            if (min >= 1080) dia = dia.AddDays(1);
             // Fin de semana o festivo: se preparan los niveles de la próxima sesión, como si fuera su apertura de Asia.
             while (SinSesion(dia)) { dia = dia.AddDays(1); asia = true; }
             if (dia < new DateTime(2026, 12, 1) || dia > new DateTime(2027, 12, 31)) return null; // fuera del calendario comprobado
             DateTime prev = dia.AddDays(-1); while (SinSesion(prev)) prev = prev.AddDays(-1);
-            var c = new Contexto { Dia = dia, Previo = prev, Asia = asia, Londres = !asia && min >= 495 };
+            var c = new Contexto { Dia = dia, Previo = prev, Asia = asia, Londres = !asia && min >= 555 };
             c.Ventanas.Add(new Ventana { Nombre = "NY", Ini = UtcNy(prev, 570), Fin = UtcNy(prev, Cierre(prev)) });
-            c.Ventanas.Add(new Ventana { Nombre = "completa", Ini = Mx(prev.AddDays(-1), 1020), Fin = Mx(prev, 960) });
-            if (!asia) { c.Ventanas.Add(new Ventana { Nombre = "Asia", Ini = Mx(dia.AddDays(-1), 1020), Fin = Mx(dia, 120) }); if (c.Londres) c.Ventanas.Add(new Ventana { Nombre = "Londres", Ini = Mx(dia, 120), Fin = Mx(dia, 495) }); }
+            c.Ventanas.Add(new Ventana { Nombre = "completa", Ini = UtcNy(prev.AddDays(-1), 1080), Fin = UtcNy(prev, 1020) });
+            if (!asia) { c.Ventanas.Add(new Ventana { Nombre = "Asia", Ini = UtcNy(dia.AddDays(-1), 1080), Fin = UtcNy(dia, 180) }); if (c.Londres) c.Ventanas.Add(new Ventana { Nombre = "Londres", Ini = UtcNy(dia, 180), Fin = UtcNy(dia, 555) }); }
             return c;
         }
         static decimal Tick(decimal v) { return Math.Round(v * 4, MidpointRounding.AwayFromZero) / 4; }
@@ -66,9 +66,12 @@ namespace NqAcademy
             return sal;
         }
 
-        // Varios gráficos del mismo símbolo comparten niveles: el que tiene poco historial no borra los del completo, salvo que estos lleven 2 minutos sin renovarse.
+        // Varios gráficos del mismo símbolo comparten niveles: el que tiene poco historial no borra los del completo. Solo un cambio de sesión empieza de cero; si nadie los renueva se conservan y se marcan.
         static int Valor(List<Nivel> l) { int v = 0; foreach (Nivel n in l) v += n.Parcial ? 1 : 100; return v; }
-        public static bool Reemplaza(List<Nivel> antes, DateTime puesto, List<Nivel> nuevo, DateTime utc) { return antes == null || Valor(nuevo) >= Valor(antes) || utc - puesto > TimeSpan.FromMinutes(2); }
+        public static string Clave(DateTime utc) { Contexto c = Crear(utc); return c == null ? "" : c.Dia.ToString("yyyy-MM-dd") + (c.Asia ? " Asia" : c.Londres ? " Londres cerrada" : " Londres"); }
+        public static bool Reemplaza(List<Nivel> antes, string claveAntes, List<Nivel> nuevo, string clave) { return antes == null || claveAntes != clave || Valor(nuevo) >= Valor(antes); }
+        // Minutos sin renovarse, o 0 si están al día (hasta 2 minutos).
+        public static int Viejo(DateTime puesto, DateTime utc) { double m = (utc - puesto).TotalMinutes; return m > 2 ? (int)m : 0; }
 
         // Sesión que contiene el instante: 0 Asia 18:00–03:00, 1 Londres 03:00–09:30, 2 Nueva York 09:30–16:00 (hora de Nueva York); −1 fuera.
         public static int Sesion(DateTime utc, out DateTime dia)

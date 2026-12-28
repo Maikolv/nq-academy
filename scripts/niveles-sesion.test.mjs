@@ -32,3 +32,13 @@ test('Niveles HTTP: puerto0, worker real y datos temporales; la página HTTPS no
  try{for(let n=0;n<150&&!puerto;n++)await new Promise(r=>setTimeout(r,20));assert.ok(puerto,log);const url='http://127.0.0.1:'+puerto;let dato;for(let n=0;n<100;n++){const r=await fetch(url+'/niveles-sesion');assert.ok([200,202].includes(r.status));dato=await r.json();if(dato.estado!=='CALCULANDO')break;await new Promise(r=>setTimeout(r,20));}assert.equal(dato.estado,'CALCULADO');assert.equal(dato.contratos.NQH7.niveles.find(l=>l.nombre==='PDH').precio,100);assert.equal((await fetch(url+'/niveles-sesion',{headers:{Origin:'https://app.tradesea.ai'}})).status,403);assert.equal((await fetch(url+'/estado',{headers:{Accept:'application/json'}})).status,200);
  }finally{child.kill();await salida;fs.rmSync(d,{recursive:true,force:true});}
 });
+
+test('Horario de verano de Nueva York: 12 y 15 de marzo de 2027, minutas de la Fed y Año Nuevo',async()=>{
+ const {sesionDia,instanteNY}=await import('../bridge/calendario.mjs'),mx=s=>Date.parse(s+':00-06:00');
+ for(const [dia,abre,cierra]of [['2026-12-30','08:30','15:00'],['2027-03-12','08:30','15:00'],['2027-03-15','07:30','14:00']]){const s=sesionDia(dia);assert.equal(s.inicio_ms,mx(dia+'T'+abre));assert.equal(s.cierre_ms,mx(dia+'T'+cierra));assert.equal(s.sin_sesion,false);}
+ assert.equal(instanteNY('2026-12-30',840),mx('2026-12-30T13:00'),'minutas: 14:00 de Nueva York');assert.equal(sesionDia('2027-01-01').sin_sesion,true);assert.equal(contextoNiveles(mx('2027-01-01T09:00')).valido,false);
+ const i=contextoNiveles(mx('2027-03-12T09:00')),v=contextoNiveles(mx('2027-03-15T09:00'));
+ assert.deepEqual(i.ventanas.Asia,[mx('2027-03-11T17:00'),mx('2027-03-12T02:00')]);assert.deepEqual(i.ventanas.Londres,[mx('2027-03-12T02:00'),mx('2027-03-12T08:15')]);
+ assert.deepEqual(v.ventanas.Asia,[mx('2027-03-14T16:00'),mx('2027-03-15T01:00')]);assert.deepEqual(v.ventanas.Londres,[mx('2027-03-15T01:00'),mx('2027-03-15T07:15')]);assert.equal(v.previo,'2027-03-12');
+ assert.equal(contextoNiveles(mx('2027-03-14T16:30')).dia,'2027-03-15','el domingo del cambio Asia abre a las 16:00 de México');
+});

@@ -34,3 +34,11 @@ test('Resultados: cada cambio de saldo sin posición abierta es una operación c
   assert.deepEqual(netos(r(null, c(960, -40), [], 1, 0)), [-40], 'lo cerrado antes de la primera lectura'); assert.deepEqual(netos(r(r(null, c(1000), [], 1, 0), c(1000, -25), [], 2, 0)), [-25], 'saldo que tarda'); assert.deepEqual(netos(r(e, c(930), [], 9, 7)), [], 'otro día empieza de cero');
   assert.ok(!JSON.stringify(e).includes('CUENTA-X')); for (const x of [[], c(0), undefined]) assert.throws(() => r(e, x, [], 1, 0), 'sin cuentas no es lo mismo que sin pérdidas');
 });
+
+test('Dos pérdidas: por cuenta, parciales juntos hasta quedar en cero y una comisión suelta no cuenta', async () => {
+  const { resultadosPorSaldo: r, dosPerdidas: d } = await import('../bridge/avisos-telegram.mjs'), c = b => [{ accountId: 'X', balance: b, closedPnL: 0 }], abierta = [{ accountId: 'X', volume: 1 }];
+  let e = r(null, c(1000), [], 1, 0); for (const [b, p] of [[1050, []], [1048.5, []], [1008.5, abierta], [978.5, []]]) e = r(e, c(b), p, 2, 0);
+  assert.deepEqual(e.ops.map(o => o.neto), [50, -1.5, -70], 'el parcial de -40 espera al de -30'); assert.equal(d(e.ops, 2), false, 'una sola pérdida'); assert.equal(d(e.ops, 0), true, 'sin umbral, la comisión contaría como pérdida');
+  e = r(e, c(928.5), [], 3, 0); assert.equal(d(e.ops, 2), true); assert.equal(d([{ cuenta: 'A', neto: -50, cierre: 1 }, { cuenta: 'A', neto: -1.5, cierre: 2 }, { cuenta: 'A', neto: -50, cierre: 3 }], 2), true, 'la comisión no rompe la racha');
+  let v = r(null, [...c(1000), { accountId: 'Y', balance: 500, closedPnL: 0 }], [], 1, 0); v = r(v, [...c(950), { accountId: 'Y', balance: 450, closedPnL: 0 }], [], 2, 0); assert.equal(d(v.ops, 2), false, 'una pérdida en cada cuenta'); assert.doesNotMatch(JSON.stringify(v), /"[XY]"/);
+});

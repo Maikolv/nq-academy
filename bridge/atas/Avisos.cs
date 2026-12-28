@@ -10,8 +10,8 @@ namespace NqAcademy
         static readonly HashSet<string> Suenan = new HashSet<string> { "PDH", "PDL", "PDC", "Pivote", "VWAP", "Asia High", "Asia Low", "Londres High", "Londres Low" };
         readonly Dictionary<string, DateTime> dados = new Dictionary<string, DateTime>(); readonly HashSet<string> lejos = new HashSet<string>(); readonly HashSet<string> horas = new HashSet<string>();
 
-        // Hora de México: suena en las tres sesiones, de cinco minutos antes de Asia al cierre de Nueva York.
-        public static bool EnHorario(DateTime utc) { double m = utc.AddHours(-6).TimeOfDay.TotalMinutes; return m < 900 || m >= 1015; }
+        // Hora de Nueva York: suena en las tres sesiones, de cinco minutos antes de Asia al cierre de Nueva York.
+        public static bool EnHorario(DateTime utc) { double m = Niveles.HoraNy(utc).TimeOfDay.TotalMinutes; return m < 960 || m >= 1075; }
 
         // Un aviso por nivel; vuelve a armarse cuando el precio se aleja cuatro veces la distancia y pasan 15 minutos.
         public string Nivel(DateTime utc, decimal precio, IEnumerable<Nivel> niveles, decimal cerca)

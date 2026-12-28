@@ -4,21 +4,21 @@
  'use strict';
  const raiz=/^(MNQ|MES|NQ|ES)([FGHJKMNQUVXZ]\d{1,4})?$/;
  function resolverContrato(simbolo,activos){const s=String(simbolo||'').trim().toUpperCase().split(':').pop().replace(/^\//,'').replace(/\.CME$/,'');const m=raiz.exec(s);if(!m)return null;const codigo=m[2]?s:activos?.[m[1]],real=raiz.exec(codigo||'');return real?.[2]&&real[1]===m[1]?codigo:null;}
- function momento(t){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).map(v=>[v.type,v.value])),min=+p.hour*60+ +p.minute,dia=p.year+'-'+p.month+'-'+p.day;return {min,fase:min>=1020||min<120?'Asia':'NY',dia:min>=1020?new Date(Date.parse(dia+'T12:00Z')+86400000).toISOString().slice(0,10):dia};}
+ function momento(t){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t)).map(v=>[v.type,v.value])),min=+p.hour*60+ +p.minute,dia=p.year+'-'+p.month+'-'+p.day;return {min,fase:min>=1080||min<180?'Asia':'NY',dia:min>=1080?new Date(Date.parse(dia+'T12:00Z')+86400000).toISOString().slice(0,10):dia};}
  const nombres={Asia:new Set(['PDH','PDL','PDC','VWAP','POC','Pivote','R1','S1','Sesión completa High','Sesión completa Low']),NY:new Set(['PDH','PDL','PDC','VWAP','POC','Pivote','R1','S1','Asia High','Asia Low']),Londres:new Set(['High','Low'])};
  const PREFIJO='NQA auto · ';
  const estilos={Pivote:['#d500f9',3,0],VWAP:['#0033cc',3,1],PDH:['#ff9e1b',2,0],PDL:['#ff9e1b',2,0],PDC:['#ff9e1b',2,0],POC:['#8e24aa',1,1],R1:['#616161',1,2],S1:['#616161',1,2],'Asia High':['#26a69a',2,0],'Asia Low':['#ef5350',2,0],'Sesión completa High':['#455a64',1,0],'Sesión completa Low':['#455a64',1,0],Londres:['#5e35b1',1,0]};
  // Copia de EXCEPCIONES_SESION (bridge/calendario.mjs): minuto de cierre en NY, 0 = sin sesión. Una prueba exige que coincidan.
  const CIERRES={'2026-12-24':795,'2026-12-25':0,'2027-01-01':0,'2027-01-18':780,'2027-02-15':780,'2027-03-26':0,'2027-05-31':780,'2027-06-18':780,'2027-07-05':780,'2027-09-06':780,'2027-11-25':780,'2027-11-26':795,'2027-12-24':0};
- const mover=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*86400000).toISOString().slice(0,10),mx=(d,h)=>Date.parse(d+'T'+h+':00-06:00');
+ const mover=(d,n)=>new Date(Date.parse(d+'T12:00Z')+n*86400000).toISOString().slice(0,10);
  const sinSesion=d=>[0,6].includes(new Date(d+'T12:00Z').getUTCDay())||CIERRES[d]===0;
  function horaNY(d,min){const base=Date.parse(d+'T00:00Z')+min*60000,p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(base+18000000)).map(v=>[v.type,v.value]));return base+(base+18000000-Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+'Z'));}
  // Mismas ventanas que bridge/niveles-sesion.mjs. Fuera del calendario comprobado o en día sin sesión no se calcula nada.
  function ventanas(t){
   const c=momento(t);if(c.dia<'2026-12-01'||c.dia>'2027-12-31'||sinSesion(c.dia))return null;
   let previo=mover(c.dia,-1);for(let n=0;sinSesion(previo)&&n<14;n++)previo=mover(previo,-1);
-  const v={NY:[horaNY(previo,570),horaNY(previo,CIERRES[previo]??960)],completa:[mx(mover(previo,-1),'17:00'),mx(previo,'16:00')]};
-  if(c.fase==='NY'){v.Asia=[mx(mover(c.dia,-1),'17:00'),mx(c.dia,'02:00')];if(c.min>=495)v.Londres=[mx(c.dia,'02:00'),mx(c.dia,'08:15')];}
+  const v={NY:[horaNY(previo,570),horaNY(previo,CIERRES[previo]??960)],completa:[horaNY(mover(previo,-1),1080),horaNY(previo,1020)]};
+  if(c.fase==='NY'){v.Asia=[horaNY(mover(c.dia,-1),1080),horaNY(c.dia,180)];if(c.min>=555)v.Londres=[horaNY(c.dia,180),horaNY(c.dia,555)];}
   return {...c,previo,v};
  }
  // Velas {time ms, high, low, close, volume}. Parcial: falta más de 10 min seguidos dentro de la ventana.
@@ -53,7 +53,7 @@
   async function revisar(){if(ocupado)return estado;ocupado=true;try{
    const chart=obtenerApi()?.activeChart();if(!chart)return estado={estado:'GRAFICO_NO_ACCESIBLE'};
    if(chart!==ultimoGrafico){firma='';grupo='';dibujos.clear();ultimoGrafico=chart;}
-   const visible=chart.symbol(),t=ahora(),ctx=momento(t),clave=JSON.stringify([visible,ctx.dia,ctx.fase,ctx.fase==='NY'&&ctx.min>=495]);
+   const visible=chart.symbol(),t=ahora(),ctx=momento(t),clave=JSON.stringify([visible,ctx.dia,ctx.fase,ctx.fase==='NY'&&ctx.min>=555]);
    if(datos&&datos.estado!=='PAUSADO'){pedirVelas(visible,clave,t);if(leerVelas)await repasarManuales(chart,ctx.dia,t);}
    const grafico=datos&&datos.estado!=='PAUSADO'&&propio?.clave===clave&&propio.niveles.length>0;
    const fuente=grafico?{estado:'CALCULADO',dia:ctx.dia,fase:ctx.fase,contratos:{[propio.codigo]:{simbolo:raiz.exec(propio.codigo)[1],vencimiento:propio.codigo,niveles:propio.niveles}}}:datos;
@@ -61,7 +61,7 @@
    const contenidoValido=fuente?.estado==='CALCULADO'&&fuente.dia===ctx.dia&&fuente.fase===ctx.fase&&c?.vencimiento===codigo&&c.simbolo===raiz.exec(codigo||'')?.[1]&&Array.isArray(c.niveles);
    if((lecturaPendiente||grafico)&&contenidoValido)ultimaLectura=t;lecturaPendiente=false;
    const vencido=t-ultimaLectura>45000,valido=contenidoValido&&!vencido;
-   const niveles=valido&&Array.isArray(c.niveles)?c.niveles.slice(0,32).filter(n=>n&&nombres[n.sesion]?.has(n.nombre)&&typeof n.parcial==='boolean'&&(n.sesion===ctx.fase||n.sesion==='Londres'&&ctx.fase==='NY'&&ctx.min>=495&&opciones.londres===true)&&Number.isFinite(n.precio)&&n.precio>0&&Number.isFinite(n.hasta_ms)&&n.hasta_ms<=t):[];
+   const niveles=valido&&Array.isArray(c.niveles)?c.niveles.slice(0,32).filter(n=>n&&nombres[n.sesion]?.has(n.nombre)&&typeof n.parcial==='boolean'&&(n.sesion===ctx.fase||n.sesion==='Londres'&&ctx.fase==='NY'&&ctx.min>=555&&opciones.londres===true)&&Number.isFinite(n.precio)&&n.precio>0&&Number.isFinite(n.hasta_ms)&&n.hasta_ms<=t):[];
    const nueva=JSON.stringify([visible,codigo,ctx.dia,ctx.fase,fuente?.estado,valido,vencido,niveles]);if(nueva===firma)return estado;
    const siguienteGrupo=JSON.stringify([visible,codigo,ctx.dia,ctx.fase]);firma='';
    // Un fallo de red/cálculo no renueva el plazo ni elimina líneas vigentes.

@@ -76,6 +76,20 @@ class EnvioHarness {
       } finally { salir.Set();foreach(var e in envios)e.Dispose(); }
     }
   }
+  // El puente no contesta: el hilo que recibe operaciones (el de la plataforma) nunca espera y la cola tiene tope.
+  class ReceptorColgado : HttpMessageHandler {
+    public readonly ManualResetEventSlim Entro = new ManualResetEventSlim(false); public readonly TaskCompletionSource<HttpResponseMessage> Fin = new TaskCompletionSource<HttpResponseMessage>();
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage m, CancellationToken c) { Entro.Set(); return Fin.Task; }
+  }
+  static void ProbarColgado(int puerto) {
+    using (var real = new Envio(puerto, "MNQ", "MNQH7", () => null, () => null, s => { }, Timeout.Infinite)) Afirmar(((HttpClient)typeof(Envio).GetField("http", Privado).GetValue(real)).Timeout <= TimeSpan.FromSeconds(5), "Espera de red sin límite corto");
+    var r = new ReceptorColgado(); var e = Nuevo(() => null, () => null, new List<string>(), new Receptor(), puerto + 1); Poner(e, "http", new HttpClient(r));
+    e.Operacion(DateTime.UtcNow, 100, 1, 'B'); var hilo = new Thread(() => Pulso(e)); hilo.Start(); Afirmar(r.Entro.Wait(3000), "No llegó a enviar");
+    var reloj = System.Diagnostics.Stopwatch.StartNew(); long peor = 0; for (int i = 0; i < 25000; i++) { long a = reloj.ElapsedMilliseconds; e.Operacion(DateTime.UtcNow, 100, 1, 'B'); peor = Math.Max(peor, reloj.ElapsedMilliseconds - a); }
+    int cola = ((List<string>)typeof(Envio).GetField("cola", Privado).GetValue(e)).Count; Afirmar(hilo.IsAlive, "El envío no estaba colgado"); Afirmar(peor < 1000, "Una operación esperó " + peor + " ms"); Afirmar(cola <= 20000, "Cola sin tope: " + cola);
+    r.Fin.SetResult(new HttpResponseMessage(HttpStatusCode.OK)); Afirmar(hilo.Join(3000), "El envío no terminó"); e.Dispose();
+    Console.WriteLine("OK puente colgado: la plataforma no espera y la cola tiene tope");
+  }
   static void ProbarVencimientos(int puerto) {
     foreach (string raiz in new[] { "NQ", "MNQ", "ES", "MES" }) {
       string real = Envio.ContratoReal(raiz, raiz, raiz + "H7.CME", "Front Month for " + raiz + " - " + raiz + "H7.CME");
@@ -103,7 +117,7 @@ class EnvioHarness {
     try {
       long umbral = (long)typeof(Envio).GetField("Atasco", BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
       Afirmar(umbral == 60 * TimeSpan.TicksPerSecond, "Se alteró el umbral de producción");
-      int p = 30000 + new Random().Next(10000);Console.WriteLine("Inicio historial aislado"); Probar(true, p);Console.WriteLine("Inicio libro aislado"); Probar(false, p + 1); ProbarVencimientos(p + 2); ProbarCuatro(p + 3);
+      int p = 30000 + new Random().Next(10000);Console.WriteLine("Inicio historial aislado"); Probar(true, p);Console.WriteLine("Inicio libro aislado"); Probar(false, p + 1); ProbarVencimientos(p + 2); ProbarCuatro(p + 3); ProbarColgado(p + 4);
       Console.WriteLine("OK historial, libro, cola, ronda vieja y recuperación; umbral original 60 s"); return 0;
     } catch (Exception e) { Console.Error.WriteLine(e); return 1; }
   }

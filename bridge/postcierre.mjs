@@ -5,7 +5,8 @@ import {proponerFase6} from './fase6-propuesta.mjs';import {ejecutarLaboratorioA
 export async function postcierre({grabar,ahora=Date.now(),propuesta=proponerFase6,laboratorio=ejecutarLaboratorioAutomatico}){
  const raiz=path.dirname(path.resolve(grabar));if(!salidaExterna(raiz))throw Error('Postcierre solo admite datos fuera del repositorio');
  const p=partesZona(ahora),min=+p.hour*60+ +p.minute,s=sesionDia(fechaMexico(ahora));
- if(!s.sin_sesion&&min>=495&&min<=901)return {estado:'DIFERIDO',motivo:'Ventana protegida 08:15–15:01 México'};
+ // Desde las 08:15, o 15 min antes de abrir Nueva York en su horario de verano.
+ if(!s.sin_sesion&&min>=Math.min(495,s.inicio_minutos-15)&&min<=901)return {estado:'DIFERIDO',motivo:'Ventana protegida 08:15–15:01 México'};
  const revisiones=[];
  for(let i=0;i<400;i++){
   const dia=revisionPendiente(ahora,grabar);if(!dia)break;const r=await ejecutarRevision(grabar,dia);

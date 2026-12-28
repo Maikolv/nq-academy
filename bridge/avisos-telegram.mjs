@@ -1,8 +1,8 @@
 // Vigila el puente local y avisa por Telegram de posibles entradas y de fallos. Solo lee y avisa: no conoce cuentas ni órdenes.
 // El token y el chat se leen de las variables de entorno del usuario; nunca se escriben ni se muestran.
 import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
-import { partesZona, sesionDia } from './calendario.mjs'; import { crearPaper, estadistica } from './paper.mjs';
-import { errorAjustesAvisos } from './ajustes-avisos.mjs'; import { NIVELES, claro, crearCruces, crearPulso, crearSesion, filasWidgets, nivelesPanel, textoCierre, textoCruce, noticiaClara, quien, textoTablero, recorrido, textoRecorrido } from './tablero.mjs'; import { filasMacro, leerDias, leerMacro, rangoDia } from './mercado.mjs';
+import { partesZona, sesionDia } from './calendario.mjs'; import { crearPaper, estadistica, lecturaSombra } from './paper.mjs';
+import { errorAjustesAvisos } from './ajustes-avisos.mjs'; import { avisoContrato } from './contrato.mjs'; import { NIVELES, claro, crearCruces, crearPulso, crearSesion, filasWidgets, nivelesPanel, textoCierre, textoCruce, noticiaClara, quien, textoTablero, recorrido, textoRecorrido } from './tablero.mjs'; import { filasMacro, leerDias, leerMacro, rangoDia } from './mercado.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', PUBLICADO = 'https://maikolv.github.io/nq-academy/data/', CALENDARIO = PUBLICADO + 'calendar.json';
 const espera = ms => new Promise(r => setTimeout(r, ms)), tick = v => Math.round(v * 4) / 4, n2 = v => v.toFixed(2);
 
@@ -112,8 +112,9 @@ export async function calendarioParaAvisos(recibir) {
 }
 
 // Dos pérdidas seguidas en una misma cuenta, en orden de cierre. Con dos cuentas a la vez, la misma operación no cuenta doble.
-export function dosPerdidas(ops) {
-  const cuentas = new Map(); for (const o of ops) { if (!Number.isFinite(o.neto)) continue; const l = cuentas.get(o.cuenta) || []; l.push(o); cuentas.set(o.cuenta, l); }
+// Scratch: un resultado de ese tamaño o menor (una comisión suelta, una salida en cero) no suma ni rompe la racha.
+export function dosPerdidas(ops, scratch = 0) {
+  const cuentas = new Map(); for (const o of ops) { if (!Number.isFinite(o.neto) || Math.abs(o.neto) <= scratch) continue; const l = cuentas.get(o.cuenta) || []; l.push(o); cuentas.set(o.cuenta, l); }
   return [...cuentas.values()].some(l => l.sort((a, b) => a.cierre - b.cierre).some((o, i) => i && o.neto < 0 && l[i - 1].neto < 0));
 }
 
@@ -157,10 +158,10 @@ export function resultadosPorSaldo(previo, cuentas, posiciones, t, desde) {
   return e;
 }
 // Solo lectura. El archivo es local y no guarda el número de cuenta.
-async function operacionesAtas(desde) {
+async function operacionesAtas(desde, scratch) {
   const { conAtas } = await import('./abrir-sesion.mjs'), f = path.join(DATOS, 'resultados.json'); let previo = null; try { previo = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* primera lectura del día */ }
   const [diario, c, p] = await conAtas(async usar => [await usar('journal_get_trades', { from: new Date(desde).toISOString(), limit: 200 }), await usar('accounts_list'), await usar('positions_list')]);
-  const e = resultadosPorSaldo(previo, c.items, p.items, Date.now(), desde); fs.writeFileSync(f, JSON.stringify(e)); const propias = leerDiario(diario); return dosPerdidas(propias) ? propias : e.ops;
+  const e = resultadosPorSaldo(previo, c.items, p.items, Date.now(), desde); fs.writeFileSync(f, JSON.stringify(e)); const propias = leerDiario(diario); return dosPerdidas(propias, scratch) ? propias : e.ops;
 }
 
 // Lectura que no pasó por el tipo de mercado: se cuenta aparte, sin precios de orden, para que nadie la confunda con una entrada.
@@ -171,11 +172,13 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   for (let i = 0; !enVentana(ahora()); i++) { if (i >= 70) return 'fuera de horario'; await espera(MIN); }
   for (const [f, pon] of [[tg, x => { tg = x; }], [enviar, x => { enviar = x; }], [operaciones, x => { operaciones = x; }], [calendario, x => { calendario = x; }], [contexto, x => { contexto = x; }], [voz, x => { voz = x; }]]) pon((...a) => limite(f(...a), tope));
   const inicio = ahora(), sesion = enVentana(inicio), det = crearDetector(), dichos = new Set(), json = (r, h) => limite(fetch(`http://${puente}${r}`, { headers: h, signal: AbortSignal.timeout(10000) }).then(x => x.json()), 12000);
-  const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async (t, fijar = 0) => { if (conVoz && (h => h >= 8 && h < 23)(+partesZona(ahora(), 'America/Mexico_City').hour)) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const m = fijar ? await tg('sendMessage', { text: t }) : null, ok = !!m || await enviar(t); if (m?.message_id) { await tg('pinChatMessage', { message_id: m.message_id, disable_notification: true }, { intentos: 1 }); fijados.push({ id: m.message_id, hasta: ahora() + fijar }); recordar(); } log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); };
+  const log = t => fs.appendFileSync(path.join(datos, 'telegram.log'), `${new Date().toISOString()} ${t.replaceAll('\n', ' | ')}\n`), decir = async (t, fijar = 0) => { if (conVoz && (h => h >= 8 && h < 23)(+partesZona(ahora(), 'America/Mexico_City').hour)) cola = cola.then(() => voz(t)).then(x => { if (!x) log('SIN VOZ'); }); const m = fijar ? await tg('sendMessage', { text: t }) : null, ok = !!m || await enviar(t); if (m?.message_id) { await tg('pinChatMessage', { message_id: m.message_id, disable_notification: true }, { intentos: 1 }); fijados.push({ id: m.message_id, hasta: ahora() + fijar }); recordar(); } log(`${ok ? 'ENVIADO' : 'NO ENVIADO'} ${t}`); return ok; };
   let conVoz = false, cola = Promise.resolve(), ajustes = {}, eventos = null, lista = [], ultimo = 0, hueco = -Infinity, cortado = false, ws = null, enviados = 0, limiteAnunciado = false; const descartes = {}, mudos = new Set(); try { const c = JSON.parse(fs.readFileSync(path.join(datos, 'sesion.json'), 'utf8').replace(/^\uFEFF/, '')); ajustes = { ...c.panel, ...c.avisos }; conVoz = c.voz === true; } catch { /* valores de partida */ }
   const errorDeAjustes = errorAjustesAvisos(ajustes);
   if (errorDeAjustes) log('AVISOS Y PAPER OMITIDOS: ' + errorDeAjustes);
   const paper = errorDeAjustes ? null : crearPaper({ reglas: ajustes, guardar: o => { try { fs.appendFileSync(path.join(datos, 'paper.jsonl'), JSON.stringify(o) + '\n'); } catch { log('PAPER no guardado'); } } });
+  const scratch = ajustes.Scratch >= 0 && Number.isFinite(ajustes.Scratch) ? ajustes.Scratch : 2; // USD; por defecto, el costo de ida y vuelta de un MNQ
+  const sombra = (a, e, motivo, entregado) => { try { fs.appendFileSync(path.join(datos, 'sombra.jsonl'), JSON.stringify(lecturaSombra(a, { precio: e.price, t: e.time ?? e.recv, contrato: e.contract ?? null, motivo, entregado })) + '\n'); } catch { log('SOMBRA no guardada'); } };
   // Un solo mensaje que se va editando, sin sonido. Al reiniciar en la misma sesión se sigue usando el mismo.
   const pulso = crearPulso(), extras = new Map(), archivoTablero = path.join(datos, 'tablero.json'), clave = sesion.nombre + sesion.apertura; let precio = null, tablero = null, ultimoTexto = '', fijados = [], viejo = null, entrada = null, cruce = null, giro = null, ctx = null, observadas = 0; try { const x = JSON.parse(fs.readFileSync(archivoTablero, 'utf8')); fijados = x.fijados || []; if (x.clave === clave) tablero = x.id; else viejo = x.id; } catch { /* primer tablero */ }
   const recordar = () => { try { fs.writeFileSync(archivoTablero, JSON.stringify({ clave, id: tablero ?? viejo, fijados })); } catch { /* al reiniciar habrá otro */ } }, siguiente = siguienteSesion(sesion), rango = crearSesion(sesion.apertura), cruza = crearCruces();
@@ -190,16 +193,16 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   // El día de operar empieza a las 18:00 de Nueva York. La pausa dura hasta el siguiente.
   const desde = sesion.apertura - { Asia: 0, Londres: 9, 'Nueva York': 15.5 }[sesion.nombre] * 60 * MIN; let pausa = false, leido = null;
   // Una sola lectura a la vez, y nunca frena al tablero. Si ATAS tarda más de 15 s se sigue con lo último que se supo.
-  let leyendo = null; const revisarPerdidas = () => leyendo ??= leerPerdidas().finally(() => { leyendo = null; }), leerPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await limite(operaciones(desde), Math.min(tope, 15000))); if (leido === false) log('RESULTADOS leídos otra vez'); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
+  let vivo = null, leyendo = null; const revisarPerdidas = () => leyendo ??= leerPerdidas().finally(() => { leyendo = null; }), leerPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await limite(operaciones(desde, scratch), Math.min(tope, 15000)), scratch); if (leido === false) log('RESULTADOS leídos otra vez'); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
-    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type === 'history') rango.velas(e.bars); if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya; precio = e.price; rango.precio(e.price, e.time ?? e.recv, e.size); pulso.operacion(e); paper?.precio(e.price, e.time ?? e.recv);
+    ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type === 'history') rango.velas(e.bars); if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya; precio = e.price; vivo = e.contract || vivo; rango.precio(e.price, e.time ?? e.recv, e.size); pulso.operacion(e); paper?.precio(e.price, e.time ?? e.recv);
       for (const a of det.operacion(e)) {
-        if (errorDeAjustes) { descartes[errorDeAjustes] = (descartes[errorDeAjustes] || 0) + 1; continue; }
+        if (errorDeAjustes) { descartes[errorDeAjustes] = (descartes[errorDeAjustes] || 0) + 1; sombra(a, e, errorDeAjustes, false); continue; }
         const no = await motivoFinalLectura(a, { contexto: { edad: ya - (e.time ?? e.recv), sinCorte: ya - hueco, eventos }, pausado: () => pausa, revisarPerdidas, reservarAviso: () => { if (enviados >= max) return false; enviados++; return true; } });
-        paper.abrir(a, e.price, e.time ?? e.recv, no);
+        paper.abrir(a, e.price, e.time ?? e.recv, no); if (no) sombra(a, e, no, false);
         if (no && /^(volatilidad|régimen)/.test(no) && observadas < max && !pausa && !(await revisarPerdidas())) { observadas++; const x = textoObservacion(a, no); log(`${await enviar(x) ? 'ENVIADO' : 'NO ENVIADO'} ${x}`); }
         if (no) { descartes[no] = (descartes[no] || 0) + 1; log(`DESCARTADO (${no}) ${a.setup} ${a.dir === 1 ? 'largo' : 'corto'} en ${a.nivel} ${a.precio}`); if (no === 'límite de avisos' && !limiteAnunciado) { limiteAnunciado = true; await decir(`Ya van ${max} avisos intentados en esta sesión. No envío más: demasiadas señales es ruido.`); } continue; }
-        entrada = { ...a, t: ya }; await decir(textoEntrada({ ...a, compra: pulso.presion('MNQ', 5, e.time ?? e.recv)?.compra }, ajustes, lista), 15 * MIN); await pintar(ahora());
+        entrada = { ...a, t: ya }; sombra(a, e, null, await decir(textoEntrada({ ...a, compra: pulso.presion('MNQ', 5, e.time ?? e.recv)?.compra }, ajustes, lista), 15 * MIN)); await pintar(ahora());
       } }; };
   for (let i = 0; enVentana(ahora())?.nombre === sesion.nombre; i++) {
     if (!ws) conectar(); acompanar('NQ'); acompanar('ES'); const t = ahora(), falta = sesion.apertura - t;
@@ -208,6 +211,7 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
     if (i % 8 === 0 && !pausa) revisarPerdidas();
     if (i % 60 === 0) eventos = await calendarioParaAvisos(calendario) ?? await calendarioParaAvisos(() => json('/data/calendar.json')); // la copia local puede ir días por detrás
     if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${pausa ? '\n🛑 Ya van dos pérdidas seguidas hoy: no avisaré de entradas.' : leido === false ? '\n⚠️ No puedo leer tus resultados en ATAS: las dos pérdidas seguidas las vigilas tú.' : ''}${lista.length && lista.every(n => n.parcial) ? '\n⚠️ Todos los niveles son parciales: hoy no habrá avisos de entrada.' : ''}${textoNiveles(lista)}${discoBajo()}`); }
+    if (!dichos.has('contrato') && t > sesion.apertura && ultimo) { dichos.add('contrato'); const x = avisoContrato(t, vivo); if (x) await decir(x); }
     const nota = noticiaCerca(eventos, t, 10, 0); if (nota && !dichos.has(nota.d + nota.t)) { dichos.add(nota.d + nota.t); await decir(`📰 Noticia en ${Math.max(1, Math.ceil((Date.parse(nota.d) - t) / MIN))} min: ${noticiaClara(nota.t)}. Mejor no entrar pegado a ella.`); }
     const quieto = t - Math.max(ultimo, sesion.apertura, inicio); if (!cortado && quieto > 3 * MIN) { cortado = true; await decir('⛔ Llevo 3 minutos sin operaciones del MNQ. Revisa ATAS y la conexión de Lucid.'); } else if (cortado && ultimo && t - ultimo < MIN) { cortado = false; await decir('✅ Volvieron los datos del MNQ.'); }
     // Los otros tres contratos: ES y MES respiran más de noche, por eso cinco minutos.
