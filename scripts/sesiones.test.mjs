@@ -27,3 +27,10 @@ test('Telegram: un intento colgado se suelta y el siguiente entrega el aviso', a
   const { telegram } = await import('../bridge/avisos-telegram.mjs'); let n = 0; const pedir = () => ++n === 1 ? new Promise(() => {}) : Promise.resolve({ ok: true, json: async () => ({ result: { message_id: 3 } }) });
   assert.deepEqual(await telegram('sendMessage', { text: 'x' }, { env: { FUTUROSLAB_TELEGRAM_TOKEN: 'a', FUTUROSLAB_TELEGRAM_CHAT: 'b' }, pedir, pausa: async () => {}, tope: 20 }), { message_id: 3 }); assert.equal(n, 2);
 });
+test('Resultados: cada cambio de saldo sin posición abierta es una operación cerrada', async () => {
+  const { resultadosPorSaldo: r, dosPerdidas } = await import('../bridge/avisos-telegram.mjs'), c = (balance, closedPnL = 0) => [{ accountId: 'CUENTA-X', balance, closedPnL }], abierta = [{ accountId: 'CUENTA-X', volume: -2 }], netos = e => e.ops.map(o => o.neto);
+  let e = r(null, c(1000), [], 1, 0); assert.deepEqual(netos(e), []); e = r(e, c(980), abierta, 2, 0); assert.deepEqual(netos(e), [], 'un cierre parcial no cuenta'); e = r(e, c(960), [], 3, 0); assert.deepEqual(netos(e), [-40]); e = r(e, c(960), [], 4, 0); assert.equal(dosPerdidas(e.ops), false);
+  assert.equal(dosPerdidas(r(e, c(930), [], 5, 0).ops), true); let g = r(e, c(990), [], 5, 0); g = r(g, c(970), [], 6, 0); assert.equal(dosPerdidas(g.ops), false, 'una ganancia en medio rompe la racha');
+  assert.deepEqual(netos(r(null, c(960, -40), [], 1, 0)), [-40], 'lo cerrado antes de la primera lectura'); assert.deepEqual(netos(r(r(null, c(1000), [], 1, 0), c(1000, -25), [], 2, 0)), [-25], 'saldo que tarda'); assert.deepEqual(netos(r(e, c(930), [], 9, 7)), [], 'otro día empieza de cero');
+  assert.ok(!JSON.stringify(e).includes('CUENTA-X')); for (const x of [[], c(0), undefined]) assert.throws(() => r(e, x, [], 1, 0), 'sin cuentas no es lo mismo que sin pérdidas');
+});

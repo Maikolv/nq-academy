@@ -1,6 +1,6 @@
 // Vigila el puente local y avisa por Telegram de posibles entradas y de fallos. Solo lee y avisa: no conoce cuentas ni órdenes.
 // El token y el chat se leen de las variables de entorno del usuario; nunca se escriben ni se muestran.
-import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import crypto from 'node:crypto'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { partesZona, sesionDia } from './calendario.mjs'; import { crearPaper, estadistica } from './paper.mjs';
 import { errorAjustesAvisos } from './ajustes-avisos.mjs'; import { NIVELES, claro, crearCruces, crearPulso, crearSesion, filasWidgets, nivelesPanel, textoCierre, textoCruce, noticiaClara, quien, textoTablero, recorrido, textoRecorrido } from './tablero.mjs'; import { filasMacro, leerDias, leerMacro, rangoDia } from './mercado.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', PUBLICADO = 'https://maikolv.github.io/nq-academy/data/', CALENDARIO = PUBLICADO + 'calendar.json';
@@ -144,10 +144,23 @@ export function leerDiario(r) {
   return r.items.map(o => { const k = Object.fromEntries(Object.entries(o).map(([n, v]) => [n.toLowerCase(), v])), bruto = [k.netpnl, k.pnl, k.pnlmoney, k.moneypnl, k.profit].find(v => v != null), neto = Number(typeof bruto === 'object' ? bruto.money ?? bruto.value ?? bruto.amount : bruto), cierre = Date.parse(k.closetime ?? k.closetimeutc);
     if (!Number.isFinite(neto) || bruto === '' || !Number.isFinite(cierre)) throw Error('Diario con otra forma'); return { cuenta: String(k.accountid ?? k.account?.id ?? ''), neto, cierre }; });
 }
-// Operaciones cerradas del diario de ATAS. Solo lectura.
+// El diario de ATAS solo tiene lo operado dentro de ATAS. El saldo de la cuenta cambia se opere donde se opere: cada cambio entre dos momentos sin posición es una operación cerrada.
+// shortcut: dos operaciones completas entre dos lecturas cuentan como una, y un retiro contaría como pérdida; pasar a ejecuciones si Rithmic las entrega.
+export function resultadosPorSaldo(previo, cuentas, posiciones, t, desde) {
+  if (!Array.isArray(cuentas) || !cuentas.length || !Array.isArray(posiciones)) throw Error('Sin cuentas conectadas');
+  const e = previo?.desde === desde ? structuredClone(previo) : { desde, saldos: {}, ops: [] };
+  for (const c of cuentas) {
+    if (![c.balance, c.closedPnL].every(Number.isFinite) || !(c.balance > 0)) throw Error('Cuenta sin saldo'); if (posiciones.some(p => p.accountId === c.accountId && +(p.volume ?? 1) !== 0)) continue;
+    const k = crypto.createHash('sha256').update(String(c.accountId)).digest('hex').slice(0, 12), a = e.saldos[k] ?? { saldo: c.balance - c.closedPnL, cerrado: 0 }, neto = Math.round((c.balance - a.saldo || c.closedPnL - a.cerrado) * 100) / 100; // si el saldo tarda, vale lo cerrado
+    if (neto) e.ops.push({ cuenta: k, neto, cierre: t }); e.saldos[k] = { saldo: c.balance, cerrado: c.closedPnL };
+  }
+  return e;
+}
+// Solo lectura. El archivo es local y no guarda el número de cuenta.
 async function operacionesAtas(desde) {
-  const { conAtas } = await import('./abrir-sesion.mjs'); const r = await conAtas(usar => usar('journal_get_trades', { from: new Date(desde).toISOString(), limit: 200 }));
-  return leerDiario(r);
+  const { conAtas } = await import('./abrir-sesion.mjs'), f = path.join(DATOS, 'resultados.json'); let previo = null; try { previo = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* primera lectura del día */ }
+  const [diario, c, p] = await conAtas(async usar => [await usar('journal_get_trades', { from: new Date(desde).toISOString(), limit: 200 }), await usar('accounts_list'), await usar('positions_list')]);
+  const e = resultadosPorSaldo(previo, c.items, p.items, Date.now(), desde); fs.writeFileSync(f, JSON.stringify(e)); const propias = leerDiario(diario); return dosPerdidas(propias) ? propias : e.ops;
 }
 
 // Lectura que no pasó por el tipo de mercado: se cuenta aparte, sin precios de orden, para que nadie la confunda con una entrada.
@@ -177,7 +190,7 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   // El día de operar empieza a las 18:00 de Nueva York. La pausa dura hasta el siguiente.
   const desde = sesion.apertura - { Asia: 0, Londres: 9, 'Nueva York': 15.5 }[sesion.nombre] * 60 * MIN; let pausa = false, leido = null;
   // Una sola lectura a la vez, y nunca frena al tablero. Si ATAS tarda más de 15 s se sigue con lo último que se supo.
-  let leyendo = null; const revisarPerdidas = () => leyendo ??= leerPerdidas().finally(() => { leyendo = null; }), leerPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await limite(operaciones(desde), Math.min(tope, 15000))); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
+  let leyendo = null; const revisarPerdidas = () => leyendo ??= leerPerdidas().finally(() => { leyendo = null; }), leerPerdidas = async () => { if (pausa) return true; try { pausa = dosPerdidas(await limite(operaciones(desde), Math.min(tope, 15000))); if (leido === false) log('RESULTADOS leídos otra vez'); leido = true; } catch { if (leido !== false) log('SIN RESULTADOS de ATAS: no puedo contar pérdidas'); leido = false; } if (pausa) await decir('🛑 Dos pérdidas seguidas. Hoy no te aviso de más entradas. Sigo avisando de noticias y fallos.'); return pausa; };
   const conectar = () => { ws = new WebSocket(`ws://${puente}/`, { headers: { origin: `http://${puente}` } }); ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: 'MNQ' })); ws.onerror = () => {}; ws.onclose = () => { ws = null; };
     ws.onmessage = async m => { let e; try { e = JSON.parse(m.data); } catch { return; } if (e.type === 'history') rango.velas(e.bars); if (e.type !== 'trade' || e.symbol !== 'MNQ') return; const ya = ahora(); if (ultimo && ya - ultimo > MIN) hueco = ya; ultimo = ya; precio = e.price; rango.precio(e.price, e.time ?? e.recv, e.size); pulso.operacion(e); paper?.precio(e.price, e.time ?? e.recv);
       for (const a of det.operacion(e)) {
@@ -192,7 +205,7 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
     if (!ws) conectar(); acompanar('NQ'); acompanar('ES'); const t = ahora(), falta = sesion.apertura - t;
     if (i % 4 === 0) { try { const v = await json('/niveles-sesion'), c = Object.values(v.contratos || {}).find(x => x.simbolo === 'MNQ'); if (c) { lista = c.niveles.map(n => ({ ...n, nombre: n.sesion === 'Londres' ? 'Londres ' + n.nombre : n.nombre })); } } catch { /* el corte lo avisa la falta de datos */ }
       try { lista = nivelesPanel(JSON.parse(fs.readFileSync(path.join(datos, 'panel.json'), 'utf8')), 'MNQ', t) || lista; } catch { /* sin panel: los del puente */ } det.niveles(lista); }
-    if (i % 20 === 0 && !pausa) revisarPerdidas();
+    if (i % 8 === 0 && !pausa) revisarPerdidas();
     if (i % 60 === 0) eventos = await calendarioParaAvisos(calendario) ?? await calendarioParaAvisos(() => json('/data/calendar.json')); // la copia local puede ir días por detrás
     if (falta > 0 && falta <= 5 * MIN && !dichos.has('abre')) { dichos.add('abre'); await decir(`🔔 ${sesion.nombre} abre en ${Math.ceil(falta / MIN)} min. ${ultimo ? 'Datos llegando.' : 'Aún no llegan operaciones.'} Recuerda: cada orden la confirmas tú.${pausa ? '\n🛑 Ya van dos pérdidas seguidas hoy: no avisaré de entradas.' : leido === false ? '\n⚠️ No puedo leer tus resultados en ATAS: las dos pérdidas seguidas las vigilas tú.' : ''}${lista.length && lista.every(n => n.parcial) ? '\n⚠️ Todos los niveles son parciales: hoy no habrá avisos de entrada.' : ''}${textoNiveles(lista)}${discoBajo()}`); }
     const nota = noticiaCerca(eventos, t, 10, 0); if (nota && !dichos.has(nota.d + nota.t)) { dichos.add(nota.d + nota.t); await decir(`📰 Noticia en ${Math.max(1, Math.ceil((Date.parse(nota.d) - t) / MIN))} min: ${noticiaClara(nota.t)}. Mejor no entrar pegado a ella.`); }
