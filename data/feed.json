@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-28T07:19:08.357Z",
+ "updatedAt": "2026-12-28T21:40:17.350Z",
  "videos": [
   {
    "id": "PucVcx90GNY",
@@ -92,12 +92,6 @@
    "src": "Forex Trading"
   },
   {
-   "id": "6u0XNxjPSKY",
-   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-20",
-   "src": "Forex Trading"
-  },
-  {
    "id": "VkKgLmh-ThA",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "d": "2026-12-20",
@@ -106,6 +100,12 @@
   {
    "id": "HFV2kk5EACo",
    "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
+   "d": "2026-12-20",
+   "src": "Forex Trading"
+  },
+  {
+   "id": "6u0XNxjPSKY",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "d": "2026-12-20",
    "src": "Forex Trading"
   },
@@ -316,18 +316,6 @@
   {
    "id": "PNus-55nOh4",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "d": "2026-12-06",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "25c5iatUlvM",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "d": "2026-12-06",
-   "src": "Forex Trading"
-  },
-  {
-   "id": "sK9RomVukoU",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
    "d": "2026-12-06",
    "src": "Forex Trading"
   },

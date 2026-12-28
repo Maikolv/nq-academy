@@ -1,7 +1,7 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-28T07:19:08.021Z",
- "date": "2026-12-28 07:19 UTC",
+ "updatedAt": "2026-12-28T21:40:16.659Z",
+ "date": "2026-12-28 21:40 UTC",
  "videos": [
   {
    "id": "PucVcx90GNY",
@@ -252,26 +252,6 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-06T22:54:51Z",
    "publishedAt": "2026-12-06T23:11:31Z"
-  },
-  {
-   "id": "25c5iatUlvM",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-12-06T23:00:32Z",
-   "publishedAt": "2026-12-06T23:00:23Z"
-  },
-  {
-   "id": "sK9RomVukoU",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "live": false,
-   "upcoming": false,
-   "members": null,
-   "status": "completed",
-   "scheduledStartTime": "2026-12-06T22:55:09Z",
-   "publishedAt": "2026-12-06T22:55:04Z"
   },
   {
    "id": "T8Vyd8YFDXY",
