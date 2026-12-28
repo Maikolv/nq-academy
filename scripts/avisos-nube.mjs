@@ -33,7 +33,7 @@ export async function respaldar({ tg, ahora = Date.now, leer, dormir, hasta }) {
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_ALLOWED_CHAT_IDS: ids = '' } = process.env, chats = ids.split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x)); // solo chats privados, nunca grupos
+  const token = (process.env.AVISOS_TELEGRAM_TOKEN || '').trim(), ids = process.env.AVISOS_TELEGRAM_CHAT || '', chats = ids.split(',').map(x => x.trim()).filter(x => /^\d+$/.test(x)); // solo chats privados, nunca grupos
   if (!token || !chats.length) { console.log('Faltan los secretos de Telegram.'); process.exit(0); }
   const j = async f => { try { const r = await fetch(PUB + f, { signal: AbortSignal.timeout(10000) }); return r.ok ? await r.json() : null; } catch { return null; } };
   const leer = async () => { const [velas, macro, cal, cot, fed] = await Promise.all([leerVelas().catch(() => []), leerMacro(), j('calendar.json'), j('cot.json'), j('news.json')]); return { velas, macro, cot, fed, eventos: Array.isArray(cal?.events) ? cal.events : null }; };
