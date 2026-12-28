@@ -1,8 +1,18 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-28T21:40:16.659Z",
- "date": "2026-12-28 21:40 UTC",
+ "updatedAt": "2026-12-28T23:19:46.548Z",
+ "date": "2026-12-28 23:19 UTC",
  "videos": [
+  {
+   "id": "HTGkQiAgSy0",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-28T22:16:21Z",
+   "publishedAt": "2026-12-28T22:16:27Z"
+  },
   {
    "id": "PucVcx90GNY",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
@@ -22,16 +32,6 @@
    "status": "live",
    "scheduledStartTime": "2026-12-27T22:51:17Z",
    "publishedAt": "2026-12-27T22:51:23Z"
-  },
-  {
-   "id": "-Jz4n7IM7C0",
-   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-27T22:49:55Z",
-   "publishedAt": "2026-12-27T22:50:01Z"
   },
   {
    "id": "aokvhMDcC-I",
@@ -72,6 +72,16 @@
    "status": "live",
    "scheduledStartTime": "2026-12-18T09:32:24Z",
    "publishedAt": "2026-12-18T09:32:18Z"
+  },
+  {
+   "id": "-Jz4n7IM7C0",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-27T22:49:55Z",
+   "publishedAt": "2026-12-27T22:50:01Z"
   },
   {
    "id": "zOgKSlwTZg4",
