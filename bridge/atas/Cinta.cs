@@ -5,19 +5,19 @@ using System.Linq;
 
 namespace NqAcademy
 {
-    public sealed class Grande { public DateTime Hora; public decimal Precio, Tamano; public bool Compra; }
+    public sealed class Grande { public DateTime Hora, Bolsa; public decimal Precio, Tamano; public bool Compra; }
     public sealed class Cinta
     {
         readonly object candado = new object(); readonly List<Grande> grandes = new List<Grande>(); readonly Queue<Tuple<long, decimal, decimal>> seg = new Queue<Tuple<long, decimal, decimal>>(); Grande act; long s0; decimal b, a;
         static long Seg(DateTime t) { return t.Ticks / TimeSpan.TicksPerSecond; }
-        // Una orden grande llega partida en varias operaciones con la misma hora y el mismo lado: se suman.
-        public void Poner(DateTime utc, decimal precio, decimal tam, bool compra, decimal minimo)
+        // Una orden grande llega partida, a veces en varias entregas: se suma lo que trae la misma hora de la bolsa y el mismo lado.
+        public void Poner(DateTime utc, DateTime bolsa, decimal precio, decimal tam, bool compra, decimal minimo)
         {
             if (tam <= 0 || precio <= 0) return;
             lock (candado)
             {
                 long s = Seg(utc); if (s > s0) { if (b + a > 0) seg.Enqueue(Tuple.Create(s0, b, a)); s0 = s; b = a = 0; while (seg.Count > 0 && seg.Peek().Item1 < s - 300) seg.Dequeue(); } if (compra) b += tam; else a += tam;
-                if (act != null && act.Hora == utc && act.Compra == compra) { act.Tamano += tam; act.Precio = precio; } else act = new Grande { Hora = utc, Precio = precio, Tamano = tam, Compra = compra };
+                if (act != null && act.Bolsa == bolsa && act.Compra == compra) { act.Tamano += tam; act.Precio = precio; } else act = new Grande { Hora = utc, Bolsa = bolsa, Precio = precio, Tamano = tam, Compra = compra };
                 if (act.Tamano >= minimo && (grandes.Count == 0 || grandes[grandes.Count - 1] != act)) { grandes.Add(act); if (grandes.Count > 400) grandes.RemoveAt(0); }
             }
         }

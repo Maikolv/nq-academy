@@ -220,3 +220,5 @@ Prueba manual: `node bridge/abrir-sesion.mjs --forzar`.
 - **Ajustes:** en `C:\datos-locales\sesion.json`, bloque `avisos`: `MinR` (1.5) y `DeslizTicks` (1 por lado).
 - **Límites:** los umbrales son de partida y no están validados. No mira el gamma ni el libro. Solo avisa: no tiene ninguna función de órdenes.
 - **Comprobar:** `node bridge/avisos-telegram.mjs --prueba`. Registro en `C:\datos-locales\telegram.log`.
+
+**Hasta dónde da el día.** Con `"avisos": { "Metas": [ ... ] }` (importes en dólares) en `C:\datos-locales\sesion.json`, el tablero calcula los puntos que pide cada meta con los contratos que caben en el riesgo, cuánto falta para un día normal (mediana de 20 días) y qué condiciones faltan para la meta mayor. Sin `Metas` no aparece. No está validado y no es una entrada.

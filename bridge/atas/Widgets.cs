@@ -54,7 +54,7 @@ namespace NqAcademy
         protected readonly RenderFont Normal = new RenderFont("IBM Plex Mono", 9), Medio = new RenderFont("IBM Plex Mono", 12); protected readonly Cinta C = new Cinta(); DateTime pintado = DateTime.MinValue, dato = DateTime.MinValue; decimal minimo = 10;
         [Display(Name = "Contratos para llamarla grande", Order = 10)] public decimal Minimo { get { return minimo; } set { minimo = Math.Max(1, value); } }
         protected override void OnInstrumentChanged() { C.Vaciar(); dato = DateTime.MinValue; Redraw(); }
-        protected override void OnNewTrades(IReadOnlyList<MarketDataArg> t) { DateTime ya = DateTime.UtcNow; if (t.Count > 0) dato = ya; foreach (MarketDataArg x in t) if (x.Direction == TradeDirection.Buy || x.Direction == TradeDirection.Sell) C.Poner(ya, x.Price, x.Volume, x.Direction == TradeDirection.Buy, minimo); }
+        protected override void OnNewTrades(IReadOnlyList<MarketDataArg> t) { DateTime ya = DateTime.UtcNow; if (t.Count > 0) dato = ya; foreach (MarketDataArg x in t) if (x.Direction == TradeDirection.Buy || x.Direction == TradeDirection.Sell) C.Poner(ya, x.Time, x.Price, x.Volume, x.Direction == TradeDirection.Buy, minimo); }
         protected override void OnTimer() { if (DateTime.UtcNow - pintado > TimeSpan.FromSeconds(1)) { pintado = DateTime.UtcNow; Redraw(); } }
         protected override void OnRender(RenderContext g, Rectangle r)
         {

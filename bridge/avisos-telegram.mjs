@@ -2,7 +2,7 @@
 // El token y el chat se leen de las variables de entorno del usuario; nunca se escriben ni se muestran.
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 import { partesZona, sesionDia } from './calendario.mjs'; import { crearPaper, estadistica } from './paper.mjs';
-import { errorAjustesAvisos } from './ajustes-avisos.mjs'; import { NIVELES, claro, crearCruces, crearPulso, crearSesion, filasWidgets, nivelesPanel, textoCierre, textoCruce, noticiaClara, quien, textoTablero } from './tablero.mjs'; import { filasMacro, leerMacro } from './mercado.mjs';
+import { errorAjustesAvisos } from './ajustes-avisos.mjs'; import { NIVELES, claro, crearCruces, crearPulso, crearSesion, filasWidgets, nivelesPanel, textoCierre, textoCruce, noticiaClara, quien, textoTablero, recorrido, textoRecorrido } from './tablero.mjs'; import { filasMacro, leerDias, leerMacro, rangoDia } from './mercado.mjs';
 const MIN = 60000, PUENTE = '127.0.0.1:8765', DATOS = 'C:/datos-locales', PUBLICADO = 'https://maikolv.github.io/nq-academy/data/', CALENDARIO = PUBLICADO + 'calendar.json';
 const espera = ms => new Promise(r => setTimeout(r, ms)), tick = v => Math.round(v * 4) / 4, n2 = v => v.toFixed(2);
 
@@ -152,7 +152,7 @@ async function operacionesAtas(desde) {
 
 // Lectura que no pasó por el tipo de mercado: se cuenta aparte, sin precios de orden, para que nadie la confunda con una entrada.
 export function textoObservacion(a, motivo) { return `👀 EN OBSERVACIÓN, no es entrada · MNQ ${n2(a.precio)}\n${a.dir === 1 ? 'Podría subir' : 'Podría bajar'}: ${claro(a.setup).toLowerCase()} en ${claro(a.nivel)} ${n2(a.precioNivel)}\nNo cumple: ${motivo.startsWith('volatilidad') ? 'se mueve demasiado' : 'el mercado no acompaña'}. Míralo, sin prisa.`; }
-const contextoPublicado = async () => { const j = async f => { try { const r = await fetch(PUBLICADO + f, { signal: AbortSignal.timeout(10000) }); return r.ok ? await r.json() : null; } catch { return null; } }, [m, cot, fed] = await Promise.all([leerMacro(), j('cot.json'), j('news.json')]); return { m, cot, fed }; };
+const contextoPublicado = async () => { const j = async f => { try { const r = await fetch(PUBLICADO + f, { signal: AbortSignal.timeout(10000) }); return r.ok ? await r.json() : null; } catch { return null; } }, [m, cot, fed, dias] = await Promise.all([leerMacro(), j('cot.json'), j('news.json'), leerDias().catch(() => null)]); return { m, cot, fed, dias }; };
 
 export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz = hablar, operaciones = operacionesAtas, max = 8, puente = PUENTE, datos = DATOS, paso = 15000, espera: tope = 60000, tg = enviar === enviarTelegram ? telegram : async () => null, contexto = enviar === enviarTelegram ? contextoPublicado : async () => null, calendario = async () => (await fetch(CALENDARIO, { signal: AbortSignal.timeout(10000) })).json() } = {}) {
   for (let i = 0; !enVentana(ahora()); i++) { if (i >= 70) return 'fuera de horario'; await espera(MIN); }
@@ -168,7 +168,7 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
   const recordar = () => { try { fs.writeFileSync(archivoTablero, JSON.stringify({ clave, id: tablero ?? viejo, fijados })); } catch { /* al reiniciar habrá otro */ } }, siguiente = siguienteSesion(sesion), rango = crearSesion(sesion.apertura), cruza = crearCruces();
   const soltar = async (t, todo) => { for (const f of fijados.filter(x => todo || t > x.hasta)) await tg('unpinChatMessage', { message_id: f.id }, { intentos: 1 }); const n = fijados.length; fijados = todo ? [] : fijados.filter(x => t <= x.hasta); if (n !== fijados.length) recordar(); };
   const estado = t => { let opciones = null; try { opciones = JSON.parse(fs.readFileSync(path.join(datos, 'opciones.json'), 'utf8')); } catch { /* sin opciones */ }
-    return { t, precio, niveles: lista, pulso, rango: rango.leer(), regimen: det.regimen(), entrada, opciones, eventos, pausa, macro: ctx ? filasMacro(ctx.m, t, precio, ctx.cot, ctx.fed) : [] }; };
+    return { t, precio, niveles: lista, pulso, rango: rango.leer(), regimen: det.regimen(), entrada, opciones, eventos, pausa, ajustes, dia: rangoDia(ctx?.dias, desde), macro: ctx ? filasMacro(ctx.m, t, precio, ctx.cot, ctx.fed) : [] }; };
   const pintar = async t => {
     const text = textoTablero({ ...estado(t), sesion: sesion.nombre, apertura: sesion.apertura, siguiente, cruce, giro, ajustes, vivo: ultimo && t - ultimo < 2 * MIN }); if (text === ultimoTexto) return;
     if (tablero) { const r = await tg('editMessageText', { message_id: tablero, text }, { intentos: 1 }); if (r) ultimoTexto = text; if (r !== false) return; viejo = tablero; } // sin red se reintenta al minuto; solo un rechazo pide otro mensaje
@@ -201,10 +201,11 @@ export async function vigilar({ ahora = Date.now, enviar = enviarTelegram, voz =
     if (i % 4 === 0 && !cortado && t - Math.max(sesion.apertura, inicio) > 5 * MIN) { try { const f = (await json('/estado', { accept: 'application/json' })).feed || {}, faltan = ['NQ', 'ES', 'MES'].filter(s => t - (f[s]?.ultimo_tick_ms || 0) > 5 * MIN && !mudos.has(s)); for (const s of [...mudos]) if (t - (f[s]?.ultimo_tick_ms || 0) < MIN) mudos.delete(s); if (faltan.length) { faltan.forEach(s => mudos.add(s)); await decir(`⚠️ No llegan operaciones de ${faltan.join(', ')}. Revisa que ATAS esté en el perfil NQA 1.`); } } catch { /* puente apagado: lo cubre el aviso del MNQ */ } }
     const g = t > sesion.apertura ? pulso.cambio(t) : null; if (g) giro = { ...g, t }; if (g && !cortado) await decir(`🔄 CAMBIO DE PRESIÓN: ahora ${quien(g.compra)} (${g.compra}% compras en 5 min). MNQ ${n2(precio)}. No es una entrada; míralo en el gráfico.`);
     const c = precio && !cortado && t > sesion.apertura ? cruza(precio, lista) : null; if (c) { cruce = { ...c, t }; await decir(`📌 ${sesion.nombre}: el precio ${textoCruce(c)}. Espera a ver si aguanta o regresa. MNQ ${n2(precio)}.`); }
+    const G = precio && !cortado && !pausa && !errorDeAjustes && t > sesion.apertura ? recorrido(estado(t)) : null; if (G?.si && !dichos.has('grande' + G.lado)) { dichos.add('grande' + G.lado); await decir(textoRecorrido(G, precio)); }
     await soltar(t); if (i % 4 === 0 || g || c) await pintar(ahora());
     if (precio && t - ultimo < 2 * MIN) try { fs.writeFileSync(path.join(datos, 'widgets.txt'), filasWidgets(estado(t))); } catch { /* ATAS avisa si el archivo se queda viejo */ }
     // El mensaje de respaldo de la nube sobra en cuanto este equipo vuelve.
-    if (i % 40 === 0) { contexto().then(x => { ctx = x ?? ctx; }); /* sin esperar: solo es contexto */ const f = (await tg('getChat', {}, { intentos: 1 }))?.pinned_message; if (f?.text?.startsWith('📴')) await tg('unpinChatMessage', { message_id: f.message_id }, { intentos: 1 }); }
+    if (i % 40 === 0) { contexto().then(x => { ctx = x ? { ...x, dias: x.dias ?? ctx?.dias } : ctx; }); /* sin esperar: solo es contexto */ const f = (await tg('getChat', {}, { intentos: 1 }))?.pinned_message; if (f?.text?.startsWith('📴')) await tg('unpinChatMessage', { message_id: f.message_id }, { intentos: 1 }); }
     await espera(paso);
   }
   paper?.terminar(ahora()); const cerradas = paper?.cerradas || [], sim = estadistica(cerradas.filter(o => !o.motivo)), otras = estadistica(cerradas.filter(o => o.motivo));

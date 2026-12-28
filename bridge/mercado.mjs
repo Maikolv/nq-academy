@@ -19,6 +19,12 @@ export function filasMacro(m, t, precio, cot, fed) {
 }
 
 export async function leerVelas(pedir = fetch) { const r = await grafica('NQ=F', 'range=5d&interval=5m', pedir), q = r.indicators.quote[0]; return r.timestamp.map((t, i) => ({ t: t * 1000, h: q.high[i], l: q.low[i], c: q.close[i] })).filter(v => v.h > 0 && v.l > 0 && v.c > 0); }
+// Rango normal de un día (mediana de los últimos 20 completos) y extremos del día en curso, que empieza en `desde`.
+export async function leerDias(pedir = fetch) { const r = await grafica('NQ=F', 'range=2mo&interval=1d', pedir), q = r.indicators.quote[0]; return r.timestamp.map((t, i) => ({ t: t * 1000, h: q.high[i], l: q.low[i] })).filter(v => v.h > 0 && v.l > 0); }
+export function rangoDia(dias, desde) {
+  const antes = (dias || []).filter(v => v.t < desde).slice(-20).map(v => v.h - v.l).sort((a, b) => a - b), hoy = (dias || []).filter(v => v.t >= desde); if (antes.length < 10) return null;
+  return { normal: antes[antes.length >> 1], max: Math.max(...hoy.map(v => v.h)), min: Math.min(...hoy.map(v => v.l)) };
+}
 // Niveles aproximados desde velas de cinco minutos, para cuando ATAS está apagado.
 export function nivelesVelas(velas, apertura) {
   const dia = t => { const p = partesZona(t, 'America/New_York'); return { d: `${p.year}-${p.month}-${p.day}`, m: +p.hour * 60 + +p.minute }; }, L = velas.map(v => ({ ...v, ...dia(v.t) })), n = [], ext = (l, H, B) => { if (l.length) n.push({ nombre: H, precio: Math.max(...l.map(v => v.h)) }, { nombre: B, precio: Math.min(...l.map(v => v.l)) }); };

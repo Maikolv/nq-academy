@@ -10,13 +10,14 @@ const hora = (t, extra) => new Date(t).toLocaleString('es-MX', { timeZone: 'Amer
 
 // Compras y ventas agresivas por minuto. shortcut: «grande» = 10 NQ o más, y 60 % para llamar dominio; sin calibrar, revisar con la fase 8.
 export function crearPulso({ Grande = 10, Domina = 60, MinVol = 300, Pausa = 20 * MIN } = {}) {
-  const m = new Map(); let lado = 0, dicho = -Infinity;
+  const m = new Map(), orden = new Map(); let lado = 0, dicho = -Infinity;
   const ultimos = (s, mins, t) => (m.get(s) || []).filter(v => v.t > t - mins * MIN && v.t <= t), suma = (l, k) => l.reduce((x, v) => x + v[k], 0);
   const yo = {
     operacion(e) {
       const t = Math.floor((e.time ?? e.recv) / MIN) * MIN; if (!(e.size > 0) || !Number.isFinite(t) || !['A', 'B'].includes(e.side)) return; const l = m.get(e.symbol) || []; m.set(e.symbol, l);
       let v = l.at(-1); if (!v || t > v.t) l.push(v = { t, b: 0, a: 0, gb: 0, ga: 0 }); else if (t < v.t) return;
-      v[e.side === 'B' ? 'b' : 'a'] += e.size; if (e.size >= Grande) v[e.side === 'B' ? 'gb' : 'ga']++; if (l.length > 95) l.shift();
+      v[e.side === 'B' ? 'b' : 'a'] += e.size; const o = orden.get(e.symbol), k = (e.time ?? e.recv) + e.side, antes = o?.k === k ? o.n : 0; orden.set(e.symbol, { k, n: antes + e.size }); // una orden grande llega partida: misma hora y lado
+      if (antes < Grande && antes + e.size >= Grande) v[e.side === 'B' ? 'gb' : 'ga']++; if (l.length > 95) l.shift();
     },
     presion(s, mins, t) { const l = ultimos(s, mins, t), b = suma(l, 'b'), a = suma(l, 'a'); return a + b ? { compra: Math.round(b / (a + b) * 100), vol: a + b, minutos: l.length } : null; },
     grandes(t) { const l = ultimos('NQ', 15, t); return l.length ? { compras: suma(l, 'gb'), ventas: suma(l, 'ga') } : null; },
@@ -98,20 +99,39 @@ export function textoEstrategia({ t, regimen, entrada, precio, niveles = [] }) {
 }
 const PORQUE = { 'Stop run y reclaim': 'barrió los stops con volumen y recuperó el nivel', 'Absorción en un nivel': 'mucho volumen en contra y el precio no pasó', 'Ruptura y retesteo': 'rompió con volumen, regresó y aguantó' };
 
+// ¿Hasta dónde da el día? Puntos que pide cada meta con los contratos que caben en el riesgo, frente a lo que falta para un día normal.
+// Las metas vienen de la configuración privada; sin ellas no dice nada. shortcut: condiciones sin validar, revisar con la fase 8.
+export function recorrido(d) {
+  const { t, precio, dia, rango, pulso, regimen, niveles = [], ajustes = {} } = d, { StopPts = 20, Riesgo = 100, Costo = 2, Max = 3, LimiteDia = 200, Metas } = ajustes; if (!Array.isArray(Metas) || !Metas.length || !Metas.every(m => m > 0) || !(precio > 0)) return null;
+  const n = Math.min(Max, Math.floor(Math.min(Riesgo, LimiteDia) / (StopPts * 2 + Costo))); if (n < 1) return null;
+  const metas = [...Metas].sort((a, b) => a - b).map(usd => ({ usd, pts: Math.ceil((usd / n + Costo) / 2) })), g = metas.at(-1), max = Math.max(dia?.max ?? -Infinity, rango?.max ?? -Infinity, precio), min = Math.min(dia?.min ?? Infinity, rango?.min ?? Infinity, precio);
+  const arriba = dia ? Math.max(0, Math.round(min + dia.normal - precio)) : null, abajo = dia ? Math.max(0, Math.round(precio - max + dia.normal)) : null, L = lecturaConjunta(d), lado = L.lado, falta = [], r = pulso.ritmo(t);
+  if (!lado) falta.push('señales claras hacia un lado'); if (regimen !== 'TENDENCIA ALCISTA' && regimen !== 'TENDENCIA BAJISTA') falta.push('tendencia'); else if (lado && (regimen === 'TENDENCIA ALCISTA') !== (lado > 0)) falta.push('que la tendencia vaya con las señales');
+  if (!dia) falta.push('el dato del rango diario'); else if ((lado > 0 ? arriba : lado < 0 ? abajo : Math.max(arriba, abajo)) < g.pts) falta.push('espacio en el día'); if (r == null) falta.push('más minutos de datos'); else if (r <= .6) falta.push('movimiento');
+  const frenos = lado ? niveles.filter(x => lado * (x.precio - precio) > 1 && lado * (x.precio - precio) < g.pts).sort((a, b) => lado * (a.precio - b.precio)).slice(0, 3) : [];
+  return { si: !falta.length, lado, n, metas, grande: g, arriba, abajo, normal: dia?.normal ?? null, falta, frenos, veces: g.pts / StopPts };
+}
+const usd = v => '$' + miles(v);
+export function filasRecorrido(x) {
+  if (!x) return []; return [`Día grande (${usd(x.grande.usd)}): ${x.si ? `HAY CONDICIONES para ${x.lado > 0 ? 'SUBIR' : 'BAJAR'}` : `NO, falta ${x.falta.join(', ')}`}`, `Con ${x.n} MNQ: ${x.metas.map(m => `${usd(m.usd)} = ${m.pts} pts`).join(' · ')}`,
+    x.normal == null ? 'Rango del día: sin dato' : `Un día normal mueve ${Math.round(x.normal)} pts: quedan ${x.arriba} arriba y ${x.abajo} abajo`, ...(x.frenos.length ? [`En el camino: ${x.frenos.map(f => `${claro(f.nombre)} ${n2(f.precio)}`).join(', ')}`] : [])];
+}
+export const textoRecorrido = (x, precio) => [`💰 POSIBLE DÍA GRANDE · hay condiciones para ${x.lado > 0 ? 'SUBIR' : 'BAJAR'} · MNQ ${n2(precio)}`, ...filasRecorrido(x).slice(1), `${usd(x.grande.usd)} pide ${Math.round(x.veces)} veces tu stop: es raro que llegue. Tu riesgo no cambia.`, 'Repaso de los días grabados (21 al 27 dic): de 4 avisos así, ninguno recorrió 500 pts y los 4 tocaron un stop de 20.', 'No es una entrada: espera el aviso o tu lectura en un nivel. Sin validar; tú decides y tú la envías.'].join('\n');
+
 // Las mismas cifras para las ventanas de ATAS (bridge/atas/Widgets.cs). Cada fila: sección|color|porcentaje de compras|texto.
 export function filasWidgets(d) {
   const { t, pulso, opciones, eventos, macro = [] } = d, s = [], f = (k, c, txt, p = '') => s.push([k, c, p, String(txt).replace(/[|\r\n]/g, ' ')].join('|')), L = lecturaConjunta(d), color = x => x > 0 ? 'v' : x < 0 ? 'r' : 'g';
-  f('LECTURA', L.lado ? color(L.lado) : 'a', L.texto); textoEstrategia(d).forEach((x, i) => f('LECTURA', i ? 'b' : 'a', x)); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
+  f('LECTURA', L.lado ? color(L.lado) : 'a', L.texto); textoEstrategia(d).forEach((x, i) => f('LECTURA', i ? 'b' : 'a', x)); const R = recorrido(d), G = filasRecorrido(R); if (R) f('LECTURA', R.si ? color(R.lado) : 'b', G[0]); for (const x of L.votos) f('LECTURA', color(x.lado), `${x.lado > 0 ? '+' : x.lado < 0 ? '-' : '='} ${x.que}`);
   for (const [n, sim, m, min] of [['MNQ · 5 min', 'MNQ', 5, 4], ['MNQ · 15 min', 'MNQ', 15, 12], ['MNQ · 1 hora', 'MNQ', 60, 20], ['S&P · 5 min', 'ES', 5, 4]]) { const p = pulso.presion(sim, m, t); if (p?.minutos >= min) f('PRESION', color(p.compra >= 60 ? 1 : p.compra <= 40 ? -1 : 0), `${n}: ${quien(p.compra)}`, p.compra); else f('PRESION', 'g', `${n}: juntando datos`); }
   const r = pulso.ritmo(t); if (r) f('PRESION', r >= 1.5 || r <= .6 ? 'a' : 'g', `Movimiento: ${r >= 1.5 ? 'más de lo normal' : r <= .6 ? 'muy poco, cuidado' : 'normal'}`);
   const prox = (eventos || []).filter(e => Date.parse(e.d) > t - 5 * MIN && Date.parse(e.d) - t < 5 * 864e5).sort((a, b) => Date.parse(a.d) - Date.parse(b.d)).slice(0, 4);
   if (!eventos) f('NOTICIAS', 'r', 'Calendario no disponible: revísalo tú'); else if (!prox.length) f('NOTICIAS', 'g', 'Sin noticias fuertes en 5 días'); for (const e of prox) f('NOTICIAS', Date.parse(e.d) - t < 30 * MIN ? 'r' : 'b', `${hora(Date.parse(e.d), { weekday: 'short', day: 'numeric' })} · ${noticiaClara(e.t).split(' · ')[0]}`);
-  for (const x of macro) f('MERCADO', 'b', x); for (const x of textoOpciones(opciones, t).split('\n')) f('OPCIONES', 'b', x.replace(' · calls = apuestan a que sube, puts = a que baja o se protegen', '')); return [String(Math.round(t)), ...s].join('\n');
+  for (const x of macro) f('MERCADO', 'b', x); for (const x of G) f('RECORRIDO', 'b', x); for (const x of textoOpciones(opciones, t).split('\n')) f('OPCIONES', 'b', x.replace(' · calls = apuestan a que sube, puts = a que baja o se protegen', '')); return [String(Math.round(t)), ...s].join('\n');
 }
 
 export function textoCierre({ sesion, rango, avisos, siguiente }) { return [`✅ ${sesion.toUpperCase()} TERMINÓ`, rango ? `Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)} · se movió ${n2(rango.max - rango.min)} pts` : 'Sin datos de la sesión', `Avisos de entrada: ${avisos}`, siguiente ? `Sigue ${siguiente.nombre}: ${hora(siguiente.t, { weekday: 'short' })}` : ''].filter(Boolean).join('\n'); }
 
-export function textoTablero({ t, sesion, apertura = t, siguiente, rango, entrada, cruce, giro, precio, niveles = [], pulso, regimen, ajustes, opciones, eventos, pausa, macro = [], vivo = true }) {
+export function textoTablero({ t, sesion, apertura = t, siguiente, rango, entrada, cruce, giro, precio, niveles = [], pulso, regimen, ajustes, opciones, eventos, pausa, dia, macro = [], vivo = true }) {
   const s = [`📋 ${sesion.toUpperCase()} · MNQ · ${hora(t)}`, `${t < apertura ? `Abre en ${lapso(apertura - t)}` : `Lleva ${lapso(t - apertura)}`}${siguiente ? ` · sigue ${siguiente.nombre} a las ${hora(siguiente.t)}` : ''}`]; if (!vivo || !(precio > 0)) return s.concat('⛔ Sin precio en vivo. No uses este tablero hasta que vuelva.').join('\n');
   const L = lecturaConjunta({ t, precio, rango, pulso, regimen, opciones, eventos, pausa }), plan = textoEstrategia({ t, regimen, entrada, precio, niveles }), p5 = pulso.presion('MNQ', 5, t), p60 = pulso.presion('MNQ', 60, t), es = pulso.presion('ES', 5, t), g = pulso.grandes(t), r = pulso.ritmo(t), v = niveles;
   s.push('', '⭐ LO IMPORTANTE AHORA', ...importante({ t, apertura, precio, niveles, regimen, eventos, pausa, entrada, cruce, giro }), '', `🧭 TODO JUNTO: ${L.texto}`, ...plan, ...L.votos.map(x => `${x.lado > 0 ? '🟢' : x.lado < 0 ? '🔴' : '⚪'} ${x.que}`), '', `Precio: ${n2(precio)}${rango ? ` · ${precio >= rango.abrio ? 'sube' : 'baja'} ${n2(Math.abs(precio - rango.abrio))} pts en la sesión` : ''}`, ...(rango ? [`Máximo ${n2(rango.max)} · mínimo ${n2(rango.min)}`] : []), `Mercado: ${REGIMEN[regimen] || REGIMEN['SIN CLASIFICAR']}`, '', '⚖️ QUIÉN EMPUJA');
@@ -126,6 +146,7 @@ export function textoTablero({ t, sesion, apertura = t, siguiente, rango, entrad
     const o = ordenPreparada(largo, precio, v, ajustes), n = largo ? '🟢 COMPRA' : '🔴 VENTA'; if (o.motivo) { s.push(`${n}: ${o.motivo}`); continue; }
     s.push(`${n} · solo si ${largo ? 'aguanta' : 'frena en'} ${claro(o.nivel)}${o.parcial ? ' ⚠️ dato incompleto' : ''}`, `   ${o.contratos} MNQ · entrada ${n2(o.entrada)} · stop ${n2(o.sl)} · objetivo ${n2(o.tp)}`, `   Pierdes $${Math.round(o.pierde)} o ganas $${Math.round(o.gana)}`);
   }
+  const G = pausa ? [] : filasRecorrido(recorrido({ t, precio, dia, rango, pulso, regimen, niveles, ajustes, opciones, eventos, pausa })); if (G.length) s.push('', '💰 HASTA DÓNDE DA EL DÍA', ...G);
   s.push('', '🎯 OPCIONES DEL NASDAQ', textoOpciones(opciones, t), ...(macro.length ? ['', '🌎 MERCADO', ...macro] : []), '', '📰 NOTICIAS');
   const prox = (eventos || []).filter(e => Date.parse(e.d) > t && Date.parse(e.d) - t < 5 * 864e5).sort((a, b) => Date.parse(a.d) - Date.parse(b.d)).slice(0, 3);
   s.push(...(eventos ? prox.length ? prox.map(e => `${hora(Date.parse(e.d), { weekday: 'short', day: 'numeric' })} · ${noticiaClara(e.t)}`) : ['Sin noticias fuertes en 5 días'] : ['Calendario no disponible: revísalo tú']), '', 'Es una referencia sin validar, no una señal.');
