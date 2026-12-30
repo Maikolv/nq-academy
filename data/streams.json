@@ -1,77 +1,107 @@
 {
  "source": "YouTube Data API v3",
- "updatedAt": "2026-12-30T07:07:21.893Z",
- "date": "2026-12-30 07:07 UTC",
+ "updatedAt": "2026-12-30T18:40:34.758Z",
+ "date": "2026-12-30 18:40 UTC",
  "videos": [
   {
-   "id": "HTGkQiAgSy0",
+   "id": "10XtSFsoPX8",
+   "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:46:25Z",
+   "publishedAt": "2026-12-30T12:46:26Z"
+  },
+  {
+   "id": "3Pxa3roVI0E",
+   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:43:48Z",
+   "publishedAt": "2026-12-30T12:43:48Z"
+  },
+  {
+   "id": "ChtycaenY5A",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:43:23Z",
+   "publishedAt": "2026-12-30T12:43:24Z"
+  },
+  {
+   "id": "qH-K0jtjbEY",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:42:10Z",
+   "publishedAt": "2026-12-30T12:42:11Z"
+  },
+  {
+   "id": "KT3MpOTSYlM",
+   "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:41:18Z",
+   "publishedAt": "2026-12-30T12:41:18Z"
+  },
+  {
+   "id": "T257jQiZ4-I",
    "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
    "live": true,
    "upcoming": false,
    "members": null,
    "status": "live",
+   "scheduledStartTime": "2026-12-30T12:40:40Z",
+   "publishedAt": "2026-12-30T12:40:40Z"
+  },
+  {
+   "id": "H_XBBjJlSXw",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": true,
+   "upcoming": false,
+   "members": null,
+   "status": "live",
+   "scheduledStartTime": "2026-12-30T12:38:51Z",
+   "publishedAt": "2026-12-30T12:38:53Z"
+  },
+  {
+   "id": "HTGkQiAgSy0",
+   "t": "NQ Bookmap Live | NQ Futures | NASDAQ Futures | Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
    "scheduledStartTime": "2026-12-28T22:16:21Z",
    "publishedAt": "2026-12-28T22:16:27Z"
   },
   {
    "id": "PucVcx90GNY",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
-   "live": true,
+   "live": false,
    "upcoming": false,
    "members": null,
-   "status": "live",
+   "status": "completed",
    "scheduledStartTime": "2026-12-27T22:59:13Z",
    "publishedAt": "2026-12-27T22:59:28Z"
   },
   {
    "id": "_MIPWUdjSLQ",
    "t": "Gold Footprint Live Trading  XAUUSD Futures (GC) M1/5 For Scalpers",
-   "live": true,
+   "live": false,
    "upcoming": false,
    "members": null,
-   "status": "live",
+   "status": "completed",
    "scheduledStartTime": "2026-12-27T22:51:17Z",
    "publishedAt": "2026-12-27T22:51:23Z"
-  },
-  {
-   "id": "aokvhMDcC-I",
-   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-22T10:03:38Z",
-   "publishedAt": "2026-12-22T10:03:34Z"
-  },
-  {
-   "id": "cAWUPKoRyK8",
-   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-22T08:47:05Z",
-   "publishedAt": "2026-12-22T08:47:01Z"
-  },
-  {
-   "id": "6Oow2fXHHr4",
-   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-20T22:42:49Z",
-   "publishedAt": "2026-12-20T22:42:49Z"
-  },
-  {
-   "id": "bLrsrnvgB6o",
-   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
-   "live": true,
-   "upcoming": false,
-   "members": null,
-   "status": "live",
-   "scheduledStartTime": "2026-12-18T09:32:24Z",
-   "publishedAt": "2026-12-18T09:32:18Z"
   },
   {
    "id": "-Jz4n7IM7C0",
@@ -84,6 +114,16 @@
    "publishedAt": "2026-12-27T22:50:01Z"
   },
   {
+   "id": "aokvhMDcC-I",
+   "t": "NQ Footprint Live Trading #OrderFlow Nasdaq Futures M1/5 For Scalpers",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-22T10:03:38Z",
+   "publishedAt": "2026-12-22T10:03:34Z"
+  },
+  {
    "id": "zOgKSlwTZg4",
    "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
    "live": false,
@@ -94,6 +134,16 @@
    "publishedAt": "2026-12-22T09:14:48Z"
   },
   {
+   "id": "cAWUPKoRyK8",
+   "t": "ES Heatmap Live | ES Futures | S&P 500 Futures| Liquidity | Heatmap | Live Trading",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-22T08:47:05Z",
+   "publishedAt": "2026-12-22T08:47:01Z"
+  },
+  {
    "id": "VkKgLmh-ThA",
    "t": "XAUUSD LIVE TRADING: Order Flow | Liquidity, DOM, Volume Profile & Key Strike Zones #xauusdlivetradi",
    "live": false,
@@ -102,6 +152,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-20T23:09:53Z",
    "publishedAt": "2026-12-20T23:09:53Z"
+  },
+  {
+   "id": "6Oow2fXHHr4",
+   "t": "BOOKMAP LIVE | GOLD FUTURES | GC  - XAUUSD | Liquidity | Heatmap #livetrade #livegold #bookmaplive",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-20T22:42:49Z",
+   "publishedAt": "2026-12-20T22:42:49Z"
   },
   {
    "id": "HFV2kk5EACo",
@@ -172,6 +232,16 @@
    "status": "completed",
    "scheduledStartTime": "2026-12-18T09:34:43Z",
    "publishedAt": "2026-12-18T09:34:54Z"
+  },
+  {
+   "id": "bLrsrnvgB6o",
+   "t": "NQ & ES BOOKMAP LIVE | Nasdaq Futures | S&P 500 Futures | NQ/ES Futures | Live Trading | Heatmap",
+   "live": false,
+   "upcoming": false,
+   "members": null,
+   "status": "completed",
+   "scheduledStartTime": "2026-12-18T09:32:24Z",
+   "publishedAt": "2026-12-18T09:32:18Z"
   },
   {
    "id": "h0n27DN8MR4",
