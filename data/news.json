@@ -1,8 +1,14 @@
 {
  "source": "Federal Reserve Board · RSS oficiales",
- "updatedAt": "2026-12-30T18:40:39.620Z",
+ "updatedAt": "2026-12-30T19:51:23.724Z",
  "coverage": "Política monetaria, discursos y testimonios; no es un servicio general de titulares bursátiles.",
  "articles": [
+  {
+   "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+   "publishedAt": "2026-12-30T19:00:00.000Z",
+   "source": "Federal Reserve Board"
+  },
   {
    "title": "Bowman, Opening Remarks",
    "url": "https://www.federalreserve.gov/newsevents/speech/bowman20261218a.htm",
@@ -175,12 +181,6 @@
    "title": "Minutes of the Board's discount rate meetings on June 8 and June 17, 2026",
    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260714a.htm",
    "publishedAt": "2026-07-14T18:00:00.000Z",
-   "source": "Federal Reserve Board"
-  },
-  {
-   "title": "Federal Reserve announces the leadership and objectives of its task forces to advance the conduct of monetary policy",
-   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260709a.htm",
-   "publishedAt": "2026-07-09T19:00:00.000Z",
    "source": "Federal Reserve Board"
   }
  ]
